@@ -155,10 +155,10 @@ describe("Economy, Mining & Shop System", () => {
   });
 
   it("resolves solid map obstacles and elevated platform cliff walls accurately", () => {
-    // Trying to walk straight into the bridge-side lantern at (-7.1, -1.7) pushes Juro outside
-    const hitLantern = resolveHorizontalCollisions(-7.1, -1.7, BASE_GROUND_Y, 0.4, false);
+    // Trying to walk straight into the moved trail-side lantern at (-7.9, 2.9) pushes Juro outside
+    const hitLantern = resolveHorizontalCollisions(-7.9, 2.9, BASE_GROUND_Y, 0.4, false);
     expect(hitLantern.hitObstacle).toBe(true);
-    expect(Math.hypot(hitLantern.x - -7.1, hitLantern.z - -1.7)).toBeGreaterThanOrEqual(0.55);
+    expect(Math.hypot(hitLantern.x - -7.9, hitLantern.z - 2.9)).toBeGreaterThanOrEqual(0.55);
 
     // Trying to walk into WARUNG building at (18.8, -3.2) blocks entry
     const hitShop = resolveHorizontalCollisions(18.8, -3.2, BASE_GROUND_Y, 0.4, false);

@@ -10,7 +10,8 @@ import { soundEffects } from "../../../engine/audio/soundEffects";
 import {
   JURO_BED_POS,
   JURO_BED_SLOT_1,
-  JURO_BENCH_POS,
+  JURO_BENCH_SLOT_1,
+  JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
   clampToCircularWorld,
 } from "../../../engine/world/mapTerrain";
@@ -22,6 +23,7 @@ interface UseLandmarkInteractionsParams {
   isHeadingToBedRef: React.RefObject<boolean>;
   isHeadingToBenchRef: React.RefObject<boolean>;
   isHeadingToTrampolineRef: React.RefObject<boolean>;
+  isHeadingToPierRef: React.RefObject<boolean>;
   wakeCooldownUntilRef: React.RefObject<number>;
   isNightSleep: boolean;
   now: Date;
@@ -42,6 +44,7 @@ export function useLandmarkInteractions({
   isHeadingToBedRef,
   isHeadingToBenchRef,
   isHeadingToTrampolineRef,
+  isHeadingToPierRef,
   wakeCooldownUntilRef,
   isNightSleep,
   now,
@@ -61,6 +64,8 @@ export function useLandmarkInteractions({
   const [isSittingOnBench, setIsSittingOnBench] = useState(false);
   const [isTrampolineMenuOpen, setIsTrampolineMenuOpen] = useState(false);
   const [isBouncingOnTrampoline, setIsBouncingOnTrampoline] = useState(false);
+  const [isPierMenuOpen, setIsPierMenuOpen] = useState(false);
+  const [isFishingOpen, setIsFishingOpen] = useState(false);
 
   const handleBedArrival = useCallback(() => {
     isHeadingToBedRef.current = false;
@@ -81,9 +86,17 @@ export function useLandmarkInteractions({
     if (isBouncingOnTrampoline) setIsBouncingOnTrampoline(false);
     isHeadingToBenchRef.current = false;
     isHeadingToTrampolineRef.current = false;
+    isHeadingToPierRef.current = false;
     setIsBenchMenuOpen(false);
     setIsTrampolineMenuOpen(false);
-  }, [isSittingOnBench, isBouncingOnTrampoline, isHeadingToBenchRef, isHeadingToTrampolineRef]);
+    setIsPierMenuOpen(false);
+  }, [
+    isSittingOnBench,
+    isBouncingOnTrampoline,
+    isHeadingToBenchRef,
+    isHeadingToTrampolineRef,
+    isHeadingToPierRef,
+  ]);
 
   const handleToggleSleep = useCallback(() => {
     clearLandmarkStates();
@@ -212,7 +225,7 @@ export function useLandmarkInteractions({
       isHeadingToBedRef.current = false;
     }
 
-    setWalkCommand({ x: JURO_BENCH_POS.x, z: JURO_BENCH_POS.z, nonce: Date.now() });
+    setWalkCommand({ x: JURO_BENCH_SLOT_1.x, z: JURO_BENCH_SLOT_1.z, nonce: Date.now() });
     addLog("interaction", "Juro berjalan menuju kursi taman untuk duduk santai.");
   }, [
     addLog,
@@ -310,6 +323,81 @@ export function useLandmarkInteractions({
     addLog("interaction", "Juro selesai bermain trampolin dan melangkah kembali ke padang rumput.");
   }, [addLog, isHeadingToTrampolineRef, setWalkCommand]);
 
+  const handleFishingPierClick = useCallback(() => {
+    setShowStatDetails(false);
+    setActiveTray("none");
+    setIsChatOpen(false);
+    setIsBenchMenuOpen(false);
+    setIsTrampolineMenuOpen(false);
+
+    if (isPierMenuOpen) {
+      soundEffects.playDismiss();
+      setIsPierMenuOpen(false);
+      return;
+    }
+
+    soundEffects.playPop();
+    setIsPierMenuOpen(true);
+  }, [isPierMenuOpen, setShowStatDetails, setActiveTray, setIsChatOpen]);
+
+  const handleFishingPierArrival = useCallback(() => {
+    isHeadingToPierRef.current = false;
+    soundEffects.playPop();
+    setIsFishingOpen(true);
+    addLog("interaction", "Juro tiba di Dermaga Sungai dan bersiap memancing.");
+  }, [addLog, isHeadingToPierRef]);
+
+  const handleStartFishing = useCallback(() => {
+    soundEffects.playClick();
+    setIsPierMenuOpen(false);
+    setIsBenchMenuOpen(false);
+    setIsTrampolineMenuOpen(false);
+    if (isSittingOnBench) setIsSittingOnBench(false);
+    if (isBouncingOnTrampoline) setIsBouncingOnTrampoline(false);
+    isHeadingToBenchRef.current = false;
+    isHeadingToTrampolineRef.current = false;
+
+    if (usePetStore.getState().currentState === "sleep") {
+      wakeUp();
+      soundEffects.playWakeUp();
+      addLog("interaction", "Juro bangun untuk pergi memancing di Dermaga Sungai.");
+      wakeCooldownUntilRef.current = Date.now() + 180_000;
+      isHeadingToBedRef.current = false;
+    }
+
+    if (juroWorldPosRef.current) {
+      const dist = Math.hypot(
+        juroWorldPosRef.current.x - JURO_FISHING_PIER_POS.x,
+        juroWorldPosRef.current.z - JURO_FISHING_PIER_POS.z
+      );
+      if (dist < 1.15) {
+        isHeadingToPierRef.current = false;
+        setIsFishingOpen(true);
+        return;
+      }
+    }
+
+    isHeadingToPierRef.current = true;
+    setWalkCommand({ x: JURO_FISHING_PIER_POS.x, z: JURO_FISHING_PIER_POS.z, nonce: Date.now() });
+    addLog("interaction", "Juro berjalan menuju Dermaga Sungai untuk memancing.");
+  }, [
+    addLog,
+    isSittingOnBench,
+    isBouncingOnTrampoline,
+    wakeUp,
+    isHeadingToBenchRef,
+    isHeadingToTrampolineRef,
+    isHeadingToBedRef,
+    isHeadingToPierRef,
+    wakeCooldownUntilRef,
+    juroWorldPosRef,
+    setWalkCommand,
+  ]);
+
+  const handleCloseFishing = useCallback(() => {
+    setIsFishingOpen(false);
+  }, []);
+
   const handleGroundClick = useCallback(
     (point: { x: number; z: number }) => {
       setShowStatDetails(false);
@@ -318,6 +406,7 @@ export function useLandmarkInteractions({
       closeJuroMenu();
       setIsBenchMenuOpen(false);
       setIsTrampolineMenuOpen(false);
+      setIsPierMenuOpen(false);
 
       if (usePetStore.getState().currentState === "sleep") {
         return;
@@ -326,6 +415,7 @@ export function useLandmarkInteractions({
       isHeadingToBedRef.current = false;
       isHeadingToBenchRef.current = false;
       isHeadingToTrampolineRef.current = false;
+      isHeadingToPierRef.current = false;
       if (isSittingOnBench) setIsSittingOnBench(false);
       if (isBouncingOnTrampoline) setIsBouncingOnTrampoline(false);
 
@@ -341,6 +431,7 @@ export function useLandmarkInteractions({
       isHeadingToBedRef,
       isHeadingToBenchRef,
       isHeadingToTrampolineRef,
+      isHeadingToPierRef,
       isSittingOnBench,
       isBouncingOnTrampoline,
       setWalkCommand,
@@ -348,6 +439,9 @@ export function useLandmarkInteractions({
   );
 
   // Keep heading refs synchronized until React state settles
+  useEffect(() => {
+    if (isFishingOpen) isHeadingToPierRef.current = false;
+  }, [isFishingOpen, isHeadingToPierRef]);
   useEffect(() => {
     if (isBouncingOnTrampoline) isHeadingToTrampolineRef.current = false;
   }, [isBouncingOnTrampoline, isHeadingToTrampolineRef]);
@@ -392,6 +486,22 @@ export function useLandmarkInteractions({
       window.removeEventListener("pointerdown", onWindowPointer);
     };
   }, [isTrampolineMenuOpen]);
+
+  useEffect(() => {
+    if (!isPierMenuOpen) return;
+    const onWindowPointer = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-pier-menu="true"]')) return;
+      setIsPierMenuOpen(false);
+    };
+    const timer = setTimeout(() => {
+      window.addEventListener("pointerdown", onWindowPointer);
+    }, 80);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", onWindowPointer);
+    };
+  }, [isPierMenuOpen]);
 
   // Circadian rhythm controller: sleep at 21:00 - 06:00, wake at 06:00
   const prevHourRef = useRef<number>(now.getHours());
@@ -475,6 +585,9 @@ export function useLandmarkInteractions({
     setIsTrampolineMenuOpen,
     isBouncingOnTrampoline,
     setIsBouncingOnTrampoline,
+    isPierMenuOpen,
+    setIsPierMenuOpen,
+    isFishingOpen,
     handleBedArrival,
     handleToggleSleep,
     handleBedClick,
@@ -488,6 +601,10 @@ export function useLandmarkInteractions({
     handleTrampolineClick,
     handleStartBounce,
     handleStopBounce,
+    handleFishingPierClick,
+    handleStartFishing,
+    handleFishingPierArrival,
+    handleCloseFishing,
     handleGroundClick,
   };
 }

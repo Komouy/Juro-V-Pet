@@ -19,6 +19,8 @@ export const soundEffects = {
   syncSoundEnabled: (enabled: boolean) => ambient.syncSoundEnabled(enabled),
   playWeatherChange: (isRain: boolean) => ambient.playWeatherChange(isRain),
   playRainDrop: () => ambient.playRainDrop(),
+  handleAppBackground: () => ambient.handleAppBackground(),
+  handleAppForeground: () => ambient.handleAppForeground(),
   ...interactionSfx,
   ...uiSfx,
 };
@@ -42,4 +44,20 @@ if (typeof window !== "undefined") {
       soundEffects.syncSoundEnabled(state.soundEnabled);
     }
   });
+
+  // Pause & suspend AudioContext immediately when app goes to background on Android/mobile/browser
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        ambient.handleAppBackground();
+      } else {
+        ambient.handleAppForeground();
+      }
+    });
+    document.addEventListener("pause", () => ambient.handleAppBackground());
+    document.addEventListener("resume", () => ambient.handleAppForeground());
+    document.addEventListener("freeze", () => ambient.handleAppBackground());
+  }
+  window.addEventListener("pagehide", () => ambient.handleAppBackground());
+  window.addEventListener("pageshow", () => ambient.handleAppForeground());
 }

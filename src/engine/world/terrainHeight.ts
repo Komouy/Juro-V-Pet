@@ -1,8 +1,10 @@
 import {
   FENCE_SPECS,
   ISLAND_RADIUS,
+  JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
   LANDMARKS,
+  RIVER_CONTROL_POINTS,
   STEPPING_STONES,
   STUMP_SPECS,
   TRAIL_EXTRA,
@@ -57,39 +59,117 @@ export function isOnTrail(x: number, z: number): boolean {
   return distanceToTrail(x, z) < 1.68;
 }
 
-export function distanceToCanalAxis(x: number, z: number): { dist: number; t: number } {
-  const ax = -13.5;
-  const az = -13.5;
-  const bx = 7.5;
-  const bz = 7.5;
-  const vx = bx - ax;
-  const vz = bz - az;
-  const lenSq = vx * vx + vz * vz;
-  const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / lenSq));
-  const px = ax + t * vx;
-  const pz = az + t * vz;
-  return { dist: Math.hypot(x - px, z - pz), t };
+function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+  );
 }
 
-export function isBridgeDeck(x: number, z: number): boolean {
-  const dx = x - -3.2;
-  const dz = z - -3.2;
-  const along = (dx - dz) * Math.SQRT1_2;
-  const across = (dx + dz) * Math.SQRT1_2;
-  return Math.abs(along) <= 3.7 && Math.abs(across) <= 1.75;
+function buildRiverSamples(): Array<[number, number]> {
+  const raw: Array<[number, number]> = [];
+  const segCount = RIVER_CONTROL_POINTS.length - 1;
+  const stepsPerSeg = 4;
+
+  for (let i = 0; i < segCount; i++) {
+    const p0 = RIVER_CONTROL_POINTS[Math.max(0, i - 1)];
+    const p1 = RIVER_CONTROL_POINTS[i];
+    const p2 = RIVER_CONTROL_POINTS[Math.min(segCount, i + 1)];
+    const p3 = RIVER_CONTROL_POINTS[Math.min(segCount, i + 2)];
+    for (let s = 0; s < stepsPerSeg; s++) {
+      const t = s / stepsPerSeg;
+      const sx = catmullRom(p0[0], p1[0], p2[0], p3[0], t);
+      const sz = catmullRom(p0[1], p1[1], p2[1], p3[1], t);
+      raw.push([sx, sz]);
+    }
+  }
+  const last = RIVER_CONTROL_POINTS[segCount];
+  raw.push([last[0], last[1]]);
+
+  // Clip cleanly right at the island cliff perimeter so water meets the waterfall lip
+  const clipped: Array<[number, number]> = [];
+  for (let i = 0; i < raw.length; i++) {
+    const [px, pz] = raw[i];
+    const r = Math.hypot(px, pz);
+    if (r <= ISLAND_RADIUS) {
+      clipped.push([px, pz]);
+    } else if (clipped.length > 0) {
+      const [ax, az] = clipped[clipped.length - 1];
+      const ra = Math.hypot(ax, az);
+      const frac = Math.max(0, Math.min(1, (ISLAND_RADIUS - ra) / Math.max(0.0001, r - ra)));
+      clipped.push([ax + (px - ax) * frac, az + (pz - az) * frac]);
+      break;
+    }
+  }
+  return clipped;
+}
+
+export const RIVER_SAMPLES: ReadonlyArray<readonly [number, number]> = buildRiverSamples();
+
+const lastRiverPt = RIVER_SAMPLES[RIVER_SAMPLES.length - 1];
+const prevRiverPt = RIVER_SAMPLES[Math.max(0, RIVER_SAMPLES.length - 2)];
+const wfDx = lastRiverPt[0] - prevRiverPt[0];
+const wfDz = lastRiverPt[1] - prevRiverPt[1];
+const wfLen = Math.hypot(wfDx, wfDz) || 1;
+
+export const WATERFALL_MOUTH = {
+  x: lastRiverPt[0],
+  z: lastRiverPt[1],
+  dirX: wfDx / wfLen,
+  dirZ: wfDz / wfLen,
+  rotY: Math.atan2(wfDx / wfLen, wfDz / wfLen),
+} as const;
+
+export function distanceToCanalAxis(x: number, z: number): { dist: number; t: number } {
+  let minDist = Infinity;
+  let bestT = 0;
+  const totalSegs = Math.max(1, RIVER_SAMPLES.length - 1);
+
+  for (let i = 0; i < totalSegs; i++) {
+    const [ax, az] = RIVER_SAMPLES[i];
+    const [bx, bz] = RIVER_SAMPLES[i + 1];
+    const vx = bx - ax;
+    const vz = bz - az;
+    const lenSq = vx * vx + vz * vz;
+    if (lenSq < 1e-8) continue;
+    const segT = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / lenSq));
+    const px = ax + segT * vx;
+    const pz = az + segT * vz;
+    const d = Math.hypot(x - px, z - pz);
+    if (d < minDist) {
+      minDist = d;
+      bestT = (i + segT) / totalSegs;
+    }
+  }
+  return { dist: minDist, t: bestT };
+}
+
+export const WATER_SURFACE_Y = -0.32;
+export const WATER_FLOAT_SURFACE_Y = -0.44;
+
+export function isBridgeDeck(_x: number, _z: number): boolean {
+  return false;
 }
 
 export function isInCanalOrPond(x: number, z: number): boolean {
-  const { dist } = distanceToCanalAxis(x, z);
-  const pondDist = Math.hypot(x - 9.5, z - 9.5);
-  return dist < 2.35 || pondDist < 5.35;
+  const { dist, t } = distanceToCanalAxis(x, z);
+  const halfWidth = t > 0.88 ? 2.55 : 2.35;
+  return dist < halfWidth;
 }
 
 export function isOnCobblePath(x: number, z: number): boolean {
   const cafeDist = Math.hypot((x - 14.5) * 0.85, z + 1.4);
   if (cafeDist < 5.2) return true;
-  const pierDist = Math.hypot(x - 4.0, z - 11.8);
-  if (pierDist < 1.35) return true;
+  const pierDist = Math.hypot(
+    x - JURO_FISHING_PIER_POS.shoreX,
+    z - JURO_FISHING_PIER_POS.shoreZ
+  );
+  if (pierDist < 1.55) return true;
   return false;
 }
 
@@ -159,46 +239,31 @@ export function groundHeightAt(x: number, z: number): number {
   const cafeFlatten = smoothstep(5.8, 9.2, dCafePlaza);
   h = h * cafeFlatten + 0.06 * (1 - cafeFlatten);
 
-  // Carve canal & lotus pond basin
-  const pondDist = Math.hypot(x - 9.5, z - 9.5);
-  const canalFactor = 1 - smoothstep(1.9, 3.05, canalDist);
-  const pondFactor = 1 - smoothstep(4.6, 6.2, pondDist);
-  const waterCarve = Math.max(canalFactor, pondFactor);
-  if (waterCarve > 0) {
-    h = h * (1 - waterCarve) + -1.02 * waterCarve;
+  // Carve meandering river basin cleanly through terrain and cliff waterfall lip
+  const { t: canalT } = distanceToCanalAxis(x, z);
+  const innerWidth = canalT > 0.86 ? 2.15 : 1.9;
+  const outerWidth = canalT > 0.86 ? 3.45 : 3.05;
+  const canalFactor = 1 - smoothstep(innerWidth, outerWidth, canalDist);
+  if (canalFactor > 0) {
+    h = h * (1 - canalFactor) + -1.02 * canalFactor;
   }
 
   return h;
 }
 
 export function walkableHeightAt(x: number, z: number): number {
-  if (isBridgeDeck(x, z)) {
-    const dx = x + 3.2;
-    const dz = z + 3.2;
-    const along = (dx - dz) * Math.SQRT1_2;
-    const arch = Math.cos((along / 3.8) * (Math.PI * 0.5)) * 0.42;
-    return 0.52 + Math.max(0, arch);
-  }
-  return groundHeightAt(x, z);
+  return Math.max(groundHeightAt(x, z), WATER_FLOAT_SURFACE_Y);
 }
 
 export function getTerrainHeightAt(x: number, z: number): number {
   return walkableHeightAt(x, z);
 }
 
-export function getBridgeElevation(x: number, z: number): number | null {
-  if (isBridgeDeck(x, z)) {
-    const dx = x + 3.2;
-    const dz = z + 3.2;
-    const along = (dx - dz) * Math.SQRT1_2;
-    const arch = Math.cos((along / 3.8) * (Math.PI * 0.5)) * 0.42;
-    return 0.52 + Math.max(0, arch);
-  }
+export function getBridgeElevation(_x: number, _z: number): number | null {
   return null;
 }
 
 export function isWaterAt(x: number, z: number): boolean {
-  if (isBridgeDeck(x, z)) return false;
   for (const st of STEPPING_STONES) {
     if (Math.hypot(x - st.x, z - st.z) < st.radius) return false;
   }
@@ -206,9 +271,9 @@ export function isWaterAt(x: number, z: number): boolean {
 }
 
 export function isNearWater(x: number, z: number, buffer = 0.6): boolean {
-  const { dist: canalDist } = distanceToCanalAxis(x, z);
-  const pondDist = Math.hypot(x - 9.5, z - 9.5);
-  return canalDist < 2.35 + buffer || pondDist < 5.35 + buffer;
+  const { dist: canalDist, t } = distanceToCanalAxis(x, z);
+  const halfWidth = t > 0.88 ? 2.55 : 2.35;
+  return canalDist < halfWidth + buffer;
 }
 
 export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
@@ -218,15 +283,15 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
 
   const isReserved = (x: number, z: number, pad = 2.4, maxRadius = TREE_RING_MAX_RADIUS): boolean => {
     if (Math.hypot(x, z) > maxRadius) return true;
-    const { dist } = distanceToCanalAxis(x, z);
-    if (dist < 3.5 + pad * 0.35) return true;
-    if (Math.hypot(x - 9.5, z - 9.5) < 6.7 + pad * 0.35) return true;
+    const { dist, t } = distanceToCanalAxis(x, z);
+    const riverClearance = (t > 0.85 ? 4.3 : 3.5) + pad * 0.35;
+    if (dist < riverClearance) return true;
     if (isBridgeDeck(x, z)) return true;
     if (isOnCobblePath(x, z)) return true;
     if (distanceToTrail(x, z) < 2.65) return true;
 
     for (const lm of LANDMARKS) {
-      const clearRadius = lm.id === "cafe" ? 6.4 : lm.id === "lounge" ? 5.6 : 4.4;
+      const clearRadius = lm.id === "cafe" ? 6.4 : lm.id === "lounge" ? 5.6 : lm.id === "fishing_pier" ? 3.8 : 4.4;
       if (Math.hypot(x - lm.position.x, z - lm.position.z) < clearRadius) return true;
       if (Math.hypot(x - lm.entryPoint.x, z - lm.entryPoint.z) < 2.5) return true;
     }

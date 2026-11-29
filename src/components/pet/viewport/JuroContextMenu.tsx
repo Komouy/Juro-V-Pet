@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Utensils, Gamepad2, Sun, Moon, Droplets, Send } from "lucide-react";
+import { Utensils, Gamepad2, Sun, Moon, Droplets, Briefcase, Send } from "lucide-react";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import { NotchedSlot } from "../../ui/CartridgeFrame";
 
@@ -10,7 +10,7 @@ export interface JuroContextMenuProps {
   isNearTop: boolean;
   currentState: string;
   totalFoodStock: number;
-  onAction: (action: "food" | "toy" | "sleep" | "bath") => void;
+  onAction: (action: "food" | "toy" | "sleep" | "bath" | "backpack") => void;
   onSendMessage?: (message: string) => void;
   isChatLoading?: boolean;
   menuRef?: React.RefObject<HTMLDivElement | null>;
@@ -162,6 +162,15 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           >
             <Droplets size={14} strokeWidth={2.2} className="text-sky-500 shrink-0" />
             <span className="leading-none">Mandi</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onAction("backpack")}
+            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#101114] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:text-juro-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
+          >
+            <Briefcase size={14} strokeWidth={2.2} className="text-juro-orange shrink-0" />
+            <span className="leading-none">Ransel</span>
           </button>
         </div>
       </div>

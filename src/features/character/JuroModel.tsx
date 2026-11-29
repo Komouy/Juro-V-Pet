@@ -24,6 +24,8 @@ import {
   BASE_GROUND_Y,
   JURO_BED_SLOT_1,
   JURO_BED_SLOT_2,
+  JURO_BENCH_SLOT_1,
+  JURO_BENCH_SLOT_2,
   getTerrainHeightAt,
 } from "../../engine/world/mapTerrain";
 import { isBedtimeHour } from "../../utils/timeOfDay";
@@ -64,6 +66,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   isHeadingToTrampolineRef,
   onTrampolineArrival,
   isBouncingOnTrampoline = false,
+  isHeadingToPierRef,
+  onFishingPierArrival,
+  isFishingOnPier = false,
   isBlowingBubbles = false,
   isDraggingFood = false,
   isRaining = false,
@@ -208,6 +213,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   const skinPalette = getSkinById(activeSkin);
 
   const myBedSlot = isPartner ? (initialPosition || JURO_BED_SLOT_2) : JURO_BED_SLOT_1;
+  const myBenchSlot = isPartner ? JURO_BENCH_SLOT_2 : JURO_BENCH_SLOT_1;
   const fsm = useMemo(() => new BehaviorStateMachine("idle"), []);
   const lastSyncedWanderTargetRef = useRef(new THREE.Vector3(Number.NaN, 0, Number.NaN));
 
@@ -338,9 +344,11 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       waypointQueueRef,
       lastFsmWanderRef,
       myBedSlot,
+      myBenchSlot,
       isHeadingToBedRef,
       isHeadingToBenchRef,
       isHeadingToTrampolineRef,
+      isHeadingToPierRef,
       setBehaviorState,
     });
   }, [
@@ -351,7 +359,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     isHeadingToBedRef,
     isHeadingToBenchRef,
     isHeadingToTrampolineRef,
+    isHeadingToPierRef,
     myBedSlot,
+    myBenchSlot,
     spring,
   ]);
 
@@ -525,6 +535,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       fetchBallRef,
       currentToyBeingPlayed: effectiveToy,
       myBedSlot,
+      myBenchSlot,
       isHeadingToBedRef,
       onBedArrival,
       isHeadingToBenchRef,
@@ -533,6 +544,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       isHeadingToTrampolineRef,
       onTrampolineArrival,
       isBouncingOnTrampoline,
+      isHeadingToPierRef,
+      onFishingPierArrival,
+      isFishingOnPier,
       isBlowingBubbles: !isPartner && isBlowingBubbles,
       isDraggingFood: !isPartner && isDraggingFood,
       camera,

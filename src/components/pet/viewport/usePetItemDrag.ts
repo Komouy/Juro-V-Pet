@@ -6,6 +6,7 @@ import { useGameStore } from "../../../stores/gameStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { useUIStore } from "../../../stores/uiStore";
 import { soundEffects } from "../../../engine/audio/soundEffects";
+import type { FishSpecies } from "../../../engine/fishing/fishCatalog";
 import type { FoodItem, ToyItem } from "../../../types/pet";
 import type { BathLiveState, JuroScreenTarget } from "../../../features/character/JuroModel";
 import type { DragPayload } from "./ActionTray";
@@ -47,7 +48,7 @@ export function usePetItemDrag({
   triggerInteractionSpeech,
 }: UsePetItemDragParams) {
   const { feedWithItem, playWithItem, wakeUp, clean } = usePetStore();
-  const { addLog, consumeFood } = useGameStore();
+  const { addLog, consumeFood, consumeFish } = useGameStore();
   const showToast = useUIStore((s) => s.showToast);
 
   const [dragVisual, setDragVisual] = useState<DragVisualState | null>(null);
@@ -101,6 +102,43 @@ export function usePetItemDrag({
       triggerInteractionSpeech("feed", { food });
     },
     [consumeFood, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
+  );
+
+  const triggerFeedFish = useCallback(
+    (fish: FishSpecies) => {
+      if (!consumeFish(fish.id)) return;
+      wakeCooldownUntilRef.current = Date.now() + 120_000;
+      isHeadingToBedRef.current = false;
+
+      const fishFood: FoodItem = {
+        id: fish.id,
+        name: fish.name,
+        desc: fish.desc,
+        hungerRestore: fish.hungerRestore,
+        happinessGain: 14,
+        energyGain: 10,
+        xpReward: fish.xpReward,
+      };
+      feedWithItem(fishFood);
+      soundEffects.playFeed();
+      addLog(
+        "feed",
+        `Memberikan ${fish.name} kepada Juro. (+${fish.hungerRestore} Lapar, +${fish.xpReward} XP)`
+      );
+      const cg = useCaregiverStore.getState();
+      cg.recordAction(
+        "feed",
+        `Memberikan ${fish.name} hasil pancingan kepada Juro.`,
+        { hunger: fish.hungerRestore, happiness: 14 },
+        fish.name
+      );
+      if (cg.activeRoomCode) {
+        cg.syncCurrentState();
+      }
+      setActiveTray("none");
+      triggerInteractionSpeech("feed", { food: fishFood });
+    },
+    [consumeFish, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
   );
 
   const triggerPlay = useCallback(
@@ -429,5 +467,6 @@ export function usePetItemDrag({
     handlePopBubble,
     handleStartItemDrag,
     handleDirectUse,
+    triggerFeedFish,
   };
 }

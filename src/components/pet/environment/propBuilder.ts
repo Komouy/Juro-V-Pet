@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   ISLAND_RADIUS,
+  RIVER_SAMPLES,
   TREE_RING_MAX_RADIUS,
   distanceToTrail,
   generateWorldProps,
@@ -288,16 +289,16 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
     );
     const rm = new THREE.Mesh(rippleGeo, rMat);
     rm.rotation.x = -Math.PI / 2;
-    let rx = 9.5 + (randRain() * 2 - 1) * 3.5;
-    let rz = 9.5 + (randRain() * 2 - 1) * 3.5;
-    if (r < 5) {
-      const t = -10 + r * 4;
-      rx = t + (randRain() - 0.5) * 1.4;
-      rz = t + (randRain() - 0.5) * 1.4;
-    }
+    const sampleIdx = Math.min(
+      RIVER_SAMPLES.length - 1,
+      Math.max(1, Math.floor(((r + 0.5) / rippleCount) * (RIVER_SAMPLES.length - 1)))
+    );
+    const [baseRx, baseRz] = RIVER_SAMPLES[sampleIdx];
+    let rx = baseRx + (randRain() - 0.5) * 1.6;
+    let rz = baseRz + (randRain() - 0.5) * 1.6;
     if (!isInCanalOrPond(rx, rz)) {
-      rx = 9.5;
-      rz = 9.5;
+      rx = baseRx;
+      rz = baseRz;
     }
     rm.position.set(rx, -0.27, rz);
     rm.visible = false;

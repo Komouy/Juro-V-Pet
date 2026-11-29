@@ -222,7 +222,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                   Sabun Busa
                 </span>
                 <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
-                  1. Gosokkan sabun
+                  Gosokkan sabun
                 </span>
               </div>
             </button>
@@ -244,7 +244,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                   Ember Air
                 </span>
                 <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
-                  2. Siram bersih
+                  Siram bersih
                 </span>
               </div>
             </button>

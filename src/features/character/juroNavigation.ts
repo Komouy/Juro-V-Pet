@@ -6,6 +6,7 @@ import type { PetAttributes, PetBehaviorState, ToyItem } from "../../types/pet";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import {
   BASE_GROUND_Y,
+  WATER_SURFACE_Y,
   getTerrainHeightAt,
   isWaterAt,
   resolveHorizontalCollisions,
@@ -28,6 +29,7 @@ export { enqueueWalkPath } from "./navigation/walkPlanner";
 
 const _projCenter = new THREE.Vector3();
 const _projEdge = new THREE.Vector3();
+const _wasInWaterMap = new WeakMap<SpringOscillator3D, boolean>();
 
 interface MovementStepParams {
   t: number;
@@ -63,6 +65,7 @@ interface MovementStepParams {
   fetchBallRef: React.RefObject<FetchBallState>;
   currentToyBeingPlayed: ToyItem | null;
   myBedSlot: { x: number; z: number };
+  myBenchSlot?: { x: number; z: number };
   isHeadingToBedRef?: React.RefObject<boolean>;
   onBedArrival?: () => void;
   isHeadingToBenchRef?: React.RefObject<boolean>;
@@ -71,6 +74,9 @@ interface MovementStepParams {
   isHeadingToTrampolineRef?: React.RefObject<boolean>;
   onTrampolineArrival?: () => void;
   isBouncingOnTrampoline: boolean;
+  isHeadingToPierRef?: React.RefObject<boolean>;
+  onFishingPierArrival?: () => void;
+  isFishingOnPier?: boolean;
   isBlowingBubbles: boolean;
   isDraggingFood: boolean;
   camera: THREE.Camera;
@@ -119,6 +125,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
     fetchBallRef,
     currentToyBeingPlayed,
     myBedSlot,
+    myBenchSlot,
     isHeadingToBedRef,
     onBedArrival,
     isHeadingToBenchRef,
@@ -127,6 +134,9 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
     isHeadingToTrampolineRef,
     onTrampolineArrival,
     isBouncingOnTrampoline,
+    isHeadingToPierRef,
+    onFishingPierArrival,
+    isFishingOnPier = false,
     isBlowingBubbles,
     isDraggingFood,
     camera,
@@ -148,6 +158,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       bedHeadingTimerRef,
       wakeCooldownRef,
       myBedSlot,
+      myBenchSlot,
       isHeadingToBedRef,
       onBedArrival,
       isHeadingToBenchRef,
@@ -156,6 +167,8 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       isHeadingToTrampolineRef,
       onTrampolineArrival,
       isBouncingOnTrampoline,
+      isHeadingToPierRef,
+      onFishingPierArrival,
     });
   }
 
@@ -199,6 +212,29 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0, 8.0, delta);
       groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 8.0, delta);
     }
+  } else if (isBouncingOnTrampoline || isSittingOnBench || isFishingOnPier) {
+    jumpRef.current.active = false;
+    crawlScale = stepStationaryAndPlayState({
+      t,
+      delta,
+      currGroundY,
+      restY,
+      currentState,
+      isSleepy,
+      motionScale,
+      currentBottomOffset,
+      fsm,
+      spring,
+      groupRef,
+      fetchBallRef,
+      currentToyBeingPlayed,
+      myBedSlot,
+      myBenchSlot,
+      isSittingOnBench,
+      isBouncingOnTrampoline,
+      isFishingOnPier,
+      isBlowingBubbles,
+    });
   } else if (currentState === "wander") {
     crawlScale = stepWanderLocomotion({
       t,
@@ -241,15 +277,19 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       fetchBallRef,
       currentToyBeingPlayed,
       myBedSlot,
+      myBenchSlot,
       isSittingOnBench,
       isBouncingOnTrampoline,
+      isFishingOnPier,
       isBlowingBubbles,
     });
   }
 
   // Physics simulation step + solid obstacle collision enforcement
-  spring.config.damping = isSleepy ? 24 : 12.5;
-  spring.config.stiffness = isSleepy ? 95 : 190;
+  const isActiveLandHop =
+    currentState === "wander" && !isWaterAt(spring.position.x, spring.position.z);
+  spring.config.damping = isSleepy ? 22 : isActiveLandHop ? 17.5 : 12.5;
+  spring.config.stiffness = isSleepy ? 110 : isActiveLandHop ? 360 : 190;
   spring.update(delta);
 
   const isSleepingOrHeading =
@@ -308,24 +348,41 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       scale.y += chewSquash;
       scale.x -= chewSquash * 0.45;
       scale.z -= chewSquash * 0.45;
+    } else if (isBouncingOnTrampoline || isSittingOnBench || isFishingOnPier) {
+      scale.x *= crawlScale.x;
+      scale.y *= crawlScale.y;
+      scale.z *= crawlScale.z;
     } else if (currentState === "wander") {
+      // Keep spring squash-and-stretch moderate during fast hops so Juro never looks compressed/shrunk
+      scale.y = THREE.MathUtils.clamp(scale.y, 0.88, 1.18);
+      scale.x = THREE.MathUtils.clamp(scale.x, 0.90, 1.12);
+      scale.z = THREE.MathUtils.clamp(scale.z, 0.90, 1.12);
       if (isWaterAt(spring.position.x, spring.position.z)) {
-        crawlScale.y *= 0.92;
-        crawlScale.x *= 1.04;
-        crawlScale.z *= 1.04;
+        crawlScale.y *= 0.95;
+        crawlScale.x *= 1.03;
+        crawlScale.z *= 1.03;
       }
       scale.x *= crawlScale.x;
       scale.y *= crawlScale.y;
       scale.z *= crawlScale.z;
     } else {
-      const breathRate = isSleepy ? 1.4 : 2.4;
-      const primaryBreath = Math.sin(t * breathRate) * (isSleepy ? 0.012 : 0.018);
+      const floatingIdle = isWaterAt(spring.position.x, spring.position.z);
+      const breathRate = floatingIdle ? 2.6 : isSleepy ? 1.4 : 2.4;
+      const primaryBreath =
+        Math.sin(t * breathRate) * (floatingIdle ? 0.024 : isSleepy ? 0.012 : 0.018);
       const secondaryRipple = Math.sin(t * breathRate * 2.1) * 0.003;
       const totalBreath = (primaryBreath + secondaryRipple) * motionScale;
       scale.x += totalBreath;
       scale.z += totalBreath;
       scale.y -= totalBreath * 1.1;
     }
+
+    const inWaterNow = isWaterAt(spring.position.x, spring.position.z);
+    const wasInWater = _wasInWaterMap.get(spring) ?? inWaterNow;
+    if (inWaterNow && !wasInWater && !isPartner) {
+      soundEffects.playSplash();
+    }
+    _wasInWaterMap.set(spring, inWaterNow);
 
     if (!isSleepingNow && !isEatingNow && !isPlayingToyNow && liveAttributes.hunger < 45) {
       tummyRumbleTimer.current.timer += delta;
@@ -459,7 +516,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
   }
 
   if (shadowRef.current && groupRef.current) {
-    const contactSurfaceY = resolveLandmarkSurfaceY(
+    const rawContactY = resolveLandmarkSurfaceY(
       spring.position.x,
       spring.position.z,
       liveSurfaceY,
@@ -469,7 +526,11 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       0,
       0.003
     );
-    shadowRef.current.position.set(spring.position.x, contactSurfaceY + 0.005, spring.position.z);
+    const shadowOnWater = isWaterAt(spring.position.x, spring.position.z);
+    const contactSurfaceY = shadowOnWater
+      ? Math.max(rawContactY, WATER_SURFACE_Y)
+      : rawContactY;
+    shadowRef.current.position.set(spring.position.x, contactSurfaceY + 0.008, spring.position.z);
 
     const juroBottomY = spring.position.y - BODY_BOTTOM_LOCAL * groupRef.current.scale.y;
     const lift = Math.max(0, juroBottomY - contactSurfaceY);
@@ -483,7 +544,8 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
     shadowRef.current.rotation.z = -groupRef.current.rotation.y;
 
     const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
-    mat.opacity = THREE.MathUtils.clamp(0.82 / (1 + lift * 0.9), 0.16, 0.82);
+    const baseOpacity = THREE.MathUtils.clamp(0.82 / (1 + lift * 0.9), 0.16, 0.82);
+    mat.opacity = shadowOnWater ? baseOpacity * 0.55 : baseOpacity;
   }
 }
 

@@ -6,7 +6,7 @@ import type { PetBehaviorState } from "../../types/pet";
 export const JURO_BASE_SCALE = 1.05;
 export const BODY_BOTTOM_LOCAL = 0.815;
 export const BODY_BOTTOM_OFFSET = BODY_BOTTOM_LOCAL * JURO_BASE_SCALE;
-export const JURO_COLLISION_RADIUS = 0.70;
+export const JURO_COLLISION_RADIUS = 0.95;
 
 export const Z_OFFSETS = [0, 0.33, 0.66] as const;
 
@@ -98,6 +98,9 @@ export interface JuroModelProps {
   isHeadingToTrampolineRef?: React.RefObject<boolean>;
   onTrampolineArrival?: () => void;
   isBouncingOnTrampoline?: boolean;
+  isHeadingToPierRef?: React.RefObject<boolean>;
+  onFishingPierArrival?: () => void;
+  isFishingOnPier?: boolean;
   isBlowingBubbles?: boolean;
   isDraggingFood?: boolean;
   isRaining?: boolean;

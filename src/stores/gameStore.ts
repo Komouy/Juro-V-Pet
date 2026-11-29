@@ -24,6 +24,12 @@ import {
   generateMineFloor,
   type MineTile,
 } from "../engine/mining/mineGenerator";
+import { getFishById } from "../engine/fishing/fishCatalog";
+
+export interface CaughtFishRecord {
+  count: number;
+  bestWeight: number;
+}
 
 export interface ActivityLog {
   id: string;
@@ -60,6 +66,7 @@ interface GameState {
   coins: number;
   logs: ActivityLog[];
   crystals: Record<CrystalId, number>;
+  caughtFish: Record<string, CaughtFishRecord>;
   foodInventory: Record<string, number>;
   ownedToys: string[];
   unlockedSkins: string[];
@@ -90,6 +97,12 @@ interface GameState {
   descendMineFloor: () => number | null;
   resetMineToFloor: (targetFloor: number, now?: number) => ResetFloorResult;
 
+  // Fishing & Fish Inventory actions
+  addCaughtFish: (fishId: string, weightKg: number) => boolean;
+  consumeFish: (fishId: string) => boolean;
+  sellFish: (fishId: string, amount?: number) => number;
+  sellAllFish: () => number;
+
   // Shop & Inventory actions
   buyFood: (foodId: string, quantity?: number) => boolean;
   consumeFood: (foodId: string) => boolean;
@@ -114,6 +127,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     },
   ],
   crystals: { ...DEFAULT_CRYSTALS },
+  caughtFish: {},
   foodInventory: { ...DEFAULT_FOOD_INVENTORY },
   ownedToys: [...DEFAULT_OWNED_TOYS],
   unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],
@@ -505,5 +519,97 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!state.unlockedHats.includes(hatId)) return false;
     set({ activeHat: hatId });
     return true;
+  },
+
+  addCaughtFish: (fishId, weightKg) => {
+    const fish = getFishById(fishId);
+    if (!fish || !Number.isFinite(weightKg) || weightKg <= 0) return false;
+
+    const cleanWeight = Math.round(weightKg * 10) / 10;
+    set((s) => {
+      const prev = s.caughtFish[fishId];
+      return {
+        caughtFish: {
+          ...s.caughtFish,
+          [fishId]: {
+            count: (prev?.count ?? 0) + 1,
+            bestWeight: Math.max(prev?.bestWeight ?? 0, cleanWeight),
+          },
+        },
+      };
+    });
+    return true;
+  },
+
+  consumeFish: (fishId) => {
+    const state = get();
+    const rec = state.caughtFish[fishId];
+    if (!rec || rec.count <= 0) return false;
+
+    set((s) => {
+      const cur = s.caughtFish[fishId];
+      if (!cur || cur.count <= 0) return s;
+      return {
+        caughtFish: {
+          ...s.caughtFish,
+          [fishId]: {
+            count: Math.max(0, cur.count - 1),
+            bestWeight: cur.bestWeight,
+          },
+        },
+      };
+    });
+    return true;
+  },
+
+  sellFish: (fishId, amount = 1) => {
+    const fish = getFishById(fishId);
+    if (!fish) return 0;
+
+    const state = get();
+    const rec = state.caughtFish[fishId];
+    const owned = rec?.count ?? 0;
+    const sellQty = Math.min(owned, Math.max(0, Math.floor(amount)));
+    if (sellQty <= 0) return 0;
+
+    const earned = sellQty * fish.sellPrice;
+    set((s) => {
+      const cur = s.caughtFish[fishId];
+      return {
+        coins: s.coins + earned,
+        caughtFish: {
+          ...s.caughtFish,
+          [fishId]: {
+            count: Math.max(0, (cur?.count ?? 0) - sellQty),
+            bestWeight: cur?.bestWeight ?? 0,
+          },
+        },
+      };
+    });
+    return earned;
+  },
+
+  sellAllFish: () => {
+    const state = get();
+    let totalEarned = 0;
+    const nextCaught: Record<string, CaughtFishRecord> = {};
+
+    for (const [id, rec] of Object.entries(state.caughtFish)) {
+      const fish = getFishById(id);
+      if (fish && rec && rec.count > 0) {
+        totalEarned += rec.count * fish.sellPrice;
+        nextCaught[id] = { count: 0, bestWeight: rec.bestWeight };
+      } else if (rec) {
+        nextCaught[id] = { count: 0, bestWeight: rec.bestWeight };
+      }
+    }
+
+    if (totalEarned <= 0) return 0;
+
+    set((s) => ({
+      coins: s.coins + totalEarned,
+      caughtFish: nextCaught,
+    }));
+    return totalEarned;
   },
 }));

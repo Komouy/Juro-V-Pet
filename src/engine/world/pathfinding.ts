@@ -9,7 +9,6 @@ import {
   WALKABLE_RADIUS,
   distanceToCanalAxis,
   generateWorldProps,
-  isBridgeDeck,
   isInCanalOrPond,
   isOnCobblePath,
   isOnTrail,
@@ -25,7 +24,7 @@ export interface WorldPoint {
   z: number;
 }
 
-export type NavCellKind = "grass" | "trail" | "cobble" | "bridge" | "water" | "blocked";
+export type NavCellKind = "grass" | "trail" | "cobble" | "water" | "blocked";
 
 export interface NavGrid {
   size: number;
@@ -67,27 +66,11 @@ export function buildNavGrid(trees: TreeSpec[], rocks: RockSpec[]): NavGrid {
         continue;
       }
 
-      // Wooden Footbridge crossing over the canal: ALWAYS WALKABLE!
-      if (isBridgeDeck(x, z)) {
-        walkable[idx] = 1;
-        cost[idx] = 0.65;
-        kind[idx] = "bridge";
-        continue;
-      }
-
-      // Water bodies: CANNOT WALK OR SWIM IN WATER!
-      if (isInCanalOrPond(x, z)) {
-        walkable[idx] = 0;
-        cost[idx] = 999;
-        kind[idx] = "water";
-        continue;
-      }
-
+      // Water bodies: Juro floats & wades across the meandering river smoothly!
       const { dist: cDist } = distanceToCanalAxis(x, z);
-      const pondDist = Math.hypot(x - 9.5, z - 9.5);
-      if (cDist < 2.55 || pondDist < 5.45) {
-        walkable[idx] = 0;
-        cost[idx] = 999;
+      if (isInCanalOrPond(x, z) || cDist < 2.55) {
+        walkable[idx] = 1;
+        cost[idx] = 1.15;
         kind[idx] = "water";
         continue;
       }
@@ -119,12 +102,9 @@ export function buildNavGrid(trees: TreeSpec[], rocks: RockSpec[]): NavGrid {
         const p = gridToWorld(gx, gz);
         if (Math.hypot(p.x - wx, p.z - wz) <= r) {
           const idx = gz * size + gx;
-          // Never block bridge deck with obstacle margins
-          if (kind[idx] !== "bridge") {
-            walkable[idx] = 0;
-            cost[idx] = 999;
-            kind[idx] = "blocked";
-          }
+          walkable[idx] = 0;
+          cost[idx] = 999;
+          kind[idx] = "blocked";
         }
       }
     }
@@ -184,18 +164,6 @@ function findNearestWalkable(grid: NavGrid, start: GridPoint): GridPoint | null 
 }
 
 export function hasLineOfSight(grid: NavGrid, a: WorldPoint, b: WorldPoint): boolean {
-  // Do NOT allow line-of-sight shortcuts that skip across the canal from one bank to another!
-  // Juro must explicitly step onto the bridge and cross through the bridge waypoints.
-  const aOnBridge = isBridgeDeck(a.x, a.z);
-  const bOnBridge = isBridgeDeck(b.x, b.z);
-  if (!aOnBridge && !bOnBridge) {
-    const sideA = a.x - a.z > 0;
-    const sideB = b.x - b.z > 0;
-    if (sideA !== sideB) {
-      return false;
-    }
-  }
-
   const dist = Math.hypot(b.x - a.x, b.z - a.z);
   const steps = Math.ceil(dist * 3.5);
   for (let i = 1; i < steps; i++) {
@@ -211,8 +179,8 @@ export function hasLineOfSight(grid: NavGrid, a: WorldPoint, b: WorldPoint): boo
 }
 
 /**
- * A* Pathfinding that guarantees Juro NEVER steps into water and MUST cross via the Wooden Bridge
- * when traveling between the west and east sides of the valley.
+ * A* Pathfinding allowing Juro to travel smoothly across grass, sandy trails,
+ * and floating water channels while routing around trees, rocks, and buildings.
  */
 export function findPath(grid: NavGrid, from: WorldPoint, to: WorldPoint): WorldPoint[] {
   const startRaw = worldToGrid(from.x, from.z);

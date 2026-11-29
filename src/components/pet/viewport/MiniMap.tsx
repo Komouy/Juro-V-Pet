@@ -8,7 +8,6 @@ import {
   WORLD_SIZE,
   grassPatchFactor,
   groundHeightAt,
-  isBridgeDeck,
   isInCanalOrPond,
   isOnCobblePath,
   isOnTrail,
@@ -55,9 +54,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
           continue;
         }
 
-        if (isBridgeDeck(wx, wz)) {
-          ctx.fillStyle = "#cf924a";
-        } else if (isInCanalOrPond(wx, wz)) {
+        if (isInCanalOrPond(wx, wz)) {
           ctx.fillStyle = "#52b6f0";
         } else if (isOnTrail(wx, wz)) {
           ctx.fillStyle = "#f2cb77";

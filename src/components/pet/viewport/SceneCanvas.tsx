@@ -41,6 +41,7 @@ interface SceneCanvasProps {
   isHeadingToBedRef: React.RefObject<boolean>;
   isHeadingToBenchRef: React.RefObject<boolean>;
   isHeadingToTrampolineRef: React.RefObject<boolean>;
+  isHeadingToPierRef: React.RefObject<boolean>;
   isDizzyRef: React.RefObject<boolean>;
   cameraMode: CameraMode;
   orbitEnabled: boolean;
@@ -70,6 +71,12 @@ interface SceneCanvasProps {
   onCloseTrampolineMenu: () => void;
   onTrampolineArrival: () => void;
   isBouncingOnTrampoline: boolean;
+  isPierMenuOpen: boolean;
+  onFishingPierClick: () => void;
+  onStartFishing: () => void;
+  onClosePierMenu: () => void;
+  onFishingPierArrival: () => void;
+  isFishingOnPier?: boolean;
   onGroundClick?: (point: { x: number; z: number }) => void;
   onDraggingPetChange: (dragging: boolean) => void;
   onPetClick: (screenPos?: { x: number; y: number }) => void;
@@ -167,6 +174,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   isHeadingToBedRef,
   isHeadingToBenchRef,
   isHeadingToTrampolineRef,
+  isHeadingToPierRef,
   isDizzyRef,
   cameraMode,
   orbitEnabled,
@@ -196,6 +204,12 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onCloseTrampolineMenu,
   onTrampolineArrival,
   isBouncingOnTrampoline,
+  isPierMenuOpen,
+  onFishingPierClick,
+  onStartFishing,
+  onClosePierMenu,
+  onFishingPierArrival,
+  isFishingOnPier = false,
   onGroundClick,
   onDraggingPetChange,
   onPetClick,
@@ -243,6 +257,11 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         if (detectSoftwareWebGL(gl)) {
           setIsSoftwareGl(true);
         }
+        const dom = gl.domElement;
+        const handleContextLost = (e: Event) => {
+          e.preventDefault();
+        };
+        dom.addEventListener("webglcontextlost", handleContextLost, false);
       }}
       gl={{
         antialias: graphicsProfile.antialias,
@@ -345,7 +364,11 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           onStopBounce={onStopBounce}
           onCloseTrampolineMenu={onCloseTrampolineMenu}
           isBouncingOnTrampoline={isBouncingOnTrampoline}
-          onGroundClick={isIntroPlaying ? undefined : onGroundClick}
+          isPierMenuOpen={!isIntroPlaying && isPierMenuOpen}
+          onFishingPierClick={isIntroPlaying ? undefined : onFishingPierClick}
+          onStartFishing={onStartFishing}
+          onClosePierMenu={onClosePierMenu}
+          onGroundClick={isIntroPlaying || isFishingOnPier ? undefined : onGroundClick}
         />
 
         {isIntroPlaying ? (
@@ -375,6 +398,9 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               isHeadingToTrampolineRef={isHeadingToTrampolineRef}
               onTrampolineArrival={onTrampolineArrival}
               isBouncingOnTrampoline={isBouncingOnTrampoline}
+              isHeadingToPierRef={isHeadingToPierRef}
+              onFishingPierArrival={onFishingPierArrival}
+              isFishingOnPier={isFishingOnPier}
               isRaining={isRaining}
               isDizzyRef={isDizzyRef}
               level={level}

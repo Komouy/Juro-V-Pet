@@ -29,7 +29,7 @@ export function buildRetroWorld(
   const terrainSegments = opts.terrainSegments ?? 96;
 
   const ctx = createWorldBuildContext(scene, textures, shadowsEnabled, maxPointLights);
-  const { terrainMesh, waterMesh, kois } = buildTerrainAndWater(ctx, terrainSegments);
+  const { terrainMesh, waterMesh, waterfall, kois } = buildTerrainAndWater(ctx, terrainSegments);
   const landmarkHitboxes = buildLandmarks(ctx);
   const rain = buildPropsAndRain(ctx, rainCount);
 
@@ -37,6 +37,7 @@ export function buildRetroWorld(
     rootGroup: ctx.rootGroup,
     terrainMesh,
     waterMesh,
+    waterfall,
     kois,
     lanternLights: ctx.lanternLights,
     lanternBulbs: ctx.lanternBulbs,

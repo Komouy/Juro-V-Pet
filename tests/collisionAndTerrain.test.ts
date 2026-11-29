@@ -5,35 +5,40 @@ import {
   MAP_OBSTACLES,
   TREE_RING_MAX_RADIUS,
   WALKABLE_RADIUS,
+  WATER_FLOAT_SURFACE_Y,
   JURO_BED_POS,
   JURO_BENCH_POS,
+  JURO_BENCH_SLOT_1,
+  JURO_BENCH_SLOT_2,
   JURO_TRAMPOLINE_POS,
+  JURO_FISHING_PIER_POS,
+  WATER_SURFACE_Y,
+  WATERFALL_MOUTH,
   distanceToCanalAxis,
   distanceToTrail,
   getTerrainHeightAt,
+  groundHeightAt,
   getBridgeElevation,
   isWaterAt,
   isInsideObstacle,
   resolveHorizontalCollisions,
   pickScenicWaypoint,
   generateWorldProps,
-  isBridgeDeck,
 } from "../src/engine/world/mapTerrain";
 import { findPath, getGlobalNavGrid } from "../src/engine/world/pathfinding";
+import { resolveLandmarkSurfaceY } from "../src/features/character/navigation/walkPlanner";
 
 describe("Terrain & Object Collision Hull System", () => {
   it("includes all essential props, landmarks, sofa bed, and fences in MAP_OBSTACLES", () => {
     expect(MAP_OBSTACLES.length).toBeGreaterThanOrEqual(18);
 
-    // Bed backrest & armrests at Bukit Santai
-    const backrest = MAP_OBSTACLES.find((o) => Math.hypot(o.x - -16.55, o.z - 4.0) < 0.1);
-    expect(backrest).toBeDefined();
+    // Bed backrest, full mattress span & bedside nightstand at Bukit Santai
+    const bedFrameNodes = MAP_OBSTACLES.filter((o) => o.tag === "bed-frame");
+    expect(bedFrameNodes.length).toBeGreaterThanOrEqual(8);
 
-    const leftArmrest = MAP_OBSTACLES.find((o) => Math.hypot(o.x - -15.45, o.z - 1.92) < 0.1);
-    expect(leftArmrest).toBeDefined();
-
-    const rightArmrest = MAP_OBSTACLES.find((o) => Math.hypot(o.x - -15.45, o.z - 6.08) < 0.1);
-    expect(rightArmrest).toBeDefined();
+    const nightstand = MAP_OBSTACLES.find((o) => Math.hypot(o.x - -15.35, o.z - 1.35) < 0.1);
+    expect(nightstand).toBeDefined();
+    expect(nightstand?.tag).toBeUndefined();
 
     // Bench on Pos Pandang Selatan
     const bench = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 6.0, o.z - 20.6) < 0.1);
@@ -46,6 +51,10 @@ describe("Terrain & Object Collision Hull System", () => {
     // Mine at Gerbang Terowongan
     const mine = MAP_OBSTACLES.find((o) => Math.hypot(o.x - -14.2, o.z - -14.2) < 0.1);
     expect(mine).toBeDefined();
+
+    // Lantern at Pos Pandang Selatan (moved away from front of bench/sign)
+    const lanternPosPandang = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 9.4, o.z - 20.2) < 0.1);
+    expect(lanternPosPandang).toBeDefined();
   });
 
   it("calculates terrain height on Bukit Santai terrace matching hill elevation", () => {
@@ -54,17 +63,24 @@ describe("Terrain & Object Collision Hull System", () => {
   });
 
   it("treats sofa bed mattress as solid obstacle when awake, but allows access when sleeping", () => {
-    // When awake: walking into bed center is blocked
+    // When awake: walking into bed center or edges is blocked
     const awakeCol = resolveHorizontalCollisions(
       JURO_BED_POS.x,
       JURO_BED_POS.z,
       2.1,
-      0.38,
+      0.65,
       false,
       false
     );
     expect(awakeCol.hitObstacle).toBe(true);
     expect(Math.hypot(awakeCol.x - JURO_BED_POS.x, awakeCol.z - JURO_BED_POS.z)).toBeGreaterThan(0.4);
+
+    // Side edges of mattress are also blocked cleanly
+    expect(resolveHorizontalCollisions(-15.35, 2.6, 2.1, 0.65, false, false).hitObstacle).toBe(true);
+    expect(resolveHorizontalCollisions(-15.35, 5.4, 2.1, 0.65, false, false).hitObstacle).toBe(true);
+
+    // Bedside nightstand stays solid even when heading to bed
+    expect(resolveHorizontalCollisions(-15.35, 1.35, 2.1, 0.65, false, true).hitObstacle).toBe(true);
 
     // When sleeping: can rest on the mattress
     const sleepCol = resolveHorizontalCollisions(
@@ -104,11 +120,37 @@ describe("Terrain & Object Collision Hull System", () => {
     );
     expect(sitCol.x).toBeCloseTo(JURO_BENCH_POS.x, 2);
     expect(sitCol.z).toBeCloseTo(JURO_BENCH_POS.z, 2);
+
+    // 2-player bench seats (Slot 1 & Slot 2) allow both pets to sit without collision repulsion
+    const sitSlot1 = resolveHorizontalCollisions(
+      JURO_BENCH_SLOT_1.x,
+      JURO_BENCH_SLOT_1.z,
+      JURO_BENCH_SLOT_1.seatY,
+      0.38,
+      false,
+      false,
+      true
+    );
+    expect(sitSlot1.x).toBeCloseTo(JURO_BENCH_SLOT_1.x, 2);
+    expect(sitSlot1.z).toBeCloseTo(JURO_BENCH_SLOT_1.z, 2);
+
+    const sitSlot2 = resolveHorizontalCollisions(
+      JURO_BENCH_SLOT_2.x,
+      JURO_BENCH_SLOT_2.z,
+      JURO_BENCH_SLOT_2.seatY,
+      0.38,
+      false,
+      false,
+      true
+    );
+    expect(sitSlot2.x).toBeCloseTo(JURO_BENCH_SLOT_2.x, 2);
+    expect(sitSlot2.z).toBeCloseTo(JURO_BENCH_SLOT_2.z, 2);
   });
 
-  it("blocks Juro from walking or swimming into the water and keeps him on dry land", () => {
+  it("allows Juro to float and walk freely on canal and pond water without sinking", () => {
     const pondCenter = { x: 9.5, z: 9.5 };
     expect(isWaterAt(pondCenter.x, pondCenter.z)).toBe(true);
+    expect(getTerrainHeightAt(pondCenter.x, pondCenter.z)).toBeCloseTo(WATER_FLOAT_SURFACE_Y, 3);
 
     const resolved = resolveHorizontalCollisions(
       pondCenter.x,
@@ -118,19 +160,21 @@ describe("Terrain & Object Collision Hull System", () => {
       false,
       false
     );
-    expect(resolved.hitObstacle).toBe(true);
-    expect(isWaterAt(resolved.x, resolved.z)).toBe(false);
+    expect(resolved.hitObstacle).toBe(false);
+    expect(isWaterAt(resolved.x, resolved.z)).toBe(true);
   });
 
-  it("allows Juro to traverse the wooden footbridge and calculates bridge deck arch", () => {
-    const bridgeCenter = { x: -3.2, z: -3.2 };
-    const bridgeElev = getBridgeElevation(bridgeCenter.x, bridgeCenter.z);
-    expect(bridgeElev).toBeGreaterThan(0.5);
-    // On bridge deck, isWaterAt returns false
-    expect(isWaterAt(bridgeCenter.x, bridgeCenter.z)).toBe(false);
+  it("confirms the wooden footbridge is removed and its canal crossing is open water", () => {
+    const oldBridgeCenter = { x: -3.2, z: -3.2 };
+    expect(getBridgeElevation(oldBridgeCenter.x, oldBridgeCenter.z)).toBeNull();
+    expect(isWaterAt(oldBridgeCenter.x, oldBridgeCenter.z)).toBe(true);
+    expect(getTerrainHeightAt(oldBridgeCenter.x, oldBridgeCenter.z)).toBeCloseTo(
+      WATER_FLOAT_SURFACE_Y,
+      3
+    );
   });
 
-  it("routes Juro across the Wooden Bridge to reach the opposite side of the canal without entering water", () => {
+  it("routes Juro directly across the water canal to reach the opposite bank", () => {
     const navGrid = getGlobalNavGrid();
     const westBank = { x: -15.0, z: 4.0 }; // Bukit Santai lounge
     const eastBank = { x: 13.4, z: -0.6 }; // WARUNG plaza
@@ -138,13 +182,28 @@ describe("Terrain & Object Collision Hull System", () => {
     const path = findPath(navGrid, westBank, eastBank);
     expect(path.length).toBeGreaterThan(0);
 
-    // Path must cross the wooden bridge
-    const hasBridgeWaypoint = path.some((pt) => isBridgeDeck(pt.x, pt.z));
-    expect(hasBridgeWaypoint).toBe(true);
+    // Sample segments along the smoothed path to confirm crossing open water directly
+    const chain = [westBank, ...path];
+    let crossesWater = false;
+    for (let i = 0; i < chain.length - 1; i++) {
+      for (let s = 0; s <= 10; s++) {
+        const t = s / 10;
+        const sx = chain[i].x + (chain[i + 1].x - chain[i].x) * t;
+        const sz = chain[i].z + (chain[i + 1].z - chain[i].z) * t;
+        if (isWaterAt(sx, sz)) {
+          crossesWater = true;
+          break;
+        }
+      }
+      if (crossesWater) break;
+    }
+    expect(crossesWater).toBe(true);
 
-    // No waypoint in the path can be in water!
-    const anyInWater = path.some((pt) => isWaterAt(pt.x, pt.z));
-    expect(anyInWater).toBe(false);
+    // Direct target inside lotus pond is reachable cleanly
+    const pondPath = findPath(navGrid, eastBank, { x: 9.5, z: 9.5 });
+    expect(pondPath.length).toBeGreaterThan(0);
+    const end = pondPath[pondPath.length - 1];
+    expect(isWaterAt(end.x, end.z)).toBe(true);
   });
 
   it("treats mushroom trampoline as solid obstacle when wandering, but allows Juro onto it when bouncing", () => {
@@ -251,8 +310,34 @@ describe("Terrain & Object Collision Hull System", () => {
     expect(resolveHorizontalCollisions(17.56, -1.05, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
     expect(resolveHorizontalCollisions(15.89, -2.57, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
 
-    // Bridge side railing blocks sideways clip while center bridge deck stays clear
-    expect(resolveHorizontalCollisions(-2.1, -2.1, 0.9, 0.5).hitObstacle).toBe(true);
+    // Moved riverside lanterns act as solid obstacles, while old bridge spot is clear open water
+    expect(resolveHorizontalCollisions(-7.9, 2.9, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
+    expect(resolveHorizontalCollisions(2.6, -7.8, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
     expect(isInsideObstacle(-3.2, -3.2, 0.35)).toBe(false);
+  });
+
+  it("removes the old round pond, flows river continuously to waterfall mouth, and supports fishing pier deck", () => {
+    // Old round pond bulges away from the meandering river channel are dry land
+    expect(isWaterAt(5.5, 11.5)).toBe(false);
+    expect(isWaterAt(13.5, 6.0)).toBe(false);
+
+    // River terminates right on the island perimeter for the waterfall cascade
+    const mouthR = Math.hypot(WATERFALL_MOUTH.x, WATERFALL_MOUTH.z);
+    expect(mouthR).toBeCloseTo(ISLAND_RADIUS, 1);
+    expect(isWaterAt(WATERFALL_MOUTH.x, WATERFALL_MOUTH.z)).toBe(true);
+    expect(groundHeightAt(WATERFALL_MOUTH.x, WATERFALL_MOUTH.z)).toBeLessThan(WATER_SURFACE_Y);
+
+    // Fishing pier sits inside walkable island perimeter and elevates Juro cleanly on its deck
+    expect(Math.hypot(JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.z)).toBeLessThanOrEqual(WALKABLE_RADIUS);
+    expect(isInsideObstacle(JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.z, 0.35)).toBe(false);
+    const pierDeckY = resolveLandmarkSurfaceY(
+      JURO_FISHING_PIER_POS.x,
+      JURO_FISHING_PIER_POS.z,
+      -0.4,
+      "idle",
+      false,
+      false
+    );
+    expect(pierDeckY).toBeCloseTo(JURO_FISHING_PIER_POS.deckY, 3);
   });
 });

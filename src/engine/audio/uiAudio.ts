@@ -192,5 +192,44 @@ export function createUiAudio(core: AudioCore) {
         peakGain: 0.25,
       });
     },
+
+    playFishCast: () => {
+      core.playTone({
+        freq: 340,
+        endFreq: 680,
+        duration: 0.14,
+        stopPad: 0.02,
+        type: "sine",
+        peakGain: 0.42,
+      });
+      core.playTone({
+        freq: 220,
+        endFreq: 130,
+        delay: 0.16,
+        duration: 0.12,
+        stopPad: 0.02,
+        type: "triangle",
+        peakGain: 0.48,
+      });
+    },
+
+    playFishBite: () => {
+      core.playSequence([784, 1046.5], 0.075, 0.09, "square", 0.44);
+    },
+
+    playFishReelTick: () => {
+      core.playTone({
+        freq: 520,
+        endFreq: 420,
+        duration: 0.032,
+        stopPad: 0.005,
+        type: "triangle",
+        peakGain: 0.26,
+      });
+    },
+
+    playFishCatch: () => {
+      core.playSequence([523.25, 659.25, 783.99, 1046.5], 0.085, 0.14, "triangle", 0.56);
+    },
   };
 }

@@ -46,9 +46,24 @@ export class AudioCore {
 
   public unlockAudio(): void {
     if (typeof window === "undefined") return;
+    if (typeof document !== "undefined" && document.hidden) return;
     const ctx = this.initCtx(true);
     if (ctx && ctx.state === "suspended") {
       ctx.resume().catch(() => {});
+    }
+  }
+
+  public suspendForBackground(): void {
+    if (this.ctx && this.ctx.state === "running") {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  public resumeFromBackground(): void {
+    if (!this.isEnabled()) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
     }
   }
 
@@ -87,8 +102,9 @@ export class AudioCore {
 
   public playTone(opts: ToneStepOptions): void {
     if (!this.isEnabled()) return;
+    if (typeof document !== "undefined" && document.hidden) return;
     const ctx = this.initCtx();
-    if (!ctx) return;
+    if (!ctx || ctx.state === "suspended") return;
 
     try {
       const startTime = ctx.currentTime + (opts.delay ?? 0);

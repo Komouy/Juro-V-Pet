@@ -15,49 +15,20 @@ export interface JuroChatModalProps {
   onSendMessage: (message: string) => void;
   isLoading: boolean;
   petName: string;
-  hunger?: number;
-  energy?: number;
-  cleanliness?: number;
-  happiness?: number;
-  isSleeping?: boolean;
+  isDockMode?: boolean;
 }
 
-function getDynamicQuickPrompts(props: JuroChatModalProps): string[] {
-  const prompts: string[] = [];
-
-  if ((props.hunger ?? 100) < 45) {
-    prompts.push("Apakah kamu lapar?");
-  }
-  if ((props.cleanliness ?? 100) < 45) {
-    prompts.push("Ayo mandi busa!");
-  }
-  if (props.isSleeping || (props.energy ?? 100) < 40) {
-    prompts.push("Sudah mengantuk?");
-  }
-  if ((props.happiness ?? 100) < 45) {
-    prompts.push("Semangat ya, Juro!");
-  }
-
-  const defaults: string[] = [
-    
-  ];
-
-  for (const d of defaults) {
-    if (prompts.length >= 4) break;
-    if (!prompts.includes(d)) {
-      prompts.push(d);
-    }
-  }
-
-  return prompts.slice(0, 4);
-}
-
-export const JuroChatModal: React.FC<JuroChatModalProps> = (props) => {
-  const { isOpen, onClose, onSendMessage, isLoading, petName } = props;
+export const JuroChatModal: React.FC<JuroChatModalProps> = ({
+  isOpen,
+  onClose,
+  onSendMessage,
+  isLoading,
+  petName,
+  isDockMode = true,
+}) => {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(() => getChatHistory());
   const scrollEndRef = useRef<HTMLDivElement>(null);
-  const quickPrompts = getDynamicQuickPrompts(props);
 
   useEffect(() => {
     return onChatHistoryChanged((next) => {
@@ -80,12 +51,6 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = (props) => {
     onSendMessage(trimmed);
   };
 
-  const handleQuickPrompt = (prompt: string) => {
-    if (isLoading) return;
-    soundEffects.playClick();
-    onSendMessage(prompt);
-  };
-
   const handleClearHistory = () => {
     soundEffects.playDismiss();
     clearChatHistory();
@@ -94,7 +59,11 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = (props) => {
   const recentMessages = messages.slice(-12);
 
   return (
-    <div className="animate-tray-enter absolute bottom-17 sm:bottom-19 left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#09090B] p-3.5 select-none">
+    <div
+      className={`animate-tray-enter absolute ${
+        isDockMode ? "bottom-[88px] sm:bottom-[96px]" : "bottom-4 sm:bottom-6"
+      } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#09090B] p-3.5 select-none`}
+    >
       <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-2 mb-2.5">
         <div className="flex items-center gap-2">
           <MessageSquare size={15} className="text-juro-orange" />
@@ -132,7 +101,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = (props) => {
       <div className="max-h-48 overflow-y-auto rounded-[5px] bg-[#F5F0E4] dark:bg-[#14151B] border-2 border-charcoal/20 dark:border-[#3F424E] p-2.5 mb-2.5">
         {recentMessages.length === 0 && !isLoading ? (
           <div className="py-5 px-3 text-xs text-neutral-600 dark:text-neutral-400 text-center">
-            Mulai percakapan dengan {petName} melalui sapaan cepat atau ketik pesan di bawah.
+            Mulai percakapan dengan {petName} dengan mengetik pesan di bawah.
           </div>
         ) : (
           <div className="flex flex-col">
@@ -190,23 +159,6 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = (props) => {
         )}
         <div ref={scrollEndRef} />
       </div>
-
-      {/* Dynamic Contextual Quick Prompts */}
-      {quickPrompts.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-2.5">
-          {quickPrompts.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              disabled={isLoading}
-              onClick={() => handleQuickPrompt(prompt)}
-              className="console-btn-bevel px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/70 dark:border-[#3F424E] text-[11px] font-medium text-charcoal dark:text-neutral-200 hover:border-juro-orange hover:text-juro-orange disabled:opacity-50 cursor-pointer"
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Cartridge Input Form */}
       <form onSubmit={handleSubmit} className="flex items-center gap-2">

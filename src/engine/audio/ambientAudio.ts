@@ -116,6 +116,7 @@ const BGM_TRACKS: Record<BgmTrack, TrackDef> = {
 export class AmbientAudioController {
   private currentTrack: BgmTrack = "meadow";
   private isBgmPlaying = false;
+  private pausedByBackground = false;
   private bgmIntervalId: ReturnType<typeof setInterval> | null = null;
   private bgmStep = 0;
   private bgmNextNoteTime = 0;
@@ -127,8 +128,13 @@ export class AmbientAudioController {
 
   public startBgm(): void {
     if (!this.core.isEnabled()) return;
+    if (typeof document !== "undefined" && document.hidden) {
+      this.pausedByBackground = true;
+      return;
+    }
     const ctx = this.core.initCtx();
     if (!ctx) return;
+    this.pausedByBackground = false;
     if (this.isBgmPlaying && this.bgmIntervalId) return;
 
     this.isBgmPlaying = true;
@@ -168,7 +174,26 @@ export class AmbientAudioController {
       this.core.unlockAudio();
       this.startBgm();
     } else {
+      this.pausedByBackground = false;
       this.stopBgm();
+    }
+  }
+
+  public handleAppBackground(): void {
+    if (this.isBgmPlaying) {
+      this.pausedByBackground = true;
+    }
+    this.stopBgm();
+    this.core.suspendForBackground();
+  }
+
+  public handleAppForeground(): void {
+    if (!this.core.isEnabled()) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    this.core.resumeFromBackground();
+    if (this.pausedByBackground) {
+      this.pausedByBackground = false;
+      this.startBgm();
     }
   }
 
@@ -190,6 +215,7 @@ export class AmbientAudioController {
   }
 
   private scheduleBgm(): void {
+    if (typeof document !== "undefined" && document.hidden) return;
     const ctx = this.core.initCtx();
     if (!ctx || ctx.state !== "running" || !this.core.isEnabled() || !this.isBgmPlaying) return;
     const track = BGM_TRACKS[this.currentTrack];

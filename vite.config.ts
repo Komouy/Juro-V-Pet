@@ -49,10 +49,13 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          if (id.includes('three') || id.includes('@react-three')) return 'vendor-three';
-          if (id.includes('firebase')) return 'vendor-firebase';
-          if (id.includes('lucide-react') || id.includes('motion')) return 'vendor-ui';
+          const normId = id.replace(/\\/g, '/');
+          if (!normId.includes('node_modules')) return undefined;
+          if (normId.includes('/three/') && !normId.includes('@react-three')) return 'vendor-three-core';
+          if (normId.includes('@react-three') || normId.includes('three-stdlib')) return 'vendor-three-react';
+          if (normId.includes('firebase')) return 'vendor-firebase';
+          if (normId.includes('dexie')) return 'vendor-dexie';
+          if (normId.includes('lucide-react') || normId.includes('motion')) return 'vendor-ui';
           return undefined;
         },
       },

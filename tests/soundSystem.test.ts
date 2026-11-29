@@ -61,6 +61,10 @@ describe("Sound & BGM Audio System", () => {
       soundEffects.playPurr();
       soundEffects.playMunch();
       soundEffects.playKeyTap();
+      soundEffects.playFishCast();
+      soundEffects.playFishBite();
+      soundEffects.playFishReelTick();
+      soundEffects.playFishCatch();
     }).not.toThrow();
   });
 
@@ -68,5 +72,13 @@ describe("Sound & BGM Audio System", () => {
     soundEffects.syncSoundEnabled(false);
     expect(useUIStore.getState().soundEnabled).toBe(true); // store is independent
     soundEffects.syncSoundEnabled(true);
+  });
+
+  it("suspends and resumes audio cleanly on app background/foreground lifecycle", () => {
+    expect(() => {
+      soundEffects.startBgm();
+      soundEffects.handleAppBackground();
+      soundEffects.handleAppForeground();
+    }).not.toThrow();
   });
 });

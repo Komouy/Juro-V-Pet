@@ -1,16 +1,20 @@
 import * as THREE from "three";
 import {
   ISLAND_RADIUS,
+  RIVER_SAMPLES,
+  WATER_SURFACE_Y,
   WORLD_SIZE,
   distanceToTrail,
   grassPatchFactor,
   groundHeightAt,
 } from "../../../engine/world/mapTerrain";
-import type { AnimatedKoi, WorldBuildContext } from "./worldBuilderTypes";
+import { buildWaterfall } from "./waterfallBuilder";
+import type { AnimatedKoi, WaterfallSystem, WorldBuildContext } from "./worldBuilderTypes";
 
 export interface TerrainAndWaterResult {
   terrainMesh: THREE.Mesh;
   waterMesh: THREE.Mesh;
+  waterfall: WaterfallSystem;
   kois: AnimatedKoi[];
 }
 
@@ -257,9 +261,64 @@ export function buildTerrainAndWater(
   cliffMesh.name = "island-cliff-skirt";
   rootGroup.add(cliffMesh);
 
-  // 2. Canal & Pond Water + Aquatic Flora & Fauna
-  const waterGeo = trackGeo(new THREE.PlaneGeometry(36, 36, 12, 12));
-  waterGeo.rotateX(-Math.PI / 2);
+  // 2. Meandering River Ribbon Water + 3D Waterfall + Aquatic Flora & Fauna
+  const sampleCount = RIVER_SAMPLES.length;
+  const wPositions = new Float32Array(sampleCount * 2 * 3);
+  const wUvs = new Float32Array(sampleCount * 2 * 2);
+  const wIndices: number[] = [];
+  let accumLen = 0;
+
+  for (let i = 0; i < sampleCount; i++) {
+    const [cx, cz] = RIVER_SAMPLES[i];
+    const [px, pz] = RIVER_SAMPLES[Math.max(0, i - 1)];
+    const [nx, nz] = RIVER_SAMPLES[Math.min(sampleCount - 1, i + 1)];
+    if (i > 0) {
+      accumLen += Math.hypot(cx - px, cz - pz);
+    }
+
+    const tx = nx - px;
+    const tz = nz - pz;
+    const tLen = Math.hypot(tx, tz) || 1;
+    // Perpendicular unit normal across river channel
+    const perpX = -tz / tLen;
+    const perpZ = tx / tLen;
+
+    const progress = i / Math.max(1, sampleCount - 1);
+    const halfWidth = progress > 0.85 ? 2.85 : 2.75;
+
+    const li = i * 2;
+    const ri = i * 2 + 1;
+
+    wPositions[li * 3] = cx - perpX * halfWidth;
+    wPositions[li * 3 + 1] = WATER_SURFACE_Y;
+    wPositions[li * 3 + 2] = cz - perpZ * halfWidth;
+
+    wPositions[ri * 3] = cx + perpX * halfWidth;
+    wPositions[ri * 3 + 1] = WATER_SURFACE_Y;
+    wPositions[ri * 3 + 2] = cz + perpZ * halfWidth;
+
+    wUvs[li * 2] = 0;
+    wUvs[li * 2 + 1] = accumLen * 0.22;
+    wUvs[ri * 2] = 1.1;
+    wUvs[ri * 2 + 1] = accumLen * 0.22;
+  }
+
+  for (let i = 0; i < sampleCount - 1; i++) {
+    const l0 = i * 2;
+    const r0 = l0 + 1;
+    const l1 = (i + 1) * 2;
+    const r1 = l1 + 1;
+    // Winding for upward +Y normal
+    wIndices.push(l0, r0, l1);
+    wIndices.push(r0, r1, l1);
+  }
+
+  const waterGeo = trackGeo(new THREE.BufferGeometry());
+  waterGeo.setAttribute("position", new THREE.BufferAttribute(wPositions, 3));
+  waterGeo.setAttribute("uv", new THREE.BufferAttribute(wUvs, 2));
+  waterGeo.setIndex(wIndices);
+  waterGeo.computeVertexNormals();
+
   const waterMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.waterPixel,
@@ -271,9 +330,12 @@ export function buildTerrainAndWater(
     })
   );
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-  waterMesh.position.set(-1, -0.32, -1);
   waterMesh.receiveShadow = shadowsEnabled;
+  waterMesh.name = "river-water";
   rootGroup.add(waterMesh);
+
+  // Build 3D Waterfall at southern-east island cliff edge
+  const waterfall = buildWaterfall(ctx);
 
   const lilyMat = trackMat(new THREE.MeshStandardMaterial({ color: "#73c956", roughness: 0.7 }));
   const lotusMat = trackMat(new THREE.MeshStandardMaterial({ color: "#ff9ec2", roughness: 0.55 }));
@@ -282,13 +344,13 @@ export function buildTerrainAndWater(
   );
   const sharedLotusPetalGeo = trackGeo(new THREE.SphereGeometry(0.14, 6, 5));
   const lilySpecs: Array<[number, number, number, boolean]> = [
-    [8.2, 8.6, 0.75, true],
-    [11.4, 8.4, 0.62, false],
-    [10.8, 11.4, 0.8, true],
-    [7.4, 10.9, 0.58, false],
-    [12.2, 10.2, 0.65, true],
-    [-8.5, -7.8, 0.48, false],
-    [2.1, 2.7, 0.52, true],
+    [-8.5, -7.8, 0.52, false],
+    [-2.4, -3.5, 0.56, true],
+    [2.1, 2.2, 0.54, true],
+    [7.2, 7.6, 0.62, true],
+    [10.8, 9.6, 0.58, false],
+    [14.2, 13.5, 0.64, true],
+    [17.8, 17.6, 0.52, false],
   ];
   for (const [lx, lz, lr, hasFlower] of lilySpecs) {
     const pad = new THREE.Mesh(sharedLilyPadGeo, lilyMat);
@@ -316,11 +378,11 @@ export function buildTerrainAndWater(
   const sharedReedStemGeo = trackGeo(new THREE.CylinderGeometry(0.03, 0.04, 1.0, 5));
   const sharedReedHeadGeo = trackGeo(new THREE.CapsuleGeometry(0.06, 0.16, 3, 5));
   const reedCoords: Array<[number, number]> = [
-    [5.6, 7.6],
-    [6.1, 12.1],
-    [13.4, 7.3],
-    [13.6, 11.9],
     [-6.2, -9.2],
+    [-1.4, -4.4],
+    [5.8, 6.2],
+    [11.4, 13.0],
+    [17.6, 15.8],
   ];
   for (const [rx, rz] of reedCoords) {
     for (let k = 0; k < 3; k++) {
@@ -416,51 +478,51 @@ export function buildTerrainAndWater(
       phase: 1.75,
       scale: 0.92,
     },
-    // Pond fish #1: Classic Tancho Koi circling lotus pond
+    // Mid-river fish #4: Classic Tancho Koi patrolling bend near center river
     {
       bodyColor: "#ffffff",
       spotColor: "#ef4444",
       finColor: "#fed7aa",
       spotLayout: "tancho",
-      centerX: 9.6,
-      centerZ: 9.4,
-      radiusX: 2.55,
-      radiusZ: 2.25,
-      pathRotation: 0.3,
-      meanderAmp: 0.15,
-      speed: 0.42,
+      centerX: 8.6,
+      centerZ: 8.2,
+      radiusX: 3.4,
+      radiusZ: 0.72,
+      pathRotation: Math.PI / 4,
+      meanderAmp: 0.18,
+      speed: 0.4,
       phase: 0.0,
-      scale: 1.12,
+      scale: 1.08,
     },
-    // Pond fish #2: Golden Hi-Utsuri circling outer pond
+    // Lower-river fish #5: Golden Hi-Utsuri swimming beside fishing pier
     {
       bodyColor: "#ff8552",
       spotColor: "#27272a",
       finColor: "#fdba74",
       spotLayout: "showa",
-      centerX: 9.4,
-      centerZ: 9.7,
-      radiusX: 3.25,
-      radiusZ: 2.75,
-      pathRotation: -0.25,
-      meanderAmp: 0.18,
+      centerX: 15.4,
+      centerZ: 15.0,
+      radiusX: 3.6,
+      radiusZ: 0.76,
+      pathRotation: Math.PI / 4,
+      meanderAmp: 0.2,
       speed: 0.35,
       phase: 2.4,
       scale: 1.04,
     },
-    // Pond fish #3: Azure Asagi smaller koi darting inside pond
+    // Lower-river fish #6: Azure Asagi smaller koi darting near pier cove
     {
       bodyColor: "#7dd3fc",
       spotColor: "#fb923c",
       finColor: "#e0f2fe",
       spotLayout: "kohaku",
-      centerX: 9.8,
-      centerZ: 9.2,
-      radiusX: 1.75,
-      radiusZ: 1.95,
-      pathRotation: 0.5,
-      meanderAmp: 0.14,
-      speed: 0.5,
+      centerX: 17.5,
+      centerZ: 17.1,
+      radiusX: 2.8,
+      radiusZ: 0.68,
+      pathRotation: Math.PI / 4,
+      meanderAmp: 0.16,
+      speed: 0.48,
       phase: 4.5,
       scale: 0.88,
     },
@@ -623,10 +685,11 @@ export function buildTerrainAndWater(
     kois.push({
       group: duckGroup,
       tail: dTail,
-      centerX: 9.2 + d * 1.1,
-      centerZ: 8.8 + d * 0.9,
-      radiusX: 1.3 + d * 0.5,
-      radiusZ: 1.1 + d * 0.45,
+      centerX: 9.2 + d * 2.2,
+      centerZ: 8.8 + d * 2.1,
+      radiusX: 1.1 + d * 0.3,
+      radiusZ: 0.65,
+      pathRotation: Math.PI / 4,
       baseY: -0.27,
       speed: 0.32 + d * 0.08,
       phase: d * 1.6,
@@ -634,5 +697,5 @@ export function buildTerrainAndWater(
     });
   }
 
-  return { terrainMesh, waterMesh, kois };
+  return { terrainMesh, waterMesh, waterfall, kois };
 }

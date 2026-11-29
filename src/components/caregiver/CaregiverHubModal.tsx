@@ -13,6 +13,7 @@ import {
   Gamepad2,
   Moon,
   Heart,
+  Fish,
   ShoppingBag,
 } from "lucide-react";
 import { useCaregiverStore } from "../../stores/caregiverStore";
@@ -40,6 +41,8 @@ function getActionIcon(type: CareActionType) {
       return <Moon size={13} className="text-indigo-400" />;
     case "pet":
       return <Heart size={13} className="text-pink-500" />;
+    case "fishing":
+      return <Fish size={13} className="text-sky-500" />;
     case "shop":
     case "skin":
     case "accessory":

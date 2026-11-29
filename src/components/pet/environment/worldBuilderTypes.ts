@@ -31,10 +31,27 @@ export interface RainSystem {
   ripplePhases: Float32Array;
 }
 
+export interface WaterfallMistPuff {
+  mesh: THREE.Mesh;
+  baseX: number;
+  baseY: number;
+  baseZ: number;
+  baseScale: number;
+  phase: number;
+  speed: number;
+  isBase: boolean;
+}
+
+export interface WaterfallSystem {
+  group: THREE.Group;
+  mistPuffs: WaterfallMistPuff[];
+}
+
 export interface BuiltWorld {
   rootGroup: THREE.Group;
   terrainMesh: THREE.Mesh;
   waterMesh: THREE.Mesh;
+  waterfall: WaterfallSystem;
   kois: AnimatedKoi[];
   lanternLights: THREE.PointLight[];
   lanternBulbs: THREE.Mesh[];

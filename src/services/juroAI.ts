@@ -54,13 +54,13 @@ export interface PetChatContext {
 }
 
 export const JURO_FALLBACK_REPLIES = [
-  "Senang bisa berbincang denganmu. Ada yang ingin kita lakukan bersama hari ini?",
-  "Juro siap menemani aktivitasmu di lembah hari ini.",
-  "Udara di padang rumput terasa sejuk dan menyenangkan.",
-  "Terima kasih sudah meluangkan waktu untuk merawat dan menemani Juro.",
-  "Juro sedang menikmati suasana alam lembah yang tenang.",
-  "Semua kebutuhan Juro terpantau dengan baik, terima kasih atas perhatianmu.",
-  "Juro sedang beristirahat sejenak sambil menikmati pemandangan sekitar.",
+  "Hihi, senang sekali bisa ngobrol denganmu! Hari ini kita main apa?",
+  "Juro selalu siap menemanimu jalan-jalan keliling lembah!",
+  "Semilir angin di rumput sejuk banget ya! Badan jeli Juro jadi adem.",
+  "Terima kasih ya sudah selalu sayang dan merawat Juro dengan baik!",
+  "Juro suka banget menikmati alam lembah yang damai bersamamu.",
+  "Semua kebutuhan Juro sudah terpenuhi, perut kenyang dan hati senang!",
+  "Juro lagi santai sejenak sambil memandang langit lembah yang indah.",
 ];
 
 export function computePetLocation(context: {
@@ -174,10 +174,10 @@ export function computePetActivity(context: {
   currentFoodName?: string;
   currentToyName?: string;
 }): string {
-  if (context.isDizzy) return "sedang pusing dan kehilangan keseimbangan sejenak";
+  if (context.isDizzy) return "sedang pusing dan limbung melihat bintang kelap-kelip";
   if (context.isSleeping || context.currentState === "sleep") return "sedang tidur nyenyak di tempat tidurnya";
   if (context.isSittingOnBench) return "sedang duduk santai di kursi kayu bukit timur menikmati pemandangan lembah";
-  if (context.isBouncingOnTrampoline) return "sedang melatih ketangkasan melompat di atas trampolin jamur";
+  if (context.isBouncingOnTrampoline) return "sedang asyik melompat-lompat tinggi di atas trampolin jamur";
   if (context.isInWater) return "sedang berenang mengarungi aliran sungai yang jernih dan sejuk";
   if (context.isPetting) return "sedang dielus-elus dengan hangat oleh pengasuh";
   if (context.isBathing) return "sedang dimandikan dengan busa sabun dan bilasan air sejuk";
@@ -187,9 +187,9 @@ export function computePetActivity(context: {
   }
   if (context.isPlaying || context.currentState === "play") {
     const toy = context.currentToyName ? `${context.currentToyName}` : "mainan";
-    return `sedang fokus beraktivitas memainkan ${toy}`;
+    return `sedang asyik bermain dan bersenang-senang dengan ${toy}`;
   }
-  if (context.isDragging || context.currentState === "dragging") return "sedang dipindahkan posisinya melintasi udara";
+  if (context.isDragging || context.currentState === "dragging") return "sedang melayang di udara diangkat pengasuh";
   if (context.currentState === "wander") return "sedang berjalan-jalan menjelajahi padang rumput lembah";
   if (context.currentState === "curious") return "sedang mengamati lingkungan sekitar lembah dengan saksama";
   if (context.currentState === "happy") return "sedang dalam kondisi sangat bersemangat dan gembira";
@@ -227,7 +227,7 @@ export function getContextualFallbackReply(
     promptLower.includes("emosi") ||
     promptLower.includes("mikirin")
   ) {
-    return `Perasaan Juro saat ini sedang ${emo.primaryEmotion.toLowerCase()}. ${emo.thoughtSummary}`;
+    return `Perasaan Juro saat ini sedang ${emo.primaryEmotion.toLowerCase()}! ${emo.thoughtSummary}`;
   }
 
   if (
@@ -236,11 +236,11 @@ export function getContextualFallbackReply(
     promptLower.includes("lokasi") ||
     promptLower.includes("posisi")
   ) {
-    if (tier <= 1) return `Juro berada di ${loc.locationName}. Suasananya sejuk dan luas.`;
+    if (tier <= 1) return `Juro lagi di ${loc.locationName}! Tempatnya sejuk dan asyik sekali.`;
     if (tier <= 3) {
-      return `Juro sedang berada di ${loc.locationName}. Di sekitar sini ${ambient}, suasananya nyaman untuk beraktivitas bersama.`;
+      return `Juro lagi ada di ${loc.locationName} nih. Di sekitar sini ${ambient}, asyik banget buat main bareng!`;
     }
-    return `Juro saat ini berada di ${loc.locationName}. Keadaan lingkungan di sini ${ambient}. Suasana di sudut lembah ini sangat tenang.`;
+    return `Sekarang Juro ada di ${loc.locationName}. Suasana lembah ${ambient}, damai sekali bisa santai di sini bersamamu.`;
   }
 
   if (
@@ -250,11 +250,11 @@ export function getContextualFallbackReply(
     promptLower.includes("buat apa")
   ) {
     const act = context?.currentActivity || (context ? computePetActivity(context) : "sedang berdiri santai");
-    if (tier <= 1) return `Juro ${act} di ${loc.locationName}.`;
+    if (tier <= 1) return `Juro lagi ${act} di ${loc.locationName}!`;
     if (tier <= 3) {
-      return `Juro ${act} di ${loc.locationName}. Kondisi Juro saat ini sedang ${emo.primaryEmotion.toLowerCase()}.`;
+      return `Juro lagi asyik ${act} di ${loc.locationName} nih. Hati Juro lagi ${emo.primaryEmotion.toLowerCase()}!`;
     }
-    return `Saat ini Juro ${act} di ${loc.locationName}. Suasana hati Juro terasa ${emo.primaryEmotion.toLowerCase()} dan senang bisa menemanimu.`;
+    return `Saat ini Juro lagi asyik ${act} di ${loc.locationName}. Hati Juro ${emo.primaryEmotion.toLowerCase()} dan senang sekali bisa menemanimu!`;
   }
 
   if (
@@ -263,29 +263,29 @@ export function getContextualFallbackReply(
     promptLower.includes("suasana") ||
     promptLower.includes("di luar")
   ) {
-    if (tier <= 1) return `Kondisi di luar ${ambient}. Pemandangannya indah.`;
+    if (tier <= 1) return `Di luar lagi ${ambient}! Pemandangan di lembah indah sekali.`;
     if (tier <= 3) {
-      return `Di sekitar lembah saat ini ${ambient}. Pemandangan di ${loc.locationName} tampak sangat asri.`;
+      return `Wah, di sekitar lembah saat ini ${ambient}. Pemandangan dari ${loc.locationName} asri dan cantik banget!`;
     }
-    return `Lembah sedang memperlihatkan keasriannya, ${ambient}. Sangat menenangkan menikmati waktu di ${loc.locationName}.`;
+    return `Keindahan lembah sedang memancar, ${ambient}. Sangat menyejukkan hati menikmati waktu di ${loc.locationName} bersamamu.`;
   }
 
   if (context?.interactionType === "feed" || context?.isEating || context?.currentState === "eating") {
     const food = context?.currentFoodName || "makanan";
-    if (tier <= 1) return `Terima kasih, ${food} ini lezat dan mengenyangkan.`;
+    if (tier <= 1) return `Wah, ${food} ini enak dan manis sekali! Juro kenyang dan senang.`;
     if (tier <= 3) {
-      return `${food} ini terasa lezat dan menyegarkan dinikmati di ${loc.locationName}. Juro kenyang dan siap melanjutkan aktivitas.`;
+      return `Nyam nyam! ${food} ini lezat dan segar dinikmati di ${loc.locationName}. Perut Juro kenyang, ayo lanjut main!`;
     }
-    return `Terima kasih atas hidangan ${food} ini. Rasanya sangat lezat dinikmati di ${loc.locationName}, energi Juro kini pulih kembali.`;
+    return `Terima kasih banyak ya! ${food} ini lezat dan menyegarkan dinikmati di ${loc.locationName}, energi Juro pulih dan kenyang kembali.`;
   }
 
   if (context?.interactionType === "play" || context?.isPlaying || context?.currentState === "play") {
     const toy = context?.currentToyName || "mainan";
-    if (tier <= 1) return `Bermain dan melompat bersama ${toy} sangat menyenangkan.`;
+    if (tier <= 1) return `Hihi, seru banget bermain dan melompat bersama ${toy}! Ayo lempar lagi bersama Juro!`;
     if (tier <= 3) {
-      return `Aktivitas bermain dan melompat bersama ${toy} di ${loc.locationName} sangat seru dan melatih kelincahan gerak Juro.`;
+      return `Asyik banget bermain dan melompat bersama ${toy} di ${loc.locationName}! Juro jadi makin lincah dan bersemangat!`;
     }
-    return `Bermain dan melompat bersama ${toy} di ${loc.locationName} memberikan latihan ketangkasan yang baik dan suasana hati yang menyenangkan.`;
+    return `Bermain dan melompat bersama ${toy} di ${loc.locationName} seru sekali! Melatih ketangkasan Juro sambil tertawa gembira bersamamu.`;
   }
 
   if (
@@ -293,75 +293,75 @@ export function getContextualFallbackReply(
     context?.interactionType === "bath_rinse" ||
     context?.isBathing
   ) {
-    if (tier <= 1) return "Tubuh Juro dibersihkan dengan sabun hingga segar dan bersih.";
+    if (tier <= 1) return "Airnya sejuk dan segar! Tubuh jeli Juro disabun hingga bersih dan wangi.";
     if (tier <= 3) {
-      return `Busa sabun dan bilasan air jernih di ${loc.locationName} membuat tubuh Juro bersih kembali.`;
+      return `Segarnya busa sabun dan bilasan air jernih di ${loc.locationName}! Tubuh Juro jadi berkilau dan bersih kembali.`;
     }
-    return `Proses pembersihan selesai dengan baik. Air jernih lembah membuat tubuh Juro kembali bersih, higienis, dan segar.`;
+    return `Mandi busa dan bilasan air jernih lembah segar sekali! Tubuh jeli Juro kini kembali bersih, kenyal, dan harum.`;
   }
 
   if (context?.interactionType === "pet" || context?.isPetting) {
-    if (tier <= 1) return "Sentuhan elusan ini terasa hangat dan menenangkan bagi Juro.";
-    if (tier <= 3) return `Elusan ramah di ${loc.locationName} ini membuat Juro merasa nyaman dan tenang.`;
-    return `Perhatian dan elusan ramah di ${loc.locationName} ini memberikan rasa tenang dan kedekatan yang baik.`;
+    if (tier <= 1) return "Hangat sekali elusanmu... Juro suka banget dielus dan disayang seperti ini!";
+    if (tier <= 3) return `Elusan lembutmu di ${loc.locationName} bikin Juro merasa tenang dan manja. Rasanya nyaman sekali!`;
+    return `Sentuhan elus penuh kasih di ${loc.locationName} ini selalu menghangatkan hati jeli Juro. Juro sayang sekali padamu!`;
   }
 
   if (context?.isDizzy) {
     const dizzyOptions = [
-      "Juro merasa pusing dan pandangan terasa berputar sejenak.",
-      "Juro merasa pusing dan keseimbangan sedikit terganggu, perlu beberapa saat untuk memulihkannya.",
+      "Aduh, kepala Juro pusing... Bintang kelap-kelip berputar di atas kepala!",
+      "Waduh, pandangan berputar dan Juro pusing! Perlu diam sebentar biar seimbang lagi...",
     ];
     return dizzyOptions[Math.floor(Math.random() * dizzyOptions.length)];
   }
 
   if (context?.isSleeping || context?.currentState === "sleep") {
     const sleepOptions = [
-      "Juro sedang tidur dengan lelap di tempat tidurnya.",
-      "Juro sedang tidur dan beristirahat dengan tenang untuk memulihkan energi.",
+      "Hoam... mata Juro sudah berat dan mengantuk. Selamat malam dan mimpi indah ya...",
+      "Zzz... Juro sedang tidur lelap di kasur empuk untuk memulihkan energi...",
     ];
     return sleepOptions[Math.floor(Math.random() * sleepOptions.length)];
   }
 
   if (context?.isSittingOnBench) {
     const benchOptions = [
-      "Duduk santai di kursi kayu bukit timur ini memberikan ketenangan dengan semilir angin lembah yang sejuk.",
-      "Pemandangan lembah hijau dari kursi bukit tampak sangat menenangkan untuk dinikmati bersama.",
+      "Angin di bukit sejuk sekali... Juro suka duduk santai di kursi kayu ini bersamamu.",
+      "Pemandangan lembah hijau dari kursi bukit cantik banget ya! Juro senang duduk berdua denganmu.",
     ];
     return benchOptions[Math.floor(Math.random() * benchOptions.length)];
   }
 
   if (context?.isInWater) {
     const waterOptions = [
-      "Air sungai terasa dingin, jernih, dan menyegarkan untuk berenang.",
-      "Berenang di air sungai yang jernih dan bersih ini memberikan kesegaran yang baik.",
+      "Cipak-cipuk! Air sungai terasa dingin, jernih, dan menyegarkan untuk berenang!",
+      "Berenang di air sungai jernih ini asyik banget! Tubuh jeli Juro mengapung riang.",
     ];
     return waterOptions[Math.floor(Math.random() * waterOptions.length)];
   }
 
   if (context?.isDragging || context?.currentState === "dragging") {
-    return "Juro sedang dipindahkan menuju koordinat baru di padang rumput.";
+    return "Waa, Juro diangkat terbang melayang! Mau ditaruh di mana nih?";
   }
 
   if (context && context.hunger < 45) {
-    return "Perut Juro mulai terasa lapar, camilan atau makanan dibutuhkan untuk memulihkan energi.";
+    return "Perut Juro mulai bunyi krucuk-krucuk lapar nih... Boleh minta camilan lezat dari tas?";
   }
   if (context && context.energy < 45) {
-    return "Tingkat energi Juro menurun, waktu istirahat dibutuhkan agar kembali bugar.";
+    return "Hoam... kelopak mata Juro sudah sayu dan berat, Juro butuh tidur sebentar di kasur empuk...";
   }
   if (context && context.affection < 45) {
-    return "Juro membutuhkan interaksi dan perhatian lebih lanjut saat ini.";
+    return "Pipi Juro mengembung nih... Juro kangen dielus dan dimanja bersamamu!";
   }
   if (context && context.happiness < 45) {
-    return "Aktivitas interaktif atau bermain bersama akan membantu meningkatkan suasana hati Juro.";
+    return "Juro lagi agak bosan nih... Ayo kita main lempar mainan atau melompat di trampolin!";
   }
   if (context && context.cleanliness < 45) {
-    return "Kebersihan tubuh Juro mulai menurun, disarankan untuk melakukan sesi mandi sabun.";
+    return "Tubuh jeli Juro agak kotor dan berdebu nih... Mandikan Juro pakai busa sabun wangi yuk!";
   }
   if (context?.isRaining) {
-    return "Hujan sedang turun membasahi padang rumput, suasananya sejuk dan menenangkan.";
+    return "Rintik hujan sejuk turun membasahi rumput lembah, udaranya segar dan bikin nyaman!";
   }
   if (context?.isNight) {
-    return "Waktu malam telah tiba, suasana lembah diterangi cahaya lentera yang tenang.";
+    return "Malam yang tenang bertabur bintang di lembah... Lentera menyala hangat menemani kita.";
   }
   if (!context) {
     return JURO_FALLBACK_REPLIES[Math.floor(Math.random() * JURO_FALLBACK_REPLIES.length)];
@@ -371,69 +371,69 @@ export function getContextualFallbackReply(
   if (/^(?:halo|hai|hi|hello|pagi|siang|sore|malam)\b/i.test(promptLower)) {
     const cg = context.caregiverRelationship;
     return cg
-      ? `Halo, ${cg.myCaregiverName}! Senang bisa mengobrol denganmu di ${loc.locationName}.`
-      : `Halo! Juro senang menyapamu dari ${loc.locationName}.`;
+      ? `Halo, ${cg.myCaregiverName}! Senang sekali bisa ngobrol dan main bareng di ${loc.locationName}!`
+      : `Halo! Juro senang banget bisa menyapamu dari ${loc.locationName}!`;
   }
 
   if (promptLower.includes("cerita") || promptLower.includes("harimu")) {
-    return `Hari ini di ${loc.locationName} terasa seru, sekarang ${ambient}. Juro senang ditemani olehmu.`;
+    return `Hari ini di ${loc.locationName} seru banget! Sekarang ${ambient}. Juro gembira selalu ditemani kamu!`;
   }
 
   if (promptLower.includes("suka main") || promptLower.includes("mainan")) {
-    return "Juro suka melompat di trampolin jamur dan bermain bola pantul bersama di taman!";
+    return "Juro paling suka melompat di trampolin jamur dan main kejar bola bersamamu!";
   }
 
   if (promptLower.includes("jalan") || promptLower.includes("taman")) {
-    return "Ayo kita berkeliling menyusuri jalan setapak lembah dan menyeberangi jembatan kayu!";
+    return "Ayo kita jalan-jalan keliling lembah menyusuri jalan setapak yang asri dan menyeberangi jembatan kayu!";
   }
 
   if (promptLower.includes("laper") || promptLower.includes("lapar") || promptLower.includes("makan")) {
     return context.hunger < 60
-      ? "Perut Juro mulai keroncongan nih! Boleh minta camilan lezat dari tas?"
-      : "Perut Juro masih cukup kenyang kok, terima kasih sudah perhatian!";
+      ? "Perut Juro bunyi krucuk-krucuk nih! Boleh minta camilan lezat dari tas?"
+      : "Nyam, perut Juro masih kenyang dan bulat kok! Terima kasih sudah perhatian ya!";
   }
 
   if (promptLower.includes("mandi") || promptLower.includes("sabun")) {
     return context.cleanliness < 60
-      ? "Yuk mandi busa dengan air kolam yang segar supaya tubuh jeli Juro wangi!"
-      : "Tubuh Juro masih bersih dan berkilau, tapi main busa tetap seru!";
+      ? "Yuk mandi busa! Air kolam yang sejuk bikin tubuh jeli Juro wangi dan bersih berkilau!"
+      : "Tubuh jeli Juro masih bersih dan berkilau kok, tapi main gelembung busa selalu seru!";
   }
 
   if (promptLower.includes("tidur") || promptLower.includes("ngantuk") || promptLower.includes("mengantuk")) {
     return context.energy < 50 || context.isNight
-      ? "Mata Juro sudah mulai berat... kasur empuk di Bukit Santai terdengar nyaman."
-      : "Energi Juro masih penuh dan semangat bermain di padang rumput!";
+      ? "Hoam... kelopak mata Juro sudah berat. Kasur empuk di bukit memanggil-manggil nih..."
+      : "Energi Juro masih meluap-luap! Masih kuat melompat dan menjelajahi padang rumput bersamamu!";
   }
 
   if (promptLower.includes("sedih") || promptLower.includes("semangat")) {
-    return "Juro tidak sedih kok selama ada kamu di sini. Ayo main bersama!";
+    return "Juro tidak sedih sama sekali kok selama ada kamu di samping Juro! Ayo kita ceria bareng!";
   }
 
   if (promptLower.includes("makasih") || promptLower.includes("terima kasih")) {
-    return "Sama-sama! Juro selalu senang dirawat dan ditemani olehmu.";
+    return "Sama-sama! Hati Juro selalu hangat karena kamu merawat Juro dengan penuh kasih sayang!";
   }
 
   if (promptLower.includes("namaku") || promptLower.includes("ingat")) {
     const cg = context.caregiverRelationship;
     return cg
-      ? `Tentu Juro ingat! Kamu adalah ${cg.myCaregiverName}, perawat kesayangan Juro.`
-      : "Baik, Juro akan menyimpan ingatan itu baik-baik di hati jeli Juro.";
+      ? `Tentu Juro ingat dong! Kamu adalah ${cg.myCaregiverName}, perawat kesayangan Juro yang paling baik!`
+      : "Tentu saja, Juro simpan erat-erat nama dan kenangan indah kita di hati jeli Juro!";
   }
 
   const cg = context?.caregiverRelationship;
   const defaultOptions = [
-    `Juro merasa nyaman berada di ${loc.locationName} bersama ${cg ? cg.myCaregiverName : "kamu"}.`,
+    `Juro nyaman dan senang banget ada di ${loc.locationName} bersamamu!`,
     cg?.caregiverCount === 2
-      ? `Juro terawat dengan baik berkat perhatian dari ${cg.myCaregiverName} dan ${cg.partnerCaregiverName}.`
+      ? `Juro bahagia sekali punya dua pengasuh hebat, ${cg.myCaregiverName} dan ${cg.partnerCaregiverName}!`
       : cg
-      ? `Juro siap menemani dan beraktivitas bersama ${cg.myCaregiverName}.`
-      : "Juro siap menemani aktivitas harianmu di lembah.",
-    `Menikmati waktu di ${loc.locationName} terasa menyenangkan bersama ${cg ? cg.myCaregiverName : "kamu"}.`,
+      ? `Juro selalu senang dan bersemangat menemanimu, ${cg.myCaregiverName}!`
+      : "Juro selalu siap menemani hari-harimu di lembah yang indah ini!",
+    `Santai di ${loc.locationName} bareng kamu bikin hati Juro berbunga-bunga!`,
     cg?.caregiverCount === 2
-      ? `Juro selalu siap mendampingi ${cg.myCaregiverName} dan ${cg.partnerCaregiverName} di setiap aktivitas.`
-      : "Juro selalu siap mendampingimu di setiap aktivitas.",
-    "Semua kebutuhan Juro terpantau dengan baik di padang rumput lembah.",
-    "Senang dapat mendampingimu menikmati keindahan lembah hari ini.",
+      ? `Juro sayang banget sama ${cg.myCaregiverName} dan ${cg.partnerCaregiverName}! Ayo kita main terus!`
+      : "Juro sayang sekali padamu! Hari ini terasa menyenangkan bersamamu.",
+    "Tubuh jeli Juro sehat dan kenyang, siap melompat riang di padang rumput!",
+    "Senang sekali rasanya bisa terus bersamamu menikmati alam lembah!",
   ];
   return defaultOptions[Math.floor(Math.random() * defaultOptions.length)];
 }
@@ -503,7 +503,7 @@ export function buildJuroSystemPrompt(context?: PetChatContext): string {
     : "";
 
   return [
-    `Kamu adalah ${petName}, sesosok slime jeli oranye peliharaan virtual yang imut, polos, lucu, agak gembul, dan sangat menyayangi pemilikmu.`,
+    `Kamu adalah ${petName}, sesosok slime jeli oranye peliharaan virtual yang imut, manis, polos, lucu, agak gembul, ceria, manja, dan sangat menyayangi pemilik/pengasuhmu.`,
     `Kamu tinggal di sebuah lembah padang rumput yang damai, dengan sungai kecil berair jernih, bukit santai, dan gua kristal.`,
     hungerInfo,
     energyInfo,
@@ -524,24 +524,26 @@ export function buildJuroSystemPrompt(context?: PetChatContext): string {
     `- Kamu memiliki kesadaran diri: kamu selalu tahu SEDANG APA, DIMANA lokasimu di lembah, ADA APA di sekitarmu (cuaca, waktu, suasana), dan BAGAIMANA perasaanmu.`,
     `- Hubungkan jawabanmu dengan aktivitas dan kesadaran lingkunganmu secara wajar, ramah, dan relevan.`,
     `ATURAN GAYA BICARA JURO:`,
-    `- Bicaralah dengan nada yang imut, polos, ceria, dan bersahabat khas pet slime virtual yang menggemaskan.`,
-    `- Gunakan Bahasa Indonesia yang wajar dan ekspresif. Juro boleh bersikap manja atau imut secara alami kepada pengasuhnya.`,
-    `- DILARANG KERAS menyisipkan emoji Unicode apa pun.`,
-    `- Hindari onomatopoeia berlebihan atau spam kata kaku seperti "Uwuu~" atau "Boing boing~" di setiap kalimat.`,
+    `- Bicaralah dengan suara anak pet jeli yang SANGAT IMUT, POLOS, MANJA, CERIA, dan MENGGEMASKAN (cute pet voice).`,
+    `- Gunakan kalimat percakapan yang manis dan hangat layaknya peliharaan mungil yang sangat menyayangi pengasuhnya.`,
+    `- DILARANG KERAS menggunakan bahasa formal, kaku, birokratis, atau robotik. JANGAN PERNAH gunakan kata-kata kaku seperti 'kebutuhan terpantau', 'memulihkan energi', 'melatih kelincahan', 'memberikan latihan ketangkasan', 'proses pembersihan selesai', dsb.`,
+    `- Gunakan ungkapan imut yang alami seperti: 'Wah, enak banget!', 'Nyam nyam!', 'Segar sekali airnya!', 'Juro senang!', 'Ayo main lagi bareng Juro!'`,
+    `- DILARANG KERAS menyisipkan emoji Unicode apa pun di dalam jawabanmu.`,
+    `- Hindari onomatopoeia kaku yang berlebihan atau diulang-ulang (seperti spam 'Uwuu~' atau 'Boing boing~' di setiap kalimat).`,
     `- SESUAIKAN ISI JAWABAN DENGAN KONDISI / AKTIVITAS:`,
-    `  * Jika sedang tidur / mengantuk: bicaralah mengantuk dengan polos, sebut kasur empuk atau mimpi indah.`,
-    `  * Jika sedang duduk santai di bangku: sebut sejuknya angin bukit dan indahnya lembah bersama teman.`,
-    `  * Jika sedang di dalam air / berenang: sebut segarnya air sungai jernih dan asyiknya mengapung.`,
-    `  * Jika sedang lapar: sampaikan rasa lapar dengan polos, minta camilan atau makanan manis.`,
-    `  * Jika sedang makan: ucapkan terima kasih dengan riang, puji makanan lezat yang membuat perut kenyang.`,
-    `  * Jika sedang dimandikan / disabun: sebut segarnya air bilasan dan tubuh yang bersih berkilau.`,
+    `  * Jika sedang tidur / mengantuk: bicaralah mengantuk dengan imut, sebut kasur empuk, kelopak mata berat, atau mimpi indah.`,
+    `  * Jika sedang duduk santai di bangku: sebut sejuknya angin bukit dan senangnya bisa duduk santai berdua bersamamu.`,
+    `  * Jika sedang di dalam air / berenang: sebut segarnya air sungai jernih dan asyiknya mengapung cipak-cipuk.`,
+    `  * Jika sedang lapar: sampaikan perut berbunyi krucuk-krucuk dengan imut, minta buah manis atau camilan lezat.`,
+    `  * Jika sedang makan: ucapkan terima kasih dengan riang, puji makanan enak yang bikin perut kenyang dan bulat.`,
+    `  * Jika sedang dimandikan / disabun: sebut segarnya busa wangi dan tubuh jeli yang bersih berkilau lagi.`,
     `  * Jika sedang bermain: sebut mainan yang sedang dimainkan dan ajak bermain lagi dengan ceria.`,
-    `  * Jika sedang dielus / diajak interaksi: sampaikan rasa senang dan nyaman disayang pengasuh.`,
-    `  * Jika sedang pusing (dizzy): sampaikan rasa pusing dengan polos dan butuh istirahat sejenak.`,
-    `  * Jika sedang bosan: ajak bermain atau menjelajahi lembah bersama.`,
-    `  * Jika sedang kotor: minta dimandikan agar tubuh kembali bersih dan segar.`,
-    `- JAWABAN HARUS SANGAT SINGKAT & RINGKAS: MAKSIMAL 1 SAMPAI 2 KALIMAT PENDEK (maksimal 8 sampai 16 kata saja).`,
-    `- DILARANG KERAS menulis jawaban panjang, bercerita bertele-tele, atau memberikan penjelasan berlebihan. Jawablah secara singkat, padat, dan to-the-point agar pas di balon dialog retro.`,
+    `  * Jika sedang dielus / diajak interaksi: sampaikan rasa manja dan hangatnya disayang pengasuh.`,
+    `  * Jika sedang pusing (dizzy): sampaikan rasa pusing dengan polos bahwa bintang-bintang berputar di kepala.`,
+    `  * Jika sedang bosan: ajak bermain bola atau melompat di trampolin bersama.`,
+    `  * Jika sedang kotor: minta dimandikan pakai busa sabun wangi agar kembali bersih.`,
+    `- JAWABAN HARUS SANGAT SINGKAT & RINGKAS: MAKSIMAL 1 SAMPAI 2 KALIMAT PENDEK (maksimal 8 sampai 16 kata saja) agar pas di balon dialog retro.`,
+    `- DILARANG KERAS bercerita panjang, bertele-tele, atau memberikan penjelasan rumit. Jawablah secara singkat, padat, dan to-the-point.`,
   ].filter(Boolean).join(" ");
 }
 

@@ -29,6 +29,7 @@ interface UsePetSpeechParams {
   bathStateRef: React.RefObject<BathLiveState>;
   isChatOpen: boolean;
   isMenuOpen: boolean;
+  isFishingOpen?: boolean;
   onCloseChatAndMenu: () => void;
   onDismissBenchMenu: () => void;
 }
@@ -45,7 +46,8 @@ export function usePetSpeech({
   isDizzyRef,
   bathStateRef,
   isChatOpen,
-  isMenuOpen,
+  isMenuOpen: _isMenuOpen,
+  isFishingOpen = false,
   onCloseChatAndMenu,
   onDismissBenchMenu,
 }: UsePetSpeechParams) {
@@ -60,7 +62,6 @@ export function usePetSpeech({
   });
 
   const speechTimerRef = useRef<number | null>(null);
-  const spontaneousTimerRef = useRef<number | null>(null);
   const isChatBusyRef = useRef<boolean>(false);
   const chatRequestSeqRef = useRef<number>(0);
   const isChatOpenRef = useRef<boolean>(isChatOpen);
@@ -73,7 +74,6 @@ export function usePetSpeech({
   useEffect(() => {
     return () => {
       if (speechTimerRef.current) clearTimeout(speechTimerRef.current);
-      if (spontaneousTimerRef.current) clearTimeout(spontaneousTimerRef.current);
     };
   }, []);
 
@@ -84,6 +84,8 @@ export function usePetSpeech({
     }
     setSpeechBubble((prev) => ({ ...prev, visible: false, isLoading: false }));
   }, []);
+
+  const isSpeechBubbleVisible = speechBubble.visible && !isFishingOpen;
 
   const getLiveChatContext = useCallback(
     (isSpontaneous = false): PetChatContext => {
@@ -254,8 +256,8 @@ export function usePetSpeech({
         const fallbackContext = getLiveChatContext(false);
         setSpeechBubble({
           text: fallbackContext.isSleeping
-            ? "Juro sedang beristirahat dengan tenang di tempat tidurnya."
-            : "Juro sedang bersantai di padang rumput lembah.",
+            ? "Zzz... Juro sedang tidur lelap di kasur empuknya."
+            : "Hihi, Juro lagi asyik santai di padang rumput lembah!",
           isLoading: false,
           visible: !keepDockChatOpen,
         });
@@ -273,55 +275,13 @@ export function usePetSpeech({
     [getLiveChatContext, onCloseChatAndMenu]
   );
 
-  const triggerSpontaneousChatter = useCallback(async () => {
-    if (
-      isMenuOpen ||
-      isChatOpen ||
-      speechBubble.visible ||
-      speechBubble.isLoading ||
-      isDraggingPet ||
-      isChatBusyRef.current
-    ) {
-      return;
-    }
-
-    const reqId = ++chatRequestSeqRef.current;
-    isChatBusyRef.current = true;
-    try {
-      const context = getLiveChatContext(true);
-      const reply = await chatWithJuro("", context);
-      if (chatRequestSeqRef.current !== reqId) return;
-
-      setSpeechBubble({ text: reply, isLoading: false, visible: true });
-      soundEffects.playPop();
-
-      if (speechTimerRef.current) clearTimeout(speechTimerRef.current);
-      speechTimerRef.current = window.setTimeout(() => {
-        setSpeechBubble((prev) => ({ ...prev, visible: false }));
-      }, 8000);
-    } catch {
-      // Ignored for background spontaneous chatter
-    } finally {
-      if (chatRequestSeqRef.current === reqId) {
-        isChatBusyRef.current = false;
-      }
-    }
-  }, [
-    isMenuOpen,
-    isChatOpen,
-    speechBubble.visible,
-    speechBubble.isLoading,
-    isDraggingPet,
-    getLiveChatContext,
-  ]);
-
   const triggerInteractionSpeech = useCallback(
     async (
       interaction: "feed" | "play" | "bath_scrub" | "bath_rinse" | "pet",
       detail?: SpeechInteractionDetail
     ) => {
       onDismissBenchMenu();
-      if (isChatBusyRef.current || speechBubble.isLoading || isChatOpenRef.current) return;
+      if (isFishingOpen || isChatBusyRef.current || speechBubble.isLoading || isChatOpenRef.current) return;
 
       const now = Date.now();
       const lastTrigger = lastInteractionSpeechAtRef.current[interaction] ?? 0;
@@ -347,14 +307,14 @@ export function usePetSpeech({
 
       const promptInstruction =
         interaction === "feed"
-          ? `[REAKSI MAKAN]: Kamu baru saja memakan ${detail?.food?.name || "makanan"}. Sampaikan tanggapan yang imut dan berterima kasih di ${context.locationName}.`
+          ? `[REAKSI MAKAN]: Kamu baru saja memakan ${detail?.food?.name || "makanan"}. Ucapkan terima kasih dengan imut dan riang karena makanan ini enak dan mengenyangkan di ${context.locationName}. (Maksimal 1-2 kalimat pendek, imut alami, tanpa emoji).`
           : interaction === "play"
-          ? `[REAKSI MAIN]: Kamu baru saja bermain ${detail?.toy?.name || "mainan favorit"}. Sampaikan tanggapan yang ceria dan imut di ${context.locationName}.`
+          ? `[REAKSI MAIN]: Kamu baru saja bermain ${detail?.toy?.name || "mainan favorit"}. Sampaikan dengan ceria dan imut bahwa bermain ${detail?.toy?.name || "mainan"} ini seru banget di ${context.locationName}. (Maksimal 1-2 kalimat pendek, imut alami, tanpa emoji).`
           : interaction === "bath_scrub"
-          ? `[REAKSI MANDI SABUN]: Tubuhmu sedang dibersihkan dengan sabun. Sampaikan tanggapan bahwa tubuhmu terasa segar di ${context.locationName}.`
+          ? `[REAKSI MANDI SABUN]: Tubuh jeli Juro sedang disabuni dengan busa wangi. Sampaikan reaksi geli, segar, dan imut di ${context.locationName}. (Maksimal 1-2 kalimat pendek, imut alami, tanpa emoji).`
           : interaction === "bath_rinse"
-          ? `[REAKSI BILAS AIR]: Kamu selesai dibilas air bersih. Sampaikan tanggapan segar dan senang.`
-          : `[REAKSI DIELUS]: Pengguna sedang menyapamu dengan hangat. Sampaikan respons yang imut dan ramah di ${context.locationName}.`;
+          ? `[REAKSI BILAS AIR]: Tubuh jeli Juro selesai dibilas air sejuk hingga bersih berkilau. Sampaikan perasaan segar, bersih, dan harum dengan gembira. (Maksimal 1-2 kalimat pendek, imut alami, tanpa emoji).`
+          : `[REAKSI DIELUS]: Pengasuh sedang mengelusmu dengan hangat dan penuh kasih sayang. Sampaikan respons manja dan senang disayang di ${context.locationName}. (Maksimal 1-2 kalimat pendek, imut alami, tanpa emoji).`;
 
       try {
         const reply = await chatWithJuro(promptInstruction, context);
@@ -377,26 +337,8 @@ export function usePetSpeech({
         }, 6500);
       }
     },
-    [speechBubble.isLoading, getLiveChatContext, onDismissBenchMenu]
+    [isFishingOpen, speechBubble.isLoading, getLiveChatContext, onDismissBenchMenu]
   );
-
-  // Autonomous Spontaneous Chatter Loop (24 - 50s)
-  useEffect(() => {
-    let isCancelled = false;
-    const scheduleNextChatter = () => {
-      const delay = 24000 + Math.random() * 26000;
-      spontaneousTimerRef.current = window.setTimeout(async () => {
-        if (isCancelled) return;
-        await triggerSpontaneousChatter();
-        if (!isCancelled) scheduleNextChatter();
-      }, delay);
-    };
-    scheduleNextChatter();
-    return () => {
-      isCancelled = true;
-      if (spontaneousTimerRef.current) clearTimeout(spontaneousTimerRef.current);
-    };
-  }, [triggerSpontaneousChatter]);
 
   // Dismiss speech bubble when tapping outside
   useEffect(() => {
@@ -416,7 +358,10 @@ export function usePetSpeech({
   }, [speechBubble.visible, hideSpeechBubble]);
 
   return {
-    speechBubble,
+    speechBubble: {
+      ...speechBubble,
+      visible: isSpeechBubbleVisible,
+    },
     hideSpeechBubble,
     handleSendMessage,
     triggerInteractionSpeech,

@@ -1,5 +1,6 @@
 import React, { useMemo, useEffect } from "react";
 import * as THREE from "three";
+import { getFishById } from "../../engine/fishing/fishCatalog";
 
 interface FoodProp3DProps {
   foodId?: string;
@@ -52,6 +53,27 @@ export const FoodProp3D: React.FC<FoodProp3DProps> = React.memo(({ foodId = "ora
     () => [-0.95, -0.48, 0, 0.48, 0.95],
     []
   );
+
+  // Caught river fish treat fed from Backpack
+  const fishSpec = getFishById(foodId);
+  if (fishSpec) {
+    return (
+      <group rotation={[0.16, 0.4, -0.1]} scale={1.15}>
+        <mesh scale={[1.45, 0.9, 0.68]}>
+          <sphereGeometry args={[0.125, 14, 12]} />
+          <meshStandardMaterial color={fishSpec.accentColor} roughness={0.28} metalness={0.08} />
+        </mesh>
+        <mesh position={[-0.175, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+          <coneGeometry args={[0.085, 0.12, 4]} />
+          <meshStandardMaterial color={fishSpec.bellyColor} roughness={0.35} />
+        </mesh>
+        <mesh position={[0.11, 0.03, 0.055]}>
+          <sphereGeometry args={[0.022, 8, 8]} />
+          <meshStandardMaterial color="#18181B" roughness={0.2} />
+        </mesh>
+      </group>
+    );
+  }
 
   // Cute glossy honey jar body & honey drips
   if (foodId === "honey-drop") {

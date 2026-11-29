@@ -7,6 +7,7 @@ import { soundEffects } from "../../../engine/audio/soundEffects";
 import { usePetStore } from "../../../stores/petStore";
 import {
   JURO_BENCH_POS,
+  JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
   clampToCircularWorld,
   getTerrainHeightAt,
@@ -29,6 +30,8 @@ const _trampolineTargetVec = new THREE.Vector3();
 const _wanderTargetVec = new THREE.Vector3();
 const _impulseDown = new THREE.Vector3(0, -0.35, 0);
 const _impulseJump = new THREE.Vector3(0, 2.8, 0);
+
+let _lastTrampolineBoingAt = 0;
 
 export interface CrawlScale {
   x: number;
@@ -112,14 +115,14 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
       groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, jumpYaw, 22.0, delta);
     }
 
-    const prep = p < 0.18 ? Math.sin((p / 0.18) * Math.PI) * -0.22 : 0;
-    const flight = p >= 0.12 && p <= 0.84 ? Math.sin(((p - 0.12) / 0.72) * Math.PI) * 0.22 : 0;
-    const land = p > 0.78 ? Math.sin(((p - 0.78) / 0.22) * Math.PI) * -0.18 : 0;
+    const prep = p < 0.14 ? Math.sin((p / 0.14) * Math.PI) * -0.07 : 0;
+    const flight = p >= 0.10 && p <= 0.86 ? Math.sin(((p - 0.10) / 0.76) * Math.PI) * 0.12 : 0;
+    const land = p > 0.82 ? Math.sin(((p - 0.82) / 0.18) * Math.PI) * -0.08 : 0;
 
     const jumpDeltaY = (prep + flight + land) * motionScale;
     crawlScaleY = 1.0 + jumpDeltaY;
-    crawlScaleX = 1.0 - jumpDeltaY * 0.55;
-    crawlScaleZ = 1.0 - jumpDeltaY * 0.55;
+    crawlScaleX = 1.0 - jumpDeltaY * 0.45;
+    crawlScaleZ = 1.0 - jumpDeltaY * 0.45;
 
     if (isSleepy) {
       crawlScaleY = THREE.MathUtils.lerp(1.0, crawlScaleY, 0.35);
@@ -215,39 +218,68 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, targetYaw, turnSpeed, delta);
   }
 
-  const alignFactor = Math.max(0.25, Math.cos(turnDiff));
-  const hopCycleSpeed = isSleepy ? 6.8 : 14.5;
-  const cycle = t * hopCycleSpeed;
-  const hopWave = Math.sin(cycle);
-  const boingScale = isSleepy ? 0.5 : 1.0;
-  const speedMult = isSleepy ? 0.72 : 1.0;
-  const speedWave = Math.max(0, hopWave);
-  const hopSpeed = (7.4 + speedWave * 4.6) * speedMult;
+  const currInWater = isWaterAt(spring.position.x, spring.position.z);
+  const alignFactor = Math.max(0.35, Math.cos(turnDiff));
+  const boingScale = isSleepy ? 0.55 : 1.0;
 
-  if (hopWave > 0) {
-    crawlScaleY = 1.0 + hopWave * 0.3 * motionScale * boingScale;
-    crawlScaleX = 1.0 - hopWave * 0.14 * motionScale * boingScale;
-    crawlScaleZ = 1.0 - hopWave * 0.14 * motionScale * boingScale;
+  let hopArc = 0;
+  let hopWave = 0;
+  let forwardImpulse = 1.0;
+  let hopSpeed = isSleepy ? 6.8 : 13.0;
+  const hopsPerSec = isSleepy ? 1.85 : 3.0;
+  const cycle = t * hopsPerSec * Math.PI * 2;
+
+  if (currInWater) {
+    // Buoyant floating + paddling on water surface
+    const swimCycle = t * (isSleepy ? 4.2 : 7.8);
+    hopWave = Math.sin(swimCycle);
+    hopSpeed = isSleepy ? 5.8 : 9.6;
+    crawlScaleY = 0.96 + hopWave * 0.05 * motionScale * boingScale;
+    crawlScaleX = 1.02 - hopWave * 0.03 * motionScale * boingScale;
+    crawlScaleZ = 1.02 - hopWave * 0.03 * motionScale * boingScale;
+    hopArc = Math.max(0, hopWave) * (0.24 * currentPetScale) + Math.sin(t * 3.4) * 0.045;
   } else {
-    crawlScaleY = 1.0 + hopWave * 0.22 * motionScale * boingScale;
-    crawlScaleX = 1.0 - hopWave * 0.16 * motionScale * boingScale;
-    crawlScaleZ = 1.0 - hopWave * 0.16 * motionScale * boingScale;
+    // True parabolic leap cycle on land (~3 hops/sec): quick subtle crouch then high airtime
+    const hopPhase = (t * hopsPerSec) % 1;
+    if (hopPhase < 0.12) {
+      const crouchT = Math.sin((hopPhase / 0.12) * Math.PI);
+      crawlScaleY = 1.0 - crouchT * 0.07 * motionScale * boingScale;
+      crawlScaleX = 1.0 + crouchT * 0.04 * motionScale * boingScale;
+      crawlScaleZ = 1.0 + crouchT * 0.04 * motionScale * boingScale;
+      forwardImpulse = 0.65;
+      hopArc = 0;
+      hopWave = -0.35 * crouchT;
+    } else {
+      const airT = (hopPhase - 0.12) / 0.88;
+      const airArc = Math.sin(airT * Math.PI);
+      hopArc = airArc * (isSleepy ? 0.52 : 1.18) * currentPetScale;
+      // Subtle lift elongation without shrinking Juro
+      const airStretch = airArc * 0.11 * motionScale * boingScale;
+      crawlScaleY = 1.0 + airStretch;
+      crawlScaleX = 1.0 - airStretch * 0.45;
+      crawlScaleZ = 1.0 - airStretch * 0.45;
+      forwardImpulse = 0.92 + airArc * 0.22;
+      hopWave = airArc;
+    }
   }
-
-  const hopArc = Math.max(0, hopWave) * (0.78 * currentPetScale);
   const probeDist = Math.min(dist, 0.95);
   const { x: probeX, z: probeZ } = clampToCircularWorld(
     spring.position.x + dirX * probeDist,
     spring.position.z + dirZ * probeDist
   );
   const aheadGroundY = getTerrainHeightAt(probeX, probeZ);
+  const aheadInWater = isWaterAt(probeX, probeZ);
 
   const isSleepingOrHeading = storeState === "sleep" || (isHeadingToBedRef?.current ?? false);
   const isSittingOrHeadingToBench = isSittingOnBench || (isHeadingToBenchRef?.current ?? false);
   const isBouncingOrHeadingToTrampoline =
     isBouncingOnTrampoline || (isHeadingToTrampolineRef?.current ?? false);
 
-  if (aheadGroundY > currGroundY + 0.22 || aheadGroundY < currGroundY - 0.30) {
+  if (
+    !currInWater &&
+    !aheadInWater &&
+    (aheadGroundY > currGroundY + 0.22 || aheadGroundY < currGroundY - 0.30)
+  ) {
     const safeLanding = resolveHorizontalCollisions(
       probeX,
       probeZ,
@@ -262,7 +294,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     j.active = true;
     j.elapsed = 0;
     soundEffects.playHop();
-    j.duration = isSleepy ? 0.34 : 0.20;
+    j.duration = isSleepy ? 0.30 : 0.22;
     j.startX = spring.position.x;
     j.startY = spring.position.y;
     j.startZ = spring.position.z;
@@ -270,7 +302,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     j.endZ = safeLanding.z;
     j.endY = landSurfaceY + currentBottomOffset;
     j.peakY =
-      Math.max(currGroundY, landSurfaceY) + currentBottomOffset + (isSleepy ? 0.42 : 0.92);
+      Math.max(currGroundY, landSurfaceY) + currentBottomOffset + (isSleepy ? 0.52 : 1.18);
 
     const jumpDx = safeLanding.x - spring.position.x;
     const jumpDz = safeLanding.z - spring.position.z;
@@ -280,7 +312,6 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     return { x: crawlScaleX, y: crawlScaleY, z: crawlScaleZ };
   }
 
-  const forwardImpulse = Math.max(0.55, (hopWave + 1.0) * 0.5);
   const step = Math.min(dist, hopSpeed * delta * forwardImpulse * motionScale * alignFactor);
   const scaledRadius = JURO_COLLISION_RADIUS * currentPetScale;
   const resolvedStep = resolveHorizontalCollisions(
@@ -315,16 +346,18 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
 
   const nextGroundY = getTerrainHeightAt(finalX, finalZ);
   const inWaterStep = isWaterAt(finalX, finalZ);
-  const waterFloat = inWaterStep ? Math.sin(t * 3.5) * 0.02 : 0;
+  const waterFloat = inWaterStep ? Math.sin(t * 3.2) * 0.055 * motionScale : 0;
   _targetVec.set(finalX, nextGroundY + currentBottomOffset + hopArc + waterFloat, finalZ);
   spring.setTarget(_targetVec);
 
   if (groupRef.current) {
-    const targetPitch = (hopWave * 0.06 - 0.02) * motionScale;
+    const targetPitch = inWaterStep
+      ? (Math.cos(t * 3.2) * 0.045 - 0.03) * motionScale
+      : (hopWave * 0.06 - 0.02) * motionScale;
     const nextTurnDiff =
       ((targetYaw - groupRef.current.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
     const bankRoll = THREE.MathUtils.clamp(-nextTurnDiff * 0.22, -0.15, 0.15) * motionScale;
-    const waddleRoll = Math.sin(cycle * 0.5) * 0.05 * motionScale;
+    const waddleRoll = Math.sin(cycle * 0.5) * (inWaterStep ? 0.08 : 0.05) * motionScale;
     groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 9.0, delta);
     groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, bankRoll + waddleRoll, 9.0, delta);
   }
@@ -347,8 +380,10 @@ export interface NonWanderStepParams {
   fetchBallRef: React.RefObject<FetchBallState>;
   currentToyBeingPlayed: ToyItem | null;
   myBedSlot: { x: number; z: number };
+  myBenchSlot?: { x: number; z: number };
   isSittingOnBench: boolean;
   isBouncingOnTrampoline: boolean;
+  isFishingOnPier?: boolean;
   isBlowingBubbles: boolean;
 }
 
@@ -371,8 +406,10 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     fetchBallRef,
     currentToyBeingPlayed,
     myBedSlot,
+    myBenchSlot,
     isSittingOnBench,
     isBouncingOnTrampoline,
+    isFishingOnPier = false,
     isBlowingBubbles,
   } = params;
 
@@ -380,7 +417,143 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
   let crawlScaleY = 1;
   let crawlScaleZ = 1;
 
-  if (currentState === "curious") {
+  if (isBouncingOnTrampoline) {
+    spring.position.x = JURO_TRAMPOLINE_POS.x;
+    spring.position.z = JURO_TRAMPOLINE_POS.z;
+    spring.target.x = JURO_TRAMPOLINE_POS.x;
+    spring.target.z = JURO_TRAMPOLINE_POS.z;
+    spring.velocity.x = 0;
+    spring.velocity.z = 0;
+
+    const bounceSpeed = 6.8;
+    const bounceCycle = Math.sin(t * bounceSpeed);
+    const jumpHeight = 1.35 * motionScale;
+
+    if (bounceCycle >= 0) {
+      // Airborne phase: high arc stretch
+      const arc = Math.pow(bounceCycle, 0.85);
+      const bounceY = JURO_TRAMPOLINE_POS.surfaceY + currentBottomOffset + arc * jumpHeight;
+      _targetVec.set(JURO_TRAMPOLINE_POS.x, bounceY, JURO_TRAMPOLINE_POS.z);
+      spring.setTarget(_targetVec);
+      spring.position.y = bounceY;
+      spring.velocity.y = 0;
+
+      crawlScaleY = 1.0 + arc * 0.32;
+      crawlScaleX = 1.0 - arc * 0.15;
+      crawlScaleZ = 1.0 - arc * 0.15;
+    } else {
+      // Impact & compression on bouncy mushroom pad
+      const impact = -bounceCycle;
+      const capDepression = impact * 0.12;
+      const bounceY =
+        JURO_TRAMPOLINE_POS.surfaceY +
+        currentBottomOffset * (1.0 - impact * 0.32) -
+        capDepression;
+      _targetVec.set(JURO_TRAMPOLINE_POS.x, bounceY, JURO_TRAMPOLINE_POS.z);
+      spring.setTarget(_targetVec);
+      spring.position.y = bounceY;
+      spring.velocity.y = 0;
+
+      crawlScaleY = 1.0 - impact * 0.38;
+      crawlScaleX = 1.0 + impact * 0.28;
+      crawlScaleZ = 1.0 + impact * 0.28;
+
+      if (impact > 0.82 && t - _lastTrampolineBoingAt > 0.65) {
+        _lastTrampolineBoingAt = t;
+        soundEffects.playBoing();
+      }
+    }
+
+    if (groupRef.current) {
+      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, 0, 8.0, delta);
+      groupRef.current.rotation.x = dampExp(
+        groupRef.current.rotation.x,
+        Math.sin(t * bounceSpeed) * 0.08 * motionScale,
+        8.0,
+        delta
+      );
+      groupRef.current.rotation.z = dampExp(
+        groupRef.current.rotation.z,
+        Math.cos(t * bounceSpeed) * 0.06 * motionScale,
+        8.0,
+        delta
+      );
+    }
+  } else if (isSittingOnBench) {
+    const targetBench = myBenchSlot ?? JURO_BENCH_POS;
+    const distToBench = Math.hypot(
+      spring.position.x - targetBench.x,
+      spring.position.z - targetBench.z
+    );
+    if (distToBench > 0.04) {
+      spring.position.x = dampExp(spring.position.x, targetBench.x, 10.0, delta);
+      spring.position.z = dampExp(spring.position.z, targetBench.z, 10.0, delta);
+    } else {
+      spring.position.x = targetBench.x;
+      spring.position.z = targetBench.z;
+    }
+    spring.target.x = targetBench.x;
+    spring.target.z = targetBench.z;
+    spring.velocity.x *= 0.1;
+    spring.velocity.z *= 0.1;
+
+    const sitY = JURO_BENCH_POS.seatY + currentBottomOffset * 0.92 + Math.sin(t * 2.2) * 0.008 * motionScale;
+    _targetVec.set(targetBench.x, sitY, targetBench.z);
+    spring.setTarget(_targetVec);
+
+    crawlScaleY = 0.94 + Math.sin(t * 2.2) * 0.02 * motionScale;
+    crawlScaleX = 1.04;
+    crawlScaleZ = 1.04;
+
+    if (groupRef.current) {
+      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, JURO_BENCH_POS.rotY, 6.0, delta);
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0.03, 6.0, delta);
+      groupRef.current.rotation.z = dampExp(
+        groupRef.current.rotation.z,
+        Math.sin(t * 1.6) * 0.015 * motionScale,
+        6.0,
+        delta
+      );
+    }
+  } else if (isFishingOnPier) {
+    const distToPier = Math.hypot(
+      spring.position.x - JURO_FISHING_PIER_POS.x,
+      spring.position.z - JURO_FISHING_PIER_POS.z
+    );
+    if (distToPier > 0.04) {
+      spring.position.x = dampExp(spring.position.x, JURO_FISHING_PIER_POS.x, 12.0, delta);
+      spring.position.z = dampExp(spring.position.z, JURO_FISHING_PIER_POS.z, 12.0, delta);
+    } else {
+      spring.position.x = JURO_FISHING_PIER_POS.x;
+      spring.position.z = JURO_FISHING_PIER_POS.z;
+    }
+    spring.target.x = JURO_FISHING_PIER_POS.x;
+    spring.target.z = JURO_FISHING_PIER_POS.z;
+    spring.velocity.x *= 0.1;
+    spring.velocity.z *= 0.1;
+
+    const standY =
+      JURO_FISHING_PIER_POS.deckY +
+      currentBottomOffset +
+      Math.sin(t * 2.4) * 0.014 * motionScale;
+    _targetVec.set(JURO_FISHING_PIER_POS.x, standY, JURO_FISHING_PIER_POS.z);
+    spring.setTarget(_targetVec);
+
+    crawlScaleY = 0.99 + Math.sin(t * 2.4) * 0.015 * motionScale;
+    crawlScaleX = 1.01 - Math.sin(t * 2.4) * 0.01 * motionScale;
+    crawlScaleZ = 1.01 - Math.sin(t * 2.4) * 0.01 * motionScale;
+
+    if (groupRef.current) {
+      groupRef.current.rotation.y = dampAngleExp(
+        groupRef.current.rotation.y,
+        JURO_FISHING_PIER_POS.rotY,
+        12.0,
+        delta
+      );
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0.02, 8.0, delta);
+      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 8.0, delta);
+    }
+  } else if (currentState === "curious") {
     _targetVec.set(
       spring.position.x,
       restY + Math.sin(t * 1.5) * 0.025 * motionScale,
@@ -499,80 +672,6 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
         groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, 0, 6.0, delta);
       }
     }
-  } else if (isSittingOnBench) {
-    const distToBench = Math.hypot(
-      spring.position.x - JURO_BENCH_POS.x,
-      spring.position.z - JURO_BENCH_POS.z
-    );
-    if (distToBench > 0.04) {
-      spring.position.x = dampExp(spring.position.x, JURO_BENCH_POS.x, 10.0, delta);
-      spring.position.z = dampExp(spring.position.z, JURO_BENCH_POS.z, 10.0, delta);
-    } else {
-      spring.position.x = JURO_BENCH_POS.x;
-      spring.position.z = JURO_BENCH_POS.z;
-    }
-    spring.target.x = JURO_BENCH_POS.x;
-    spring.target.z = JURO_BENCH_POS.z;
-    spring.velocity.x *= 0.1;
-    spring.velocity.z *= 0.1;
-
-    const sitY = JURO_BENCH_POS.seatY + currentBottomOffset * 0.92 + Math.sin(t * 2.2) * 0.008 * motionScale;
-    _targetVec.set(JURO_BENCH_POS.x, sitY, JURO_BENCH_POS.z);
-    spring.setTarget(_targetVec);
-
-    crawlScaleY = 0.94 + Math.sin(t * 2.2) * 0.02 * motionScale;
-    crawlScaleX = 1.04;
-    crawlScaleZ = 1.04;
-
-    if (groupRef.current) {
-      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, JURO_BENCH_POS.rotY, 6.0, delta);
-      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0.03, 6.0, delta);
-      groupRef.current.rotation.z = dampExp(
-        groupRef.current.rotation.z,
-        Math.sin(t * 1.6) * 0.015 * motionScale,
-        6.0,
-        delta
-      );
-    }
-  } else if (isBouncingOnTrampoline) {
-    spring.position.x = JURO_TRAMPOLINE_POS.x;
-    spring.position.z = JURO_TRAMPOLINE_POS.z;
-    spring.target.x = JURO_TRAMPOLINE_POS.x;
-    spring.target.z = JURO_TRAMPOLINE_POS.z;
-    spring.velocity.x = 0;
-    spring.velocity.z = 0;
-
-    const bouncePhase = Math.sin(t * 7.5);
-    if (bouncePhase >= 0) {
-      const bounceY = JURO_TRAMPOLINE_POS.surfaceY + currentBottomOffset + bouncePhase * 0.48;
-      _targetVec.set(JURO_TRAMPOLINE_POS.x, bounceY, JURO_TRAMPOLINE_POS.z);
-      spring.setTarget(_targetVec);
-
-      crawlScaleY = 1.0 + bouncePhase * 0.22;
-      crawlScaleX = 1.0 - bouncePhase * 0.10;
-      crawlScaleZ = 1.0 - bouncePhase * 0.10;
-    } else {
-      const impact = -bouncePhase;
-      crawlScaleY = 0.76 - impact * 0.14;
-      crawlScaleX = 1.18 + impact * 0.10;
-      crawlScaleZ = 1.18 + impact * 0.10;
-
-      const padDepression = impact * 0.05;
-      const bounceY = JURO_TRAMPOLINE_POS.surfaceY + currentBottomOffset * crawlScaleY - padDepression;
-      _targetVec.set(JURO_TRAMPOLINE_POS.x, bounceY, JURO_TRAMPOLINE_POS.z);
-      spring.setTarget(_targetVec);
-    }
-
-    if (groupRef.current) {
-      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, 0, 6.0, delta);
-      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0, 6.0, delta);
-      groupRef.current.rotation.z = dampExp(
-        groupRef.current.rotation.z,
-        Math.sin(t * 7.5) * 0.06 * motionScale,
-        8.0,
-        delta
-      );
-    }
   } else if (currentState === "sleep") {
     const sleepTarget = myBedSlot;
     const distToBed = Math.hypot(spring.position.x - sleepTarget.x, spring.position.z - sleepTarget.z);
@@ -620,14 +719,17 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
       groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, 0, 6.0, delta);
     }
   } else {
-    const idleBobRate = isSleepy ? 1.0 : 1.8;
-    const idleBobAmp = isSleepy ? 0.007 : 0.02;
+    const floatingInWater = isWaterAt(spring.position.x, spring.position.z);
+    const idleBobRate = floatingInWater ? 2.4 : isSleepy ? 1.0 : 1.8;
+    const idleBobAmp = floatingInWater ? 0.058 : isSleepy ? 0.007 : 0.02;
     const idleY = restY + Math.sin(t * idleBobRate) * idleBobAmp * motionScale;
     _targetVec.set(spring.position.x, idleY, spring.position.z);
     spring.setTarget(_targetVec);
     if (groupRef.current) {
-      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 6.0, delta);
-      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0, 6.0, delta);
+      const targetRoll = floatingInWater ? Math.sin(t * 1.9) * 0.055 * motionScale : 0;
+      const targetPitch = floatingInWater ? Math.cos(t * 2.1) * 0.04 * motionScale : 0;
+      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, targetRoll, 5.5, delta);
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 5.5, delta);
       groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, 0, 4.0, delta);
     }
   }

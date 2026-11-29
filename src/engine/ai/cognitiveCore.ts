@@ -166,7 +166,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Damai & Kontemplatif",
       moodIntensity: "sedang",
       resonanceScore: Math.min(100, resonanceScore + 12),
-      thoughtSummary: "Duduk santai di kursi kayu bukit timur, memandang lembah hijau dan riak air dengan perasaan damai.",
+      thoughtSummary: "Angin bukit sejuk sekali... Juro suka duduk santai di kursi kayu ini memandang lembah bersamamu.",
       expressionDetail: "Tersenyum tenang menghadap pemandangan",
       temperament: "Reflektif & Damai",
     };
@@ -177,7 +177,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Segar Mengarungi Air",
       moodIntensity: "tinggi",
       resonanceScore: Math.min(100, resonanceScore + 10),
-      thoughtSummary: "Sensasi air sungai yang dingin menyegarkan membuat lendir jeli Juro mengapung riang gembira!",
+      thoughtSummary: "Air sungai dingin dan segar! Tubuh jeli Juro mengapung dan berenang riang!",
       expressionDetail: "Meluncur di atas air dengan percikan riak sejuk",
       temperament: "Ceria & Petualang",
     };
@@ -189,7 +189,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Sangat Mengantuk",
       moodIntensity: "sedang",
       resonanceScore: Math.min(resonanceScore, 65),
-      thoughtSummary: "Sudah jam 9 malam lewat... Kelopak mata Juro terasa sangat berat dan mengantuk, ingin segera meringkuk di kasur empuknya.",
+      thoughtSummary: "Hoam... sudah lewat jam 9 malam, mata Juro berat dan mengantuk sekali... Ingin meringkuk di kasur empuk...",
       expressionDetail: "Mata sayu terkantuk-kantuk dengan kelopak mata berat",
       temperament: "Sayu & Manja",
     };
@@ -201,7 +201,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Lapar & Merengek Manja",
       moodIntensity: hunger < 15 ? "tinggi" : "sedang",
       resonanceScore: Math.min(resonanceScore, 40),
-      thoughtSummary: "Perut jeli berbunyi keroncongan... Juro sangat mendambakan buah atau camilan manis!",
+      thoughtSummary: "Perut Juro bunyi krucuk-krucuk lapar... Juro sangat mendambakan camilan manis atau makanan lezat!",
       expressionDetail: "Mata berbinar memohon dengan tetesan air liur imut",
       temperament: "Merengek Lembut",
     };
@@ -212,7 +212,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Kelelahan & Mengantuk",
       moodIntensity: "rendah",
       resonanceScore: Math.min(resonanceScore, 42),
-      thoughtSummary: "Kelopak mata terasa berat... Juro ingin segera meringkuk di kasur sofa empuknya.",
+      thoughtSummary: "Hoam... kelopak mata terasa berat, Juro ingin segera tidur di kasur empuknya...",
       expressionDetail: "Menguap lebar dengan mata sayu",
       temperament: "Sayu & Manja",
     };
@@ -223,7 +223,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Gerah & Berdebu",
       moodIntensity: "sedang",
       resonanceScore: Math.min(resonanceScore, 48),
-      thoughtSummary: "Tubuh jeli terasa agak lengket dan berdebu setelah seharian bermain, butuh mandi busa segar!",
+      thoughtSummary: "Tubuh jeli terasa agak lengket dan berdebu nih, ingin mandi busa wangi yang segar!",
       expressionDetail: "Cemberut tipis dengan bercak debu kecil",
       temperament: "Sedikit Resah",
     };
@@ -234,7 +234,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Sangat Bahagia & Berbunga-bunga",
       moodIntensity: "meluap-luap",
       resonanceScore: Math.min(100, resonanceScore + 5),
-      thoughtSummary: "Hati Juro terasa penuh kehangatan! Menjadi peliharaanmu adalah hal paling membahagiakan di dunia.",
+      thoughtSummary: "Hati jeli Juro hangat dan bahagia sekali! Menjadi peliharaanmu adalah hal paling membahagiakan di dunia.",
       expressionDetail: "Senyum lebar berseri dengan pipi merona merah muda",
       temperament: "Gembira & Berseri",
     };

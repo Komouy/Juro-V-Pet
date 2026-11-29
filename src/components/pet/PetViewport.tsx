@@ -40,7 +40,8 @@ import { JuroContextMenu } from "./viewport/JuroContextMenu";
 import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
 import { SceneCanvas } from "./viewport/SceneCanvas";
 import { SceneErrorBoundary } from "./viewport/SceneErrorBoundary";
-import { EvolutionModal } from "./viewport/EvolutionModal";
+import { FishingModal } from "../fishing/FishingModal";
+import { BackpackModal } from "../inventory/BackpackModal";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
 import { usePetSpeech } from "./viewport/usePetSpeech";
 import { usePetItemDrag } from "./viewport/usePetItemDrag";
@@ -136,6 +137,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const isHeadingToBedRef = useRef<boolean>(false);
   const isHeadingToBenchRef = useRef<boolean>(false);
   const isHeadingToTrampolineRef = useRef<boolean>(false);
+  const isHeadingToPierRef = useRef<boolean>(false);
   const wakeCooldownUntilRef = useRef<number>(0);
   const isDizzyRef = useRef<boolean>(false);
   const [cameraMode] = useState<CameraMode>("follow");
@@ -143,6 +145,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [activeTray, setActiveTray] = useState<ActiveTray>("none");
   const [showStatDetails, setShowStatDetails] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isBackpackOpen, setIsBackpackOpen] = useState(false);
   const [juroMenu, setJuroMenu] = useState<{
     open: boolean;
     x: number;
@@ -181,6 +184,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       isHeadingToBedRef.current = false;
       isHeadingToBenchRef.current = false;
       isHeadingToTrampolineRef.current = false;
+      isHeadingToPierRef.current = false;
       setWalkCommand(null);
       hideSpeechRef.current();
 
@@ -229,6 +233,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     isHeadingToBedRef,
     isHeadingToBenchRef,
     isHeadingToTrampolineRef,
+    isHeadingToPierRef,
     wakeCooldownUntilRef,
     isNightSleep,
     now,
@@ -258,10 +263,25 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     bathStateRef,
     isChatOpen,
     isMenuOpen: juroMenu.open,
+    isFishingOpen: landmarks.isFishingOpen,
     onCloseChatAndMenu: handleCloseChatAndMenu,
     onDismissBenchMenu: handleDismissBenchMenu,
   });
   hideSpeechRef.current = speech.hideSpeechBubble;
+
+  // Clear any existing speech bubble when entering fishing or opening backpack
+  useEffect(() => {
+    if (landmarks.isFishingOpen || isBackpackOpen) {
+      speech.hideSpeechBubble();
+    }
+  }, [landmarks.isFishingOpen, isBackpackOpen, speech]);
+
+  // Keep evolution alerts completely silent and non-intrusive
+  useEffect(() => {
+    if (pendingEvolutionAlert) {
+      clearEvolutionAlert();
+    }
+  }, [pendingEvolutionAlert, clearEvolutionAlert]);
 
   const dragSystem = usePetItemDrag({
     containerRef,
@@ -583,31 +603,43 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   }, [isRaining]);
 
   const handleMenuAction = useCallback(
-    (action: "food" | "toy" | "sleep" | "bath") => {
+    (action: "food" | "toy" | "sleep" | "bath" | "backpack") => {
       if (landmarks.isSittingOnBench) landmarks.setIsSittingOnBench(false);
       if (landmarks.isBouncingOnTrampoline) landmarks.setIsBouncingOnTrampoline(false);
       isHeadingToBenchRef.current = false;
       isHeadingToTrampolineRef.current = false;
+      isHeadingToPierRef.current = false;
       landmarks.setIsBenchMenuOpen(false);
       landmarks.setIsTrampolineMenuOpen(false);
+      landmarks.setIsPierMenuOpen(false);
       closeJuroMenu();
       setShowStatDetails(false);
 
       switch (action) {
         case "food":
           soundEffects.playPop();
+          setIsBackpackOpen(false);
           setActiveTray("food");
           break;
         case "toy":
           soundEffects.playPop();
+          setIsBackpackOpen(false);
           setActiveTray("toy");
           break;
         case "sleep":
+          setIsBackpackOpen(false);
           landmarks.handleToggleSleep();
           break;
         case "bath":
           soundEffects.playPop();
+          setIsBackpackOpen(false);
           setActiveTray("bath");
+          break;
+        case "backpack":
+          soundEffects.playPop();
+          setActiveTray("none");
+          setIsChatOpen(false);
+          setIsBackpackOpen(true);
           break;
       }
     },
@@ -697,6 +729,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           isHeadingToBedRef={isHeadingToBedRef}
           isHeadingToBenchRef={isHeadingToBenchRef}
           isHeadingToTrampolineRef={isHeadingToTrampolineRef}
+          isHeadingToPierRef={isHeadingToPierRef}
           isDizzyRef={isDizzyRef}
           cameraMode={cameraMode}
           orbitEnabled={orbitEnabled}
@@ -726,6 +759,12 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onCloseTrampolineMenu={() => landmarks.setIsTrampolineMenuOpen(false)}
           onTrampolineArrival={landmarks.handleTrampolineArrival}
           isBouncingOnTrampoline={landmarks.isBouncingOnTrampoline}
+          isPierMenuOpen={landmarks.isPierMenuOpen}
+          onFishingPierClick={landmarks.handleFishingPierClick}
+          onStartFishing={landmarks.handleStartFishing}
+          onClosePierMenu={() => landmarks.setIsPierMenuOpen(false)}
+          onFishingPierArrival={landmarks.handleFishingPierArrival}
+          isFishingOnPier={landmarks.isFishingOpen}
           onGroundClick={landmarks.handleGroundClick}
           onDraggingPetChange={handleDraggingPetChange}
           onPetClick={handlePetClick}
@@ -779,11 +818,19 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               activeTray={activeTray}
               onSelectTray={(tray) => {
                 setIsChatOpen(false);
+                setIsBackpackOpen(false);
                 setActiveTray((prev) => (prev === tray ? "none" : tray));
               }}
               onToggleSleep={landmarks.handleToggleSleep}
+              onToggleBackpack={() => {
+                setActiveTray("none");
+                setIsChatOpen(false);
+                setIsBackpackOpen((prev) => !prev);
+              }}
+              isBackpackOpen={isBackpackOpen}
               onToggleChat={() => {
                 setActiveTray("none");
+                setIsBackpackOpen(false);
                 setIsChatOpen((prev) => !prev);
               }}
               isChatOpen={isChatOpen}
@@ -803,11 +850,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             onSendMessage={speech.handleSendMessage}
             isLoading={speech.speechBubble.isLoading}
             petName={name}
-            hunger={hunger}
-            energy={energy}
-            cleanliness={cleanliness}
-            happiness={happiness}
-            isSleeping={currentState === "sleep"}
+            isDockMode={actionMenuStyle === "dock"}
           />
 
           {actionMenuStyle === "floating" && (
@@ -827,7 +870,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           )}
 
           <JuroSpeechBubble
-            open={speech.speechBubble.visible}
+            open={speech.speechBubble.visible && !landmarks.isFishingOpen && !isBackpackOpen}
             text={speech.speechBubble.text}
             isLoading={speech.speechBubble.isLoading}
             targetPosRef={juroScreenPosRef}
@@ -861,7 +904,18 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             </div>
           ))}
 
-          <EvolutionModal pendingEvolutionAlert={pendingEvolutionAlert} onClear={clearEvolutionAlert} />
+          <FishingModal
+            isOpen={landmarks.isFishingOpen}
+            onClose={landmarks.handleCloseFishing}
+            isDockMode={actionMenuStyle === "dock"}
+          />
+          <BackpackModal
+            isOpen={isBackpackOpen}
+            onClose={() => setIsBackpackOpen(false)}
+            onFeedFood={(food) => dragSystem.handleDirectUse({ kind: "food", food })}
+            onPlayToy={(toy) => dragSystem.handleDirectUse({ kind: "toy", toy })}
+            onFeedFish={(fish) => dragSystem.triggerFeedFish(fish)}
+          />
           {!hasRegisteredName && <CaregiverOnboardingModal />}
         </>
       )}

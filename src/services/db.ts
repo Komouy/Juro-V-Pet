@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { ActivityLog } from "../stores/gameStore";
+import type { ActivityLog, CaughtFishRecord } from "../stores/gameStore";
 import type { CrystalId } from "../data/economyCatalog";
 import type { MineTile } from "../engine/mining/mineGenerator";
 import type { PetMemoryItem } from "./petMemoryService";
@@ -29,6 +29,7 @@ export interface GameSaveRecord {
   unlockedHats?: string[];
   activeHat?: string;
   crystals?: Record<CrystalId, number>;
+  caughtFish?: Record<string, CaughtFishRecord>;
   foodInventory?: Record<string, number>;
   ownedToys?: string[];
   pickaxeLevel?: number;

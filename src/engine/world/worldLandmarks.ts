@@ -94,16 +94,6 @@ export const LANDMARKS: Landmark[] = [
     description: "Tebing rumput bertingkat dengan pelataran batu pasir dan sofa tidur santai Juro.",
   },
   {
-    id: "bridge",
-    name: "Jembatan Kayu",
-    subtitle: "Penyeberangan Kanal",
-    category: "bridge",
-    position: { x: -3.2, z: -3.2 },
-    entryPoint: { x: -3.2, z: -3.2 },
-    color: "#cf924a",
-    description: "Jembatan papan kayu hangat yang menghubungkan jalur setapak lembah.",
-  },
-  {
     id: "cafe",
     name: "WARUNG & Kios Jamur",
     subtitle: "Alun-Alun Timur (Toko)",
@@ -114,14 +104,14 @@ export const LANDMARKS: Landmark[] = [
     description: "Kafe beratap pastel terakota dengan kios payung jamur merah dan konter belanja makanan/mainan.",
   },
   {
-    id: "pond",
-    name: "Kolam Bebek & Teratai",
-    subtitle: "Taman Air (Mandi & Segar)",
+    id: "fishing_pier",
+    name: "Dermaga Sungai",
+    subtitle: "Sungai & Air Terjun (Memancing)",
     category: "nature",
-    position: { x: 9.5, z: 9.5 },
-    entryPoint: { x: 4.0, z: 11.8 },
+    position: { x: 14.1, z: 17.15 },
+    entryPoint: { x: 13.6, z: 17.65 },
     color: "#4baee8",
-    description: "Kolam biru jernih dengan batu alam, daun teratai, ikan koi, dan bebek kuning.",
+    description: "Dermaga kayu di tepian sungai berarus jernih menjelang air terjun selatan, tempat memancing ikan.",
   },
   {
     id: "overlook",
@@ -140,7 +130,7 @@ export const STEPPING_STONES: SteppingStone[] = [];
 export const STUMP_SPECS: StumpSpec[] = [
   { x: 0.8, z: 22.8, scale: 0.95, rotation: 0.4 },
   { x: -8.6, z: 14.5, scale: 1.05, rotation: -0.6 },
-  { x: 11.8, z: 15.2, scale: 0.9, rotation: 1.1 },
+  { x: 9.2, z: 14.8, scale: 0.9, rotation: 1.1 },
   { x: -5.4, z: -17.5, scale: 0.92, rotation: -0.4 },
   { x: 10.6, z: -21.2, scale: 1.0, rotation: 0.8 },
 ];
@@ -227,6 +217,24 @@ export const JURO_BENCH_POS = {
   platformId: "pos-pandang",
 } as const;
 
+export const JURO_BENCH_SLOT_1 = {
+  x: 5.15,
+  z: 20.6,
+  seatY: 2.27,
+  rotY: Math.PI,
+  platformId: "pos-pandang",
+  label: "Slot Kursi Pet 1 (Kiri)",
+} as const;
+
+export const JURO_BENCH_SLOT_2 = {
+  x: 6.85,
+  z: 20.6,
+  seatY: 2.27,
+  rotY: Math.PI,
+  platformId: "pos-pandang",
+  label: "Slot Kursi Pet 2 (Kanan)",
+} as const;
+
 export const JURO_TRAMPOLINE_POS = {
   x: -6.2,
   z: -15.5,
@@ -246,6 +254,30 @@ export const JURO_MINE_POS = {
   z: -10.5,
   label: "Gerbang Tambang",
 } as const;
+
+export const JURO_FISHING_PIER_POS = {
+  x: 14.1,
+  z: 17.15,
+  shoreX: 13.25,
+  shoreZ: 18.0,
+  tipX: 14.95,
+  tipZ: 16.3,
+  deckY: 0.24,
+  rotY: Math.atan2(0.7, -0.714),
+  label: "Dermaga Sungai",
+} as const;
+
+export const RIVER_CONTROL_POINTS: ReadonlyArray<readonly [number, number]> = [
+  [-14.2, -14.2],
+  [-9.0, -8.6],
+  [-3.2, -3.2],
+  [2.4, 1.2],
+  [7.8, 6.8],
+  [10.2, 10.2],
+  [14.8, 14.4],
+  [19.2, 18.6],
+  [23.2, 22.8],
+];
 
 export const MAP_PLATFORMS: ElevatedPlatform[] = [
   {
@@ -274,15 +306,6 @@ export const MAP_PLATFORMS: ElevatedPlatform[] = [
     radius: 1.28,
     height: JURO_TRAMPOLINE_POS.surfaceY,
     label: "Trampolin Jamur",
-  },
-  {
-    id: "wooden-bridge",
-    kind: "terrace",
-    x: -3.2,
-    z: -3.2,
-    radius: 2.2,
-    height: 0.65,
-    label: "Jembatan Kayu",
   },
   {
     id: "cafe-plaza",

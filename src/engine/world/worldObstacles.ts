@@ -1,5 +1,6 @@
 import {
   clampToCircularWorld,
+  FENCE_SPECS,
   JURO_BED_POS,
   JURO_BENCH_POS,
   JURO_TRAMPOLINE_POS,
@@ -8,64 +9,73 @@ import {
   type SolidObstacle,
 } from "./worldLandmarks";
 import {
-  distanceToCanalAxis,
   generateWorldProps,
   groundHeightAt,
-  isWaterAt,
 } from "./terrainHeight";
 
 export const MAP_OBSTACLES: SolidObstacle[] = [
   // WARUNG Main Building + Plinth Corners + Front Service Counter
-  { x: 18.8, z: -3.2, radius: 3.05, topY: 4.5 },
-  { x: 17.56, z: -1.05, radius: 1.35, topY: 2.2 },
-  { x: 17.89, z: -6.03, radius: 1.15, topY: 4.2 },
-  { x: 21.71, z: -3.83, radius: 1.15, topY: 4.2 },
-  { x: 19.71, z: -0.37, radius: 1.15, topY: 4.2 },
-  { x: 15.89, z: -2.57, radius: 1.15, topY: 4.2 },
+  { x: 18.8, z: -3.2, radius: 3.25, topY: 6.0 },
+  { x: 17.56, z: -1.05, radius: 1.5, topY: 3.5 },
+  { x: 17.89, z: -6.03, radius: 1.35, topY: 6.0 },
+  { x: 21.71, z: -3.83, radius: 1.35, topY: 6.0 },
+  { x: 19.71, z: -0.37, radius: 1.35, topY: 6.0 },
+  { x: 15.89, z: -2.57, radius: 1.35, topY: 6.0 },
 
   // Gerbang Tambang Stone Arch & Mountain Rocks
-  { x: -14.2, z: -14.2, radius: 2.6, topY: 4.5 },
-  { x: -16.5, z: -12.5, radius: 1.8, topY: 3.5 },
-  { x: -12.5, z: -16.5, radius: 1.8, topY: 3.5 },
+  { x: -14.2, z: -14.2, radius: 2.8, topY: 6.0 },
+  { x: -16.5, z: -12.5, radius: 1.95, topY: 5.0 },
+  { x: -12.5, z: -16.5, radius: 1.95, topY: 5.0 },
 
-  // Bukit Santai Sofa Bed Frame (Backrest, Lengthened Armrests & Bedside Table)
-  { x: -16.55, z: 4.0, radius: 0.75, topY: 3.2, tag: "bed-frame" },
-  { x: -15.45, z: 1.92, radius: 0.65, topY: 3.0, tag: "bed-frame" },
-  { x: -15.45, z: 6.08, radius: 0.65, topY: 3.0, tag: "bed-frame" },
-  { x: -15.35, z: 1.35, radius: 0.55, topY: 2.9, tag: "bed-frame" },
+  // Bukit Santai Sofa Bed Full Frame & Mattress (dense hull preventing any side/front clipping)
+  { x: -15.35, z: 2.35, radius: 1.12, topY: 4.8, tag: "bed-frame" },
+  { x: -15.35, z: 3.20, radius: 1.12, topY: 4.8, tag: "bed-frame" },
+  { x: -15.35, z: 4.00, radius: 1.15, topY: 4.8, tag: "bed-frame" },
+  { x: -15.35, z: 4.80, radius: 1.12, topY: 4.8, tag: "bed-frame" },
+  { x: -15.35, z: 5.65, radius: 1.12, topY: 4.8, tag: "bed-frame" },
+  { x: -16.45, z: 2.30, radius: 0.78, topY: 5.0, tag: "bed-frame" },
+  { x: -16.45, z: 3.45, radius: 0.78, topY: 5.0, tag: "bed-frame" },
+  { x: -16.45, z: 4.55, radius: 0.78, topY: 5.0, tag: "bed-frame" },
+  { x: -16.45, z: 5.70, radius: 0.78, topY: 5.0, tag: "bed-frame" },
+  // Bedside Nightstand & Lamp (always solid, never skipped even when heading to bed)
+  { x: -15.35, z: 1.35, radius: 0.58, topY: 4.6 },
 
-  // Pos Pandang Selatan Park Bench & Telescope
-  { x: 6.0, z: 20.6, radius: 0.75, topY: 2.8, tag: "bench" },
-  { x: 4.15, z: 19.6, radius: 0.38, topY: 2.5 },
-  { x: 8.0, z: 19.7, radius: 0.3, topY: 2.5 },
+  // Pos Pandang Selatan Park Bench (5 circles across 4.0-wide bench) & Telescope
+  { x: 4.40, z: 20.6, radius: 0.58, topY: 3.8, tag: "bench" },
+  { x: 5.20, z: 20.6, radius: 0.60, topY: 3.8, tag: "bench" },
+  { x: 6.00, z: 20.6, radius: 0.65, topY: 3.8, tag: "bench" },
+  { x: 6.80, z: 20.6, radius: 0.60, topY: 3.8, tag: "bench" },
+  { x: 7.60, z: 20.6, radius: 0.58, topY: 3.8, tag: "bench" },
+  { x: 3.4, z: 19.8, radius: 0.48, topY: 3.8 },
 
   // Bouncy Mushroom Trampoline (North-West grassy clearing)
-  { x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, radius: 1.12, topY: 1.65, tag: "trampoline" },
+  { x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, radius: 1.25, topY: 3.0, tag: "trampoline" },
 
-  // Footbridge Side Railings (South-East & North-West rails keeping center walkway clear)
-  { x: -3.59, z: -0.62, radius: 0.32, topY: 1.8 },
-  { x: -2.1, z: -2.1, radius: 0.32, topY: 1.8 },
-  { x: -0.62, z: -3.59, radius: 0.32, topY: 1.8 },
-  { x: -5.78, z: -2.81, radius: 0.32, topY: 1.8 },
-  { x: -4.3, z: -4.3, radius: 0.32, topY: 1.8 },
-  { x: -2.81, z: -5.78, radius: 0.32, topY: 1.8 },
+  // Lantern posts (moved clear of open canal bank and front bench view)
+  { x: -7.9, z: 2.9, radius: 0.28, topY: 3.2 },
+  { x: 2.6, z: -7.8, radius: 0.28, topY: 3.2 },
+  { x: 15.3, z: -0.5, radius: 0.28, topY: 3.2 },
+  { x: 9.4, z: 20.2, radius: 0.28, topY: 3.2 },
 
-  // Lantern posts
-  { x: -7.1, z: -1.7, radius: 0.22, topY: 2.2 },
-  { x: 0.7, z: -4.7, radius: 0.22, topY: 2.2 },
-  { x: 15.3, z: -0.5, radius: 0.22, topY: 2.2 },
-  { x: 8.1, z: 18.8, radius: 0.22, topY: 2.2 },
-
-  // Rustic Fences
-  { x: -2.5, z: 16.2, radius: 1.25, topY: 1.8 },
-  { x: 4.2, z: -16.8, radius: 1.25, topY: 1.8 },
+  // Rustic Fences (3-circle span along each fence's actual rotation)
+  ...FENCE_SPECS.flatMap((f) =>
+    [-0.95, 0, 0.95].map((offset) => ({
+      x: Number((f.x + Math.cos(f.rotation) * offset).toFixed(2)),
+      z: Number((f.z - Math.sin(f.rotation) * offset).toFixed(2)),
+      radius: 0.45,
+      topY: 3.0,
+    }))
+  ),
 
   // Tree Stumps
-  { x: 0.8, z: 22.8, radius: 0.55, topY: 2.4 },
-  { x: -8.6, z: 14.5, radius: 0.6, topY: 1.2 },
-  { x: 11.8, z: 15.2, radius: 0.55, topY: 1.2 },
-  { x: -5.4, z: -17.5, radius: 0.55, topY: 1.2 },
-  { x: 10.6, z: -21.2, radius: 0.58, topY: 1.2 },
+  { x: 0.8, z: 22.8, radius: 0.62, topY: 2.8 },
+  { x: -8.6, z: 14.5, radius: 0.68, topY: 2.5 },
+  { x: 9.2, z: 14.8, radius: 0.62, topY: 2.5 },
+  { x: -5.4, z: -17.5, radius: 0.62, topY: 2.5 },
+  { x: 10.6, z: -21.2, radius: 0.65, topY: 2.5 },
+
+  // Dermaga Sungai side lantern post (clear of pier walkway)
+  { x: 14.9, z: 18.9, radius: 0.32, topY: 3.2 },
 ];
 
 const PROP_CELL_SIZE = 4.0;
@@ -96,16 +106,16 @@ function getPropSpatialGrid(): Map<number, SolidObstacle[]> {
     insert({
       x: t.x,
       z: t.z,
-      radius: 0.48 * t.scale,
-      topY: groundHeightAt(t.x, t.z) + 4.5 * t.scale,
+      radius: 0.58 * t.scale,
+      topY: groundHeightAt(t.x, t.z) + 5.5 * t.scale,
     });
   }
   for (const r of rocks) {
     insert({
       x: r.x,
       z: r.z,
-      radius: 0.68 * r.scale,
-      topY: groundHeightAt(r.x, r.z) + 0.95 * r.scale,
+      radius: 0.78 * r.scale,
+      topY: groundHeightAt(r.x, r.z) + 2.4 * r.scale,
     });
   }
 
@@ -145,7 +155,7 @@ function shouldSkipLandmarkObstacle(
   }
   if (
     isSittingOrHeadingToBench &&
-    (obs.tag === "bench" || Math.hypot(obs.x - JURO_BENCH_POS.x, obs.z - JURO_BENCH_POS.z) < 0.75)
+    (obs.tag === "bench" || Math.hypot(obs.x - JURO_BENCH_POS.x, obs.z - JURO_BENCH_POS.z) < 2.35)
   ) {
     return true;
   }
@@ -271,25 +281,6 @@ export function resolveHorizontalCollisions(
         hitObstacle = true;
       }
     }
-
-    if (isWaterAt(rx, rz)) {
-      const canal = distanceToCanalAxis(rx, rz);
-      const pondDist = Math.hypot(rx - 9.5, rz - 9.5);
-      if (pondDist < 5.45) {
-        const res = pushOutOfCircle(rx, rz, 9.5, 9.5, 5.45 + petRadius);
-        rx = res.x;
-        rz = res.z;
-        hitObstacle = true;
-      } else if (canal.dist < 2.55) {
-        const signedPerp = (rx - rz) * Math.SQRT1_2;
-        const sign = signedPerp >= 0 ? 1 : -1;
-        const targetPerp = sign * (2.65 + petRadius);
-        const shift = targetPerp - signedPerp;
-        rx += shift * Math.SQRT1_2;
-        rz -= shift * Math.SQRT1_2;
-        hitObstacle = true;
-      }
-    }
   }
 
   const finalClamped = clampToCircularWorld(rx, rz);
@@ -308,7 +299,7 @@ export function pickScenicWaypoint(
 
     if (bias === "water") {
       const angle = Math.random() * Math.PI * 2;
-      const r = 5.65 + Math.random() * 1.5;
+      const r = Math.random() * 4.4;
       candidate = { x: 9.5 + Math.cos(angle) * r, z: 9.5 + Math.sin(angle) * r };
     } else if (bias === "bed") {
       candidate = { x: -11.5 + (Math.random() - 0.5) * 0.8, z: 4.0 + (Math.random() - 0.5) * 0.8 };
@@ -337,8 +328,7 @@ export function pickScenicWaypoint(
 
     if (
       Math.hypot(candidate.x, candidate.z) <= WALKABLE_RADIUS &&
-      !isInsideObstacle(candidate.x, candidate.z, 0.35) &&
-      !isWaterAt(candidate.x, candidate.z)
+      !isInsideObstacle(candidate.x, candidate.z, 0.35)
     ) {
       return candidate;
     }

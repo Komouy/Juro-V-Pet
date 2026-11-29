@@ -4,18 +4,16 @@ import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import {
   Armchair,
+  Fish,
   Footprints,
   ArrowBigUp,
-  ShoppingBag,
-  Pickaxe,
   X,
 } from "lucide-react";
 import type { TimeThemeConfig } from "../../utils/timeOfDay";
 import {
   JURO_BENCH_POS,
+  JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
-  JURO_SHOP_POS,
-  JURO_MINE_POS,
   clampToCircularWorld,
 } from "../../engine/world/mapTerrain";
 import { createPixelTextureSet } from "./environment/pixelTextures";
@@ -50,6 +48,10 @@ interface OutdoorEnvironmentProps {
   onStopBounce?: () => void;
   onCloseTrampolineMenu?: () => void;
   isBouncingOnTrampoline?: boolean;
+  isPierMenuOpen?: boolean;
+  onFishingPierClick?: () => void;
+  onStartFishing?: () => void;
+  onClosePierMenu?: () => void;
   onGroundClick?: (point: { x: number; z: number }) => void;
 }
 
@@ -74,12 +76,16 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     onStopBounce,
     onCloseTrampolineMenu,
     isBouncingOnTrampoline = false,
+    isPierMenuOpen = false,
+    onFishingPierClick,
+    onStartFishing,
+    onClosePierMenu,
     onGroundClick,
     introActive = false,
     introProgressRef,
   }) => {
     const [hoveredLandmark, setHoveredLandmark] = useState<
-      "none" | "shop" | "mine" | "bed" | "bench" | "trampoline"
+      "none" | "bed" | "bench" | "trampoline" | "fishing_pier"
     >("none");
 
     const gl = useThree((s) => s.gl);
@@ -168,7 +174,8 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           landmarkId === "tunnel" ||
           landmarkId === "bed" ||
           landmarkId === "overlook" ||
-          landmarkId === "trampoline";
+          landmarkId === "trampoline" ||
+          landmarkId === "fishing_pier";
 
         if (isInteractive) {
           e.stopPropagation();
@@ -190,6 +197,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           }
           if (landmarkId === "trampoline") {
             onTrampolineClick?.();
+            return;
+          }
+          if (landmarkId === "fishing_pier") {
+            onFishingPierClick?.();
           }
           return;
         }
@@ -200,23 +211,22 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           onGroundClick({ x, z });
         }
       },
-      [onOpenShop, onOpenMine, onBedClick, onBenchClick, onTrampolineClick, onGroundClick]
+      [
+        onOpenShop,
+        onOpenMine,
+        onBedClick,
+        onBenchClick,
+        onTrampolineClick,
+        onFishingPierClick,
+        onGroundClick,
+      ]
     );
 
     const handlePointerOver = useCallback((e: ThreeEvent<PointerEvent>) => {
       const id = e.object.userData?.landmarkId;
-      if (id === "cafe") {
+      if (id === "trampoline" || id === "fishing_pier") {
         e.stopPropagation();
-        setHoveredLandmark("shop");
-      } else if (id === "tunnel") {
-        e.stopPropagation();
-        setHoveredLandmark("mine");
-      } else if (id === "overlook") {
-        e.stopPropagation();
-        setHoveredLandmark("bench");
-      } else if (id === "trampoline") {
-        e.stopPropagation();
-        setHoveredLandmark("trampoline");
+        setHoveredLandmark(id);
       }
     }, []);
 
@@ -227,12 +237,46 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     // 60fps frame loop for ambient animations (koi, ducks, ripples, rain, lanterns, water caustics)
     useFrame((state, delta) => {
       if (!worldRef.current) return;
-      const { kois, rain, lanternLights, lanternBulbs } = worldRef.current;
+      const { kois, rain, lanternLights, lanternBulbs, waterfall } = worldRef.current;
 
-      // Animate flowing water surface caustics
+      // Animate flowing river surface downstream & cascading waterfall streaks downward
       if (textures.waterPixel) {
-        textures.waterPixel.offset.x = (state.clock.elapsedTime * 0.04) % 1;
-        textures.waterPixel.offset.y = (state.clock.elapsedTime * 0.035) % 1;
+        textures.waterPixel.offset.x = (state.clock.elapsedTime * 0.015) % 1;
+        textures.waterPixel.offset.y = -((state.clock.elapsedTime * 0.16) % 1);
+      }
+      if (textures.waterfallPixel) {
+        textures.waterfallPixel.offset.y = -((state.clock.elapsedTime * 1.15) % 1);
+      }
+      if (waterfall && waterfall.mistPuffs.length > 0) {
+        const wt = state.clock.elapsedTime;
+        for (let m = 0; m < waterfall.mistPuffs.length; m++) {
+          const puff = waterfall.mistPuffs[m];
+          const wave = Math.sin(wt * puff.speed + puff.phase);
+          const pulse = 0.88 + 0.16 * Math.sin(wt * puff.speed * 1.3 + puff.phase);
+          if (puff.isBase) {
+            puff.mesh.position.set(
+              puff.baseX + Math.cos(wt * 0.9 + puff.phase) * 0.28,
+              puff.baseY + Math.abs(wave) * 0.42,
+              puff.baseZ + Math.sin(wt * 1.1 + puff.phase) * 0.22
+            );
+            puff.mesh.scale.set(
+              puff.baseScale * 1.35 * pulse,
+              puff.baseScale * 0.85 * pulse,
+              puff.baseScale * 1.15 * pulse
+            );
+          } else {
+            puff.mesh.position.set(
+              puff.baseX,
+              puff.baseY + wave * 0.07,
+              puff.baseZ + Math.abs(wave) * 0.12
+            );
+            puff.mesh.scale.set(
+              puff.baseScale * 1.25 * pulse,
+              puff.baseScale * 0.68 * pulse,
+              puff.baseScale * 0.9 * pulse
+            );
+          }
+        }
       }
 
       // Animate swimming koi along canal/pond with tangent heading, S-wave sway, fin paddling & water depth
@@ -393,38 +437,20 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         />
 
         {/* 3D Contextual Hover Badges for Landmarks */}
-        {hoveredLandmark === "shop" && (
-          <Html position={[JURO_SHOP_POS.x, 1.6, JURO_SHOP_POS.z]} center>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400 select-none pointer-events-none whitespace-nowrap">
-              <ShoppingBag size={13} />
-              Toko Kafe
-            </div>
-          </Html>
-        )}
-
-        {hoveredLandmark === "mine" && (
-          <Html position={[JURO_MINE_POS.x, 1.8, JURO_MINE_POS.z]} center>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400 select-none pointer-events-none whitespace-nowrap">
-              <Pickaxe size={13} />
-              Tambang
-            </div>
-          </Html>
-        )}
-
-        {hoveredLandmark === "bench" && (
-          <Html position={[JURO_BENCH_POS.x, JURO_BENCH_POS.seatY + 0.75, JURO_BENCH_POS.z]} center>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400 select-none pointer-events-none whitespace-nowrap">
-              <Armchair size={13} />
-              Pos Pandang
-            </div>
-          </Html>
-        )}
-
         {hoveredLandmark === "trampoline" && (
           <Html position={[JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.surfaceY + 0.75, JURO_TRAMPOLINE_POS.z]} center>
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400 select-none pointer-events-none whitespace-nowrap">
               <ArrowBigUp size={13} />
               Trampolin
+            </div>
+          </Html>
+        )}
+
+        {hoveredLandmark === "fishing_pier" && (
+          <Html position={[JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.deckY + 0.95, JURO_FISHING_PIER_POS.z]} center>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-sky-600 dark:text-sky-400 select-none pointer-events-none whitespace-nowrap">
+              <Fish size={13} />
+              Dermaga Sungai
             </div>
           </Html>
         )}
@@ -438,6 +464,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             style={{ pointerEvents: "none" }}
           >
             <div
+              data-bench-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
               className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
@@ -490,6 +517,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             style={{ pointerEvents: "none" }}
           >
             <div
+              data-trampoline-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
               className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
@@ -529,6 +557,48 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                   Lompat
                 </button>
               )}
+            </div>
+          </Html>
+        )}
+
+        {/* 3D Contextual Menu for Fishing Pier */}
+        {isPierMenuOpen && (
+          <Html
+            position={[JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.deckY + 0.95, JURO_FISHING_PIER_POS.z]}
+            center
+            zIndexRange={[80, 0]}
+            style={{ pointerEvents: "none" }}
+          >
+            <div
+              data-pier-menu="true"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] min-w-[168px] pointer-events-auto select-none"
+            >
+              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Fish size={15} className="text-sky-600 dark:text-sky-400 shrink-0" />
+                  <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white">
+                    Dermaga Sungai
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClosePierMenu}
+                  className="p-0.5 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+                  aria-label="Tutup menu dermaga"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={onStartFishing}
+                className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-sky-600 hover:bg-sky-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
+              >
+                <Fish size={14} />
+                Memancing
+              </button>
             </div>
           </Html>
         )}

@@ -8,6 +8,7 @@ import type {
   PartnerPetState,
   SyncConnectionState,
 } from "../types/caregiver";
+import type { IRoomSyncPort } from "../ports/roomSyncPort";
 import { juroSyncService } from "../services/firebase/juroSyncService";
 import { usePetStore } from "./petStore";
 import { useGameStore } from "./gameStore";
@@ -15,6 +16,7 @@ import { useUIStore } from "./uiStore";
 import { usePartnerPetStore } from "./partnerPetStore";
 import { useCareLogStore, computeCaregiverRelationship } from "./careLogStore";
 import { soundEffects } from "../engine/audio/soundEffects";
+import { sanitizeCaughtFishRecord } from "../engine/fishing/fishCatalog";
 import {
   addPetMemory,
   getPetMemories,
@@ -25,6 +27,16 @@ import { notificationService } from "../services/notificationService";
 
 const PROFILE_STORAGE_KEY = "juro_caregiver_profile";
 const ROOM_STORAGE_KEY = "juro_caregiver_room";
+
+let activeSyncPort: IRoomSyncPort = juroSyncService;
+
+export function setCaregiverSyncPort(port: IRoomSyncPort): void {
+  activeSyncPort = port;
+}
+
+export function getCaregiverSyncPort(): IRoomSyncPort {
+  return activeSyncPort;
+}
 
 const isSyncingFromRemote = false;
 
@@ -126,7 +138,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         clearTimeout(syncDebounceTimer);
         syncDebounceTimer = null;
       }
-      juroSyncService.unsubscribe();
+      activeSyncPort.unsubscribe();
       if (typeof localStorage !== "undefined") {
         localStorage.removeItem(PROFILE_STORAGE_KEY);
         localStorage.removeItem(ROOM_STORAGE_KEY);
@@ -175,6 +187,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         deepestFloor: game.deepestFloor,
         coins: game.coins,
         crystals: game.crystals,
+        caughtFish: game.caughtFish,
         pickaxeLevel: game.pickaxeLevel,
         foodInventory: game.foodInventory,
         ownedToys: game.ownedToys,
@@ -182,7 +195,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         lastUpdated: Date.now(),
       };
 
-      const result = await juroSyncService.createPairingRoom(myProfile, initialJuro);
+      const result = await activeSyncPort.createPairingRoom(myProfile, initialJuro);
 
       if (result.ok && result.roomCode) {
         localStorage.setItem(ROOM_STORAGE_KEY, result.roomCode);
@@ -206,7 +219,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
       }
 
       set({ pairingStatus: "loading", errorMessage: null });
-      const result = await juroSyncService.joinPairingRoom(roomCodeInput, myProfile);
+      const result = await activeSyncPort.joinPairingRoom(roomCodeInput, myProfile);
 
       if (result.ok && result.roomData) {
         const room = result.roomData;
@@ -245,6 +258,9 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
             deepestFloor: Math.max(prev.deepestFloor ?? 1, roomJuro.deepestFloor ?? 1),
             coins: roomJuro.coins ?? prev.coins,
             crystals: roomJuro.crystals || prev.crystals,
+            caughtFish: roomJuro.caughtFish
+              ? sanitizeCaughtFishRecord(roomJuro.caughtFish)
+              : prev.caughtFish,
             foodInventory: roomJuro.foodInventory || prev.foodInventory,
             ownedToys: Array.from(
               new Set([...(prev.ownedToys || []), ...(roomJuro.ownedToys || [])])
@@ -284,7 +300,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         clearTimeout(syncDebounceTimer);
         syncDebounceTimer = null;
       }
-      juroSyncService.unsubscribe();
+      activeSyncPort.unsubscribe();
       localStorage.removeItem(ROOM_STORAGE_KEY);
       usePartnerPetStore.getState().clearPartnerPet();
       set({
@@ -330,7 +346,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         const pet = usePetStore.getState();
         const game = useGameStore.getState();
 
-        await juroSyncService.pushCareAction(
+        await activeSyncPort.pushCareAction(
           activeRoomCode,
           myProfile,
           {
@@ -363,7 +379,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
       if (!activeRoomCode || !myProfile) return false;
       const pet = usePetStore.getState();
       const game = useGameStore.getState();
-      return await juroSyncService.syncJuroState(activeRoomCode, myProfile.id, {
+      return await activeSyncPort.syncJuroState(activeRoomCode, myProfile.id, {
         hunger: pet.hunger,
         energy: pet.energy,
         cleanliness: pet.cleanliness,
@@ -375,6 +391,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         currentState: pet.currentState,
         coins: game.coins,
         crystals: game.crystals,
+        caughtFish: game.caughtFish,
         foodInventory: game.foodInventory,
         ownedToys: game.ownedToys,
         activeSkin: game.activeSkin,
@@ -411,7 +428,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         lastUpdated: Date.now(),
       };
 
-      return await juroSyncService.syncMyPet(activeRoomCode, myProfile.id, myPetState);
+      return await activeSyncPort.syncMyPet(activeRoomCode, myProfile.id, myPetState);
     },
 
     getCaregiverRelationship: (): CaregiverRelationshipInfo => {
@@ -425,7 +442,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
 
       get().syncMyPetToCloud();
 
-      juroSyncService.subscribeToRoom(activeRoomCode, myProfile.id, {
+      activeSyncPort.subscribeToRoom(activeRoomCode, myProfile.id, {
         onJuroStateSync: (incoming) => {
           if (incoming.memories && Array.isArray(incoming.memories)) {
             syncAndMergeMemories(incoming.memories);

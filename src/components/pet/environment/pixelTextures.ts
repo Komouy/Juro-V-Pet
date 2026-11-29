@@ -14,6 +14,7 @@ export interface PixelTextureSet {
   sandstoneTile: THREE.CanvasTexture;
   mushroomCap: THREE.CanvasTexture;
   waterPixel: THREE.CanvasTexture;
+  waterfallPixel: THREE.CanvasTexture;
   signTunnel: THREE.CanvasTexture;
   signCafe: THREE.CanvasTexture;
   signPost: THREE.CanvasTexture;
@@ -352,6 +353,34 @@ export function createPixelTextureSet(): PixelTextureSet {
     )
   );
 
+  // 13b. Vertical cascading waterfall streaks with bright white foam
+  const waterfallPixel = track(
+    makeSoftCanvas(
+      128,
+      128,
+      (ctx) => {
+        ctx.fillStyle = "#52b8f0";
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = "rgba(155, 226, 255, 0.55)";
+        ctx.beginPath();
+        drawRoundRect(ctx, 10, 6, 12, 46, 5);
+        drawRoundRect(ctx, 36, 42, 14, 54, 6);
+        drawRoundRect(ctx, 68, 12, 12, 62, 5);
+        drawRoundRect(ctx, 98, 52, 14, 48, 6);
+        ctx.fill();
+        ctx.fillStyle = "rgba(245, 252, 255, 0.78)";
+        ctx.beginPath();
+        drawRoundRect(ctx, 13, 12, 5, 28, 2);
+        drawRoundRect(ctx, 41, 48, 6, 36, 3);
+        drawRoundRect(ctx, 72, 20, 5, 38, 2);
+        drawRoundRect(ctx, 102, 58, 6, 32, 3);
+        ctx.fill();
+      },
+      2,
+      2
+    )
+  );
+
   // 14. Signs (keep crisp retro legibility)
   const signTunnel = track(
     makeSoftCanvas(
@@ -456,6 +485,7 @@ export function createPixelTextureSet(): PixelTextureSet {
     sandstoneTile,
     mushroomCap,
     waterPixel,
+    waterfallPixel,
     signTunnel,
     signCafe,
     signPost,

@@ -1,6 +1,7 @@
 import { db, type PetSaveRecord, type GameSaveRecord, type PreferencesSaveRecord } from "./db";
 import { usePetStore } from "../stores/petStore";
-import { useGameStore } from "../stores/gameStore";
+import { useGameStore, type CaughtFishRecord } from "../stores/gameStore";
+import { getFishById } from "../engine/fishing/fishCatalog";
 import { useUIStore } from "../stores/uiStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import {
@@ -81,6 +82,22 @@ function sanitizeUnlockedHats(raw: unknown): string[] {
   return Array.from(new Set([...DEFAULT_UNLOCKED_HATS, ...filtered]));
 }
 
+export function sanitizeCaughtFish(raw: unknown): Record<string, CaughtFishRecord> {
+  const result: Record<string, CaughtFishRecord> = {};
+  if (!raw || typeof raw !== "object") return result;
+  const source = raw as Record<string, unknown>;
+  for (const [id, entry] of Object.entries(source)) {
+    if (!getFishById(id) || !entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const count = Math.round(safeNum(obj.count, 0, 0, 9999));
+    const bestWeight = Math.round(safeNum(obj.bestWeight, 0, 0, 99) * 10) / 10;
+    if (count > 0 || bestWeight > 0) {
+      result[id] = { count, bestWeight };
+    }
+  }
+  return result;
+}
+
 class PersistenceService {
   private saveTimeout: ReturnType<typeof setTimeout> | null = null;
   private isInitialized = false;
@@ -144,6 +161,7 @@ class PersistenceService {
           coins: Math.round(safeNum(savedGame.coins, 50, 0)),
           logs: Array.isArray(savedGame.logs) ? savedGame.logs : [],
           crystals: sanitizeCrystals(savedGame.crystals),
+          caughtFish: sanitizeCaughtFish(savedGame.caughtFish),
           foodInventory: sanitizeFoodInventory(savedGame.foodInventory),
           ownedToys: sanitizeOwnedToys(savedGame.ownedToys),
           unlockedSkins,
@@ -230,6 +248,7 @@ class PersistenceService {
         unlockedHats: game.unlockedHats,
         activeHat: game.activeHat,
         crystals: game.crystals,
+        caughtFish: game.caughtFish,
         foodInventory: game.foodInventory,
         ownedToys: game.ownedToys,
         pickaxeLevel: game.pickaxeLevel,
@@ -393,6 +412,7 @@ class PersistenceService {
           unlockedHats,
           activeHat,
           crystals: sanitizeCrystals(data.game.crystals),
+          caughtFish: sanitizeCaughtFish(data.game.caughtFish),
           foodInventory: sanitizeFoodInventory(data.game.foodInventory),
           ownedToys: sanitizeOwnedToys(data.game.ownedToys),
           pickaxeLevel: Math.round(safeNum(data.game.pickaxeLevel, 1, 1, 5)),
@@ -415,6 +435,7 @@ class PersistenceService {
           coins: sanitizedGame.coins,
           logs: sanitizedGame.logs,
           crystals: sanitizedGame.crystals!,
+          caughtFish: sanitizedGame.caughtFish!,
           foodInventory: sanitizedGame.foodInventory!,
           ownedToys: sanitizedGame.ownedToys!,
           unlockedSkins,
@@ -487,6 +508,7 @@ class PersistenceService {
       coins: 50,
       logs: [],
       crystals: { ...DEFAULT_CRYSTALS },
+      caughtFish: {},
       foodInventory: { ...DEFAULT_FOOD_INVENTORY },
       ownedToys: [...DEFAULT_OWNED_TOYS],
       unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],

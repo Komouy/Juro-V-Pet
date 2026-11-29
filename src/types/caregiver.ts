@@ -27,6 +27,7 @@ export type CareActionType =
   | "sleep"
   | "wake"
   | "pet"
+  | "fishing"
   | "shop"
   | "skin"
   | "accessory"
@@ -75,6 +76,7 @@ export interface SharedJuroState {
   unlockedHats?: string[];
   coins: number;
   crystals?: Record<CrystalId, number>;
+  caughtFish?: Record<string, { count: number; bestWeight: number }>;
   pickaxeLevel?: number;
   deepestFloor?: number;
   foodInventory?: Record<string, number>;
