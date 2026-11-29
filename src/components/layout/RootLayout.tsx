@@ -4,9 +4,11 @@ import { Navbar } from "./Navbar";
 import { MobileNav } from "./MobileNav";
 import { PixelToast } from "../ui/PixelToast";
 import { CaregiverHubModal } from "../caregiver/CaregiverHubModal";
+import { CaregiverJournalModal } from "../journal/CaregiverJournalModal";
 import { DesktopPetGlance } from "../glance/DesktopPetGlance";
 import { HomePage } from "../../pages/HomePage";
 import { useCaregiverStore } from "../../stores/caregiverStore";
+import { useJournalStore } from "../../stores/journalStore";
 import { useUIStore } from "../../stores/uiStore";
 import { isNightWeather } from "../../types/ui";
 import { soundEffects } from "../../engine/audio/soundEffects";
@@ -20,6 +22,8 @@ export const RootLayout: React.FC = () => {
   const isOverlayOpen = OVERLAY_ROUTES.has(location.pathname);
   const isHubModalOpen = useCaregiverStore((s) => s.isHubModalOpen);
   const closeHubModal = useCaregiverStore((s) => s.closeHubModal);
+  const isJournalOpen = useJournalStore((s) => s.isJournalOpen);
+  const closeJournal = useJournalStore((s) => s.closeJournal);
   const weather = useUIStore((s) => s.weather);
   const scanlinesEnabled = useUIStore((s) => s.scanlinesEnabled);
   const hasSeenIntro = useUIStore((s) => s.hasSeenIntro);
@@ -65,6 +69,7 @@ export const RootLayout: React.FC = () => {
       {!isIntroActive && <Navbar />}
       <PixelToast />
       <CaregiverHubModal isOpen={isHubModalOpen} onClose={closeHubModal} />
+      <CaregiverJournalModal isOpen={isJournalOpen} onClose={closeJournal} />
       {!isIntroActive && <DesktopPetGlance />}
 
       <div

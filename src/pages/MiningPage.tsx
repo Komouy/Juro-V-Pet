@@ -18,6 +18,7 @@ import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { ItemIllustration } from "../components/items/ItemIllustration";
 import { useGameStore } from "../stores/gameStore";
+import { useJournalStore } from "../stores/journalStore";
 import { useUIStore } from "../stores/uiStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import {
@@ -190,6 +191,7 @@ export const MiningPage: React.FC = () => {
     const nextFloor = descendMineFloor();
     if (nextFloor === null) return;
     soundEffects.playStairs();
+    useJournalStore.getState().triggerQuestProgress("mining");
     setFloorTransitionKey((k) => k + 1);
     setBursts([]);
     showToast(`Turun ke Lantai ${nextFloor}`, "info");
@@ -264,6 +266,8 @@ export const MiningPage: React.FC = () => {
       }
       return;
     }
+
+    useJournalStore.getState().triggerQuestProgress("mining");
 
     // Trigger sharp tile impact shake & bright hit flash
     setShakingTileId(tileId);

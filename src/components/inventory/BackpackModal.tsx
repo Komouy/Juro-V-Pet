@@ -32,6 +32,7 @@ import type { FoodItem, ToyItem } from "../../types/pet";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { FishIllustration } from "../fishing/FishIllustration";
 import { Badge } from "../ui/Badge";
+import { RarityStars } from "../ui/RarityStars";
 import { PixelSegmented, type SegmentOption } from "../ui/PixelSegmented";
 
 export type BackpackTab = "hats" | "skins" | "food" | "toys" | "fish" | "crystals";
@@ -506,7 +507,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                             <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
                               {fish.name}
                             </span>
-                            <Badge variant={fish.rarityVariant} size="sm" label={fish.rarity} />
+                            <RarityStars rarity={fish.rarity} size="sm" />
                           </div>
                           <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
                             Rekor: {bestKg.toFixed(1)} kg · +{fish.hungerRestore} Lapar · {fish.sellPrice} koin
@@ -591,7 +592,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                             <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
                               {crystal.name}
                             </span>
-                            <Badge variant={crystal.rarityVariant} size="sm" label={crystal.rarity} />
+                            <RarityStars rarity={crystal.rarity} size="sm" />
                           </div>
                           <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
                             Harga jual: {crystal.sellPrice} koin / unit

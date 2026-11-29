@@ -15,6 +15,9 @@ import { useCaregiverStore } from "../../stores/caregiverStore";
 import { CaregiverOnboardingModal } from "../caregiver/CaregiverOnboardingModal";
 import { SHOP_FOODS } from "../../data/economyCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
+import { BookOpen } from "lucide-react";
+import { useJournalStore } from "../../stores/journalStore";
+import { STARTER_QUESTS } from "../../data/journalQuests";
 import {
   isBedtimeHour,
   TIME_THEMES,
@@ -38,6 +41,8 @@ import { ActionDock } from "./viewport/ActionDock";
 import { JuroChatModal } from "./viewport/JuroChatModal";
 import { JuroContextMenu } from "./viewport/JuroContextMenu";
 import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
+import { FloatingFeedbackLayer } from "./viewport/FloatingFeedbackLayer";
+import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
 import { SceneCanvas } from "./viewport/SceneCanvas";
 import { SceneErrorBoundary } from "./viewport/SceneErrorBoundary";
 import { FishingModal } from "../fishing/FishingModal";
@@ -124,6 +129,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const markIntroSeen = useUIStore((s) => s.markIntroSeen);
   const hasRegisteredName = useCaregiverStore((s) => s.hasRegisteredName);
   const partnerPet = useCaregiverStore((s) => s.partnerPet);
+  const openJournal = useJournalStore((s) => s.openJournal);
+  const completedQuestIds = useJournalStore((s) => s.completedQuestIds);
+  const pendingQuestsCount = STARTER_QUESTS.length - completedQuestIds.length;
   const isIntroActive = !hasSeenIntro;
 
   const savedInitialPos = usePetStore.getState().lastPosition;
@@ -187,6 +195,15 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       isHeadingToPierRef.current = false;
       setWalkCommand(null);
       hideSpeechRef.current();
+
+      // Kasih sayang pet & umpan balik RPG melayang
+      usePetStore.getState().strokePet();
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: "+6 Kasih Sayang",
+        type: "affection",
+        colorClass: "bg-[#FFF1F2] text-rose-600 dark:bg-[#380D15] dark:text-rose-300",
+        iconType: "heart",
+      });
 
       if (actionMenuStyle === "floating") {
         setShowStatDetails(false);
@@ -683,29 +700,49 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             currentState={currentState}
             showStatDetails={showStatDetails}
             onToggleStatDetails={() => setShowStatDetails((prev) => !prev)}
+            onOpenTray={handleMenuAction}
           />
 
-          <div className="absolute top-3 right-3 z-30 pointer-events-auto">
+          {/* Top-Right HUD Instrument Column (MiniMap + Jurnal + Partner) */}
+          <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 z-30 pointer-events-auto flex flex-col items-end gap-2">
             <MiniMap
               playerX={savedInitialPos?.x ?? 0}
               playerZ={savedInitialPos?.z ?? 0}
               juroWorldPosRef={juroWorldPosRef}
               juroYawRef={juroYawRef}
             />
-          </div>
 
-          {partnerPet && (
-            <div className="absolute top-[98px] sm:top-[110px] right-3 z-20 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B]">
-              <span
-                className={`w-2 h-2 rounded-[1px] border border-charcoal shrink-0 ${
-                  partnerPet.isOnline ? "bg-emerald-500" : "bg-neutral-400"
-                }`}
-              />
-              <span className="font-mono-hud text-[11px] font-bold text-charcoal dark:text-neutral-200">
-                {partnerPet.name} · Lv.{partnerPet.level}
+            <button
+              type="button"
+              onClick={openJournal}
+              className="console-btn-bevel w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors"
+              title="Buka Jurnal Panduan Pengasuh"
+              aria-label="Buka Jurnal Pengasuh"
+            >
+              <BookOpen size={13} className="text-juro-orange shrink-0" />
+              <span className="font-pixel text-[10px] font-bold uppercase text-charcoal dark:text-white">
+                Jurnal
               </span>
-            </div>
-          )}
+              {pendingQuestsCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-[2px] bg-juro-orange text-white font-mono-hud text-[9px] font-bold">
+                  {pendingQuestsCount}
+                </span>
+              )}
+            </button>
+
+            {partnerPet && (
+              <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B]">
+                <span
+                  className={`w-2 h-2 rounded-[1px] border border-charcoal shrink-0 ${
+                    partnerPet.isOnline ? "bg-emerald-500" : "bg-neutral-400"
+                  }`}
+                />
+                <span className="font-mono-hud text-[10px] font-bold text-charcoal dark:text-neutral-200 truncate">
+                  {partnerPet.name} · Lv.{partnerPet.level}
+                </span>
+              </div>
+            )}
+          </div>
         </>
       )}
 
@@ -878,6 +915,11 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             isDockMode={actionMenuStyle === "dock"}
             onClose={speech.hideSpeechBubble}
             petName={name}
+          />
+
+          <FloatingFeedbackLayer
+            targetPosRef={juroScreenPosRef}
+            containerRef={containerRef}
           />
 
           {dragSystem.dragBubbles.map((b) => (

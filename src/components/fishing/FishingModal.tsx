@@ -14,8 +14,10 @@ import { soundEffects } from "../../engine/audio/soundEffects";
 import { useGameStore } from "../../stores/gameStore";
 import { usePetStore } from "../../stores/petStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
+import { useJournalStore } from "../../stores/journalStore";
 import { useUIStore } from "../../stores/uiStore";
-import { Badge } from "../ui/Badge";
+import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
+import { RarityStars } from "../ui/RarityStars";
 import { FishIllustration } from "./FishIllustration";
 
 type FishingStage = "ready" | "waiting" | "bite" | "reeling" | "caught" | "missed";
@@ -152,13 +154,20 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
     setWasPerfect(isPerfect);
 
     useGameStore.getState().addCaughtFish(fish.id, weight);
-    usePetStore.getState().addXP(fish.xpReward + (isPerfect ? 8 : 0));
+    useJournalStore.getState().triggerQuestProgress("fishing");
+    const totalXp = fish.xpReward + (isPerfect ? 8 : 0);
+    usePetStore.getState().addXP(totalXp);
+    useFloatingFeedbackStore.getState().triggerFeedback({
+      text: `+${totalXp} XP`,
+      type: "xp",
+      colorClass: "bg-[#F0F9FF] text-sky-600 dark:bg-[#082F49] dark:text-sky-300",
+      iconType: "xp",
+    });
 
     const logText = `Berhasil memancing ${fish.name} (${weight.toFixed(1)} kg) di Dermaga Sungai.`;
     useGameStore.getState().addLog("interaction", logText);
     useUIStore
       .getState()
-      .showToast(`Ikan masuk Ransel: ${fish.name} (${weight.toFixed(1)} kg)`, "success");
 
     const cg = useCaregiverStore.getState();
     cg.recordAction("fishing", logText, {}, fish.name);
@@ -262,11 +271,19 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       }
     };
 
+    const onPointerUpGlobal = () => {
+      isPressingRef.current = false;
+    };
+
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("pointerup", onPointerUpGlobal);
+    window.addEventListener("pointercancel", onPointerUpGlobal);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("pointerup", onPointerUpGlobal);
+      window.removeEventListener("pointercancel", onPointerUpGlobal);
       isPressingRef.current = false;
     };
   }, [handleClose, handleHookAttempt, startCast]);
@@ -301,8 +318,8 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       : "Ikan berhasil lepas dari jangkauan bar hijau.";
 
   const bottomAnchorClass = isDockMode
-    ? "bottom-[88px] sm:bottom-[96px]"
-    : "bottom-4 sm:bottom-6";
+    ? "bottom-[108px] sm:bottom-[116px]"
+    : "bottom-6 sm:bottom-8";
 
   return (
     <div className="absolute inset-0 z-40 pointer-events-none select-none">
@@ -314,7 +331,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           e.stopPropagation();
           handleClose();
         }}
-        className="pointer-events-auto absolute top-3 right-3 sm:top-4 sm:right-4 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_3px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white hover:border-juro-orange cursor-pointer"
+        className="pointer-events-auto absolute top-2.5 sm:top-3 right-[104px] sm:right-[124px] z-40 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[10px] sm:text-[11px] font-bold uppercase text-charcoal dark:text-white hover:border-juro-orange cursor-pointer select-none"
         aria-label="Selesai memancing"
       >
         <X size={14} strokeWidth={2.4} />
@@ -345,175 +362,133 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         </div>
       )}
 
-      {/* STAGE: WAITING & BITE ("!") — Floating Bobber + Clickable Hook Action (Camera stays free) */}
+      {/* STAGE: WAITING & BITE ("!") — Screen-wide Tap/Click to Strike */}
       {(stage === "waiting" || stage === "bite") && (
-        <>
-          <div className="h-full w-full flex flex-col items-center justify-center pointer-events-none px-4">
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                handleHookAttempt();
-              }}
-              className="pointer-events-auto relative flex flex-col items-center cursor-pointer focus:outline-none"
-              aria-label={stage === "bite" ? "Tarik kail sekarang" : "Pelampung pancing"}
-            >
-              {stage === "bite" && (
-                <div className="mb-3 px-4 py-1.5 rounded-[5px] bg-[#FACC15] border-2 border-charcoal shadow-[0_4px_0_#18181B] animate-bounce">
-                  <span className="font-pixel text-2xl font-extrabold text-charcoal leading-none block">
-                    !
-                  </span>
-                </div>
-              )}
+        <div
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            handleHookAttempt();
+          }}
+          className="pointer-events-auto absolute inset-0 touch-none flex flex-col items-center justify-center cursor-pointer select-none px-4"
+        >
+          {stage === "bite" && (
+            <div className="mb-3 px-4 py-1.5 rounded-[5px] bg-[#FACC15] border-2 border-charcoal shadow-[0_4px_0_#18181B] animate-bounce">
+              <span className="font-pixel text-2xl font-extrabold text-charcoal leading-none block">
+                !
+              </span>
+            </div>
+          )}
 
-              {/* Minimal Pixel Bobber on Water Ring */}
-              <div
-                className={`relative w-16 h-16 rounded-full border-2 border-white/85 bg-sky-400/35 flex items-center justify-center transition-transform duration-75 ${
-                  stage === "bite" ? "scale-110 translate-y-2 border-[#FACC15]" : ""
-                }`}
-              >
-                <div
-                  className={`w-6 h-6 rounded-full border-2 border-charcoal shadow-[0_2px_0_#18181B] bg-gradient-to-b from-rose-500 via-rose-500 to-white ${
-                    stage === "waiting" ? "animate-pulse" : ""
-                  }`}
-                />
-              </div>
-            </button>
-          </div>
-
+          {/* Minimal Pixel Bobber on Water Ring */}
           <div
-            className={`pointer-events-auto absolute ${bottomAnchorClass} left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[270px]`}
-            onPointerDown={(e) => e.stopPropagation()}
+            className={`relative w-16 h-16 rounded-full border-2 border-white/85 bg-sky-400/35 flex items-center justify-center transition-transform duration-75 ${
+              stage === "bite" ? "scale-110 translate-y-2 border-[#FACC15]" : ""
+            }`}
           >
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                handleHookAttempt();
-              }}
-              className={`console-btn-bevel w-full py-2.5 px-4 rounded-[4px] border-2 border-charcoal shadow-[0_3px_0_#18181B] font-pixel text-xs font-bold uppercase cursor-pointer ${
-                stage === "bite"
-                  ? "bg-[#FACC15] hover:bg-amber-400 text-charcoal animate-pulse"
-                  : "bg-[#FDFBF7] dark:bg-[#1E2028] text-charcoal dark:text-neutral-200"
+            <div
+              className={`w-6 h-6 rounded-full border-2 border-charcoal shadow-[0_2px_0_#18181B] bg-gradient-to-b from-rose-500 via-rose-500 to-white ${
+                stage === "waiting" ? "animate-pulse" : ""
               }`}
-            >
-              {stage === "bite" ? "Tarik Sekarang! (!)" : "Menunggu Gigitan..."}
-            </button>
+            />
           </div>
-        </>
+
+          {/* Subtle floating instruction hint */}
+          <div className="mt-4 px-3 py-1 rounded-[4px] bg-[#FDFBF7]/90 dark:bg-[#1E2028]/90 border border-charcoal/30 shadow-[0_2px_0_#18181B] pointer-events-none">
+            <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-neutral-200">
+              {stage === "bite" ? "Ketuk layar sekarang!" : "Tunggu gigitan (!)..."}
+            </span>
+          </div>
+        </div>
       )}
 
-      {/* STAGE: REELING — Authentic Stardew Valley Wood & Bamboo Tackle HUD (Camera stays free outside HUD) */}
+      {/* STAGE: REELING — Authentic Stardew Valley Tackle HUD (Screen-wide Hold/Tap to Reel) */}
       {stage === "reeling" && (
-        <>
-          <div className="h-full w-full flex flex-col items-center justify-center pointer-events-none px-4 pb-24">
-            {/* Warm Wood & Parchment Tackle Case Frame matching Stardew Valley */}
-            <div
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                isPressingRef.current = true;
-              }}
-              onPointerUp={(e) => {
-                e.stopPropagation();
-                isPressingRef.current = false;
-              }}
-              onPointerCancel={() => {
-                isPressingRef.current = false;
-              }}
-              onPointerLeave={() => {
-                isPressingRef.current = false;
-              }}
-              className="pointer-events-auto touch-none relative flex items-end gap-1.5 p-2 rounded-[6px] bg-[#E8C58E] border-[3px] border-[#4E2F14] shadow-[0_6px_0_#18181B] cursor-pointer"
-            >
-              {/* Left Rod & Spinning Reel Column */}
-              <div className="relative w-7 h-[245px] sm:h-[280px] flex flex-col items-center justify-end pb-1">
-                <div className="relative w-1.5 flex-1 bg-gradient-to-r from-[#525866] to-[#94A3B8] border border-[#18181B] rounded-t-sm">
-                  {[16, 48, 86, 128, 170].map((topPx) => (
-                    <span
-                      key={topPx}
-                      style={{ top: `${topPx}px` }}
-                      className="absolute left-1.5 w-2 h-1 bg-[#334155] border border-[#18181B]"
-                    />
-                  ))}
-                </div>
-                <div className="w-3 h-10 bg-[#A16227] border-2 border-[#3E240B] rounded-b-[2px]" />
+        <div
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            isPressingRef.current = true;
+          }}
+          onPointerUp={(e) => {
+            e.stopPropagation();
+            isPressingRef.current = false;
+          }}
+          onPointerCancel={() => {
+            isPressingRef.current = false;
+          }}
+          onPointerLeave={() => {
+            isPressingRef.current = false;
+          }}
+          className="pointer-events-auto absolute inset-0 touch-none flex flex-col items-center justify-center cursor-pointer select-none px-4"
+        >
+          {/* Warm Wood & Parchment Tackle Case Frame matching Stardew Valley */}
+          <div className="relative flex items-end gap-1.5 p-2 rounded-[6px] bg-[#E8C58E] border-[3px] border-[#4E2F14] shadow-[0_6px_0_#18181B]">
+            {/* Left Rod & Spinning Reel Column */}
+            <div className="relative w-7 h-[245px] sm:h-[280px] flex flex-col items-center justify-end pb-1">
+              <div className="relative w-1.5 flex-1 bg-gradient-to-r from-[#525866] to-[#94A3B8] border border-[#18181B] rounded-t-sm">
+                {[16, 48, 86, 128, 170].map((topPx) => (
+                  <span
+                    key={topPx}
+                    style={{ top: `${topPx}px` }}
+                    className="absolute left-1.5 w-2 h-1 bg-[#334155] border border-[#18181B]"
+                  />
+                ))}
+              </div>
+              <div className="w-3 h-10 bg-[#A16227] border-2 border-[#3E240B] rounded-b-[2px]" />
+              <div
+                style={{ transform: `rotate(${reelAngleDeg}deg)` }}
+                className="absolute bottom-7 -left-1 w-6 h-6 rounded-full bg-[#C48234] border-2 border-[#3E240B] flex items-center justify-center shadow-sm"
+              >
+                <div className="w-4 h-1 bg-[#4E2F14] rounded-full" />
+              </div>
+            </div>
+
+            {/* Center Bamboo Water Tube */}
+            <div className="relative p-1.5 rounded-[4px] bg-[#C28640] border-2 border-[#4E2F14] shadow-inner">
+              <div className="relative w-12 h-[232px] sm:h-[268px] rounded-[2px] border-2 border-[#3E240B] bg-gradient-to-b from-[#6DB8F2] via-[#3A84D6] to-[#1D4E89] overflow-hidden">
                 <div
-                  style={{ transform: `rotate(${reelAngleDeg}deg)` }}
-                  className="absolute bottom-7 -left-1 w-6 h-6 rounded-full bg-[#C48234] border-2 border-[#3E240B] flex items-center justify-center shadow-sm"
+                  aria-hidden="true"
+                  className="absolute inset-0 opacity-20 bg-[repeating-linear-gradient(0deg,transparent,transparent_18px,#E0F2FE_18px,#E0F2FE_20px)]"
+                />
+
+                <div
+                  style={{
+                    bottom: `${simView.barBottom * 100}%`,
+                    height: `${simView.barHeight * 100}%`,
+                  }}
+                  className={`absolute left-0.5 right-0.5 rounded-[2px] border-2 transition-colors duration-75 ${
+                    simView.isCatching
+                      ? "bg-[#76EE34] border-[#1A5311] shadow-[inset_0_0_6px_rgba(255,255,255,0.65)]"
+                      : "bg-[#43B829]/80 border-[#1A5311]"
+                  }`}
+                />
+
+                <div
+                  style={{
+                    bottom: `calc(${simView.fishY * 100}% - 14px)`,
+                  }}
+                  className="absolute left-1/2 -translate-x-1/2 pointer-events-none drop-shadow-[0_1px_0_rgba(0,0,0,0.45)]"
                 >
-                  <div className="w-4 h-1 bg-[#4E2F14] rounded-full" />
+                  <FishIllustration fishId={activeFish.id} size={28} />
                 </div>
               </div>
+            </div>
 
-              {/* Center Bamboo Water Tube */}
-              <div className="relative p-1.5 rounded-[4px] bg-[#C28640] border-2 border-[#4E2F14] shadow-inner">
-                <div className="relative w-12 h-[232px] sm:h-[268px] rounded-[2px] border-2 border-[#3E240B] bg-gradient-to-b from-[#6DB8F2] via-[#3A84D6] to-[#1D4E89] overflow-hidden">
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 opacity-20 bg-[repeating-linear-gradient(0deg,transparent,transparent_18px,#E0F2FE_18px,#E0F2FE_20px)]"
-                  />
-
-                  <div
-                    style={{
-                      bottom: `${simView.barBottom * 100}%`,
-                      height: `${simView.barHeight * 100}%`,
-                    }}
-                    className={`absolute left-0.5 right-0.5 rounded-[2px] border-2 transition-colors duration-75 ${
-                      simView.isCatching
-                        ? "bg-[#76EE34] border-[#1A5311] shadow-[inset_0_0_6px_rgba(255,255,255,0.65)]"
-                        : "bg-[#43B829]/80 border-[#1A5311]"
-                    }`}
-                  />
-
-                  <div
-                    style={{
-                      bottom: `calc(${simView.fishY * 100}% - 14px)`,
-                    }}
-                    className="absolute left-1/2 -translate-x-1/2 pointer-events-none drop-shadow-[0_1px_0_rgba(0,0,0,0.45)]"
-                  >
-                    <FishIllustration fishId={activeFish.id} size={28} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Catch Tension Progress Bar */}
-              <div className="relative w-4 h-[245px] sm:h-[280px] p-0.5 rounded-[3px] bg-[#A56C30] border-2 border-[#4E2F14] flex flex-col justify-end">
-                <div className="w-full h-full bg-[#3A200D] rounded-[1px] overflow-hidden flex flex-col justify-end">
-                  <div
-                    style={{ height: `${progressPct}%` }}
-                    className={`w-full transition-colors duration-100 ${progressBarColor}`}
-                  />
-                </div>
+            {/* Right Catch Tension Progress Bar */}
+            <div className="relative w-4 h-[245px] sm:h-[280px] p-0.5 rounded-[3px] bg-[#A56C30] border-2 border-[#4E2F14] flex flex-col justify-end">
+              <div className="w-full h-full bg-[#3A200D] rounded-[1px] overflow-hidden flex flex-col justify-end">
+                <div
+                  style={{ height: `${progressPct}%` }}
+                  className={`w-full transition-colors duration-100 ${progressBarColor}`}
+                />
               </div>
             </div>
           </div>
 
-          <div
-            className={`pointer-events-auto absolute ${bottomAnchorClass} left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[270px]`}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                isPressingRef.current = true;
-              }}
-              onPointerUp={(e) => {
-                e.stopPropagation();
-                isPressingRef.current = false;
-              }}
-              onPointerLeave={() => {
-                isPressingRef.current = false;
-              }}
-              onPointerCancel={() => {
-                isPressingRef.current = false;
-              }}
-              className="console-btn-bevel w-full py-2.5 px-4 rounded-[4px] bg-emerald-600 active:bg-emerald-700 text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] active:translate-y-[2px] active:shadow-[0_1px_0_#18181B] font-pixel text-xs font-bold uppercase cursor-pointer touch-none"
-            >
-              Tahan untuk Tarik ({progressPct}%)
-            </button>
+          {/* Subtle floating instruction hint */}
+          <div className="mt-3 px-3 py-1 rounded-[4px] bg-[#FDFBF7]/90 dark:bg-[#1E2028]/90 border border-charcoal/30 shadow-[0_2px_0_#18181B] pointer-events-none">
+            
           </div>
-        </>
+        </div>
       )}
 
       {/* STAGE: CAUGHT — Crisp Catch Result Card */}
@@ -524,7 +499,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             className="pointer-events-auto w-full max-w-[310px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
           >
             <div className="flex items-center gap-1.5">
-              <Badge variant={activeFish.rarityVariant} label={activeFish.rarity} />
+              <RarityStars rarity={activeFish.rarity} size="md" />
               {wasPerfect && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-emerald-50 text-emerald-800 border-2 border-emerald-600 font-pixel text-[11px] font-bold uppercase leading-none">
                   <Award size={11} />

@@ -12,10 +12,13 @@ import {
   ChevronRight,
   Coins,
   AppWindow,
+  BookOpen,
 } from "lucide-react";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useUIStore } from "../../stores/uiStore";
 import { useGameStore } from "../../stores/gameStore";
+import { useJournalStore } from "../../stores/journalStore";
+import { STARTER_QUESTS } from "../../data/journalQuests";
 import { desktopGlanceService } from "../../services/desktopGlanceService";
 
 const NAV_LINKS = [
@@ -36,6 +39,9 @@ export const Navbar: React.FC = () => {
     triggerCameraReset,
   } = useUIStore();
   const coins = useGameStore((s) => s.coins);
+  const openJournal = useJournalStore((s) => s.openJournal);
+  const completedQuestIds = useJournalStore((s) => s.completedQuestIds);
+  const pendingQuestsCount = STARTER_QUESTS.length - completedQuestIds.length;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -144,6 +150,23 @@ export const Navbar: React.FC = () => {
 
         {/* Right Action Cluster (Console Hardware Readouts & Controls) */}
         <div className="flex items-center gap-1.5 relative shrink-0" ref={menuRef}>
+          {/* Caregiver Journal Button */}
+          <button
+            type="button"
+            onClick={openJournal}
+            className="console-btn-bevel inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            title="Buka Jurnal Panduan Pengasuh"
+            aria-label="Buka Jurnal Pengasuh"
+          >
+            <BookOpen size={14} className="text-juro-orange shrink-0" />
+            <span className="font-pixel text-[10px] sm:text-xs font-bold uppercase text-charcoal dark:text-white hidden xs:inline">
+              Jurnal
+            </span>
+            {pendingQuestsCount > 0 && (
+              <span className="w-2 h-2 rounded-[1px] bg-juro-orange border border-charcoal" />
+            )}
+          </button>
+
           {/* Coin Wallet Readout */}
           <Link
             to="/shop"

@@ -8,7 +8,7 @@ import type { WaterfallMistPuff, WaterfallSystem, WorldBuildContext } from "./wo
  * and animated mist puffs descending into the clouds.
  */
 export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
-  const { rootGroup, textures, shadowsEnabled, trackGeo, trackMat } = ctx;
+  const { rootGroup, textures, trackGeo, trackMat } = ctx;
 
   const wfGroup = new THREE.Group();
   wfGroup.name = "island-waterfall";
@@ -100,37 +100,7 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
   const foamVeil = new THREE.Mesh(buildCascadeGeometry(3.8, -0.22, 8.6, 8, 12), foamVeilMat);
   wfGroup.add(foamVeil);
 
-  // 2. Stony Sill & Flanking Gorge Boulders framing the waterfall mouth
-  const gorgeRockMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: "#8c96a4", roughness: 0.9, flatShading: true })
-  );
-  const mossyRockMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: "#688c66", roughness: 0.88, flatShading: true })
-  );
-  const boulderGeo = trackGeo(new THREE.DodecahedronGeometry(1.0, 1));
-
-  const boulderSpecs: Array<[number, number, number, number, number, number, boolean]> = [
-    [-2.55, 0.22, -0.55, 1.15, 0.9, 1.2, true],
-    [-2.85, -0.35, -1.55, 0.95, 0.78, 0.95, false],
-    [-2.35, -0.95, 0.15, 0.88, 1.35, 0.92, false],
-    [2.55, 0.22, -0.55, 1.15, 0.9, 1.2, true],
-    [2.85, -0.35, -1.55, 0.95, 0.78, 0.95, false],
-    [2.35, -0.95, 0.15, 0.88, 1.35, 0.92, false],
-    // Submerged sill ledge under the lip so the transition looks rocky
-    [0, -0.45, -0.35, 2.2, 0.32, 0.75, false],
-  ];
-
-  for (const [bx, by, bz, sx, sy, sz, mossy] of boulderSpecs) {
-    const rock = new THREE.Mesh(boulderGeo, mossy ? mossyRockMat : gorgeRockMat);
-    rock.position.set(bx, by, bz);
-    rock.scale.set(sx, sy, sz);
-    rock.rotation.set(bx * 0.25, bz * 0.35, 0.12);
-    rock.castShadow = shadowsEnabled;
-    rock.receiveShadow = shadowsEnabled;
-    wfGroup.add(rock);
-  }
-
-  // 3. Frothy Crest Foam Bar & Animated Mist Puffs (lip + bottom plume)
+  // 2. Frothy Crest Foam Bar & Animated Mist Puffs (lip + bottom plume)
   const mistMat = trackMat(
     new THREE.MeshBasicMaterial({
       color: "#f4fbff",

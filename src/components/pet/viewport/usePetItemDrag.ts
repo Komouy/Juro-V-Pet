@@ -5,6 +5,8 @@ import { usePetStore } from "../../../stores/petStore";
 import { useGameStore } from "../../../stores/gameStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { useUIStore } from "../../../stores/uiStore";
+import { useJournalStore } from "../../../stores/journalStore";
+import { useFloatingFeedbackStore } from "../../../stores/floatingFeedbackStore";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import type { FishSpecies } from "../../../engine/fishing/fishCatalog";
 import type { FoodItem, ToyItem } from "../../../types/pet";
@@ -88,6 +90,18 @@ export function usePetItemDrag({
       isHeadingToBedRef.current = false;
       feedWithItem(food);
       soundEffects.playFeed();
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: `+${food.hungerRestore} Lapar`,
+        type: "hunger",
+        colorClass: "bg-[#FFF7ED] text-amber-700 dark:bg-[#29170C] dark:text-amber-300",
+        iconType: "food",
+      });
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: `+${food.xpReward} XP`,
+        type: "xp",
+        colorClass: "bg-[#F0F9FF] text-sky-700 dark:bg-[#082F49] dark:text-sky-300",
+        iconType: "xp",
+      });
       addLog(
         "feed",
         `Memberikan ${food.name} kepada Juro. (+${food.hungerRestore} Lapar, +${food.xpReward} XP)`
@@ -99,6 +113,7 @@ export function usePetItemDrag({
         food.name
       );
       setActiveTray("none");
+      useJournalStore.getState().triggerQuestProgress("food");
       triggerInteractionSpeech("feed", { food });
     },
     [consumeFood, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
@@ -121,6 +136,18 @@ export function usePetItemDrag({
       };
       feedWithItem(fishFood);
       soundEffects.playFeed();
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: `+${fish.hungerRestore} Lapar`,
+        type: "hunger",
+        colorClass: "bg-[#FFF7ED] text-amber-700 dark:bg-[#29170C] dark:text-amber-300",
+        iconType: "food",
+      });
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: `+${fish.xpReward} XP`,
+        type: "xp",
+        colorClass: "bg-[#F0F9FF] text-sky-700 dark:bg-[#082F49] dark:text-sky-300",
+        iconType: "xp",
+      });
       addLog(
         "feed",
         `Memberikan ${fish.name} kepada Juro. (+${fish.hungerRestore} Lapar, +${fish.xpReward} XP)`
@@ -136,6 +163,7 @@ export function usePetItemDrag({
         cg.syncCurrentState();
       }
       setActiveTray("none");
+      useJournalStore.getState().triggerQuestProgress("food");
       triggerInteractionSpeech("feed", { food: fishFood });
     },
     [consumeFish, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
@@ -147,6 +175,18 @@ export function usePetItemDrag({
       isHeadingToBedRef.current = false;
       playWithItem(toy);
       soundEffects.playHappy();
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: `+${toy.happinessGain} Bahagia`,
+        type: "happy",
+        colorClass: "bg-[#FFF1F2] text-rose-700 dark:bg-[#380D15] dark:text-rose-300",
+        iconType: "heart",
+      });
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: `+${toy.xpReward} XP`,
+        type: "xp",
+        colorClass: "bg-[#F0F9FF] text-sky-700 dark:bg-[#082F49] dark:text-sky-300",
+        iconType: "xp",
+      });
       const actionVerb = toy.id === "bounce-ball" ? "Melempar" : "Bermain menggunakan";
       addLog(
         "play",
@@ -170,6 +210,18 @@ export function usePetItemDrag({
     clean();
     soundEffects.playSparkle();
     soundEffects.playHappy();
+    useFloatingFeedbackStore.getState().triggerFeedback({
+      text: "+35 Bersih",
+      type: "clean",
+      colorClass: "bg-[#F0F9FF] text-sky-700 dark:bg-[#082F49] dark:text-sky-300",
+      iconType: "clean",
+    });
+    useFloatingFeedbackStore.getState().triggerFeedback({
+      text: "+8 Bahagia",
+      type: "happy",
+      colorClass: "bg-[#FFF1F2] text-rose-700 dark:bg-[#380D15] dark:text-rose-300",
+      iconType: "heart",
+    });
     addLog("clean", "Juro selesai disabuni dan dibilas hingga bersih.");
     useCaregiverStore.getState().recordAction(
       "bath",
@@ -178,6 +230,7 @@ export function usePetItemDrag({
     );
     hadMeaningfulSoapRef.current = false;
     setSoapBadgePercent(0);
+    useJournalStore.getState().triggerQuestProgress("bath");
     triggerInteractionSpeech("bath_rinse");
   }, [clean, addLog, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]);
 

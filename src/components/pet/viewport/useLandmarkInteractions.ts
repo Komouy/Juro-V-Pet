@@ -6,6 +6,7 @@ import { usePetStore } from "../../../stores/petStore";
 import { useGameStore } from "../../../stores/gameStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { useUIStore } from "../../../stores/uiStore";
+import { useJournalStore } from "../../../stores/journalStore";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import {
   JURO_BED_POS,
@@ -250,6 +251,7 @@ export function useLandmarkInteractions({
   const handleTrampolineArrival = useCallback(() => {
     setIsBouncingOnTrampoline(true);
     soundEffects.playBoing();
+    useJournalStore.getState().triggerQuestProgress("trampoline");
     addLog("play", "Juro sampai di trampolin jamur dan mulai melatih ketangkasannya.");
     usePetStore.setState((s) => ({
       happiness: Math.min(100, s.happiness + 15),
