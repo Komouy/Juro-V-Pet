@@ -52,7 +52,6 @@ interface SceneCanvasProps {
   level: number;
   dragVisual: DragVisualState | null;
   partnerPet: PartnerPetState | null;
-  showToast: (text: string, tone?: "success" | "warn" | "info") => void;
   onOpenShop: () => void;
   onOpenMine: () => void;
   onBedClick: () => void;
@@ -79,7 +78,7 @@ interface SceneCanvasProps {
   isFishingOnPier?: boolean;
   onGroundClick?: (point: { x: number; z: number }) => void;
   onDraggingPetChange: (dragging: boolean) => void;
-  onPetClick: (screenPos?: { x: number; y: number }) => void;
+  onPetClick: (screenPos?: { x: number; y: number }, tapCount?: number) => void;
   onPetPointerDown: () => void;
   isIntroPlaying?: boolean;
   onIntroComplete?: () => void;
@@ -185,7 +184,6 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   level,
   dragVisual,
   partnerPet,
-  showToast,
   onOpenShop,
   onOpenMine,
   onBedClick,
@@ -440,7 +438,6 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
                 shadowsEnabled={graphicsProfile.shadowsEnabled}
                 onPetClick={() => {
                   soundEffects.playPop();
-                  showToast(`Menyapa ${partnerPet.name} milik ${partnerPet.ownerName}!`, "info");
                   useCaregiverStore.getState().recordAction(
                     "interaction",
                     `Menyapa ${partnerPet.name} milik ${partnerPet.ownerName} yang sedang berkunjung di lembah.`,

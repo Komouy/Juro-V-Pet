@@ -323,21 +323,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 
   return (
     <div className="absolute inset-0 z-40 pointer-events-none select-none">
-      {/* Minimal Floating Top-Right Exit Control */}
-      <button
-        type="button"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation();
-          handleClose();
-        }}
-        className="pointer-events-auto absolute top-2.5 sm:top-3 right-[104px] sm:right-[124px] z-40 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[10px] sm:text-[11px] font-bold uppercase text-charcoal dark:text-white hover:border-juro-orange cursor-pointer select-none"
-        aria-label="Selesai memancing"
-      >
-        <X size={14} strokeWidth={2.4} />
-        <span>Tutup</span>
-      </button>
-
       {/* STAGE: READY — Compact Launch Card Positioned Well Above ActionDock */}
       {stage === "ready" && (
         <div
@@ -345,11 +330,21 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div className="rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] p-3 flex flex-col items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <Fish size={15} className="text-sky-600 dark:text-sky-400" />
-              <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
-                Dermaga Sungai
-              </span>
+            <div className="w-full flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Fish size={15} className="text-sky-600 dark:text-sky-400" />
+                <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
+                  Dermaga Sungai
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="p-1 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+                aria-label="Tutup dermaga"
+              >
+                <X size={14} strokeWidth={2.2} />
+              </button>
             </div>
             <button
               type="button"
@@ -468,7 +463,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                   }}
                   className="absolute left-1/2 -translate-x-1/2 pointer-events-none drop-shadow-[0_1px_0_rgba(0,0,0,0.45)]"
                 >
-                  <FishIllustration fishId={activeFish.id} size={28} />
+                  <FishIllustration fishId={activeFish.id} size={28} mysteryHidden />
                 </div>
               </div>
             </div>

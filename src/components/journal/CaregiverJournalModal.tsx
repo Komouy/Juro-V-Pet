@@ -7,7 +7,6 @@ import {
   Footprints,
   Fish,
   Pickaxe,
-  Award,
   Check,
 } from "lucide-react";
 import { STARTER_QUESTS, type StarterQuest } from "../../data/journalQuests";
@@ -38,7 +37,6 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   const totalQuests = STARTER_QUESTS.length;
   const completedCount = completedQuestIds.length;
   const progressPercent = Math.round((completedCount / totalQuests) * 100);
-  const isAllCompleted = completedCount === totalQuests;
 
   return (
     <div
@@ -83,7 +81,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
           <div className="flex items-center justify-between text-xs font-pixel font-bold uppercase">
             <span className="text-charcoal dark:text-neutral-200">Kemajuan Panduan</span>
             <span className="font-mono-hud text-juro-orange">
-              {completedCount} / {totalQuests} Selesai ({progressPercent}%)
+              {completedCount} / {totalQuests} Selesai
             </span>
           </div>
 
@@ -94,16 +92,9 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
             />
           </div>
 
-          {isAllCompleted ? (
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-600 text-emerald-800 dark:text-emerald-300 text-xs font-pixel font-bold uppercase">
-              <Award size={14} strokeWidth={2.4} className="shrink-0" />
-              <span>Gelar Pengasuh Teladan Lembah Terbuka!</span>
-            </div>
-          ) : (
-            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-snug">
-              Selesaikan panduan di bawah saat beraktivitas di lembah untuk mendapatkan bonus koin dan afeksi.
-            </p>
-          )}
+          <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-snug">
+            Selesaikan panduan di bawah saat beraktivitas di lembah untuk mendapatkan bonus koin dan afeksi.
+          </p>
         </div>
 
         {/* Quest List Body (Scrollable) */}
@@ -183,18 +174,6 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
             );
           })}
         </div>
-
-        {/* Footer info */}
-        <footer className="px-4 py-2.5 border-t-2 border-charcoal dark:border-[#3F424E] bg-[#EFE9DC] dark:bg-[#141519] flex items-center justify-between text-[11px] text-neutral-600 dark:text-neutral-400 shrink-0">
-          <span>Panduan terhubung otomatis saat aksi dilakukan.</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="font-pixel text-[10px] font-bold uppercase text-charcoal dark:text-white hover:text-juro-orange cursor-pointer"
-          >
-            Tutup
-          </button>
-        </footer>
       </div>
     </div>
   );

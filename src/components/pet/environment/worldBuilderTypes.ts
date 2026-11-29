@@ -99,7 +99,8 @@ export interface WorldBuildContext {
     decay: number,
     x: number,
     y: number,
-    z: number
+    z: number,
+    isBedLamp?: boolean
   ) => void;
 }
 
@@ -172,10 +173,12 @@ export function createWorldBuildContext(
     decay: number,
     x: number,
     y: number,
-    z: number
+    z: number,
+    isBedLamp = false
   ) => {
     const pt = new THREE.PointLight(color, intensity, distance, decay);
     pt.position.set(x, y, z);
+    pt.userData = { isBedLamp };
     lightCandidates.push({ priority, parent, light: pt });
   };
 

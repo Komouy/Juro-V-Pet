@@ -1,10 +1,13 @@
 import React from "react";
 import { getFishById } from "../../engine/fishing/fishCatalog";
+import iwakTempeImg from "../../assets/fish/iwaktempe.png";
 
-interface FishIllustrationProps {
+export interface FishIllustrationProps {
   fishId: string;
   size?: number;
   className?: string;
+  /** Sembunyikan wujud stiker rahasia (tampilkan sebagai siluet/ikan SVG biasa selama minigame) */
+  mysteryHidden?: boolean;
 }
 
 /**
@@ -14,7 +17,26 @@ export const FishIllustration: React.FC<FishIllustrationProps> = ({
   fishId,
   size = 40,
   className = "",
+  mysteryHidden = false,
 }) => {
+  if (fishId === "iwak-tempe" && !mysteryHidden) {
+    return (
+      <img
+        src={iwakTempeImg}
+        alt="Iwak Tempe"
+        width={size}
+        height={size}
+        style={{ width: `${size}px`, height: `${size}px` }}
+        className={`object-contain select-none pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] ${className}`}
+        loading="lazy"
+        draggable={false}
+        onError={(e) => {
+          e.currentTarget.src = "/assets/fish/iwaktempe.png";
+        }}
+      />
+    );
+  }
+
   const fish = getFishById(fishId);
   const body = fish?.accentColor ?? "#38BDF8";
   const belly = fish?.bellyColor ?? "#E0F2FE";

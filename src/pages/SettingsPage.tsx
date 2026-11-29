@@ -41,7 +41,6 @@ export const SettingsPage: React.FC = () => {
     toggleSound,
     toggleScanlines,
     setActionMenuStyle,
-    showToast,
   } = useUIStore();
   const [draftName, setDraftName] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -65,16 +64,13 @@ export const SettingsPage: React.FC = () => {
         setNotifEnabled(true);
         notificationService.setEnabled(true);
         soundEffects.playSuccess();
-        showToast("Notifikasi diaktifkan", "success");
       } else {
         soundEffects.playWarning();
-        showToast("Izin notifikasi belum diberikan di perangkat", "warn");
       }
     } else {
       setNotifEnabled(false);
       notificationService.setEnabled(false);
       soundEffects.playDismiss();
-      showToast("Notifikasi dinonaktifkan", "info");
     }
   };
 
@@ -85,10 +81,8 @@ export const SettingsPage: React.FC = () => {
     if (success) {
       setNotifEnabled(true);
       soundEffects.playSuccess();
-      showToast("Notifikasi tes terkirim!", "success");
     } else {
       soundEffects.playWarning();
-      showToast("Izin notifikasi belum diizinkan", "warn");
     }
   };
 
@@ -104,7 +98,6 @@ export const SettingsPage: React.FC = () => {
   const handleCopyApkLink = () => {
     soundEffects.playPop();
     navigator.clipboard.writeText(APK_DOWNLOAD_URL);
-    showToast("Link unduh APK disalin!", "success");
   };
 
   const handleShareApk = async () => {
@@ -140,7 +133,6 @@ export const SettingsPage: React.FC = () => {
     persistenceService.saveNow();
     setSavedSuccess(true);
     soundEffects.playSuccess();
-    showToast("Nama tersimpan", "success");
     if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
     savedTimerRef.current = setTimeout(() => {
       setSavedSuccess(false);
@@ -158,7 +150,6 @@ export const SettingsPage: React.FC = () => {
     a.click();
     URL.revokeObjectURL(url);
     soundEffects.playSuccess();
-    showToast("Cadangan diunduh", "success");
   };
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -173,10 +164,8 @@ export const SettingsPage: React.FC = () => {
         if (success) {
           setDraftName(null);
           soundEffects.playSuccess();
-          showToast("Data dipulihkan", "success");
         } else {
           soundEffects.playError();
-          showToast("File cadangan tidak valid", "warn");
         }
       }
     };
@@ -189,7 +178,6 @@ export const SettingsPage: React.FC = () => {
     setDraftName(null);
     setConfirmingReset(false);
     soundEffects.playWarning();
-    showToast("Seluruh data diatur ulang", "info");
     navigate("/");
   };
 

@@ -49,17 +49,18 @@ describe("BehaviorStateMachine", () => {
     expect(fsm.currentState).toBe("eating");
   });
 
-  it("automatically forces sleep when pet energy is critically low (<25)", () => {
+  it("tidak memaksa tidur otomatis saat energi rendah (<25), melainkan tetap terjaga sampai diperintah", () => {
     const exhaustedAttributes: PetAttributes = {
       ...normalAttributes,
       energy: 15,
     };
 
-    // Fast-forward past state duration
+    // Fast-forward melewati durasi state
     fsm.timeInState = 10;
     fsm.update(0.1, exhaustedAttributes, "sleepy");
 
-    expect(fsm.currentState).toBe("sleep");
+    expect(fsm.currentState).not.toBe("sleep");
+    expect(["idle", "wander"]).toContain(fsm.currentState);
   });
 
   it("transitions out of eating to happy once eating duration expires", () => {

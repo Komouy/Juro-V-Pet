@@ -8,6 +8,7 @@ import { soundEffects } from "../../engine/audio/soundEffects";
 import type { JumpState } from "./juroTypes";
 
 const _projCenter = new THREE.Vector3();
+const _petImpulse = new THREE.Vector3(0, -0.06, 0);
 
 interface UseJuroInteractionParams {
   isPartner: boolean;
@@ -19,7 +20,7 @@ interface UseJuroInteractionParams {
   jumpRef: React.RefObject<JumpState>;
   dizzyRef: React.RefObject<{ buildup: number; timer: number; lastSoundAt: number; dragAge: number }>;
   setBehaviorState: (state: PetBehaviorState) => void;
-  onPetClick?: (screenPos: { x: number; y: number }) => void;
+  onPetClick?: (screenPos: { x: number; y: number }, tapCount?: number) => void;
   onPetPointerDown?: () => void;
 }
 
@@ -40,7 +41,7 @@ export function useJuroInteraction({
   onPetPointerDown,
 }: UseJuroInteractionParams) {
   const { camera, size } = useThree();
-  const rapidTapHistoryRef = useRef<number[]>([]);
+  const tapHistoryRef = useRef<number[]>([]);
   const petPointerDownPosRef = useRef<{
     x: number;
     y: number;
@@ -57,6 +58,16 @@ export function useJuroInteraction({
       petPointerDownPosRef.current.clicked = true;
     }
 
+    const now = performance.now();
+    const lastTap = tapHistoryRef.current[tapHistoryRef.current.length - 1] ?? 0;
+    // Rangkaian klik bersambung jika jeda antar-klik <= 1000ms
+    if (now - lastTap > 1000) {
+      tapHistoryRef.current = [now];
+    } else {
+      tapHistoryRef.current.push(now);
+    }
+    const tapCount = tapHistoryRef.current.length;
+
     if (!isPartner) {
       wakeCooldownRef.current = Date.now() + 60_000;
       waypointQueueRef.current = [];
@@ -66,7 +77,16 @@ export function useJuroInteraction({
         setBehaviorState("idle");
       }
     }
-    soundEffects.playPet();
+
+    // Jika diklik lebih dari 10x berturut-turut: picu ekspresi pusing
+    if (tapCount > 10 && fsm.currentState !== "sleep") {
+      dizzyRef.current.timer = 4.0;
+      soundEffects.playDizzy();
+    } else if (tapCount >= 2) {
+      // Suara elus dan pantulan empuk hanya untuk klik ke-2 atau lebih
+      soundEffects.playPet();
+      spring.applyImpulse(_petImpulse);
+    }
 
     _projCenter
       .set(
@@ -78,7 +98,7 @@ export function useJuroInteraction({
     const screenX = (_projCenter.x * 0.5 + 0.5) * size.width;
     const screenY = (-_projCenter.y * 0.5 + 0.5) * size.height;
 
-    onPetClick?.({ x: screenX, y: screenY });
+    onPetClick?.({ x: screenX, y: screenY }, tapCount);
   };
 
   // Fallback for fast-moving/hopping Juro: if pointerdown hit Juro and pointerup stayed within tap slop,
@@ -147,18 +167,6 @@ export function useJuroInteraction({
       isTouch: e.nativeEvent.pointerType === "touch",
       clicked: false,
     };
-    const now = performance.now();
-    rapidTapHistoryRef.current = rapidTapHistoryRef.current.filter((ts) => now - ts < 1100);
-    rapidTapHistoryRef.current.push(now);
-    if (
-      rapidTapHistoryRef.current.length >= 5 &&
-      dizzyRef.current.timer <= 0.2 &&
-      fsm.currentState !== "sleep"
-    ) {
-      dizzyRef.current.timer = 3.2;
-      rapidTapHistoryRef.current = [];
-      soundEffects.playDizzy();
-    }
   };
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {

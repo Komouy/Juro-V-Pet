@@ -86,7 +86,7 @@ export interface JuroModelProps {
   bathStateRef?: React.RefObject<BathLiveState>;
   juroScreenPosRef?: React.RefObject<JuroScreenTarget>;
   walkCommand?: WalkCommand | null;
-  onPetClick?: (screenPos: { x: number; y: number }) => void;
+  onPetClick?: (screenPos: { x: number; y: number }, tapCount?: number) => void;
   onPetPointerDown?: () => void;
   juroWorldPosRef?: React.RefObject<THREE.Vector3>;
   juroYawRef?: React.RefObject<number>;

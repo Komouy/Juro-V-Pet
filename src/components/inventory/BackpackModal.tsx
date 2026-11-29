@@ -27,11 +27,9 @@ import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useGameStore } from "../../stores/gameStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
-import { useUIStore } from "../../stores/uiStore";
 import type { FoodItem, ToyItem } from "../../types/pet";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { FishIllustration } from "../fishing/FishIllustration";
-import { Badge } from "../ui/Badge";
 import { RarityStars } from "../ui/RarityStars";
 import { PixelSegmented, type SegmentOption } from "../ui/PixelSegmented";
 
@@ -76,7 +74,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     sellAllCrystals,
     addLog,
   } = useGameStore();
-  const showToast = useUIStore((s) => s.showToast);
 
   if (!isOpen) return null;
 
@@ -101,7 +98,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     }
     soundEffects.playEquip();
     const label = nextId === "hat-none" ? "Melepas topi Juro." : `Memakaikan ${name} kepada Juro.`;
-    showToast(nextId === "hat-none" ? "Topi dilepas" : `Topi: ${name}`, "info");
     syncIfPaired("accessory", label);
   };
 
@@ -111,7 +107,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playEquip();
-    showToast(`Warna: ${name}`, "info");
     syncIfPaired("skin", `Mengganti warna Juro ke ${name}.`);
   };
 
@@ -122,7 +117,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playCash();
-    showToast(`+${earned} koin dari ${fish.name}`, "success");
     syncIfPaired("shop", `Menjual 1x ${fish.name} (+${earned} koin).`, earned);
   };
 
@@ -130,7 +124,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     const earned = sellAllFish();
     if (earned <= 0) return;
     soundEffects.playCash();
-    showToast(`Semua ikan terjual (+${earned} koin)`, "success");
     syncIfPaired("shop", `Menjual seluruh ikan hasil pancingan (+${earned} koin).`, earned);
   };
 
@@ -141,7 +134,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playCash();
-    showToast(`+${earned} koin dari ${name}`, "success");
     syncIfPaired("shop", `Menjual 1x ${name} (+${earned} koin).`, earned);
   };
 
@@ -149,7 +141,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     const earned = sellAllCrystals();
     if (earned <= 0) return;
     soundEffects.playCash();
-    showToast(`Semua kristal terjual (+${earned} koin)`, "success");
     syncIfPaired("shop", `Menjual seluruh stok kristal (+${earned} koin).`, earned);
   };
 
@@ -298,9 +289,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                         <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
                           {hat.name}
                         </span>
-                        {isEquipped && (
-                          <Badge variant="orange" size="sm" label="Dipakai" />
-                        )}
                       </div>
                       <p className="text-[11px] text-neutral-600 dark:text-neutral-400 line-clamp-2 mt-0.5">
                         {hat.flavorDesc}
@@ -355,9 +343,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                         <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
                           {skin.name}
                         </span>
-                        {isEquipped && (
-                          <Badge variant="orange" size="sm" label="Aktif" />
-                        )}
                       </div>
                       <p className="text-[11px] text-neutral-600 dark:text-neutral-400 line-clamp-2 mt-0.5">
                         {skin.flavorDesc}
@@ -548,7 +533,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                       className="console-btn-bevel inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-amber-400 hover:bg-amber-500 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
                     >
                       <Coins size={13} />
-                      <span>Jual Semua Ikan (+{totalFishValue} koin)</span>
+                      <span>Jual Semua Ikan +{totalFishValue} koin</span>
                     </button>
                   </div>
                 )}
@@ -606,7 +591,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                         className="shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer"
                       >
                         <Coins size={11} />
-                        <span>Jual 1 (+{crystal.sellPrice})</span>
+                        <span>Jual 1 +{crystal.sellPrice}</span>
                       </button>
                     </div>
                   );
@@ -620,7 +605,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                       className="console-btn-bevel inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-amber-400 hover:bg-amber-500 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
                     >
                       <Coins size={13} />
-                      <span>Jual Semua Kristal (+{totalCrystalValue} koin)</span>
+                      <span>Jual Semua Kristal +{totalCrystalValue} koin</span>
                     </button>
                   </div>
                 )}

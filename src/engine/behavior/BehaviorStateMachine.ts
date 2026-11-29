@@ -133,29 +133,21 @@ export class BehaviorStateMachine {
 
   // Autonomous decision engine based on pet attributes and personality
   private decideNextState(attributes: PetAttributes, mood: PetMood) {
-    // 1. Extreme fatigue -> Sleep
-    if (attributes.energy < 25) {
-      this.transitionTo("sleep", true);
+    // 1. Jika sedang tidur, Juro tetap tidur sampai dibangunkan pengguna atau pulih
+    if (this.currentState === "sleep") {
       return;
     }
 
     // 2. High priority need-based behavioral transitions
     const roll = Math.random();
 
-    // Sleepy / low energy: stay put or wander towards bed
+    // Mengantuk / energi rendah: tetap terjaga lesu (idle) atau berjalan lambat
+    // Catatan: Juro TIDAK otomatis tidur sendiri; tidur hanya atas instruksi pengguna
     if (attributes.energy < 45 || mood === "sleepy") {
-      if (this.currentState === "sleep") {
-        if (attributes.energy > 60 || roll > 0.45) {
-          this.transitionTo("idle", true);
-        }
-        return;
-      }
-      if (roll < 0.55) {
+      if (roll < 0.65) {
         this.transitionTo("idle");
-      } else if (roll < 0.82) {
-        this.transitionTo("wander", false, attributes); // bias to bed/bench
       } else {
-        this.transitionTo("sleep");
+        this.transitionTo("wander", false, attributes); // bias ke dekat kasur/bangku untuk istirahat santai
       }
       return;
     }
@@ -236,13 +228,6 @@ export class BehaviorStateMachine {
         // Settle down after joy
         if (roll < 0.6) this.transitionTo("idle");
         else this.transitionTo("curious");
-        break;
-
-      case "sleep":
-        // Wake up when energy recovered or duration finished
-        if (attributes.energy > 60 || roll > 0.4) {
-          this.transitionTo("idle", true);
-        }
         break;
 
       default:

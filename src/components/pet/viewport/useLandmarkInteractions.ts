@@ -5,7 +5,6 @@ import * as THREE from "three";
 import { usePetStore } from "../../../stores/petStore";
 import { useGameStore } from "../../../stores/gameStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
-import { useUIStore } from "../../../stores/uiStore";
 import { useJournalStore } from "../../../stores/journalStore";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import {
@@ -47,7 +46,7 @@ export function useLandmarkInteractions({
   isHeadingToTrampolineRef,
   isHeadingToPierRef,
   wakeCooldownUntilRef,
-  isNightSleep,
+  isNightSleep: _isNightSleep,
   now,
   onPetClick,
   setWalkCommand,
@@ -57,9 +56,8 @@ export function useLandmarkInteractions({
   closeJuroMenu,
 }: UseLandmarkInteractionsParams) {
   const navigate = useNavigate();
-  const { currentState, energy, sleep, wakeUp } = usePetStore();
+  const { currentState, sleep, wakeUp } = usePetStore();
   const { addLog } = useGameStore();
-  const showToast = useUIStore((s) => s.showToast);
 
   const [isBenchMenuOpen, setIsBenchMenuOpen] = useState(false);
   const [isSittingOnBench, setIsSittingOnBench] = useState(false);
@@ -104,9 +102,6 @@ export function useLandmarkInteractions({
     if (currentState === "sleep") {
       wakeUp();
       soundEffects.playWakeUp();
-      if (isNightSleep && energy < 35) {
-        showToast("Juro masih mengantuk dan butuh tidur penuh", "info");
-      }
       addLog("interaction", "Juro bangun dari waktu istirahatnya.");
       useCaregiverStore.getState().recordAction("wake", "Membangunkan Juro dari tidurnya.", {});
       wakeCooldownUntilRef.current = Date.now() + 180_000;
@@ -140,9 +135,6 @@ export function useLandmarkInteractions({
     clearLandmarkStates,
     currentState,
     wakeUp,
-    isNightSleep,
-    energy,
-    showToast,
     addLog,
     wakeCooldownUntilRef,
     isHeadingToBedRef,
@@ -505,7 +497,8 @@ export function useLandmarkInteractions({
     };
   }, [isPierMenuOpen]);
 
-  // Circadian rhythm controller: sleep at 21:00 - 06:00, wake at 06:00
+  // Circadian rhythm controller: bangun di pagi hari (pukul 06:00) jika Juro sedang tidur
+  // Catatan: Juro TIDAK otomatis tidur di malam hari; tidur hanya atas instruksi eksplisit pengguna
   const prevHourRef = useRef<number>(now.getHours());
   useEffect(() => {
     const prevHour = prevHourRef.current;
@@ -524,58 +517,13 @@ export function useLandmarkInteractions({
         );
       }
       isHeadingToBedRef.current = false;
-      return;
-    }
-
-    if (!isNightSleep) return;
-
-    if (currentState === "sleep") {
-      isHeadingToBedRef.current = false;
-      return;
-    }
-
-    if (energy <= 25) {
-      wakeCooldownUntilRef.current = 0;
-    }
-
-    if (Date.now() < wakeCooldownUntilRef.current) return;
-    if (currentState === "eating") return;
-
-    if (!isHeadingToBedRef.current) {
-      isHeadingToBedRef.current = true;
-      setWalkCommand({ x: JURO_BED_SLOT_1.x, z: JURO_BED_SLOT_1.z, nonce: Date.now() });
-      addLog(
-        "sleep",
-        energy <= 25
-          ? `Stat tidur Juro hampir habis (${Math.round(energy)}%). Juro butuh tidur penuh dan kembali ke kasur.`
-          : `Waktu malam telah tiba (pukul ${now.getHours()}:00). Juro berjalan menuju sofa tidurnya untuk tidur pulas.`
-      );
-      if (juroWorldPosRef.current) {
-        const distToSlot = Math.hypot(
-          juroWorldPosRef.current.x - JURO_BED_SLOT_1.x,
-          juroWorldPosRef.current.z - JURO_BED_SLOT_1.z
-        );
-        const distToCenter = Math.hypot(
-          juroWorldPosRef.current.x - JURO_BED_POS.x,
-          juroWorldPosRef.current.z - JURO_BED_POS.z
-        );
-        if (distToSlot < 0.85 || distToCenter < 0.85) {
-          handleBedArrival();
-        }
-      }
     }
   }, [
-    isNightSleep,
     currentState,
     now,
     wakeUp,
     addLog,
-    handleBedArrival,
-    energy,
     isHeadingToBedRef,
-    wakeCooldownUntilRef,
-    setWalkCommand,
-    juroWorldPosRef,
   ]);
 
   return {

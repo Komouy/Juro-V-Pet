@@ -37,6 +37,15 @@ describe("Stardew Fishing Engine, Backpack Inventory & Pairing Sync", () => {
       expect(rollFishWeight(first, () => 0.5)).toBeGreaterThanOrEqual(first.minWeightKg);
     });
 
+    it("includes legendary fish Iwak Tempe with high difficulty and very rare spawn weight", () => {
+      const iwakTempe = getFishById("iwak- tempe");
+      expect(iwakTempe).toBeDefined();
+      expect(iwakTempe?.name).toContain("Iwak Tempe");
+      expect(iwakTempe?.rarity).toBe("Legendaris");
+      expect(iwakTempe?.difficulty).toBeGreaterThanOrEqual(80);
+      expect(iwakTempe?.spawnWeight).toBeLessThanOrEqual(3);
+    });
+
     it("applies thrust when pressing, gravity when released, and soft bounce on bottom impact", () => {
       const fish = FISH_CATALOG[0];
       let sim = createFishingSimulation(fish, () => 0.5);

@@ -401,23 +401,31 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       if (lanternLights.length > 0) {
         for (let l = 0; l < lanternLights.length; l++) {
           const lt = lanternLights[l];
-          if (lt.visible !== needLights) {
-            lt.visible = needLights;
+          const isBedLamp = Boolean(lt.userData?.isBedLamp);
+          // Saat malam hari, HANYA lampu di sofa/kasur yang menyala
+          const activeForThisLight = isNight ? isBedLamp : needLights;
+          if (lt.visible !== activeForThisLight) {
+            lt.visible = activeForThisLight;
           }
-          if (needLights && Math.abs(lt.intensity - targetIntensity) > 0.01) {
+          const currTargetIntensity = activeForThisLight ? targetIntensity : 0;
+          if (Math.abs(lt.intensity - currTargetIntensity) > 0.01) {
             lt.intensity = THREE.MathUtils.lerp(
               lt.intensity,
-              targetIntensity,
+              currTargetIntensity,
               delta * 3.0
             );
           }
         }
         for (let b = 0; b < lanternBulbs.length; b++) {
-          const mat = lanternBulbs[b].material as THREE.MeshStandardMaterial;
+          const bulb = lanternBulbs[b];
+          const isBedBulb = Boolean(bulb.userData?.isBedLamp);
+          const mat = bulb.material as THREE.MeshStandardMaterial;
           if (mat) {
+            // Saat malam hari, HANYA bohlam kasur yang menyala, bohlam lain padam (0)
+            const currTargetEmissive = isNight && !isBedBulb ? 0 : targetEmissive;
             mat.emissiveIntensity = THREE.MathUtils.lerp(
               mat.emissiveIntensity,
-              targetEmissive,
+              currTargetEmissive,
               delta * 3.0
             );
           }

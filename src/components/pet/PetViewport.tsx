@@ -184,7 +184,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   }, []);
 
   const handlePetClick = useCallback(
-    (screenPos?: { x: number; y: number }) => {
+    (screenPos?: { x: number; y: number }, tapCount = 1) => {
       if (isCameraDraggingRef.current || Date.now() - cameraDragEndTimeRef.current < 160) {
         return;
       }
@@ -196,15 +196,25 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       setWalkCommand(null);
       hideSpeechRef.current();
 
-      // Kasih sayang pet & umpan balik RPG melayang
-      usePetStore.getState().strokePet();
-      useFloatingFeedbackStore.getState().triggerFeedback({
-        text: "+6 Kasih Sayang",
-        type: "affection",
-        colorClass: "bg-[#FFF1F2] text-rose-600 dark:bg-[#380D15] dark:text-rose-300",
-        iconType: "heart",
-      });
+      // Jika diklik lebih dari 10x berturut-turut: ekspresi pusing aktif
+      if (tapCount > 10) {
+        closeJuroMenu();
+        return;
+      }
 
+      // Jika diklik 2x atau lebih: muncul +6 Kesayangan, menu tidak berulang muncul/toggle
+      if (tapCount >= 2) {
+        usePetStore.getState().strokePet();
+        useFloatingFeedbackStore.getState().triggerFeedback({
+          text: "+6 Kesayangan",
+          type: "affection",
+          colorClass: "bg-[#FFF1F2] text-rose-600 dark:bg-[#380D15] dark:text-rose-300",
+          iconType: "heart",
+        });
+        return;
+      }
+
+      // Jika diklik 1x: buka menu aksi (tanpa menambah +6 Kesayangan)
       if (actionMenuStyle === "floating") {
         setShowStatDetails(false);
         setActiveTray("none");
@@ -600,11 +610,31 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     return () => clearInterval(timer);
   }, [currentState, recoverSleepEnergy]);
 
+  // Jika pengguna tidak menyuruh tidur, bar tidur/energi berkurang
+  // Pada jam malam (begadang): berkurang lebih cepat (2 poin per 7 detik)
+  // Pada siang hari: berkurang perlahan secara berkala (1 poin per 20 detik)
   useEffect(() => {
-    if (!isNightSleep || currentState === "sleep") return;
-    const timer = setInterval(() => decayNightSleep(2), 7000);
+    if (currentState === "sleep") return;
+    const intervalMs = isNightSleep ? 7000 : 20000;
+    const decayAmount = isNightSleep ? 2 : 1;
+    const timer = setInterval(() => decayNightSleep(decayAmount), intervalMs);
     return () => clearInterval(timer);
   }, [isNightSleep, currentState, decayNightSleep]);
+
+  // Pengingat log pengasuh ketika bar tidur menipis jika belum disuruh tidur
+  const lastLowEnergyLogAtRef = useRef(0);
+  useEffect(() => {
+    if (currentState === "sleep" || energy >= 25) return;
+    if (Date.now() - lastLowEnergyLogAtRef.current > 120_000) {
+      lastLowEnergyLogAtRef.current = Date.now();
+      addLog(
+        "sleep",
+        isNightSleep
+          ? `Malam semakin larut dan bar tidur Juro menipis (${Math.round(energy)}%). Silakan tekan tombol "Tidur" agar Juro dapat beristirahat.`
+          : `Energi Juro menipis (${Math.round(energy)}%). Silakan tekan tombol "Tidur" agar Juro dapat beristirahat.`
+      );
+    }
+  }, [currentState, energy, isNightSleep, addLog]);
 
   useEffect(() => {
     if (cameraResetNonce === 0) return;
@@ -777,7 +807,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           level={level}
           dragVisual={dragSystem.dragVisual}
           partnerPet={partnerPet}
-          showToast={showToast}
           onOpenShop={landmarks.handleOpenShopFromMap}
           onOpenMine={landmarks.handleOpenMineFromMap}
           onBedClick={landmarks.handleBedClick}

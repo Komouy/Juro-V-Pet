@@ -253,10 +253,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   }, []);
 
   const [spring] = useState(() => {
-    const isNight = isBedtimeHour(new Date());
     const initialSleep = isPartner
       ? !isPartnerOnline || partnerState === "sleep"
-      : isNight || usePetStore.getState().currentState === "sleep";
+      : usePetStore.getState().currentState === "sleep";
     const initialLevel = level ?? usePetStore.getState().level;
     const initialGrowth = 0.68 + (Math.min(10, Math.max(1, initialLevel)) - 1) * (0.52 / 9);
     const initBottom = BODY_BOTTOM_LOCAL * JURO_BASE_SCALE * initialGrowth;

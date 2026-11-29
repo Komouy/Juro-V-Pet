@@ -19,7 +19,6 @@ import { Button } from "../components/ui/Button";
 import { ItemIllustration } from "../components/items/ItemIllustration";
 import { useGameStore } from "../stores/gameStore";
 import { useJournalStore } from "../stores/journalStore";
-import { useUIStore } from "../stores/uiStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import {
   CRYSTAL_CATALOG,
@@ -105,7 +104,6 @@ export const MiningPage: React.FC = () => {
     descendMineFloor,
     resetMineToFloor,
   } = useGameStore();
-  const showToast = useUIStore((s) => s.showToast);
 
   const [floorTransitionKey, setFloorTransitionKey] = useState(0);
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -194,8 +192,7 @@ export const MiningPage: React.FC = () => {
     useJournalStore.getState().triggerQuestProgress("mining");
     setFloorTransitionKey((k) => k + 1);
     setBursts([]);
-    showToast(`Turun ke Lantai ${nextFloor}`, "info");
-  }, [descendMineFloor, showToast]);
+  }, [descendMineFloor]);
 
   const handleResetOrJump = (targetFloor: number) => {
     const now = Date.now();
@@ -203,17 +200,8 @@ export const MiningPage: React.FC = () => {
     setClockNow(now);
 
     if (!res.ok) {
-      if (res.reason === "same-floor-unfinished") {
-        showToast(
-          `Gali minimal ${MIN_TILES_DUG_TO_REROLL_SAME_FLOOR} blok (${dugCount}/${MIN_TILES_DUG_TO_REROLL_SAME_FLOOR})`,
-          "warn"
-        );
-      } else if (res.reason === "cooldown") {
-        const secs = Math.ceil((res.remainingMs ?? 0) / 1000);
-        showToast(`Tunggu ${secs} detik lagi`, "warn");
-      } else if (res.reason === "no-stamina") {
+      if (res.reason === "no-stamina") {
         soundEffects.playError();
-        showToast(`Butuh minimal ${MINE_RESET_COST} stamina`, "warn");
       }
       return;
     }
@@ -225,12 +213,6 @@ export const MiningPage: React.FC = () => {
     }
     setFloorTransitionKey((k) => k + 1);
     setBursts([]);
-    showToast(
-      targetFloor === 1
-        ? `Lorong Lantai 1 baru (-${MINE_RESET_COST})`
-        : `Ke Lantai ${targetFloor} (-${MINE_RESET_COST})`,
-      "info"
-    );
   };
 
   const handleDigTile = (tileId: number) => {
@@ -257,12 +239,6 @@ export const MiningPage: React.FC = () => {
     if (!result.ok) {
       if (result.reason === "no-stamina") {
         soundEffects.playTired();
-        showToast(
-          `Stamina habis! Pulih +1 ${formatCountdownSeconds(
-            STAMINA_REGEN_MS - Math.max(0, now - miningStaminaUpdatedAt)
-          )}`,
-          "warn"
-        );
       }
       return;
     }
@@ -320,13 +296,6 @@ export const MiningPage: React.FC = () => {
         setHighlightedCrystal((curr) => (curr === crystal.id ? null : curr));
       }, 360);
 
-      showToast(
-        result.gotBonus
-          ? `Bonus! +${result.qty} ${crystal.name}`
-          : `+${result.qty} ${crystal.name}`,
-        "success"
-      );
-
       if (crystal.id === "emerald" || crystal.id === "amethyst" || result.gotBonus) {
         useCaregiverStore.getState().recordAction(
           "interaction",
@@ -350,7 +319,6 @@ export const MiningPage: React.FC = () => {
         showPickaxe: true,
         particles: createDebrisParticles(result.tile.rock, "#FDE047", 7),
       });
-      showToast("Tangga turun ditemukan!", "info");
       return;
     }
 

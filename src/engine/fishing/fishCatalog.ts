@@ -1,6 +1,6 @@
 export type FishBehavior = "mixed" | "smooth" | "sinker" | "floater" | "dart";
 
-export type FishRarity = "Umum" | "Langka" | "Sangat Langka" | "Epik";
+export type FishRarity = "Umum" | "Langka" | "Sangat Langka" | "Epik" | "Legendaris";
 
 export interface FishSpecies {
   id: string;
@@ -106,6 +106,23 @@ export const FISH_CATALOG: FishSpecies[] = [
     bellyColor: "#FFFBEB",
     desc: "Koi legendaris penunggu arus utama lembah dengan gerakan zig-zag sangat gesit.",
     spawnWeight: 5,
+  },
+  {
+    id: "iwak-tempe",
+    name: "Iwak Tempe😹",
+    rarity: "Legendaris",
+    rarityVariant: "charcoal",
+    behavior: "dart",
+    difficulty: 86,
+    sellPrice: 280,
+    hungerRestore: 70,
+    xpReward: 120,
+    minWeightKg: 0.1,
+    maxWeightKg: 10.0,
+    accentColor: "#FBBF24",
+    bellyColor: "#FEF08A",
+    desc: "Makhluk legendaris misterius berwujud stiker meme yang melayang di kedalaman sungai lembah.",
+    spawnWeight: 2,
   },
 ];
 

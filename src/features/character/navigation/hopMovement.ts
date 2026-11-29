@@ -75,7 +75,6 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     currGroundY,
     restY,
     storeState,
-    isSleepy,
     motionScale,
     currentPetScale,
     currentBottomOffset,
@@ -123,12 +122,6 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     crawlScaleY = 1.0 + jumpDeltaY;
     crawlScaleX = 1.0 - jumpDeltaY * 0.45;
     crawlScaleZ = 1.0 - jumpDeltaY * 0.45;
-
-    if (isSleepy) {
-      crawlScaleY = THREE.MathUtils.lerp(1.0, crawlScaleY, 0.35);
-      crawlScaleX = THREE.MathUtils.lerp(1.0, crawlScaleX, 0.35);
-      crawlScaleZ = THREE.MathUtils.lerp(1.0, crawlScaleZ, 0.35);
-    }
 
     if (p >= 1) {
       j.active = false;
@@ -214,26 +207,26 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
   turnDiff = ((turnDiff + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
   if (groupRef.current) {
-    const turnSpeed = Math.abs(turnDiff) > Math.PI * 0.35 ? 24.0 : isSleepy ? 7.5 : 15.0;
+    const turnSpeed = Math.abs(turnDiff) > Math.PI * 0.35 ? 24.0 : 15.0;
     groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, targetYaw, turnSpeed, delta);
   }
 
   const currInWater = isWaterAt(spring.position.x, spring.position.z);
   const alignFactor = Math.max(0.35, Math.cos(turnDiff));
-  const boingScale = isSleepy ? 0.55 : 1.0;
+  const boingScale = 1.0;
 
   let hopArc = 0;
   let hopWave = 0;
   let forwardImpulse = 1.0;
-  let hopSpeed = isSleepy ? 6.8 : 13.0;
-  const hopsPerSec = isSleepy ? 1.85 : 3.0;
+  let hopSpeed = 13.0;
+  const hopsPerSec = 3.0;
   const cycle = t * hopsPerSec * Math.PI * 2;
 
   if (currInWater) {
     // Buoyant floating + paddling on water surface
-    const swimCycle = t * (isSleepy ? 4.2 : 7.8);
+    const swimCycle = t * 7.8;
     hopWave = Math.sin(swimCycle);
-    hopSpeed = isSleepy ? 5.8 : 9.6;
+    hopSpeed = 9.6;
     crawlScaleY = 0.96 + hopWave * 0.05 * motionScale * boingScale;
     crawlScaleX = 1.02 - hopWave * 0.03 * motionScale * boingScale;
     crawlScaleZ = 1.02 - hopWave * 0.03 * motionScale * boingScale;
@@ -252,7 +245,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     } else {
       const airT = (hopPhase - 0.12) / 0.88;
       const airArc = Math.sin(airT * Math.PI);
-      hopArc = airArc * (isSleepy ? 0.52 : 1.18) * currentPetScale;
+      hopArc = airArc * 1.18 * currentPetScale;
       // Subtle lift elongation without shrinking Juro
       const airStretch = airArc * 0.11 * motionScale * boingScale;
       crawlScaleY = 1.0 + airStretch;
@@ -294,7 +287,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     j.active = true;
     j.elapsed = 0;
     soundEffects.playHop();
-    j.duration = isSleepy ? 0.30 : 0.22;
+    j.duration = 0.22;
     j.startX = spring.position.x;
     j.startY = spring.position.y;
     j.startZ = spring.position.z;
@@ -302,7 +295,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     j.endZ = safeLanding.z;
     j.endY = landSurfaceY + currentBottomOffset;
     j.peakY =
-      Math.max(currGroundY, landSurfaceY) + currentBottomOffset + (isSleepy ? 0.52 : 1.18);
+      Math.max(currGroundY, landSurfaceY) + currentBottomOffset + 1.18;
 
     const jumpDx = safeLanding.x - spring.position.x;
     const jumpDz = safeLanding.z - spring.position.z;

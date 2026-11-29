@@ -230,12 +230,21 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     shade.position.set(-0.35, 0.82, -2.65);
     lounge.add(shade);
 
-    const bedBulb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 8, 8)), bulbMat);
+    const bedBulbMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: "#ffebb3",
+        emissive: "#ffb84d",
+        emissiveIntensity: 1.1,
+        roughness: 0.25,
+      })
+    );
+    const bedBulb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 8, 8)), bedBulbMat);
     bedBulb.position.set(-0.35, 0.80, -2.65);
+    bedBulb.userData = { isBedLamp: true };
     lounge.add(bedBulb);
     lanternBulbs.push(bedBulb);
 
-    registerPointLight(1, lounge, "#ffba66", 1.4, 9, 1.5, -0.35, 0.85, -2.65);
+    registerPointLight(1, lounge, "#ffba66", 1.4, 9, 1.5, -0.35, 0.85, -2.65, true);
 
     const glowMat = trackMat(
       new THREE.MeshBasicMaterial({ color: "#fde047", transparent: true, opacity: 0.18, depthWrite: false })

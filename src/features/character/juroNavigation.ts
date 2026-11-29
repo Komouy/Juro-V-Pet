@@ -288,8 +288,8 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
   // Physics simulation step + solid obstacle collision enforcement
   const isActiveLandHop =
     currentState === "wander" && !isWaterAt(spring.position.x, spring.position.z);
-  spring.config.damping = isSleepy ? 22 : isActiveLandHop ? 17.5 : 12.5;
-  spring.config.stiffness = isSleepy ? 110 : isActiveLandHop ? 360 : 190;
+  spring.config.damping = isActiveLandHop ? 17.5 : isSleepy ? 22 : 12.5;
+  spring.config.stiffness = isActiveLandHop ? 360 : isSleepy ? 110 : 190;
   spring.update(delta);
 
   const isSleepingOrHeading =
@@ -333,7 +333,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
 
   if (groupRef.current) {
     const scale = spring.computeSquashAndStretch();
-    if (isSleepy && currentState !== "sleep") {
+    if (isSleepy && currentState !== "sleep" && currentState !== "wander") {
       scale.x = THREE.MathUtils.lerp(1.0, scale.x, 0.35);
       scale.y = THREE.MathUtils.lerp(1.0, scale.y, 0.35);
       scale.z = THREE.MathUtils.lerp(1.0, scale.z, 0.35);

@@ -40,6 +40,17 @@ describe("RarityStars Configuration & Logic", () => {
     expect(configEpic.starColorClass).toContain("purple");
   });
 
+  it("mengembalikan 5 bintang kuning untuk tier Legendaris / Legendary", () => {
+    const configLegendaris = getRarityStarConfig("Legendaris");
+    expect(configLegendaris.count).toBe(5);
+    expect(configLegendaris.starColorClass).toContain("amber");
+    expect(configLegendaris.label).toBe("Legendaris");
+
+    const configLegendary = getRarityStarConfig("legendary");
+    expect(configLegendary.count).toBe(5);
+    expect(configLegendary.starColorClass).toContain("amber");
+  });
+
   it("menyesuaikan ukuran bintang berdasarkan prop size", () => {
     const smConfig = getRarityStarConfig("Umum", "sm");
     expect(smConfig.starSize).toBe(10);

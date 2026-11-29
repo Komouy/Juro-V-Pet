@@ -8,7 +8,6 @@ import { ShopSkinsTab } from "../components/shop/ShopSkinsTab";
 import { ShopCrystalTab } from "../components/shop/ShopCrystalTab";
 import { ShopPickaxeTab } from "../components/shop/ShopPickaxeTab";
 import { useGameStore } from "../stores/gameStore";
-import { useUIStore } from "../stores/uiStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import {
   CRYSTAL_CATALOG,
@@ -58,7 +57,6 @@ export const ShopPage: React.FC = () => {
     upgradePickaxe,
     addLog,
   } = useGameStore();
-  const showToast = useUIStore((s) => s.showToast);
 
   const [walletPulse, setWalletPulse] = useState(false);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -83,15 +81,14 @@ export const ShopPage: React.FC = () => {
     sound: "cash" | "unlock" | "equip";
     pulse?: boolean;
     logText: string;
-    toastText: string;
+    toastText?: string;
     toastTone?: "success" | "info";
     careAction: CareActionType;
     coinDelta?: number;
-    failToast: string;
+    failToast?: string;
   }) => {
     if (!opts.ok) {
       soundEffects.playError();
-      showToast(opts.failToast, "warn");
       return;
     }
     if (opts.sound === "cash") soundEffects.playCash();
@@ -100,7 +97,6 @@ export const ShopPage: React.FC = () => {
 
     if (opts.pulse) triggerWalletPulse();
     addLog("interaction", opts.logText);
-    showToast(opts.toastText, opts.toastTone ?? "success");
     useCaregiverStore
       .getState()
       .recordAction(opts.careAction, opts.logText, opts.coinDelta ? { coins: opts.coinDelta } : {});
