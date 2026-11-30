@@ -253,9 +253,6 @@ export const StatBars: React.FC<StatBarsProps> = ({
                   {name} · Lv.{level}
                 </span>
               </div>
-              <span className="font-pixel text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] bg-[#FFF1DF] text-juro-orange-deep border border-juro-orange shrink-0 leading-none">
-                {stateLabel}
-              </span>
             </div>
 
             <div className="space-y-1.5">
