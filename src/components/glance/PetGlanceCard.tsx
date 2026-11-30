@@ -130,11 +130,11 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
       className={`w-full max-w-[340px] ${
         isDetachedWindow
           ? "h-full border-0 shadow-none"
-          : "rounded-[6px] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#09090B]"
-      } bg-[#FDFBF7] dark:bg-[#1E2028] p-4 flex flex-col gap-3 select-none`}
+          : "rounded-[6px] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000]"
+      } bg-[#FDFBF7] dark:bg-[#121216] p-4 flex flex-col gap-3 select-none`}
     >
       {/* 1. Header Bar */}
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E]">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-neutral-100 truncate">
             {name} · Lv.{level}
@@ -153,7 +153,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup jendela pet glance"
-              className="console-btn-bevel p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal hover:bg-[#EFE9DC] dark:hover:bg-[#101114] text-charcoal/70 dark:text-neutral-300 transition-colors cursor-pointer"
+              className="console-btn-bevel p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] text-charcoal/70 dark:text-neutral-300 transition-colors cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -163,7 +163,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
 
       {/* 2. Visual Center */}
       <div className="relative flex flex-col items-center justify-center pt-1 pb-1">
-        <div className="relative w-full mb-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] p-2.5">
+        <div className="relative w-full mb-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] p-2.5">
           <p className="text-xs sm:text-sm leading-relaxed text-charcoal dark:text-neutral-200">
             {isChatLoading ? (
               <span className="font-pixel text-[11px] text-neutral-500">
@@ -173,7 +173,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
               speechText
             )}
           </p>
-          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-[#EFE9DC] dark:bg-[#101114] border-r-2 border-b-2 border-charcoal dark:border-[#3F424E] rotate-45" />
+          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-[#EFE9DC] dark:bg-[#09090B] border-r-2 border-b-2 border-charcoal dark:border-[#232328] rotate-45" />
         </div>
 
         <div className="relative flex items-center justify-center py-1">
@@ -190,7 +190,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
 
       {/* 3. Vital Stat Grid */}
       <div className="grid grid-cols-2 gap-2 pt-1">
-        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/75 dark:border-[#3F424E] px-2.5 py-1.5 flex items-center justify-between">
+        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/75 dark:border-[#232328] px-2.5 py-1.5 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Utensils size={13} className="text-amber-600 dark:text-amber-400" />
             <span className="text-xs font-semibold text-charcoal dark:text-neutral-300">
@@ -202,7 +202,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
           </span>
         </div>
 
-        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/75 dark:border-[#3F424E] px-2.5 py-1.5 flex items-center justify-between">
+        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/75 dark:border-[#232328] px-2.5 py-1.5 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Moon size={13} className="text-indigo-600 dark:text-indigo-400" />
             <span className="text-xs font-semibold text-charcoal dark:text-neutral-300">
@@ -214,7 +214,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
           </span>
         </div>
 
-        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/75 dark:border-[#3F424E] px-2.5 py-1.5 flex items-center justify-between">
+        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/75 dark:border-[#232328] px-2.5 py-1.5 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Droplets size={13} className="text-sky-600 dark:text-sky-400" />
             <span className="text-xs font-semibold text-charcoal dark:text-neutral-300">
@@ -226,7 +226,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
           </span>
         </div>
 
-        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/75 dark:border-[#3F424E] px-2.5 py-1.5 flex items-center justify-between">
+        <div className="rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/75 dark:border-[#232328] px-2.5 py-1.5 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Smile size={13} className="text-rose-600 dark:text-rose-400" />
             <span className="text-xs font-semibold text-charcoal dark:text-neutral-300">
@@ -294,7 +294,7 @@ export const PetGlanceCard: React.FC<PetGlanceCardProps> = ({
 
       {/* 7. Mobile Android Floating PiP */}
       {desktopGlanceService.isNativeAndroid() && !isDetachedWindow && (
-        <div className="pt-2 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] flex flex-col gap-1.5">
+        <div className="pt-2 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-col gap-1.5">
           <Button
             type="button"
             onClick={() => {

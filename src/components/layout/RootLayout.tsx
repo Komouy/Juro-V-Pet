@@ -65,7 +65,7 @@ export const RootLayout: React.FC = () => {
   }, []);
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-[#F4EFE6] text-charcoal dark:bg-[#141519] dark:text-[#F4F4F5] transition-colors duration-150">
+    <div className="h-dvh overflow-hidden flex flex-col bg-[#F4EFE6] text-charcoal dark:bg-[#09090B] dark:text-[#F4F4F5] transition-colors duration-150">
       {!isIntroActive && <Navbar />}
       <PixelToast />
       <CaregiverHubModal isOpen={isHubModalOpen} onClose={closeHubModal} />
@@ -93,7 +93,7 @@ export const RootLayout: React.FC = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl max-h-full flex flex-col rounded-[8px] bg-[#F4EFE6] dark:bg-[#141519] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#09090B] overflow-hidden animate-scale-up"
+              className="relative w-full max-w-4xl max-h-full flex flex-col rounded-[8px] bg-[#F4EFE6] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] overflow-hidden animate-scale-up"
             >
               {scanlinesEnabled && (
                 <div

@@ -25,10 +25,10 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
   className = "",
 }) => {
   const toneStyle = disabled
-    ? "bg-[#EFE9DC] text-neutral-500 border-charcoal/40 dark:bg-[#101114] dark:text-neutral-500 dark:border-[#3F424E]"
+    ? "bg-[#EFE9DC] text-neutral-500 border-charcoal/40 dark:bg-[#09090B] dark:text-neutral-500 dark:border-[#232328]"
     : tone === "orange"
-    ? "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] active:shadow-none dark:border-[#3F424E] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_2px_0_#09090B]"
-    : "bg-charcoal text-[#FDFBF7] border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_2px_0_#09090B] hover:bg-[#27272A] active:shadow-none dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#3F424E]";
+    ? "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] active:shadow-none dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_2px_0_#000000]"
+    : "bg-charcoal text-[#FDFBF7] border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_2px_0_#000000] hover:bg-[#27272A] active:shadow-none dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#232328]";
 
   return (
     <button
@@ -49,7 +49,7 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
         <span
           className={`font-mono-hud text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] leading-none whitespace-nowrap ${
             disabled
-              ? "bg-charcoal/10 text-neutral-500 dark:bg-[#1E2028]"
+              ? "bg-charcoal/10 text-neutral-500 dark:bg-[#121216]"
               : "bg-black/20 text-white dark:bg-black/25"
           }`}
         >
@@ -69,7 +69,7 @@ export interface NotchedActionKeycapProps {
 }
 
 /**
- * Secondary 45-degree chamfered cartridge keycap for quick stacks (x3) or single-unit sales.
+ * Clean rectangular secondary keycap button for single-unit sales and quick actions.
  */
 export const NotchedActionKeycap: React.FC<NotchedActionKeycapProps> = ({
   label,
@@ -87,22 +87,16 @@ export const NotchedActionKeycap: React.FC<NotchedActionKeycapProps> = ({
         soundEffects.playClick();
         onClick();
       }}
-      className={`console-btn-bevel cartridge-chamfer p-[2px] min-h-[38px] cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0 transition-colors ${
-        disabled
-          ? "bg-charcoal/35 dark:bg-[#3F424E]"
-          : "bg-charcoal hover:bg-juro-orange dark:bg-[#4A4E5E] dark:hover:bg-juro-orange"
-      } ${className}`}
+      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] dark:hover:bg-[#1A1C23] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0 transition-colors ${className}`}
     >
-      <span className="cartridge-chamfer w-full h-full px-2.5 py-1.5 bg-[#EFE9DC] dark:bg-[#101114] inline-flex items-center justify-center gap-1.5">
-        <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white leading-none whitespace-nowrap">
-          {label}
-        </span>
-        {subText && (
-          <span className="font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400 leading-none whitespace-nowrap">
-            {subText}
-          </span>
-        )}
+      <span className="font-pixel text-[11px] font-bold uppercase leading-none whitespace-nowrap">
+        {label}
       </span>
+      {subText && (
+        <span className="font-mono-hud text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 leading-none whitespace-nowrap">
+          {subText}
+        </span>
+      )}
     </button>
   );
 };
@@ -130,7 +124,7 @@ export const EquipTogglePill: React.FC<EquipTogglePillProps> = ({
         soundEffects.playClick();
         onClick();
       }}
-      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#4A4E5E] bg-[#FDFBF7] dark:bg-[#101114] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#09090B] hover:border-juro-orange hover:text-juro-orange cursor-pointer select-none ${className}`}
+      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] hover:border-juro-orange hover:text-juro-orange cursor-pointer select-none ${className}`}
     >
       <Icon size={13} strokeWidth={2.3} className="shrink-0 text-juro-orange" />
       <span className="font-pixel text-[11px] font-bold uppercase leading-none whitespace-nowrap">
@@ -161,7 +155,7 @@ export const ShopStatusStamp: React.FC<ShopStatusStampProps> = ({
       ? "bg-[#FFF5E9] text-juro-orange border-juro-orange/60 dark:bg-[#231B16] dark:text-orange-300 dark:border-juro-orange/50"
       : tone === "good"
       ? "bg-emerald-50 text-emerald-700 border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700/50"
-      : "bg-[#EFE9DC]/80 text-neutral-500 border-charcoal/25 dark:bg-[#101114] dark:text-neutral-400 dark:border-[#3F424E]";
+      : "bg-[#EFE9DC]/80 text-neutral-500 border-charcoal/25 dark:bg-[#09090B] dark:text-neutral-400 dark:border-[#232328]";
 
   return (
     <span

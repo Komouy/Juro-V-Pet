@@ -62,9 +62,9 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
     <div
       className={`animate-tray-enter absolute ${
         isDockMode ? "bottom-[88px] sm:bottom-[96px]" : "bottom-4 sm:bottom-6"
-      } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#09090B] p-3.5 select-none`}
+      } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#000000] p-3.5 select-none`}
     >
-      <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-2 mb-2.5">
+      <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2 mb-2.5">
         <div className="flex items-center gap-2">
           <MessageSquare size={15} className="text-juro-orange" />
           <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
@@ -76,7 +76,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
             <button
               type="button"
               onClick={handleClearHistory}
-              className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-neutral-500 hover:text-rose-600 hover:bg-[#EFE9DC] dark:text-neutral-400 dark:hover:text-rose-400 dark:hover:bg-[#101114] cursor-pointer"
+              className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-neutral-500 hover:text-rose-600 hover:bg-[#EFE9DC] dark:text-neutral-400 dark:hover:text-rose-400 dark:hover:bg-[#09090B] cursor-pointer"
               aria-label="Hapus riwayat obrolan"
               title="Hapus riwayat obrolan"
             >
@@ -89,7 +89,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
               soundEffects.playDismiss();
               onClose();
             }}
-            className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#101114] cursor-pointer"
+            className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
             aria-label="Tutup obrolan"
           >
             <X size={15} strokeWidth={2.2} />
@@ -98,7 +98,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
       </div>
 
       {/* Live Scrollable Conversation Transcript (Grouped Bubble Mode) */}
-      <div className="max-h-48 overflow-y-auto rounded-[5px] bg-[#F5F0E4] dark:bg-[#14151B] border-2 border-charcoal/20 dark:border-[#3F424E] p-2.5 mb-2.5">
+      <div className="max-h-48 overflow-y-auto rounded-[5px] bg-[#F5F0E4] dark:bg-[#14151B] border-2 border-charcoal/20 dark:border-[#232328] p-2.5 mb-2.5">
         {recentMessages.length === 0 && !isLoading ? (
           <div className="py-5 px-3 text-xs text-neutral-600 dark:text-neutral-400 text-center">
             Mulai percakapan dengan {petName} dengan mengetik pesan di bawah.
@@ -132,7 +132,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
                     className={`max-w-[82%] px-3 py-1.5 border-2 text-xs leading-relaxed ${bubbleShape} ${
                       isUser
                         ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B] font-medium"
-                        : "bg-[#FDFBF7] dark:bg-[#1E2028] text-charcoal dark:text-neutral-100 border-charcoal/75 dark:border-[#4A4E5E] shadow-[0_2px_0_rgba(24,24,27,0.14)]"
+                        : "bg-[#FDFBF7] dark:bg-[#121216] text-charcoal dark:text-neutral-100 border-charcoal/75 dark:border-[#232328] shadow-[0_2px_0_rgba(24,24,27,0.14)]"
                     }`}
                   >
                     <span className="select-text break-words">{msg.text}</span>
@@ -145,7 +145,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
 
         {isLoading && (
           <div className="flex justify-start mt-2">
-            <div className="px-3 py-1.5 rounded-[8px] rounded-tl-[2px] border-2 border-charcoal/75 dark:border-[#4A4E5E] bg-[#FDFBF7] dark:bg-[#1E2028] inline-flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-[8px] rounded-tl-[2px] border-2 border-charcoal/75 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] inline-flex items-center gap-2">
               <span className="font-pixel text-[10px] font-bold text-neutral-600 dark:text-neutral-400">
                 {petName} mengetik
               </span>
@@ -181,7 +181,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
           className={`console-btn-bevel h-[36px] px-3 rounded-[4px] border-2 border-charcoal font-pixel text-xs font-bold uppercase flex items-center gap-1.5 shrink-0 ${
             input.trim() && !isLoading
               ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
-              : "bg-[#EFE9DC] dark:bg-[#101114] text-neutral-400 cursor-not-allowed opacity-60"
+              : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-400 cursor-not-allowed opacity-60"
           }`}
         >
           <Send size={13} strokeWidth={2.2} />

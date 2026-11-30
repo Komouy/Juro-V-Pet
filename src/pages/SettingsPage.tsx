@@ -189,7 +189,7 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-3.5 flex items-center justify-between gap-3">
+      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3.5 flex items-center justify-between gap-3">
         <h1 className="font-pixel text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
           <Settings size={18} strokeWidth={2.2} className="text-juro-orange" />
           <span>Pengaturan</span>
@@ -200,7 +200,7 @@ export const SettingsPage: React.FC = () => {
             soundEffects.playDismiss();
             navigate("/");
           }}
-          className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+          className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
           aria-label="Tutup dan kembali ke Home"
           title="Kembali ke Home"
         >
@@ -260,13 +260,13 @@ export const SettingsPage: React.FC = () => {
                 checked={theme === "dark"}
                 onChange={toggleTheme}
               />
-              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E]" />
+              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]" />
               <PixelSwitch
                 label="Efek Suara"
                 checked={soundEnabled}
                 onChange={toggleSound}
               />
-              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E]" />
+              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]" />
               <PixelSwitch
                 label="Garis Layar CRT"
                 description="Tekstur garis tipis ala konsol retro pada panel."
@@ -294,7 +294,7 @@ export const SettingsPage: React.FC = () => {
                 className={`console-btn-bevel p-3 rounded-[4px] text-left border-2 cursor-pointer ${
                   actionMenuStyle === "floating"
                     ? "bg-[#FFF6EB] dark:bg-orange-500/15 border-juro-orange shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] dark:bg-[#101114] border-charcoal/70 dark:border-[#3F424E] hover:border-juro-orange"
+                    : "bg-[#EFE9DC] dark:bg-[#09090B] border-charcoal/70 dark:border-[#232328] hover:border-juro-orange"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
@@ -318,7 +318,7 @@ export const SettingsPage: React.FC = () => {
                 className={`console-btn-bevel p-3 rounded-[4px] text-left border-2 cursor-pointer ${
                   actionMenuStyle === "dock"
                     ? "bg-[#FFF6EB] dark:bg-orange-500/15 border-juro-orange shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] dark:bg-[#101114] border-charcoal/70 dark:border-[#3F424E] hover:border-juro-orange"
+                    : "bg-[#EFE9DC] dark:bg-[#09090B] border-charcoal/70 dark:border-[#232328] hover:border-juro-orange"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
@@ -350,7 +350,7 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] space-y-1.5">
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
               <PixelSwitch
                 label="Aktifkan Notifikasi Pengingat"
                 checked={notifEnabled}
@@ -373,7 +373,7 @@ export const SettingsPage: React.FC = () => {
               </h2>
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] space-y-1.5">
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
               <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
                 Pasang aplikasi Android untuk akses cepat dan notifikasi langsung.
               </p>
@@ -392,7 +392,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] flex flex-wrap items-center gap-2">
+          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center gap-2">
             <Button
               label="Unduh APK"
               icon={Download}
@@ -449,7 +449,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold text-charcoal dark:text-neutral-200 flex items-center gap-1.5">
               <Play size={14} strokeWidth={2.2} className="text-juro-orange" />
               <span>Animasi Pembuka</span>
@@ -463,7 +463,7 @@ export const SettingsPage: React.FC = () => {
             />
           </div>
 
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
               <RotateCcw size={14} strokeWidth={2.2} />
               <span>Reset Progres</span>

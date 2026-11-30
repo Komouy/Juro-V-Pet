@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { usePetStore, DEFAULT_FOODS, DEFAULT_TOYS } from "../src/stores/petStore";
+import { useGameStore } from "../src/stores/gameStore";
 
 describe("Virtual Pet Core & Progression", () => {
   beforeEach(() => {
@@ -114,5 +115,57 @@ describe("Virtual Pet Core & Progression", () => {
     expect(calcGrowth(5)).toBeCloseTo(0.911, 2);
     expect(calcGrowth(10)).toBe(1.2);
     expect(calcGrowth(15)).toBe(1.2); // Capped at adult maximum
+  });
+
+  it("handles claiming Stage 2 evolution reward (+250 coins and Sakura Jeli skin)", () => {
+    useGameStore.setState({
+      coins: 100,
+      unlockedSkins: ["classic-orange"],
+      claimedEvolutionRewards: [],
+    });
+
+    // Fails when level is below 5
+    const failRes = useGameStore.getState().claimEvolutionReward(2, 3);
+    expect(failRes.success).toBe(false);
+    expect(useGameStore.getState().coins).toBe(100);
+
+    // Succeeds when level >= 5
+    const okRes = useGameStore.getState().claimEvolutionReward(2, 5);
+    expect(okRes.success).toBe(true);
+    expect(useGameStore.getState().coins).toBe(350); // 100 + 250
+    expect(useGameStore.getState().unlockedSkins).toContain("sakura-petal");
+    expect(useGameStore.getState().claimedEvolutionRewards).toContain(2);
+
+    // Prevents double claiming
+    const dupeRes = useGameStore.getState().claimEvolutionReward(2, 5);
+    expect(dupeRes.success).toBe(false);
+    expect(useGameStore.getState().coins).toBe(350);
+  });
+
+  it("handles claiming Stage 3 evolution reward (+500 coins, 2 amethyst, and Mahkota Mulia hat)", () => {
+    useGameStore.setState({
+      coins: 200,
+      crystals: { quartz: 0, amber: 0, emerald: 0, amethyst: 1 },
+      unlockedHats: ["hat-none"],
+      claimedEvolutionRewards: [],
+    });
+
+    // Fails when level is below 10
+    const failRes = useGameStore.getState().claimEvolutionReward(3, 8);
+    expect(failRes.success).toBe(false);
+    expect(useGameStore.getState().coins).toBe(200);
+
+    // Succeeds when level >= 10
+    const okRes = useGameStore.getState().claimEvolutionReward(3, 10);
+    expect(okRes.success).toBe(true);
+    expect(useGameStore.getState().coins).toBe(700); // 200 + 500
+    expect(useGameStore.getState().crystals.amethyst).toBe(3); // 1 + 2
+    expect(useGameStore.getState().unlockedHats).toContain("hat-crown");
+    expect(useGameStore.getState().claimedEvolutionRewards).toContain(3);
+
+    // Prevents double claiming
+    const dupeRes = useGameStore.getState().claimEvolutionReward(3, 10);
+    expect(dupeRes.success).toBe(false);
+    expect(useGameStore.getState().coins).toBe(700);
   });
 });

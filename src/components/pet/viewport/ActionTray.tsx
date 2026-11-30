@@ -49,8 +49,8 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
       {activeTray === "food" && (() => {
         const availableFoods = SHOP_FOODS.filter((f) => (foodInventory[f.id] ?? 0) > 0);
         return (
-          <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#09090B] p-3">
-            <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E]">
+          <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-3">
+            <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
               <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
                 Stok Makanan
               </span>
@@ -67,7 +67,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                     soundEffects.playDismiss();
                     onClose();
                   }}
-                  className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#101114] cursor-pointer"
+                  className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
                   aria-label="Tutup menu makanan"
                 >
                   <X size={15} strokeWidth={2.2} />
@@ -98,9 +98,9 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                       type="button"
                       onPointerDown={(e) => onStartItemDrag({ kind: "food", food }, e)}
                       onClick={() => onDirectUse?.({ kind: "food", food })}
-                      className="console-btn-bevel relative group shrink-0 w-24 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:bg-[#FFF6EB] dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none"
+                      className="console-btn-bevel relative group shrink-0 w-24 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:bg-[#FFF6EB] dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none"
                     >
-                      <span className="font-mono-hud absolute top-1 right-1.5 text-[10px] font-bold text-charcoal/80 dark:text-neutral-300 leading-none">
+                      <span className="font-mono-hud absolute top-1 right-1 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
                         ×{stock}
                       </span>
                       <ItemIllustration id={food.id} size={34} />
@@ -127,8 +127,8 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
       {activeTray === "toy" && (() => {
         const myToys = SHOP_TOYS.filter((t) => ownedToys.includes(t.id));
         return (
-          <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#09090B] p-3">
-            <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E]">
+          <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-3">
+            <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
               <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
                 Koleksi Mainan
               </span>
@@ -147,7 +147,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                     soundEffects.playDismiss();
                     onClose();
                   }}
-                  className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#101114] cursor-pointer"
+                  className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
                   aria-label="Tutup menu mainan"
                 >
                   <X size={15} strokeWidth={2.2} />
@@ -169,7 +169,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                   type="button"
                   onPointerDown={(e) => onStartItemDrag({ kind: "toy", toy }, e)}
                   onClick={() => onDirectUse?.({ kind: "toy", toy })}
-                  className="console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:bg-[#FFF6EB] dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none"
+                  className="console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:bg-[#FFF6EB] dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none"
                 >
                   <ItemIllustration id={toy.id} size={36} />
                   <span className="text-xs text-charcoal dark:text-white font-semibold leading-tight">
@@ -191,8 +191,8 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
 
       {/* Interactive Bath Kit Strip */}
       {activeTray === "bath" && (
-        <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#09090B] p-3">
-          <div className="flex items-center justify-between gap-4 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E]">
+        <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-3">
+          <div className="flex items-center justify-between gap-4 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
             <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
               Peralatan Mandi
             </span>
@@ -201,7 +201,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                 soundEffects.playDismiss();
                 onClose();
               }}
-              className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#101114] cursor-pointer"
+              className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
               aria-label="Tutup alat mandi"
             >
               <X size={15} strokeWidth={2.2} />
@@ -214,7 +214,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               type="button"
               onPointerDown={(e) => onStartItemDrag({ kind: "soap" }, e)}
               onClick={() => onDirectUse?.({ kind: "soap" })}
-              className="console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-sky-500 hover:bg-sky-50 dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-sky-500 hover:bg-sky-50 dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <ItemIllustration id="soap-bar" size={38} />
               <div className="flex flex-col items-center">
@@ -232,10 +232,10 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               type="button"
               onPointerDown={(e) => onStartItemDrag({ kind: "bucket" }, e)}
               onClick={() => onDirectUse?.({ kind: "bucket" })}
-              className={`console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 shadow-[0_2px_0_#18181B] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 shadow-[0_2px_0_#18181B] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 soapBadgePercent >= 40
                   ? "border-sky-500 bg-sky-50 dark:bg-sky-950/30"
-                  : "border-charcoal dark:border-[#3F424E] hover:border-sky-500 hover:bg-sky-50"
+                  : "border-charcoal dark:border-[#232328] hover:border-sky-500 hover:bg-sky-50"
               }`}
             >
               <ItemIllustration id="water-bucket" size={38} />

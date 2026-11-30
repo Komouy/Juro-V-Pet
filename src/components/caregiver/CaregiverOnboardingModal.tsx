@@ -46,9 +46,9 @@ export const CaregiverOnboardingModal: React.FC<CaregiverOnboardingModalProps> =
 
   return createPortal(
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-charcoal/65 select-none animate-fade-in">
-      <div className="relative w-full max-w-sm rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#09090B] p-6 animate-scale-up">
+      <div className="relative w-full max-w-sm rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] p-6 animate-scale-up">
         <div className="text-center mb-5">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] rounded-[4px] mb-3">
+          <div className="inline-flex items-center justify-center w-12 h-12 bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] rounded-[4px] mb-3">
             <User size={22} className="text-juro-orange" />
           </div>
           <h2 className="font-pixel text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white mb-1.5">

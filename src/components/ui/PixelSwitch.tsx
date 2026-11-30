@@ -64,14 +64,14 @@ export const PixelSwitch: React.FC<PixelSwitchProps> = ({
         tabIndex={disabled ? -1 : 0}
         onKeyDown={handleKeyDown}
         className={`
-          relative w-12 h-6 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] shrink-0
+          relative w-12 h-6 rounded-[4px] border-2 border-charcoal dark:border-[#232328] shrink-0
           transition-colors duration-150 flex items-center px-0.5
           shadow-[inset_0_2px_0_rgba(24,24,27,0.18)]
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange focus-visible:ring-offset-1
           ${
             checked
               ? "bg-juro-orange"
-              : "bg-[#D6CEC0] dark:bg-[#101114]"
+              : "bg-[#D6CEC0] dark:bg-[#09090B]"
           }
         `}
       >

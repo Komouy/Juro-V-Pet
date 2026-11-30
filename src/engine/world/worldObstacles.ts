@@ -70,7 +70,6 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
   // Tree Stumps
   { x: 0.8, z: 22.8, radius: 0.62, topY: 2.8 },
   { x: -8.6, z: 14.5, radius: 0.68, topY: 2.5 },
-  { x: 9.2, z: 14.8, radius: 0.62, topY: 2.5 },
   { x: -5.4, z: -17.5, radius: 0.62, topY: 2.5 },
   { x: 10.6, z: -21.2, radius: 0.65, topY: 2.5 },
 

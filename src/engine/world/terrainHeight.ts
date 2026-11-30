@@ -402,5 +402,10 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
     });
   }
 
-  return { trees, rocks };
+  return {
+    trees,
+    rocks: rocks.filter(
+      (r) => Math.hypot(r.x - JURO_FISHING_PIER_POS.x, r.z - JURO_FISHING_PIER_POS.z) >= 5.5
+    ),
+  };
 }

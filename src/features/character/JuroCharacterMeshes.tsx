@@ -6,6 +6,7 @@ import type { JuroSkin } from "../../data/economyCatalog";
 import { FoodProp3D, HeartPop3D } from "./FoodProp3D";
 import { ToyProp3D, MusicalNote3D, PlayBubble3D } from "./ToyProp3D";
 import { JuroHeadwear } from "./JuroHats";
+import { JuroFishingRod } from "./JuroFishingRod";
 import type { JuroMouthShapes } from "./juroMouthShapes";
 import {
   SOAP_BUBBLES_DATA,
@@ -35,6 +36,7 @@ interface JuroCharacterMeshesProps {
   currentFoodBeingEaten: FoodItem | null;
   isPlayingToy: boolean;
   currentToyBeingPlayed: ToyItem | null;
+  isFishingOnPier?: boolean;
   sleepZTexture: THREE.Texture | null;
   softShadowTexture: THREE.Texture | null;
   dizzyEyeTexture: THREE.Texture | null;
@@ -63,6 +65,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
   currentFoodBeingEaten,
   isPlayingToy,
   currentToyBeingPlayed,
+  isFishingOnPier = false,
   sleepZTexture,
   softShadowTexture,
   dizzyEyeTexture,
@@ -383,6 +386,15 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
           </group>
         )}
 
+        {/* 3D Fishing Rod Prop (Held while fishing at river pier) */}
+        <JuroFishingRod
+          rodRef={refs.fishingRodRef}
+          bobberRef={refs.fishingBobberRef}
+          lineRef={refs.fishingLineRef}
+          skinPalette={skinPalette}
+          visible={isFishingOnPier}
+        />
+
         {/* Emotion & Status Overlays */}
         <group ref={refs.salivaDripRef} position={[-0.08, -0.15, 1.05]} visible={false}>
           <mesh scale={[0.024, 0.048, 0.024]}>
@@ -403,24 +415,8 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
           </mesh>
         </group>
 
-        <group ref={refs.sweatDropRef} position={[0.42, 0.48, 0.82]} rotation={[0, 0, -0.28]} visible={false}>
-          <mesh scale={[0.038, 0.062, 0.03]}>
-            <sphereGeometry args={[1, 10, 10]} />
-            <meshStandardMaterial
-              color="#38BDF8"
-              roughness={0.08}
-              metalness={0.12}
-              transparent
-              opacity={0.88}
-              emissive="#7DD3FC"
-              emissiveIntensity={0.3}
-            />
-          </mesh>
-          <mesh position={[0, 0.048, 0]} rotation={[0, 0, Math.PI]} scale={[0.028, 0.045, 0.024]}>
-            <coneGeometry args={[1, 1.6, 8]} />
-            <meshStandardMaterial color="#38BDF8" roughness={0.08} metalness={0.12} transparent opacity={0.88} />
-          </mesh>
-        </group>
+        {/* Sweat drop mesh removed to prevent visual clipping on Juro's temple */}
+        <group ref={refs.sweatDropRef} visible={false} />
 
         <group ref={refs.angerSteamGroupRef} visible={false}>
           {([-0.45, 0.45] as const).map((xPos, idx) => (

@@ -23,7 +23,7 @@ export const MobileNav: React.FC = () => {
   );
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FDFBF7] dark:bg-[#1E2028] border-t-2 border-charcoal dark:border-[#3F424E] pb-[env(safe-area-inset-bottom)]">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FDFBF7] dark:bg-[#121216] border-t-2 border-charcoal dark:border-[#232328] pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-around h-14 px-2 max-w-lg mx-auto">
         {MOBILE_LINKS.map(({ path, label, icon: Icon }) => {
           const isActive = location.pathname === path;

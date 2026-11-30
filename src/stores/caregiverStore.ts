@@ -12,7 +12,6 @@ import type { IRoomSyncPort } from "../ports/roomSyncPort";
 import { juroSyncService } from "../services/firebase/juroSyncService";
 import { usePetStore } from "./petStore";
 import { useGameStore } from "./gameStore";
-import { useUIStore } from "./uiStore";
 import { usePartnerPetStore } from "./partnerPetStore";
 import { useCareLogStore, computeCaregiverRelationship } from "./careLogStore";
 import { soundEffects } from "../engine/audio/soundEffects";
@@ -505,19 +504,12 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
 
           const myId = get().myProfile?.id;
           if (newLog.caregiverId !== myId) {
-            useUIStore.getState().showToast(
-              `${newLog.caregiverName}: ${newLog.description}`,
-              "info"
-            );
             notificationService.notifyPartnerAction(newLog.caregiverName, newLog.description);
           }
         },
 
         onRoomClosed: () => {
           get().disconnectRoom();
-          useUIStore
-            .getState()
-            .showToast("Kamar pairing telah ditutup atau tidak ditemukan.", "warn");
         },
 
         onError: (err) => {

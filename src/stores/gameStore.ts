@@ -26,6 +26,12 @@ import {
 } from "../engine/mining/mineGenerator";
 import { getFishById } from "../engine/fishing/fishCatalog";
 
+type CoinListener = (amount: number) => void;
+let coinListener: CoinListener | null = null;
+export function registerCoinListener(listener: CoinListener | null): void {
+  coinListener = listener;
+}
+
 export interface CaughtFishRecord {
   count: number;
   bestWeight: number;
@@ -75,6 +81,7 @@ interface GameState {
   activeHat: string;
   pickaxeLevel: number;
   deepestFloor: number;
+  claimedEvolutionRewards: number[];
 
   // Persisted Mining State (anti-refresh / anti-reset-spam)
   miningStamina: number;
@@ -85,7 +92,7 @@ interface GameState {
 
   // Core actions
   addLog: (type: ActivityLog["type"], message: string) => void;
-  addCoins: (amount: number) => void;
+  addCoins: (amount: number, trackQuest?: boolean) => void;
 
   // Mining & Crystal Market actions
   addCrystal: (id: CrystalId, amount?: number) => void;
@@ -114,6 +121,10 @@ interface GameState {
   equipSkin: (skinId: string) => boolean;
   unlockHat: (hatId: string) => boolean;
   equipHat: (hatId: string) => boolean;
+  claimEvolutionReward: (
+    stage: 2 | 3,
+    currentLevel: number
+  ) => { success: boolean; message: string };
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -136,6 +147,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   activeHat: "hat-none",
   pickaxeLevel: 1,
   deepestFloor: 1,
+  claimedEvolutionRewards: [],
   miningStamina: MAX_MINING_STAMINA,
   miningStaminaUpdatedAt: Date.now(),
   mineFloor: 1,
@@ -155,7 +167,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       ],
     })),
 
-  addCoins: (amount) => set((s) => ({ coins: Math.max(0, s.coins + amount) })),
+  addCoins: (amount, trackQuest = true) => {
+    set((s) => ({ coins: Math.max(0, s.coins + amount) }));
+    if (trackQuest && amount > 0 && coinListener) {
+      coinListener(amount);
+    }
+  },
 
   addCrystal: (id, amount = 1) => {
     if (amount <= 0) return;
@@ -184,6 +201,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
     }));
 
+    if (coinListener) coinListener(earned);
     return earned;
   },
 
@@ -203,6 +221,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       crystals: { ...DEFAULT_CRYSTALS },
     }));
 
+    if (coinListener) coinListener(totalEarned);
     return totalEarned;
   },
 
@@ -521,6 +540,60 @@ export const useGameStore = create<GameState>((set, get) => ({
     return true;
   },
 
+  claimEvolutionReward: (stage, currentLevel) => {
+    const state = get();
+    if (state.claimedEvolutionRewards.includes(stage)) {
+      return { success: false, message: "Hadiah evolusi tahap ini sudah diklaim sebelumnya." };
+    }
+
+    if (stage === 2) {
+      if (currentLevel < 5) {
+        return { success: false, message: "Juro belum mencapai Level 5 untuk membuka hadiah ini." };
+      }
+      const newSkinId = "sakura-petal";
+      const nextSkins = state.unlockedSkins.includes(newSkinId)
+        ? state.unlockedSkins
+        : [...state.unlockedSkins, newSkinId];
+      set({
+        coins: state.coins + 250,
+        unlockedSkins: nextSkins,
+        claimedEvolutionRewards: [...state.claimedEvolutionRewards, 2],
+      });
+      get().addLog("interaction", "Mengklaim hadiah evolusi tahap 2: Warna Sakura Jeli dan 250 Koin.");
+      return { success: true, message: "Berhasil mengklaim Warna Sakura Jeli dan 250 Koin!" };
+    }
+
+    if (stage === 3) {
+      if (currentLevel < 10) {
+        return { success: false, message: "Juro belum mencapai Level 10 untuk membuka hadiah ini." };
+      }
+      const newHatId = "hat-crown";
+      const nextHats = state.unlockedHats.includes(newHatId)
+        ? state.unlockedHats
+        : [...state.unlockedHats, newHatId];
+      const prevAmethyst = state.crystals["amethyst"] ?? 0;
+      set({
+        coins: state.coins + 500,
+        crystals: {
+          ...state.crystals,
+          amethyst: prevAmethyst + 2,
+        },
+        unlockedHats: nextHats,
+        claimedEvolutionRewards: [...state.claimedEvolutionRewards, 3],
+      });
+      get().addLog(
+        "interaction",
+        "Mengklaim hadiah evolusi tahap 3: Topi Mahkota Mulia, 2 Kristal Ametis, dan 500 Koin."
+      );
+      return {
+        success: true,
+        message: "Berhasil mengklaim Topi Mahkota Mulia, 2 Kristal Ametis, dan 500 Koin!",
+      };
+    }
+
+    return { success: false, message: "Tahap evolusi tidak valid." };
+  },
+
   addCaughtFish: (fishId, weightKg) => {
     const fish = getFishById(fishId);
     if (!fish || !Number.isFinite(weightKg) || weightKg <= 0) return false;
@@ -586,6 +659,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         },
       };
     });
+    if (coinListener) coinListener(earned);
     return earned;
   },
 
@@ -610,6 +684,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       coins: s.coins + totalEarned,
       caughtFish: nextCaught,
     }));
+    if (coinListener) coinListener(totalEarned);
     return totalEarned;
   },
 }));

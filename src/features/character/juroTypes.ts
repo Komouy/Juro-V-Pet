@@ -211,4 +211,7 @@ export interface JuroVisualRefs {
   rightCheekMatRef: React.RefObject<THREE.MeshBasicMaterial | null>;
   soapFoamInstRef: React.RefObject<THREE.InstancedMesh | null>;
   waterDropsInstRef: React.RefObject<THREE.InstancedMesh | null>;
+  fishingRodRef: React.RefObject<THREE.Group | null>;
+  fishingBobberRef: React.RefObject<THREE.Group | null>;
+  fishingLineRef: React.RefObject<THREE.Mesh | null>;
 }

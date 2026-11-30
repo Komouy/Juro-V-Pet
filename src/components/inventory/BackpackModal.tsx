@@ -223,10 +223,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Ransel Inventori Juro"
-        className="w-full max-w-[680px] max-h-[88vh] flex flex-col rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_6px_0_#18181B] dark:shadow-[0_6px_0_#09090B] overflow-hidden"
+        className="w-full max-w-[680px] max-h-[88vh] flex flex-col rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] dark:shadow-[0_6px_0_#000000] overflow-hidden"
       >
         {/* Top Header matching ShopPage */}
-        <div className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 bg-[#EFE9DC] dark:bg-[#141519] border-b-2 border-charcoal dark:border-[#3F424E] shrink-0">
+        <div className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 bg-[#EFE9DC] dark:bg-[#09090B] border-b-2 border-charcoal dark:border-[#232328] shrink-0">
           <div className="flex items-center gap-2">
             <Briefcase size={17} strokeWidth={2.2} className="text-juro-orange" />
             <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white tracking-wide">
@@ -235,7 +235,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#3F424E] font-mono-hud text-xs font-bold text-charcoal dark:text-white">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs font-bold text-charcoal dark:text-white">
               <Coins size={13} strokeWidth={2.2} className="text-amber-500" />
               <span>{coins}</span>
             </div>
@@ -245,7 +245,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                 soundEffects.playDismiss();
                 onClose();
               }}
-              className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
+              className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
               aria-label="Tutup ransel"
             >
               <X size={16} strokeWidth={2.4} />
@@ -254,7 +254,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         </div>
 
         {/* Category Selector matching ShopPage PixelSegmented (dropdown on mobile, segmented bar on desktop) */}
-        <div className="px-3.5 pt-3 pb-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] shrink-0">
+        <div className="px-3.5 pt-3 pb-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] shrink-0">
           <PixelSegmented
             mobileDropdown
             fullWidth
@@ -278,10 +278,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                     className={`flex items-center gap-3 p-2.5 rounded-[5px] border-2 ${
                       isEquipped
                         ? "bg-[#FFF6EB] dark:bg-[#241E18] border-juro-orange shadow-[0_2px_0_#18181B]"
-                        : "bg-[#EFE9DC]/60 dark:bg-[#141519] border-charcoal dark:border-[#3F424E]"
+                        : "bg-[#EFE9DC]/60 dark:bg-[#09090B] border-charcoal dark:border-[#232328]"
                     }`}
                   >
-                    <div className="shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal/30 flex items-center justify-center">
+                    <div className="shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
                       <ItemIllustration id={hat.illustrationId} size={38} />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -329,7 +329,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                     className={`flex items-center gap-3 p-2.5 rounded-[5px] border-2 ${
                       isEquipped
                         ? "bg-[#FFF6EB] dark:bg-[#241E18] border-juro-orange shadow-[0_2px_0_#18181B]"
-                        : "bg-[#EFE9DC]/60 dark:bg-[#141519] border-charcoal dark:border-[#3F424E]"
+                        : "bg-[#EFE9DC]/60 dark:bg-[#09090B] border-charcoal dark:border-[#232328]"
                     }`}
                   >
                     <div
@@ -390,9 +390,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                   return (
                     <div
                       key={food.id}
-                      className="flex items-center gap-3 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#141519] border-2 border-charcoal dark:border-[#3F424E]"
+                      className="flex items-center gap-3 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
                     >
-                      <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal/30 flex items-center justify-center">
+                      <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
                         <ItemIllustration id={food.id} size={36} />
                         <span className="font-mono-hud absolute -top-1.5 -right-1.5 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
                           ×{qty}
@@ -429,9 +429,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
               {ownedToyList.map((toy) => (
                 <div
                   key={toy.id}
-                  className="flex items-center gap-3 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#141519] border-2 border-charcoal dark:border-[#3F424E]"
+                  className="flex items-center gap-3 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
                 >
-                  <div className="shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal/30 flex items-center justify-center">
+                  <div className="shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
                     <ItemIllustration id={toy.id} size={36} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -478,10 +478,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                   return (
                     <div
                       key={fish.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#141519] border-2 border-charcoal dark:border-[#3F424E]"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal/30 flex items-center justify-center">
+                        <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
                           <FishIllustration fishId={fish.id} size={38} />
                           <span className="font-mono-hud absolute -top-1.5 -right-1.5 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
                             ×{qty}
@@ -518,7 +518,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer"
                         >
                           <Coins size={11} />
-                          <span>Jual (+{fish.sellPrice})</span>
+                          <span>Jual +{fish.sellPrice}</span>
                         </button>
                       </div>
                     </div>
@@ -563,10 +563,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                   return (
                     <div
                       key={crystal.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#141519] border-2 border-charcoal dark:border-[#3F424E]"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal/30 flex items-center justify-center">
+                        <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
                           <ItemIllustration id={crystal.illustrationId} size={36} />
                           <span className="font-mono-hud absolute -top-1.5 -right-1.5 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
                             ×{qty}

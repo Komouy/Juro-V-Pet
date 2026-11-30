@@ -42,6 +42,8 @@ export interface JuroSkin {
     crystalId: CrystalId;
     amount: number;
   } | null;
+  isEvolutionReward?: boolean;
+  requiredLevel?: number;
   // 3D glossy jelly shader palette
   centerColor: string;
   midColor: string;
@@ -116,6 +118,21 @@ export const SKIN_CATALOG: JuroSkin[] = [
     limbColor: "#38BDF8",
     emissiveColor: "#0369A1",
   },
+  {
+    id: "sakura-petal",
+    name: "Sakura Jeli",
+    colorA: "#FB7185",
+    colorB: "#FECDD3",
+    flavorDesc: "Kilauan merah muda lembut terinspirasi kelopak bunga sakura di tepian sungai lembah. Hadiah eksklusif evolusi Lv. 5–9.",
+    crystalCost: null,
+    isEvolutionReward: true,
+    requiredLevel: 5,
+    centerColor: "#FFF1F2",
+    midColor: "#FDA4AF",
+    edgeColor: "#E11D48",
+    limbColor: "#F43F5E",
+    emissiveColor: "#BE123C",
+  },
 ];
 
 export const DEFAULT_UNLOCKED_SKINS: string[] = [
@@ -138,6 +155,8 @@ export interface JuroHat {
     crystalId: CrystalId;
     amount: number;
   } | null;
+  isEvolutionReward?: boolean;
+  requiredLevel?: number;
 }
 
 export const HAT_CATALOG: JuroHat[] = [
@@ -148,6 +167,16 @@ export const HAT_CATALOG: JuroHat[] = [
     flavorDesc: "Tampilan alami Juro tanpa aksesoris penutup kepala.",
     price: 0,
     crystalCost: null,
+  },
+  {
+    id: "hat-crown",
+    name: "Mahkota Mulia",
+    illustrationId: "hat-crown",
+    flavorDesc: "Mahkota emas berhias permata merah delima, lambang kehormatan pet slime dewasa. Hadiah eksklusif evolusi Lv. 10+.",
+    price: 0,
+    crystalCost: null,
+    isEvolutionReward: true,
+    requiredLevel: 10,
   },
   {
     id: "hat-party",

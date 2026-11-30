@@ -172,6 +172,7 @@ export function useLandmarkInteractions({
     isHeadingToBenchRef.current = false;
     setIsSittingOnBench(true);
     soundEffects.playPlop();
+    useJournalStore.getState().recordProgress("bench", 1);
     addLog("interaction", "Juro duduk dengan santai di kursi taman sambil menikmati pemandangan.");
     usePetStore.setState((s) => ({
       energy: Math.min(100, s.energy + 10),
@@ -243,7 +244,7 @@ export function useLandmarkInteractions({
   const handleTrampolineArrival = useCallback(() => {
     setIsBouncingOnTrampoline(true);
     soundEffects.playBoing();
-    useJournalStore.getState().triggerQuestProgress("trampoline");
+    useJournalStore.getState().recordProgress("trampoline", 1);
     addLog("play", "Juro sampai di trampolin jamur dan mulai melatih ketangkasannya.");
     usePetStore.setState((s) => ({
       happiness: Math.min(100, s.happiness + 15),

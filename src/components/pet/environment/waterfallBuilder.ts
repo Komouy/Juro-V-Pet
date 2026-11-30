@@ -8,16 +8,20 @@ import type { WaterfallMistPuff, WaterfallSystem, WorldBuildContext } from "./wo
  * and animated mist puffs descending into the clouds.
  */
 export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
-  const { rootGroup, textures, trackGeo, trackMat } = ctx;
+  const { rootGroup, textures, trackGeo, trackMat, shadowsEnabled } = ctx;
 
   const wfGroup = new THREE.Group();
   wfGroup.name = "island-waterfall";
   wfGroup.position.set(WATERFALL_MOUTH.x, WATER_SURFACE_Y, WATERFALL_MOUTH.z);
   wfGroup.rotation.y = WATERFALL_MOUTH.rotY;
 
+  // Lateral offset along local +X (to the right) to align cascade seamlessly with river mouth
+  const X_OFFSET = 0.48;
+
   // 1. Parabolic Waterfall Cascade Ribbon (+Z is outward over cliff edge)
   const buildCascadeGeometry = (
     width: number,
+    xOffset: number,
     zOffset: number,
     dropDepth: number,
     widthSegs: number,
@@ -39,7 +43,7 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
 
       for (let c = 0; c <= widthSegs; c++) {
         const u = c / widthSegs;
-        const x = (u - 0.5) * width * flare;
+        const x = xOffset + (u - 0.5) * width * flare;
         const idx = r * cols + c;
         positions[idx * 3] = x;
         positions[idx * 3 + 1] = y;
@@ -83,7 +87,7 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
       side: THREE.DoubleSide,
     })
   );
-  const mainCascade = new THREE.Mesh(buildCascadeGeometry(4.3, -0.35, 8.8, 10, 14), mainCascadeMat);
+  const mainCascade = new THREE.Mesh(buildCascadeGeometry(4.7, X_OFFSET, -0.35, 8.8, 10, 14), mainCascadeMat);
   wfGroup.add(mainCascade);
 
   // Secondary frothy highlight veil slightly in front for depth & crisp white water streaks
@@ -97,7 +101,7 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
       depthWrite: false,
     })
   );
-  const foamVeil = new THREE.Mesh(buildCascadeGeometry(3.8, -0.22, 8.6, 8, 12), foamVeilMat);
+  const foamVeil = new THREE.Mesh(buildCascadeGeometry(4.2, X_OFFSET, -0.22, 8.6, 8, 12), foamVeilMat);
   wfGroup.add(foamVeil);
 
   // 2. Frothy Crest Foam Bar & Animated Mist Puffs (lip + bottom plume)
@@ -113,8 +117,9 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
   const mistPuffs: WaterfallMistPuff[] = [];
 
   // Crest foam puffs bubbling along the waterfall spill lip
-  for (let i = 0; i < 6; i++) {
-    const px = -1.7 + (i / 5) * 3.4;
+  const crestCount = 7;
+  for (let i = 0; i < crestCount; i++) {
+    const px = X_OFFSET - 2.15 + (i / (crestCount - 1)) * 4.3;
     const py = 0.02;
     const pz = 0.08 + ((i % 2) * 0.16);
     const puff = new THREE.Mesh(mistGeo, mistMat);
@@ -135,8 +140,9 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
   }
 
   // Lower plume mist puffs swirling near the base of the island cliff
-  for (let i = 0; i < 6; i++) {
-    const px = -1.9 + (i / 5) * 3.8;
+  const plumeCount = 7;
+  for (let i = 0; i < plumeCount; i++) {
+    const px = X_OFFSET - 2.3 + (i / (plumeCount - 1)) * 4.6;
     const py = -7.85 + (i % 2) * 0.35;
     const pz = 1.28 + ((i % 3) - 1) * 0.22;
     const puff = new THREE.Mesh(mistGeo, mistMat);
@@ -155,6 +161,37 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
       isBase: true,
     });
   }
+
+  // 3. Flanking Boulders at Waterfall Lip (1 rock on left, 1 rock on right)
+  const boulderGeo = trackGeo(new THREE.DodecahedronGeometry(0.95, 1));
+  const boulderMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: "#9aa3af",
+      roughness: 0.88,
+      metalness: 0.04,
+      flatShading: true,
+    })
+  );
+
+  // Left rock flanking the waterfall lip
+  const leftRock = new THREE.Mesh(boulderGeo, boulderMat);
+  leftRock.name = "waterfall-left-boulder";
+  leftRock.position.set(-2.05, 0.28, 0.02);
+  leftRock.scale.set(1.08, 0.95, 1.12);
+  leftRock.rotation.set(0.18, 0.65, -0.12);
+  leftRock.castShadow = shadowsEnabled;
+  leftRock.receiveShadow = shadowsEnabled;
+  wfGroup.add(leftRock);
+
+  // Right rock flanking the waterfall lip
+  const rightRock = new THREE.Mesh(boulderGeo, boulderMat);
+  rightRock.name = "waterfall-right-boulder";
+  rightRock.position.set(2.88, 0.32, 0.02);
+  rightRock.scale.set(1.15, 1.02, 1.08);
+  rightRock.rotation.set(-0.14, -0.48, 0.22);
+  rightRock.castShadow = shadowsEnabled;
+  rightRock.receiveShadow = shadowsEnabled;
+  wfGroup.add(rightRock);
 
   rootGroup.add(wfGroup);
   return { group: wfGroup, mistPuffs };

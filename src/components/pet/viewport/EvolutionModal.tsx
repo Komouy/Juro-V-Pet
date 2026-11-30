@@ -18,8 +18,8 @@ export const EvolutionModal: React.FC<EvolutionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/60 p-4">
-      <div className="animate-tray-enter w-full max-w-xs rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#09090B] p-5 text-center space-y-4">
-        <div className="w-14 h-14 mx-auto rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] flex items-center justify-center">
+      <div className="animate-tray-enter w-full max-w-xs rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] p-5 text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center">
           <svg width="32" height="32" viewBox="0 0 16 16" shapeRendering="crispEdges">
             {pendingEvolutionAlert.stageNumber === 2 && (
               <>
@@ -64,8 +64,8 @@ export const EvolutionModal: React.FC<EvolutionModalProps> = ({
           </p>
           <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
             {pendingEvolutionAlert.stageNumber === 3
-              ? "Juro kini berukuran dewasa megah dengan mahkota emas."
-              : "Tubuh Juro membesar dan makin lincah membal."}
+              ? "Tubuh Juro mencapai ukuran dewasa maksimal (120%). Buka menu Evolusi untuk mengklaim Topi Mahkota Mulia, 2 Kristal Ametis, dan 500 Koin!"
+              : "Tubuh Juro bertumbuh remaja semakin besar dan lincah. Buka menu Evolusi untuk mengklaim Warna Sakura Jeli dan 250 Koin!"}
           </p>
         </div>
 

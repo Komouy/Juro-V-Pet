@@ -20,7 +20,7 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
   onUpgradePickaxe,
 }) => (
   <Card shadowOffset="sm" className="overflow-hidden">
-    <div className="divide-y-2 divide-dashed divide-charcoal/15 dark:divide-[#3F424E]">
+    <div className="divide-y-2 divide-dashed divide-charcoal/15 dark:divide-[#232328]">
       {PICKAXE_TIERS.map((tier) => {
         const isOwned = pickaxeLevel >= tier.level;
         const isActive = pickaxeLevel === tier.level;
@@ -41,13 +41,13 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
                     ? "bg-juro-orange text-white border-charcoal"
                     : isOwned
                     ? "bg-emerald-50 text-emerald-700 border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "bg-[#EFE9DC] text-neutral-500 border-charcoal/30 dark:bg-[#101114] dark:border-[#3F424E]"
+                    : "bg-[#EFE9DC] text-neutral-500 border-charcoal/30 dark:bg-[#09090B] dark:border-[#232328]"
                 }`}
               >
                 L{tier.level}
               </span>
 
-              <div className="w-11 h-11 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/80 dark:border-[#3F424E] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
                 <ItemIllustration id={tier.illustrationId} size={30} />
               </div>
 
@@ -59,7 +59,7 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
               </div>
             </div>
 
-            <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] sm:pt-0 sm:border-t-0 flex items-center justify-end shrink-0 w-full sm:w-auto">
+            <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] sm:pt-0 sm:border-t-0 flex items-center justify-end shrink-0 w-full sm:w-auto">
               {isActive ? (
                 <ShopStatusStamp label="Aktif" icon={Check} tone="accent" className="w-full sm:w-auto" />
               ) : isOwned ? (

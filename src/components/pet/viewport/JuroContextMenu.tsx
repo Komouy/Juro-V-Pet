@@ -56,14 +56,14 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
         isNearTop ? "translate-y-2" : "-translate-y-full"
       }`}
     >
-      <div className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#09090B] max-w-[calc(100vw-20px)] sm:max-w-none">
+      <div className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] max-w-[calc(100vw-20px)] sm:max-w-none">
         <div
           ref={tailRef}
           style={{ left: "50%" }}
-          className={`absolute -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#1E2028] rotate-45 pointer-events-none transition-[left] duration-75 ${
+          className={`absolute -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 pointer-events-none transition-[left] duration-75 ${
             isNearTop
-              ? "-top-2 border-l-2 border-t-2 border-charcoal dark:border-[#4A4E5E]"
-              : "-bottom-2 border-r-2 border-b-2 border-charcoal dark:border-[#4A4E5E]"
+              ? "-top-2 border-l-2 border-t-2 border-charcoal dark:border-[#232328]"
+              : "-bottom-2 border-r-2 border-b-2 border-charcoal dark:border-[#232328]"
           }`}
           aria-hidden="true"
         />
@@ -102,7 +102,7 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
             className={`console-btn-bevel h-9 px-2.5 rounded-[4px] border-2 border-charcoal transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange inline-flex items-center justify-center shrink-0 ${
               chatInput.trim() && !isChatLoading
                 ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
-                : "bg-[#EFE9DC] dark:bg-[#101114] text-neutral-400 cursor-not-allowed opacity-60"
+                : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-400 cursor-not-allowed opacity-60"
             }`}
             aria-label="Kirim pesan ke Juro"
             title="Kirim pesan"
@@ -116,7 +116,7 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           <button
             type="button"
             onClick={() => onAction("food")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#101114] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:text-juro-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
+            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:text-juro-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
           >
             <Utensils size={14} strokeWidth={2.2} className="shrink-0 text-juro-orange" />
             <span className="leading-none">Makan</span>
@@ -131,7 +131,7 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           <button
             type="button"
             onClick={() => onAction("toy")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#101114] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-rose-500 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
+            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-rose-500 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
           >
             <Gamepad2 size={14} strokeWidth={2.2} className="shrink-0 text-rose-500" />
             <span className="leading-none">Main</span>
@@ -140,7 +140,7 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           <button
             type="button"
             onClick={() => onAction("sleep")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#101114] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-indigo-500 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
+            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-indigo-500 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
           >
             {currentState === "sleep" ? (
               <>
@@ -158,7 +158,7 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           <button
             type="button"
             onClick={() => onAction("bath")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#101114] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-sky-500 hover:text-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
+            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-sky-500 hover:text-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
           >
             <Droplets size={14} strokeWidth={2.2} className="text-sky-500 shrink-0" />
             <span className="leading-none">Mandi</span>
@@ -167,7 +167,7 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           <button
             type="button"
             onClick={() => onAction("backpack")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#101114] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:text-juro-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
+            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-[4px] min-h-[42px] sm:min-h-[38px] bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:text-juro-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange font-pixel text-[11px] font-bold uppercase cursor-pointer select-none min-w-[54px] sm:min-w-0"
           >
             <Briefcase size={14} strokeWidth={2.2} className="text-juro-orange shrink-0" />
             <span className="leading-none">Ransel</span>

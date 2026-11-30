@@ -447,21 +447,13 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         {/* 3D Contextual Hover Badges for Landmarks */}
         {hoveredLandmark === "trampoline" && (
           <Html position={[JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.surfaceY + 0.75, JURO_TRAMPOLINE_POS.z]} center>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400 select-none pointer-events-none whitespace-nowrap">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400 select-none pointer-events-none whitespace-nowrap">
               <ArrowBigUp size={13} />
               Trampolin
             </div>
           </Html>
         )}
 
-        {hoveredLandmark === "fishing_pier" && (
-          <Html position={[JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.deckY + 0.95, JURO_FISHING_PIER_POS.z]} center>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase text-sky-600 dark:text-sky-400 select-none pointer-events-none whitespace-nowrap">
-              <Fish size={13} />
-              Dermaga Sungai
-            </div>
-          </Html>
-        )}
 
         {/* 3D Contextual Menu for Park Bench at Pos Pandang */}
         {isBenchMenuOpen && (
@@ -475,9 +467,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               data-bench-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
+              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
             >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-1.5">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-1.5">
                 <div className="flex items-center gap-1.5">
                   <Armchair size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
                   <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white">
@@ -528,9 +520,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               data-trampoline-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
+              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
             >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-1.5">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-1.5">
                 <div className="flex items-center gap-1.5">
                   <ArrowBigUp size={15} className="text-rose-500 shrink-0" />
                   <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white">
@@ -581,9 +573,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               data-pier-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] min-w-[168px] pointer-events-auto select-none"
+              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] min-w-[168px] pointer-events-auto select-none"
             >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-1.5">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-1.5">
                 <div className="flex items-center gap-1.5">
                   <Fish size={15} className="text-sky-600 dark:text-sky-400 shrink-0" />
                   <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white">

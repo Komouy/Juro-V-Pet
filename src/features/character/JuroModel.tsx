@@ -138,6 +138,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     rightCheekMatRef: useRef<THREE.MeshBasicMaterial>(null),
     soapFoamInstRef: useRef<THREE.InstancedMesh>(null),
     waterDropsInstRef: useRef<THREE.InstancedMesh>(null),
+    fishingRodRef: useRef<THREE.Group>(null),
+    fishingBobberRef: useRef<THREE.Group>(null),
+    fishingLineRef: useRef<THREE.Mesh>(null),
   };
 
   const currentPetScaleRef = useRef(JURO_BASE_SCALE);
@@ -640,6 +643,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       dizzyRef,
       isDizzyRef: isPartner ? undefined : isDizzyRef,
       dirtyShakeTimer,
+      isFishingOnPier,
     });
   });
 
@@ -657,6 +661,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       currentFoodBeingEaten={isPartner ? null : currentFoodBeingEaten}
       isPlayingToy={!isPartner && storeState === "play" && Boolean(currentToyBeingPlayed)}
       currentToyBeingPlayed={isPartner ? null : currentToyBeingPlayed}
+      isFishingOnPier={isFishingOnPier}
       sleepZTexture={sleepZTexture}
       softShadowTexture={softShadowTexture}
       dizzyEyeTexture={dizzyEyeTexture}

@@ -232,7 +232,7 @@ export const ShopPage: React.FC = () => {
 
   return (
     <section className="w-full px-3.5 sm:px-6 py-4 sm:py-5 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-3 flex items-center justify-between gap-2.5">
+      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 flex items-center justify-between gap-2.5">
         <h1 className="font-pixel text-sm sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
           <Store size={18} strokeWidth={2.2} className="text-juro-orange" />
           <span>Toko</span>
@@ -240,7 +240,7 @@ export const ShopPage: React.FC = () => {
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
-            className={`inline-flex items-center gap-2.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] font-mono-hud text-xs sm:text-sm font-bold transition-transform ${
+            className={`inline-flex items-center gap-2.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs sm:text-sm font-bold transition-transform ${
               walletPulse ? "animate-wallet-pop text-juro-orange" : "text-charcoal dark:text-white"
             }`}
           >
@@ -248,7 +248,7 @@ export const ShopPage: React.FC = () => {
               <Coins size={14} strokeWidth={2.2} className="text-amber-500" />
               <span>{coins}</span>
             </span>
-            <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#3F424E]" aria-hidden="true" />
+            <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#232328]" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
               <Gem size={14} strokeWidth={2.2} className="text-sky-500" />
               <span>{totalCrystals}</span>
@@ -261,7 +261,7 @@ export const ShopPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
@@ -291,7 +291,7 @@ export const ShopPage: React.FC = () => {
           ]}
         />
 
-        <span className="hidden md:inline-flex items-center px-3 rounded-[5px] bg-[#EFE9DC]/80 dark:bg-[#101114] border-2 border-dashed border-charcoal/25 dark:border-[#3F424E] font-mono-hud text-xs font-bold text-charcoal/80 dark:text-neutral-300 shrink-0 whitespace-nowrap">
+        <span className="hidden md:inline-flex items-center px-3 rounded-[5px] bg-[#EFE9DC]/80 dark:bg-[#09090B] border-2 border-dashed border-charcoal/25 dark:border-[#232328] font-mono-hud text-xs font-bold text-charcoal/80 dark:text-neutral-300 shrink-0 whitespace-nowrap">
           {tabSummaryLabel[activeTab]}
         </span>
       </div>

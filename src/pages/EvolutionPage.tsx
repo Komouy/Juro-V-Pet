@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { usePetStore } from "../stores/petStore";
-import { TrendingUp, CheckCircle2, X } from "lucide-react";
+import { useGameStore } from "../stores/gameStore";
+import { TrendingUp, CheckCircle2, X, Gift, Lock } from "lucide-react";
 import { soundEffects } from "../engine/audio/soundEffects";
+import { ItemIllustration } from "../components/items/ItemIllustration";
 
 const StageEmblem: React.FC<{ stage: 1 | 2 | 3; unlocked: boolean }> = ({
   stage,
@@ -14,7 +16,7 @@ const StageEmblem: React.FC<{ stage: 1 | 2 | 3; unlocked: boolean }> = ({
   const fillLight = unlocked ? "#FDBA74" : "#D1D5DB";
 
   return (
-    <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] flex items-center justify-center shrink-0">
+    <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">
       <svg
         width="28"
         height="28"
@@ -68,19 +70,21 @@ const StageEmblem: React.FC<{ stage: 1 | 2 | 3; unlocked: boolean }> = ({
 export const EvolutionPage: React.FC = () => {
   const navigate = useNavigate();
   const { name, level, xp, xpToNextLevel } = usePetStore();
+  const { claimedEvolutionRewards, claimEvolutionReward } = useGameStore();
 
   const xpPercent = Math.min(100, Math.round((xp / xpToNextLevel) * 100));
 
-  const physicalStages: Array<{
-    num: 1 | 2 | 3;
-    levelRange: string;
-    stageName: string;
-    current: boolean;
-    completed: boolean;
-    perks: string[];
-  }> = [
+  const handleClaim = (stageNum: 2 | 3) => {
+    soundEffects.playClick();
+    const result = claimEvolutionReward(stageNum, level);
+    if (result.success) {
+      soundEffects.playLevelUp();
+    }
+  };
+
+  const physicalStages = [
     {
-      num: 1,
+      num: 1 as const,
       levelRange: "Lv. 1 – 4",
       stageName: "Tetes Jeli",
       current: level >= 1 && level < 5,
@@ -90,37 +94,73 @@ export const EvolutionPage: React.FC = () => {
         "Lompatan kinetik",
         "Respons sentuhan interaktif",
       ],
+      reward: null,
     },
     {
-      num: 2,
+      num: 2 as const,
       levelRange: "Lv. 5 – 9",
       stageName: "Slime Memantul",
       current: level >= 5 && level < 10,
       completed: level >= 10,
       perks: [
-        "Pertumbuhan tubuh remaja",
-        "Lompatan lincah di padang rumput",
-        "Mainan interaktif & mandi busa",
+        "Ukuran tubuh remaja (100%)"
       ],
+      reward: {
+        stageNum: 2 as const,
+        claimed: claimedEvolutionRewards.includes(2),
+        canClaim: level >= 5 && !claimedEvolutionRewards.includes(2),
+        items: [
+          {
+            label: "Warna Sakura Jeli",
+            detail: "Palet merah muda lembut",
+            previewType: "skin" as const,
+          },
+          {
+            label: "250 Koin",
+            detail: "Modal belanja toko",
+            previewType: "coin" as const,
+          },
+        ],
+      },
     },
     {
-      num: 3,
+      num: 3 as const,
       levelRange: "Lv. 10+",
       stageName: "Juro Mulia",
       current: level >= 10,
       completed: false,
       perks: [
-        "Ukuran dewasa maksimal (120%)",
-        "Mahkota emas mini 3D",
-        "Proporsi tubuh optimal berwibawa",
+        "Ukuran dewasa maksimal (120%)"
       ],
+      reward: {
+        stageNum: 3 as const,
+        claimed: claimedEvolutionRewards.includes(3),
+        canClaim: level >= 10 && !claimedEvolutionRewards.includes(3),
+        items: [
+          {
+            label: "Topi Mahkota Mulia",
+            detail: "Aksesoris kepala emas",
+            previewType: "hat" as const,
+          },
+          {
+            label: "2 Kristal Ametis",
+            detail: "Kristal tambang langka",
+            previewType: "crystal" as const,
+          },
+          {
+            label: "500 Koin",
+            detail: "Koin hadiah kedewasaan",
+            previewType: "coin" as const,
+          },
+        ],
+      },
     },
   ];
 
   return (
     <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
       {/* Compact Console Header */}
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-3.5 flex items-center justify-between gap-3">
+      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3.5 flex items-center justify-between gap-3">
         <h1 className="font-pixel text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
           <TrendingUp size={18} strokeWidth={2.2} className="text-juro-orange" />
           <span>Evolusi</span>
@@ -135,7 +175,7 @@ export const EvolutionPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
@@ -165,12 +205,12 @@ export const EvolutionPage: React.FC = () => {
 
       {/* Section: Wujud Fisik */}
       <div className="space-y-3.5">
-        <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-2.5">
+        <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2.5">
           <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
             Wujud Fisik
           </h2>
           <span className="font-mono-hud text-xs text-neutral-600 dark:text-neutral-400">
-            3 tahap pertumbuhan
+            3 tahap pertumbuhan (perubahan ukuran tubuh)
           </span>
         </div>
 
@@ -182,59 +222,131 @@ export const EvolutionPage: React.FC = () => {
                 key={stage.stageName}
                 shadowOffset="sm"
                 variant={stage.current ? "warm" : "default"}
-                onClick={() => soundEffects.playClick()}
-                className={`p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer ${
+                className={`p-4 flex flex-col justify-between gap-3.5 transition-all ${
                   stage.current
                     ? "border-juro-orange"
                     : !isUnlocked
-                    ? "opacity-75"
+                    ? "opacity-80"
                     : ""
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <StageEmblem stage={stage.num} unlocked={isUnlocked} />
-                    <div className="min-w-0">
-                      <span className="font-mono-hud text-xs text-neutral-600 dark:text-neutral-400 block">
-                        {stage.levelRange}
-                      </span>
-                      <h3 className="text-sm font-bold text-charcoal dark:text-white mt-0.5 truncate">
-                        {stage.stageName}
-                      </h3>
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <StageEmblem stage={stage.num} unlocked={isUnlocked} />
+                      <div className="min-w-0">
+                        <span className="font-mono-hud text-xs text-neutral-600 dark:text-neutral-400 block">
+                          {stage.levelRange}
+                        </span>
+                        <h3 className="text-sm font-bold text-charcoal dark:text-white mt-0.5 truncate">
+                          {stage.stageName}
+                        </h3>
+                      </div>
                     </div>
+                    <span
+                      className={`font-pixel text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border shrink-0 ${
+                        stage.completed
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
+                          : stage.current
+                          ? "bg-[#FFF1DF] text-juro-orange-deep border-juro-orange"
+                          : "bg-[#EFE9DC] text-neutral-500 border-charcoal/30 dark:bg-[#09090B] dark:text-neutral-400"
+                      }`}
+                    >
+                      {stage.completed ? "Selesai" : stage.current ? "Aktif" : "Terkunci"}
+                    </span>
                   </div>
-                  <span
-                    className={`font-pixel text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border shrink-0 ${
-                      stage.completed
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
-                        : stage.current
-                        ? "bg-[#FFF1DF] text-juro-orange-deep border-juro-orange"
-                        : "bg-[#EFE9DC] text-neutral-500 border-charcoal/30 dark:bg-[#101114] dark:text-neutral-400"
-                    }`}
-                  >
-                    {stage.completed ? "Selesai" : stage.current ? "Aktif" : "Terkunci"}
-                  </span>
+
+                  {/* Physical perks list */}
+                  <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
+                    {stage.perks.map((perk) => (
+                      <div
+                        key={perk}
+                        className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200"
+                      >
+                        <CheckCircle2
+                          size={13}
+                          strokeWidth={2.2}
+                          className={
+                            isUnlocked
+                              ? "text-emerald-600 shrink-0"
+                              : "text-neutral-400 shrink-0"
+                          }
+                        />
+                        <span>{perk}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] space-y-1.5">
-                  {stage.perks.map((perk) => (
-                    <div
-                      key={perk}
-                      className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200"
-                    >
-                      <CheckCircle2
-                        size={13}
-                        strokeWidth={2.2}
-                        className={
-                          isUnlocked
-                            ? "text-emerald-600 shrink-0"
-                            : "text-neutral-400 shrink-0"
-                        }
-                      />
-                      <span>{perk}</span>
+                {/* Claimable Evolution Reward Box */}
+                {stage.reward && (
+                  <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
+                        <Gift size={13} className="text-juro-orange" />
+                        <span>Hadiah Evolusi</span>
+                      </span>
                     </div>
-                  ))}
-                </div>
+
+                    <div className="space-y-1.5 rounded-[4px] bg-[#EFE9DC]/70 dark:bg-[#09090B]/80 border border-charcoal/20 dark:border-[#232328] p-2">
+                      {stage.reward.items.map((item) => (
+                        <div key={item.label} className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {item.previewType === "skin" && (
+                              <div
+                                className="w-5 h-5 rounded-full border border-black/20 shrink-0"
+                                style={{
+                                  background: "radial-gradient(circle at 35% 28%, #FECDD3 0%, #FB7185 75%)",
+                                }}
+                              />
+                            )}
+                            {item.previewType === "hat" && (
+                              <div className="w-5 h-5 flex items-center justify-center shrink-0">
+                                <ItemIllustration id="hat-crown" size={20} />
+                              </div>
+                            )}
+                            {item.previewType === "crystal" && (
+                              <div className="w-5 h-5 flex items-center justify-center shrink-0">
+                                <ItemIllustration id="crystal-amethyst" size={20} />
+                              </div>
+                            )}
+                            {item.previewType === "coin" && (
+                              <div className="w-5 h-5 rounded-[3px] bg-amber-400 text-amber-900 border border-amber-600 flex items-center justify-center shrink-0 font-pixel text-[10px] font-bold">
+                                K
+                              </div>
+                            )}
+                            <span className="font-bold text-charcoal dark:text-white truncate">
+                              {item.label}
+                            </span>
+                          </div>
+                          <span className="font-mono-hud text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0">
+                            {item.detail}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {stage.reward.claimed ? (
+                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-600 dark:border-emerald-500 text-emerald-700 dark:text-emerald-300 font-pixel text-[11px] font-bold uppercase select-none">
+                        <span>Hadiah Selesai Diklaim</span>
+                      </div>
+                    ) : stage.reward.canClaim ? (
+                      <button
+                        type="button"
+                        onClick={() => handleClaim(stage.reward!.stageNum)}
+                        className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-xs font-bold uppercase cursor-pointer"
+                      >
+                        <Gift size={14} />
+                        <span>Klaim Hadiah</span>
+                      </button>
+                    ) : (
+                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/20 text-neutral-500 font-pixel text-[10px] font-bold uppercase select-none">
+                        <Lock size={12} />
+                        <span>Buka di Level {stage.num === 2 ? "5" : "10"}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </Card>
             );
           })}

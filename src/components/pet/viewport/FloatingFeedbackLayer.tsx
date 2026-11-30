@@ -123,7 +123,7 @@ export const FloatingFeedbackLayer: React.FC<FloatingFeedbackLayerProps> = ({
             className={`
               absolute pointer-events-none select-none
               flex items-center gap-1.5 px-2 py-0.5 rounded-[4px]
-              border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B]
+              border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B]
               font-pixel text-[11px] font-bold uppercase leading-none whitespace-nowrap
               ${item.colorClass}
             `}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Award, Coins, Fish, RotateCcw, X } from "lucide-react";
+import { Coins, Fish, RotateCcw, X } from "lucide-react";
 import {
   rollFishWeight,
   rollRandomFish,
@@ -53,7 +53,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
   const [stage, setStage] = useState<FishingStage>("ready");
   const [activeFish, setActiveFish] = useState<FishSpecies>(() => rollRandomFish());
   const [caughtWeight, setCaughtWeight] = useState<number>(1.0);
-  const [wasPerfect, setWasPerfect] = useState<boolean>(false);
   const [missReason, setMissReason] = useState<"early" | "late" | "escaped">("escaped");
   const [reelAngleDeg, setReelAngleDeg] = useState<number>(0);
   const [simView, setSimView] = useState<FishingSimulationState>(() =>
@@ -151,10 +150,9 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
   const commitCatchSuccess = useCallback((fish: FishSpecies, isPerfect: boolean) => {
     const weight = rollFishWeight(fish);
     setCaughtWeight(weight);
-    setWasPerfect(isPerfect);
 
     useGameStore.getState().addCaughtFish(fish.id, weight);
-    useJournalStore.getState().triggerQuestProgress("fishing");
+    useJournalStore.getState().recordProgress("fishing", 1, fish.id);
     const totalXp = fish.xpReward + (isPerfect ? 8 : 0);
     usePetStore.getState().addXP(totalXp);
     useFloatingFeedbackStore.getState().triggerFeedback({
@@ -329,7 +327,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           className={`pointer-events-auto absolute ${bottomAnchorClass} left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[290px]`}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div className="rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] p-3 flex flex-col items-center gap-2.5">
+          <div className="rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] p-3 flex flex-col items-center gap-2.5">
             <div className="w-full flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Fish size={15} className="text-sky-600 dark:text-sky-400" />
@@ -385,13 +383,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 stage === "waiting" ? "animate-pulse" : ""
               }`}
             />
-          </div>
-
-          {/* Subtle floating instruction hint */}
-          <div className="mt-4 px-3 py-1 rounded-[4px] bg-[#FDFBF7]/90 dark:bg-[#1E2028]/90 border border-charcoal/30 shadow-[0_2px_0_#18181B] pointer-events-none">
-            <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-neutral-200">
-              {stage === "bite" ? "Ketuk layar sekarang!" : "Tunggu gigitan (!)..."}
-            </span>
           </div>
         </div>
       )}
@@ -480,7 +471,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           </div>
 
           {/* Subtle floating instruction hint */}
-          <div className="mt-3 px-3 py-1 rounded-[4px] bg-[#FDFBF7]/90 dark:bg-[#1E2028]/90 border border-charcoal/30 shadow-[0_2px_0_#18181B] pointer-events-none">
+          <div className="mt-3 px-3 py-1 rounded-[4px] bg-[#FDFBF7]/90 dark:bg-[#121216]/90 border border-charcoal/30 shadow-[0_2px_0_#18181B] pointer-events-none">
             
           </div>
         </div>
@@ -491,16 +482,10 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         <div className="h-full w-full flex items-center justify-center p-4 pointer-events-none">
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full max-w-[310px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
+            className="pointer-events-auto w-full max-w-[310px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
           >
             <div className="flex items-center gap-1.5">
               <RarityStars rarity={activeFish.rarity} size="md" />
-              {wasPerfect && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-emerald-50 text-emerald-800 border-2 border-emerald-600 font-pixel text-[11px] font-bold uppercase leading-none">
-                  <Award size={11} />
-                  <span>Sempurna</span>
-                </span>
-              )}
             </div>
 
             <FishIllustration fishId={activeFish.id} size={56} />
@@ -533,7 +518,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={handleClose}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#141519] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
               >
                 <span>Selesai</span>
               </button>
@@ -547,7 +532,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         <div className="h-full w-full flex items-center justify-center p-4 pointer-events-none">
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full max-w-[290px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
+            className="pointer-events-auto w-full max-w-[290px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
           >
             <h3 className="font-pixel text-xs font-bold uppercase text-rose-700 dark:text-rose-300">
               {missTitle}
@@ -565,7 +550,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={handleClose}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#141519] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
               >
                 <span>Tutup</span>
               </button>

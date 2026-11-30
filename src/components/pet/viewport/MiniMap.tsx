@@ -205,8 +205,8 @@ export const MiniMap: React.FC<MiniMapProps> = ({
   }, [playerX, playerZ, yaw, juroWorldPosRef, juroYawRef]);
 
   return (
-    <div className="relative rounded-[6px] border-2 border-charcoal dark:border-[#4A4E5E] bg-[#FDFBF7] dark:bg-[#1E2028] p-1 shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#09090B] select-none pointer-events-auto">
-      <div className="relative border border-charcoal/40 dark:border-[#3F424E] rounded-[3px] overflow-hidden">
+    <div className="relative rounded-[6px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] p-1 shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] select-none pointer-events-auto">
+      <div className="relative border border-charcoal/40 dark:border-[#232328] rounded-[3px] overflow-hidden">
         <canvas
           ref={canvasRef}
           width={MAP_PX}

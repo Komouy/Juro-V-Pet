@@ -38,7 +38,7 @@ describe("Stardew Fishing Engine, Backpack Inventory & Pairing Sync", () => {
     });
 
     it("includes legendary fish Iwak Tempe with high difficulty and very rare spawn weight", () => {
-      const iwakTempe = getFishById("iwak- tempe");
+      const iwakTempe = getFishById("iwak-tempe");
       expect(iwakTempe).toBeDefined();
       expect(iwakTempe?.name).toContain("Iwak Tempe");
       expect(iwakTempe?.rarity).toBe("Legendaris");

@@ -12,13 +12,10 @@ import {
   ChevronRight,
   Coins,
   AppWindow,
-  BookOpen,
 } from "lucide-react";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useUIStore } from "../../stores/uiStore";
 import { useGameStore } from "../../stores/gameStore";
-import { useJournalStore } from "../../stores/journalStore";
-import { STARTER_QUESTS } from "../../data/journalQuests";
 import { desktopGlanceService } from "../../services/desktopGlanceService";
 
 const NAV_LINKS = [
@@ -39,9 +36,6 @@ export const Navbar: React.FC = () => {
     triggerCameraReset,
   } = useUIStore();
   const coins = useGameStore((s) => s.coins);
-  const openJournal = useJournalStore((s) => s.openJournal);
-  const completedQuestIds = useJournalStore((s) => s.completedQuestIds);
-  const pendingQuestsCount = STARTER_QUESTS.length - completedQuestIds.length;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -100,7 +94,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-[#FDFBF7] dark:bg-[#1E2028] border-b-2 border-charcoal dark:border-[#3F424E]">
+    <header className="sticky top-0 z-50 bg-[#FDFBF7] dark:bg-[#121216] border-b-2 border-charcoal dark:border-[#232328]">
       <nav className="w-full max-w-6xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-3">
         {/* Console Brand & Power LED */}
         <Link to="/" className="flex items-center gap-2 group shrink-0">
@@ -115,7 +109,7 @@ export const Navbar: React.FC = () => {
         </Link>
 
         {/* Desktop Cartridge Channel Tabs */}
-        <div className="hidden md:flex items-center gap-1 p-1 rounded-[5px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E]">
+        <div className="hidden md:flex items-center gap-1 p-1 rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]">
           {NAV_LINKS.map(({ path, label }) => {
             const isActive = location.pathname === path;
             const showDot = path === "/shop" && hasCrystals && !isActive;
@@ -132,7 +126,7 @@ export const Navbar: React.FC = () => {
                   ${
                     isActive
                       ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] dark:border-[#18181B]"
-                      : "border-2 border-transparent text-charcoal/70 hover:text-charcoal hover:bg-[#FDFBF7]/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-[#1E2028]"
+                      : "border-2 border-transparent text-charcoal/70 hover:text-charcoal hover:bg-[#FDFBF7]/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-[#121216]"
                   }
                 `}
               >
@@ -150,28 +144,11 @@ export const Navbar: React.FC = () => {
 
         {/* Right Action Cluster (Console Hardware Readouts & Controls) */}
         <div className="flex items-center gap-1.5 relative shrink-0" ref={menuRef}>
-          {/* Caregiver Journal Button */}
-          <button
-            type="button"
-            onClick={openJournal}
-            className="console-btn-bevel inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors whitespace-nowrap shrink-0"
-            title="Buka Jurnal Panduan Pengasuh"
-            aria-label="Buka Jurnal Pengasuh"
-          >
-            <BookOpen size={14} className="text-juro-orange shrink-0" />
-            <span className="font-pixel text-[10px] sm:text-xs font-bold uppercase text-charcoal dark:text-white hidden xs:inline">
-              Jurnal
-            </span>
-            {pendingQuestsCount > 0 && (
-              <span className="w-2 h-2 rounded-[1px] bg-juro-orange border border-charcoal" />
-            )}
-          </button>
-
           {/* Coin Wallet Readout */}
           <Link
             to="/shop"
             onClick={() => soundEffects.playClick()}
-            className="console-btn-bevel inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            className="console-btn-bevel inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors whitespace-nowrap shrink-0"
             title="Buka Toko & Dompet"
             aria-label={`Saldo: ${coins} Koin`}
           >
@@ -188,7 +165,7 @@ export const Navbar: React.FC = () => {
               soundEffects.playClick();
               desktopGlanceService.openDesktopPip();
             }}
-            className="console-btn-bevel hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#09090B] text-charcoal dark:text-neutral-200 hover:text-juro-orange cursor-pointer transition-colors"
+            className="console-btn-bevel hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] text-charcoal dark:text-neutral-200 hover:text-juro-orange cursor-pointer transition-colors"
             title="Buka Pet Glance"
             aria-label="Buka Pet Glance Desktop"
           >
@@ -205,10 +182,10 @@ export const Navbar: React.FC = () => {
             aria-expanded={isMenuOpen}
             aria-label="Buka menu kontrol & pengaturan"
             title="Menu"
-            className={`console-btn-bevel w-9 h-9 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#09090B] cursor-pointer transition-colors inline-flex items-center justify-center ${
+            className={`console-btn-bevel w-9 h-9 rounded-[4px] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] cursor-pointer transition-colors inline-flex items-center justify-center ${
               isMenuOpen
                 ? "bg-juro-orange text-white"
-                : "bg-[#FDFBF7] text-charcoal hover:bg-[#EFE9DC] dark:bg-[#1E2028] dark:text-neutral-200 dark:hover:bg-[#272A35]"
+                : "bg-[#FDFBF7] text-charcoal hover:bg-[#EFE9DC] dark:bg-[#121216] dark:text-neutral-200 dark:hover:bg-[#272A35]"
             }`}
           >
             {isMenuOpen ? <X size={16} strokeWidth={2.4} /> : <Menu size={16} strokeWidth={2.4} />}
@@ -216,7 +193,7 @@ export const Navbar: React.FC = () => {
 
           {/* Console Control Dropdown Menu */}
           {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-2.5 w-60 bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] rounded-[6px] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#09090B] p-1.5 z-50 flex flex-col gap-0.5 animate-tray-enter select-none">
+            <div className="absolute right-0 top-full mt-2.5 w-60 bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] rounded-[6px] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#000000] p-1.5 z-50 flex flex-col gap-0.5 animate-tray-enter select-none">
               {/* Pet Glance */}
               <button
                 type="button"
@@ -225,7 +202,7 @@ export const Navbar: React.FC = () => {
                   desktopGlanceService.openDesktopPip();
                   setIsMenuOpen(false);
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#101114] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <AppWindow size={15} className="text-juro-orange shrink-0" />
@@ -242,7 +219,7 @@ export const Navbar: React.FC = () => {
                   handleResetCamera();
                   setIsMenuOpen(false);
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#101114] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <RotateCcw size={15} className="text-juro-orange shrink-0" />
@@ -256,7 +233,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={handleToggleSound}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#101114] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   {soundEnabled ? (
@@ -283,7 +260,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={handleToggleTheme}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#101114] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   {theme === "dark" ? (
@@ -297,7 +274,7 @@ export const Navbar: React.FC = () => {
                 </div>
               </button>
 
-              <div className="border-t-2 border-dashed border-charcoal/20 dark:border-[#3F424E] my-1" />
+              <div className="border-t-2 border-dashed border-charcoal/20 dark:border-[#232328] my-1" />
 
               {/* Pengaturan */}
               <Link
@@ -309,7 +286,7 @@ export const Navbar: React.FC = () => {
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left transition-colors cursor-pointer ${
                   location.pathname === "/settings"
                     ? "bg-juro-orange text-white border border-charcoal"
-                    : "hover:bg-[#EFE9DC] dark:hover:bg-[#101114] text-charcoal dark:text-neutral-100"
+                    : "hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] text-charcoal dark:text-neutral-100"
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">

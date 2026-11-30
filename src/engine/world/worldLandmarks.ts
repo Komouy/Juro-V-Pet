@@ -130,7 +130,6 @@ export const STEPPING_STONES: SteppingStone[] = [];
 export const STUMP_SPECS: StumpSpec[] = [
   { x: 0.8, z: 22.8, scale: 0.95, rotation: 0.4 },
   { x: -8.6, z: 14.5, scale: 1.05, rotation: -0.6 },
-  { x: 9.2, z: 14.8, scale: 0.9, rotation: 1.1 },
   { x: -5.4, z: -17.5, scale: 0.92, rotation: -0.4 },
   { x: 10.6, z: -21.2, scale: 1.0, rotation: 0.8 },
 ];

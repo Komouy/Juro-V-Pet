@@ -1,52 +1,104 @@
 import { create } from "zustand";
-import { STARTER_QUESTS, type QuestTargetType } from "../data/journalQuests";
-import { useGameStore } from "./gameStore";
+import {
+  generateDailyQuests,
+  getTodayDateString,
+  type ActiveDailyQuest,
+  type DailyQuestTargetType,
+} from "../data/dailyQuests";
+import { type QuestTargetType } from "../data/journalQuests";
+import { registerCoinListener, useGameStore } from "./gameStore";
 import { usePetStore } from "./petStore";
 import { useCaregiverStore } from "./caregiverStore";
 import { useFloatingFeedbackStore } from "./floatingFeedbackStore";
 import { soundEffects } from "../engine/audio/soundEffects";
 
-const JOURNAL_STORAGE_KEY = "juro_completed_quests";
+const DAILY_STORAGE_KEY = "juro_daily_quests_v1";
 
-function getStoredCompletedQuests(): string[] {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(JOURNAL_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // fallback
-  }
-  return [];
+export const DAILY_ALL_CLEAR_REWARD_COINS = 75;
+export const DAILY_ALL_CLEAR_REWARD_AFFECTION = 30;
+
+interface StoredDailyData {
+  date: string;
+  quests: ActiveDailyQuest[];
+  isAllClearClaimed: boolean;
 }
 
-function saveCompletedQuests(ids: string[]): void {
+function loadStoredDailyData(): StoredDailyData {
+  const today = getTodayDateString();
+  const fallback: StoredDailyData = {
+    date: today,
+    quests: generateDailyQuests(today),
+    isAllClearClaimed: false,
+  };
+
+  if (typeof window === "undefined" || typeof localStorage === "undefined") {
+    return fallback;
+  }
+
+  try {
+    const raw = localStorage.getItem(DAILY_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as StoredDailyData;
+    if (parsed && parsed.date === today && Array.isArray(parsed.quests) && parsed.quests.length > 0) {
+      return parsed;
+    }
+  } catch {
+    // Abaikan error parsing dan gunakan fallback
+  }
+
+  return fallback;
+}
+
+function saveStoredDailyData(data: StoredDailyData): void {
   if (typeof window === "undefined" || typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(ids));
+    localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(data));
   } catch {
-    // fallback
+    // Abaikan error storage
   }
 }
 
 export interface JournalState {
-  completedQuestIds: string[];
+  currentDate: string;
+  dailyQuests: ActiveDailyQuest[];
+  isAllClearClaimed: boolean;
   isJournalOpen: boolean;
+
+  // Backward compatibility getter
+  completedQuestIds: string[];
+
   openJournal: () => void;
   closeJournal: () => void;
+  checkAndRefreshDailyQuests: () => void;
+
+  recordProgress: (
+    targetType: DailyQuestTargetType | QuestTargetType,
+    amount?: number,
+    subType?: string
+  ) => void;
+
+  claimDailyQuest: (questId: string) => boolean;
+  claimAllClearBonus: () => boolean;
+
+  // Backward compatibility methods
   isQuestCompleted: (questId: string) => boolean;
   completeQuest: (questId: string) => boolean;
-  triggerQuestProgress: (targetType: QuestTargetType) => void;
+  triggerQuestProgress: (targetType: DailyQuestTargetType | QuestTargetType) => void;
   resetJournalProgress: () => void;
 }
 
+const initialData = loadStoredDailyData();
+
 export const useJournalStore = create<JournalState>((set, get) => ({
-  completedQuestIds: getStoredCompletedQuests(),
+  currentDate: initialData.date,
+  dailyQuests: initialData.quests,
+  isAllClearClaimed: initialData.isAllClearClaimed,
   isJournalOpen: false,
 
+  completedQuestIds: initialData.quests.filter((q) => q.isClaimed).map((q) => q.id),
+
   openJournal: () => {
+    get().checkAndRefreshDailyQuests();
     soundEffects.playPop();
     set({ isJournalOpen: true });
   },
@@ -56,42 +108,126 @@ export const useJournalStore = create<JournalState>((set, get) => ({
     set({ isJournalOpen: false });
   },
 
-  isQuestCompleted: (questId: string) => {
-    return get().completedQuestIds.includes(questId);
+  checkAndRefreshDailyQuests: () => {
+    const today = getTodayDateString();
+    const { currentDate } = get();
+    if (currentDate !== today) {
+      const newQuests = generateDailyQuests(today);
+      const nextData: StoredDailyData = {
+        date: today,
+        quests: newQuests,
+        isAllClearClaimed: false,
+      };
+      saveStoredDailyData(nextData);
+      set({
+        currentDate: today,
+        dailyQuests: newQuests,
+        isAllClearClaimed: false,
+        completedQuestIds: [],
+      });
+    }
   },
 
-  completeQuest: (questId: string) => {
-    const { completedQuestIds } = get();
-    if (completedQuestIds.includes(questId)) return false;
+  recordProgress: (targetType, amount = 1, subType) => {
+    get().checkAndRefreshDailyQuests();
+    const { dailyQuests, currentDate, isAllClearClaimed } = get();
 
-    const quest = STARTER_QUESTS.find((q) => q.id === questId);
-    if (!quest) return false;
+    // Pemetaan tipe target kompatibilitas lama
+    const effectiveTypes: DailyQuestTargetType[] = [];
+    if (targetType === "mining") {
+      effectiveTypes.push("mining_dig", "mining_crystal");
+    } else if (targetType === "food") {
+      effectiveTypes.push("feed");
+    } else {
+      effectiveTypes.push(targetType as DailyQuestTargetType);
+    }
 
-    const nextIds = [...completedQuestIds, questId];
-    saveCompletedQuests(nextIds);
-    set({ completedQuestIds: nextIds });
+    let hasChanged = false;
+    const updatedQuests = dailyQuests.map((quest) => {
+      if (quest.isCompleted) return quest;
 
-    // Berikan hadiah koin & log pengasuh
-    useGameStore.getState().addCoins(quest.rewardCoins);
-    useGameStore.getState().addLog("interaction", `Menyelesaikan panduan: ${quest.title} (+${quest.rewardCoins} Koin).`);
+      if (!effectiveTypes.includes(quest.targetType)) return quest;
+
+      // Cek kecocokan subType jika misi membutuhkan subType tertentu
+      if (quest.subType && subType && quest.subType !== subType) {
+        return quest;
+      }
+
+      hasChanged = true;
+      const nextCount = Math.min(quest.targetCount, quest.currentCount + amount);
+      const isCompleted = nextCount >= quest.targetCount;
+
+      return {
+        ...quest,
+        currentCount: nextCount,
+        isCompleted,
+      };
+    });
+
+    if (hasChanged) {
+      saveStoredDailyData({
+        date: currentDate,
+        quests: updatedQuests,
+        isAllClearClaimed,
+      });
+
+      set({
+        dailyQuests: updatedQuests,
+        completedQuestIds: updatedQuests.filter((q) => q.isClaimed).map((q) => q.id),
+      });
+    }
+  },
+
+  claimDailyQuest: (questId: string) => {
+    get().checkAndRefreshDailyQuests();
+    const { dailyQuests, currentDate, isAllClearClaimed } = get();
+
+    const quest = dailyQuests.find((q) => q.id === questId);
+    if (!quest || !quest.isCompleted || quest.isClaimed) {
+      return false;
+    }
+
+    const updatedQuests = dailyQuests.map((q) =>
+      q.id === questId ? { ...q, isClaimed: true } : q
+    );
+
+    saveStoredDailyData({
+      date: currentDate,
+      quests: updatedQuests,
+      isAllClearClaimed,
+    });
+
+    set({
+      dailyQuests: updatedQuests,
+      completedQuestIds: updatedQuests.filter((q) => q.isClaimed).map((q) => q.id),
+    });
+
+    // Hadiah Koin
+    useGameStore.getState().addCoins(quest.rewardCoins, false);
+    useGameStore
+      .getState()
+      .addLog("interaction", `Menyelesaikan misi harian: ${quest.title} (+${quest.rewardCoins} Koin).`);
     useCaregiverStore.getState().recordAction(
       "interaction",
-      `Menyelesaikan panduan: ${quest.title} (+${quest.rewardCoins} Koin)`,
+      `Menyelesaikan misi harian: ${quest.title} (+${quest.rewardCoins} Koin)`,
       { coins: quest.rewardCoins }
     );
 
-    // Tambahkan afeksi Juro
-    usePetStore.setState((s) => ({
-      affection: Math.min(100, s.affection + quest.rewardAffection),
-    }));
+    // Hadiah Kasih Sayang
+    if (quest.rewardAffection > 0) {
+      usePetStore.setState((s) => ({
+        affection: Math.min(100, s.affection + quest.rewardAffection),
+      }));
+    }
 
-    // Umpan balik visual koin & kasih sayang melayang
+    // Umpan Balik Visual Melayang
     useFloatingFeedbackStore.getState().triggerFeedback({
       text: `+${quest.rewardCoins} Koin`,
       type: "coins",
       colorClass: "bg-[#FEFCE8] text-amber-600 dark:bg-[#451A03] dark:text-amber-300",
       iconType: "coin",
     });
+
     if (quest.rewardAffection > 0) {
       setTimeout(() => {
         useFloatingFeedbackStore.getState().triggerFeedback({
@@ -107,19 +243,97 @@ export const useJournalStore = create<JournalState>((set, get) => ({
     return true;
   },
 
-  triggerQuestProgress: (targetType: QuestTargetType) => {
-    const { completedQuestIds, completeQuest } = get();
-    const pendingQuests = STARTER_QUESTS.filter(
-      (q) => q.targetType === targetType && !completedQuestIds.includes(q.id)
+  claimAllClearBonus: () => {
+    get().checkAndRefreshDailyQuests();
+    const { dailyQuests, currentDate, isAllClearClaimed } = get();
+
+    if (isAllClearClaimed) return false;
+    const allClaimed = dailyQuests.length > 0 && dailyQuests.every((q) => q.isClaimed);
+    if (!allClaimed) return false;
+
+    saveStoredDailyData({
+      date: currentDate,
+      quests: dailyQuests,
+      isAllClearClaimed: true,
+    });
+
+    set({ isAllClearClaimed: true });
+
+    useGameStore.getState().addCoins(DAILY_ALL_CLEAR_REWARD_COINS, false);
+    useGameStore
+      .getState()
+      .addLog(
+        "interaction",
+        `Menyelesaikan seluruh misi harian lembah! Bonus +${DAILY_ALL_CLEAR_REWARD_COINS} Koin ditambahkan.`
+      );
+    useCaregiverStore.getState().recordAction(
+      "interaction",
+      `Menyelesaikan seluruh misi harian lembah! (+${DAILY_ALL_CLEAR_REWARD_COINS} Koin Bonus)`,
+      { coins: DAILY_ALL_CLEAR_REWARD_COINS }
     );
 
-    for (const q of pendingQuests) {
-      completeQuest(q.id);
+    usePetStore.setState((s) => ({
+      affection: Math.min(100, s.affection + DAILY_ALL_CLEAR_REWARD_AFFECTION),
+    }));
+
+    useFloatingFeedbackStore.getState().triggerFeedback({
+      text: `+${DAILY_ALL_CLEAR_REWARD_COINS} Koin Harian!`,
+      type: "coins",
+      colorClass: "bg-[#FEFCE8] text-amber-600 dark:bg-[#451A03] dark:text-amber-300",
+      iconType: "coin",
+    });
+
+    setTimeout(() => {
+      useFloatingFeedbackStore.getState().triggerFeedback({
+        text: `+${DAILY_ALL_CLEAR_REWARD_AFFECTION} Kasih Sayang!`,
+        type: "affection",
+        colorClass: "bg-[#FFF1F2] text-rose-600 dark:bg-[#380D15] dark:text-rose-300",
+        iconType: "heart",
+      });
+    }, 180);
+
+    soundEffects.playLevelUp();
+    return true;
+  },
+
+  // Backward compatibility implementations
+  isQuestCompleted: (questId: string) => {
+    return get().dailyQuests.some((q) => q.id === questId && (q.isCompleted || q.isClaimed));
+  },
+
+  completeQuest: (questId: string) => {
+    // Jika belum completed, tandai completed dulu
+    const { dailyQuests } = get();
+    const q = dailyQuests.find((item) => item.id === questId);
+    if (q && !q.isCompleted) {
+      q.currentCount = q.targetCount;
+      q.isCompleted = true;
     }
+    return get().claimDailyQuest(questId);
+  },
+
+  triggerQuestProgress: (targetType) => {
+    get().recordProgress(targetType, 1);
   },
 
   resetJournalProgress: () => {
-    saveCompletedQuests([]);
-    set({ completedQuestIds: [] });
+    const today = getTodayDateString();
+    const newQuests = generateDailyQuests(today);
+    const data: StoredDailyData = {
+      date: today,
+      quests: newQuests,
+      isAllClearClaimed: false,
+    };
+    saveStoredDailyData(data);
+    set({
+      currentDate: today,
+      dailyQuests: newQuests,
+      isAllClearClaimed: false,
+      completedQuestIds: [],
+    });
   },
 }));
+
+registerCoinListener((amount) => {
+  useJournalStore.getState().recordProgress("earn_coins", amount);
+});

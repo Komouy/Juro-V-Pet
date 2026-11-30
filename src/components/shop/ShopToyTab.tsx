@@ -23,7 +23,7 @@ export const ShopToyTab: React.FC<ShopToyTabProps> = ({ coins, ownedToys, onBuyT
       return (
         <Card key={toy.id} shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/80 dark:border-[#3F424E] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
               <ItemIllustration id={toy.id} size={34} />
             </div>
             <div className="flex-1 min-w-0">
@@ -34,7 +34,7 @@ export const ShopToyTab: React.FC<ShopToyTabProps> = ({ coins, ownedToys, onBuyT
             </div>
           </div>
 
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] flex items-center justify-between gap-2">
+          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex items-center justify-between gap-2">
             <span
               className={`font-mono-hud text-xs font-bold ${
                 isOwned ? "text-emerald-600 dark:text-emerald-400" : "text-juro-orange"

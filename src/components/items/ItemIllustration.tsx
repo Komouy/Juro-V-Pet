@@ -20,6 +20,7 @@ export type ItemIllustrationId =
   | "pickaxe"
   | "mine-ladder"
   | "hat-none"
+  | "hat-crown"
   | "hat-party"
   | "hat-straw"
   | "hat-chef"
@@ -775,6 +776,43 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
             {/* Curved Silk Brim */}
             <rect x="5" y="22" width="22" height="3" fill="#18181B" />
             <rect x="6" y="22" width="20" height="1" fill="#3F3F46" />
+          </svg>
+        );
+
+      case "hat-crown":
+        // Mahkota Mulia (Mini Noble Golden Crown with Ruby Gem)
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="5" y="26" width="22" height="3" fill="#171717" opacity="0.3" />
+            {/* Outline */}
+            <rect x="5" y="10" width="22" height="15" fill="#171717" />
+            <rect x="7" y="8" width="18" height="17" fill="#171717" />
+            <rect x="9" y="6" width="14" height="19" fill="#171717" />
+            <rect x="13" y="4" width="6" height="21" fill="#171717" />
+            {/* Gold Crown Spikes / Peaks */}
+            {/* Center Peak */}
+            <rect x="14" y="6" width="4" height="14" fill="#FACC15" />
+            <rect x="15" y="5" width="2" height="2" fill="#FEF08A" />
+            {/* Left Peak */}
+            <rect x="8" y="9" width="4" height="11" fill="#EAB308" />
+            <rect x="9" y="8" width="2" height="2" fill="#FEF08A" />
+            {/* Right Peak */}
+            <rect x="20" y="9" width="4" height="11" fill="#CA8A04" />
+            <rect x="21" y="8" width="2" height="2" fill="#FEF08A" />
+            {/* Valleys between peaks */}
+            <rect x="11" y="14" width="4" height="7" fill="#EAB308" />
+            <rect x="17" y="14" width="4" height="7" fill="#CA8A04" />
+            {/* Crown Base Circlet Band */}
+            <rect x="6" y="19" width="20" height="5" fill="#CA8A04" />
+            <rect x="7" y="19" width="18" height="1" fill="#FEF08A" />
+            <rect x="6" y="23" width="20" height="1" fill="#854D0E" />
+            {/* Center Ruby Gem */}
+            <rect x="14" y="17" width="4" height="4" fill="#DC2626" />
+            <rect x="15" y="17" width="2" height="2" fill="#F87171" />
+            <rect x="15" y="18" width="1" height="1" fill="#FFFFFF" />
+            {/* Side Accent Studs */}
+            <rect x="9" y="20" width="2" height="2" fill="#38BDF8" />
+            <rect x="21" y="20" width="2" height="2" fill="#38BDF8" />
           </svg>
         );
 

@@ -34,6 +34,7 @@ export interface GameSaveRecord {
   ownedToys?: string[];
   pickaxeLevel?: number;
   deepestFloor?: number;
+  claimedEvolutionRewards?: number[];
   miningStamina?: number;
   miningStaminaUpdatedAt?: number;
   mineFloor?: number;

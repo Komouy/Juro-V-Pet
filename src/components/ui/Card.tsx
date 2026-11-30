@@ -15,17 +15,17 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   const variantStyles = {
     default:
-      "bg-[#FDFBF7] border-2 border-charcoal dark:bg-[#1E2028] dark:border-[#3F424E]",
+      "bg-[#FDFBF7] border-2 border-charcoal dark:bg-[#121216] dark:border-[#232328]",
     warm:
-      "bg-[#FFF6EB] border-2 border-charcoal border-t-4 border-t-juro-orange dark:bg-[#231F1D] dark:border-[#3F424E] dark:border-t-juro-orange",
+      "bg-[#FFF6EB] border-2 border-charcoal border-t-4 border-t-juro-orange dark:bg-[#231F1D] dark:border-[#232328] dark:border-t-juro-orange",
     inset:
-      "bg-[#EFE9DC] border-2 border-charcoal/80 shadow-[inset_0_2px_0_rgba(24,24,27,0.08)] dark:bg-[#101114] dark:border-[#323540] dark:shadow-[inset_0_2px_0_rgba(0,0,0,0.35)]",
+      "bg-[#EFE9DC] border-2 border-charcoal/80 shadow-[inset_0_2px_0_rgba(24,24,27,0.08)] dark:bg-[#09090B] dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(0,0,0,0.35)]",
   };
 
   const shadowStyles = {
-    sm: "shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#09090B]",
-    md: "shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#09090B]",
-    lg: "shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#09090B]",
+    sm: "shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000]",
+    md: "shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000]",
+    lg: "shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#000000]",
   };
 
   return (

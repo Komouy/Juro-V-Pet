@@ -42,15 +42,15 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      "bg-charcoal text-[#FDFBF7] border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_3px_0_#09090B] hover:bg-[#27272A] active:shadow-[0_1px_0_#09090B] dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#3F424E] dark:shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#09090B] dark:hover:bg-[#EFE9DC]",
+      "bg-charcoal text-[#FDFBF7] border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_3px_0_#000000] hover:bg-[#27272A] active:shadow-[0_1px_0_#000000] dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#232328] dark:shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#000000] dark:hover:bg-[#EFE9DC]",
     secondary:
-      "bg-[#FDFBF7] text-charcoal border-charcoal shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#18181B] hover:bg-[#F4EFE6] active:shadow-[0_1px_0_#18181B] dark:bg-[#1E2028] dark:text-[#F4F4F5] dark:border-[#3F424E] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_3px_0_#09090B] dark:hover:bg-[#272A35]",
+      "bg-[#FDFBF7] text-charcoal border-charcoal shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#18181B] hover:bg-[#F4EFE6] active:shadow-[0_1px_0_#18181B] dark:bg-[#121216] dark:text-[#F4F4F5] dark:border-[#232328] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_3px_0_#000000] dark:hover:bg-[#272A35]",
     accent:
-      "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#18181B] hover:bg-[#EA580C] active:shadow-[0_1px_0_#18181B] dark:border-[#3F424E] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#09090B]",
+      "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#18181B] hover:bg-[#EA580C] active:shadow-[0_1px_0_#18181B] dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#000000]",
     ghost:
-      "bg-transparent text-charcoal border-transparent shadow-none hover:bg-[#EFE9DC]/80 hover:border-charcoal/25 dark:text-neutral-200 dark:hover:bg-[#1E2028] dark:hover:border-[#3F424E]",
+      "bg-transparent text-charcoal border-transparent shadow-none hover:bg-[#EFE9DC]/80 hover:border-charcoal/25 dark:text-neutral-200 dark:hover:bg-[#121216] dark:hover:border-[#232328]",
     danger:
-      "bg-rose-600 text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#18181B] hover:bg-rose-700 active:shadow-[0_1px_0_#18181B] dark:border-[#3F424E] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#09090B]",
+      "bg-rose-600 text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#18181B] hover:bg-rose-700 active:shadow-[0_1px_0_#18181B] dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#000000]",
   };
 
   return (

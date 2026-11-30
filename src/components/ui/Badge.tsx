@@ -13,7 +13,7 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   const variantStyles = {
     default:
-      "bg-[#EFE9DC] text-charcoal border-charcoal dark:bg-[#101114] dark:text-neutral-200 dark:border-[#3F424E]",
+      "bg-[#EFE9DC] text-charcoal border-charcoal dark:bg-[#09090B] dark:text-neutral-200 dark:border-[#232328]",
     orange:
       "bg-[#FFF1DF] text-juro-orange-deep border-juro-orange dark:bg-orange-500/20 dark:text-orange-300 dark:border-orange-500/60",
     success:
@@ -23,7 +23,7 @@ export const Badge: React.FC<BadgeProps> = ({
     warning:
       "bg-amber-50 text-amber-800 border-amber-600 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/60",
     charcoal:
-      "bg-charcoal text-[#FDFBF7] border-charcoal dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#3F424E]",
+      "bg-charcoal text-[#FDFBF7] border-charcoal dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#232328]",
   };
 
   const sizeStyles = {

@@ -14,10 +14,10 @@
   --color-led-green: #22C55E;
   --color-muted: #71717A;
 
-  --color-dark-bg: #141519;
-  --color-dark-surface: #1E2028;
-  --color-dark-well: #101114;
-  --color-dark-border: #3F424E;
+  --color-dark-bg: #09090B;
+  --color-dark-surface: #121216;
+  --color-dark-well: #09090B;
+  --color-dark-border: #232328;
   --color-dark-accent: #F97316;
 
   --font-pixel: "Silkscreen", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -59,7 +59,7 @@ body {
 }
 
 .dark .console-surface {
-  border-color: #3F424E;
+  border-color: #232328;
   box-shadow: 0 3px 0 #09090B;
 }
 
@@ -142,7 +142,7 @@ body {
 }
 
 .dark * {
-  scrollbar-color: #3f424e #101114;
+  scrollbar-color: #232328 #09090B;
 }
 
 ::-webkit-scrollbar {
@@ -183,13 +183,13 @@ body {
 }
 
 .dark ::-webkit-scrollbar-track {
-  background: #101114;
-  border-left: 2px solid #3F424E;
+  background: #09090B;
+  border-left: 2px solid #232328;
 }
 
 .dark ::-webkit-scrollbar-track:horizontal {
   border-left: none;
-  border-top: 2px solid #3F424E;
+  border-top: 2px solid #232328;
 }
 
 .dark ::-webkit-scrollbar-thumb {
@@ -205,8 +205,8 @@ body {
       rgba(255, 255, 255, 0.22) 66%,
       transparent 66%
     ),
-    #2C2F3A;
-  border: 2px solid #3F424E;
+    #18181D;
+  border: 2px solid #232328;
   border-radius: 2px;
 }
 

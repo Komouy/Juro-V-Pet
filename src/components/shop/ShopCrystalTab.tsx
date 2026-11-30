@@ -32,12 +32,12 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
       className="p-4 flex flex-wrap items-center justify-between gap-3"
     >
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-[4px] bg-[#FDFBF7] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-[4px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">
           <ArrowRightLeft size={16} strokeWidth={2.2} className="text-juro-orange" />
         </div>
         <p className="font-mono-hud text-sm font-bold text-charcoal dark:text-white">
           {totalCrystals > 0
-            ? `${totalCrystals} Kristal · ~${totalCrystalValue} Koin`
+            ? `${totalCrystals} Kristal`
             : "Kantong kristal kosong"}
         </p>
       </div>
@@ -62,7 +62,7 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
         return (
           <Card key={c.id} shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/80 dark:border-[#3F424E] flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
                 <ItemIllustration id={c.illustrationId} size={34} />
               </div>
               <div className="flex-1 min-w-0">
@@ -78,7 +78,7 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
               </div>
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E] flex items-center justify-between gap-2">
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex items-center justify-between gap-2">
               {count === 0 ? (
                 <>
                   <span className="font-mono-hud text-[11px] text-neutral-500 dark:text-neutral-400">

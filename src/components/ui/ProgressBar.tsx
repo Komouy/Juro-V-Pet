@@ -42,7 +42,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label}
-        className="h-3.5 w-full rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#EFE9DC] dark:bg-[#101114] p-[2px] grid grid-cols-10 gap-[2px]"
+        className="h-3.5 w-full rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] p-[2px] grid grid-cols-10 gap-[2px]"
       >
         {Array.from({ length: TOTAL_SEGMENTS }, (_, idx) => {
           const isFilled = idx < filledSegments;

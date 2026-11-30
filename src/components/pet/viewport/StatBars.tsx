@@ -171,7 +171,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
       ? "Makan"
       : currentState === "play"
       ? "Main"
-      : "Aktif";
+      : "";
 
   return (
     <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 z-20 pointer-events-none">
@@ -185,7 +185,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
           }}
           aria-expanded={showStatDetails}
           aria-label="Lihat detail status Juro"
-          className="console-btn-bevel h-9 inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 rounded-[5px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#09090B] hover:border-juro-orange transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
+          className="console-btn-bevel h-9 inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 rounded-[5px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] hover:border-juro-orange transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
         >
           {/* Emotive Slime Pixel Avatar */}
           <SlimeEmotionAvatar
@@ -213,7 +213,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                   strokeWidth={2.3}
                   className={`${isLow ? "text-rose-600 animate-pulse" : stat.iconColor} shrink-0`}
                 />
-                <div className="w-5 sm:w-7 h-2.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#101114] border border-charcoal/50 dark:border-[#3F424E] p-[1px] grid grid-cols-4 gap-[1px]">
+                <div className="w-5 sm:w-7 h-2.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/50 dark:border-[#232328] p-[1px] grid grid-cols-4 gap-[1px]">
                   {Array.from({ length: MINI_SEGMENTS }, (_, idx) => (
                     <span
                       key={idx}
@@ -234,13 +234,13 @@ export const StatBars: React.FC<StatBarsProps> = ({
 
         {/* Tap-to-Peek Console LCD Readout Popover */}
         {showStatDetails && (
-          <div className="animate-tray-enter absolute top-11 left-0 w-64 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#09090B] p-3 space-y-2.5">
+          <div className="animate-tray-enter absolute top-11 left-0 w-64 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#000000] p-3 space-y-2.5">
             <div
-              className="absolute -top-2 left-4 w-3 h-3 bg-[#FDFBF7] dark:bg-[#1E2028] rotate-45 border-l-2 border-t-2 border-charcoal dark:border-[#4A4E5E] pointer-events-none"
+              className="absolute -top-2 left-4 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 border-l-2 border-t-2 border-charcoal dark:border-[#232328] pointer-events-none"
               aria-hidden="true"
             />
 
-            <div className="flex items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E]">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <SlimeEmotionAvatar
                   currentState={currentState}
@@ -287,7 +287,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                         {stat.label}
                       </span>
                     </div>
-                    <div className="flex-1 h-2.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#101114] border border-charcoal/60 dark:border-[#3F424E] p-[1px] grid grid-cols-8 gap-[1px]">
+                    <div className="flex-1 h-2.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/60 dark:border-[#232328] p-[1px] grid grid-cols-8 gap-[1px]">
                       {Array.from({ length: DETAIL_SEGMENTS }, (_, idx) => (
                         <span
                           key={idx}

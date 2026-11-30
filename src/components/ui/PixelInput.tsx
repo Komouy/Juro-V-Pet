@@ -59,7 +59,7 @@ export const PixelInput: React.FC<PixelInputProps> = ({
             </label>
           )}
           {maxLength && !hideCounter && (
-            <span className="font-mono-hud text-[11px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#101114] border border-charcoal/25 dark:border-[#3F424E] text-charcoal/75 dark:text-neutral-400">
+            <span className="font-mono-hud text-[11px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/25 dark:border-[#232328] text-charcoal/75 dark:text-neutral-400">
               {String(currentLength).padStart(2, "0")}/{maxLength}
             </span>
           )}

@@ -15,9 +15,8 @@ import { useCaregiverStore } from "../../stores/caregiverStore";
 import { CaregiverOnboardingModal } from "../caregiver/CaregiverOnboardingModal";
 import { SHOP_FOODS } from "../../data/economyCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { BookOpen } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import { useJournalStore } from "../../stores/journalStore";
-import { STARTER_QUESTS } from "../../data/journalQuests";
 import {
   isBedtimeHour,
   TIME_THEMES,
@@ -122,7 +121,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const weather = useUIStore((s) => s.weather);
   const autoRaining = useUIStore((s) => s.autoRaining);
   const syncAutoWeather = useUIStore((s) => s.syncAutoWeather);
-  const showToast = useUIStore((s) => s.showToast);
   const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
   const cameraResetNonce = useUIStore((s) => s.cameraResetNonce);
   const hasSeenIntro = useUIStore((s) => s.hasSeenIntro);
@@ -130,8 +128,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const hasRegisteredName = useCaregiverStore((s) => s.hasRegisteredName);
   const partnerPet = useCaregiverStore((s) => s.partnerPet);
   const openJournal = useJournalStore((s) => s.openJournal);
-  const completedQuestIds = useJournalStore((s) => s.completedQuestIds);
-  const pendingQuestsCount = STARTER_QUESTS.length - completedQuestIds.length;
+  const dailyQuests = useJournalStore((s) => s.dailyQuests);
+  const pendingQuestsCount = dailyQuests.filter((q) => !q.isClaimed).length;
   const isIntroActive = !hasSeenIntro;
 
   const savedInitialPos = usePetStore.getState().lastPosition;
@@ -577,7 +575,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     [landmarks]
   );
 
-  // Level-up reward toast
+  // Level-up reward bonus
   useEffect(() => {
     if (recentlyLeveledUp) {
       clearLevelUpAlert();
@@ -588,11 +586,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         `Juro mencapai Level ${level}! (+25 Koin Bonus)`,
         { coins: 25 }
       );
-      if (!pendingEvolutionAlert) {
-        showToast(`Level Up! Juro mencapai Level ${level} (+25 Koin)`, "success");
-      }
     }
-  }, [recentlyLeveledUp, clearLevelUpAlert, addCoins, addLog, level, pendingEvolutionAlert, showToast]);
+  }, [recentlyLeveledUp, clearLevelUpAlert, addCoins, addLog, level]);
 
   useEffect(() => {
     syncAutoWeather();
@@ -745,13 +740,13 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             <button
               type="button"
               onClick={openJournal}
-              className="console-btn-bevel w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors"
-              title="Buka Jurnal Panduan Pengasuh"
-              aria-label="Buka Jurnal Pengasuh"
+              className="console-btn-bevel w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors"
+              title="Buka Misi Harian Lembah"
+              aria-label="Buka Misi Harian"
             >
-              <BookOpen size={13} className="text-juro-orange shrink-0" />
+              <CalendarCheck size={13} className="text-juro-orange shrink-0" />
               <span className="font-pixel text-[10px] font-bold uppercase text-charcoal dark:text-white">
-                Jurnal
+                Misi
               </span>
               {pendingQuestsCount > 0 && (
                 <span className="px-1.5 py-0.2 rounded-[2px] bg-juro-orange text-white font-mono-hud text-[9px] font-bold">
@@ -761,7 +756,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             </button>
 
             {partnerPet && (
-              <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_2px_0_#18181B]">
+              <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B]">
                 <span
                   className={`w-2 h-2 rounded-[1px] border border-charcoal shrink-0 ${
                     partnerPet.isOnline ? "bg-emerald-500" : "bg-neutral-400"

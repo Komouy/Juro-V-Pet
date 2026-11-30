@@ -4,7 +4,6 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { usePetStore } from "../../../stores/petStore";
 import { useGameStore } from "../../../stores/gameStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
-import { useUIStore } from "../../../stores/uiStore";
 import { useJournalStore } from "../../../stores/journalStore";
 import { useFloatingFeedbackStore } from "../../../stores/floatingFeedbackStore";
 import { soundEffects } from "../../../engine/audio/soundEffects";
@@ -51,7 +50,6 @@ export function usePetItemDrag({
 }: UsePetItemDragParams) {
   const { feedWithItem, playWithItem, wakeUp, clean } = usePetStore();
   const { addLog, consumeFood, consumeFish } = useGameStore();
-  const showToast = useUIStore((s) => s.showToast);
 
   const [dragVisual, setDragVisual] = useState<DragVisualState | null>(null);
   const [soapBadgePercent, setSoapBadgePercent] = useState(0);
@@ -113,7 +111,7 @@ export function usePetItemDrag({
         food.name
       );
       setActiveTray("none");
-      useJournalStore.getState().triggerQuestProgress("food");
+      useJournalStore.getState().recordProgress("feed", 1);
       triggerInteractionSpeech("feed", { food });
     },
     [consumeFood, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
@@ -163,7 +161,7 @@ export function usePetItemDrag({
         cg.syncCurrentState();
       }
       setActiveTray("none");
-      useJournalStore.getState().triggerQuestProgress("food");
+      useJournalStore.getState().recordProgress("feed", 1);
       triggerInteractionSpeech("feed", { food: fishFood });
     },
     [consumeFish, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
@@ -230,7 +228,7 @@ export function usePetItemDrag({
     );
     hadMeaningfulSoapRef.current = false;
     setSoapBadgePercent(0);
-    useJournalStore.getState().triggerQuestProgress("bath");
+    useJournalStore.getState().recordProgress("bath", 1);
     triggerInteractionSpeech("bath_rinse");
   }, [clean, addLog, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]);
 
@@ -496,7 +494,6 @@ export function usePetItemDrag({
         hadMeaningfulSoapRef.current = true;
         soundEffects.playBubble();
         triggerInteractionSpeech("bath_scrub");
-        showToast("Busa sabun digosokkan ke Juro! (Bilas dengan Ember Air)", "info");
       } else if (payload.kind === "bucket") {
         if (usePetStore.getState().currentState === "sleep") {
           wakeUp();
@@ -505,11 +502,10 @@ export function usePetItemDrag({
           finishBathRinse();
         } else {
           soundEffects.playSplash();
-          showToast("Gosok sabun dulu sebelum dibilas ember air!", "warn");
         }
       }
     },
-    [triggerFeed, triggerPlay, wakeUp, bathStateRef, triggerInteractionSpeech, showToast, finishBathRinse]
+    [triggerFeed, triggerPlay, wakeUp, bathStateRef, triggerInteractionSpeech, finishBathRinse]
   );
 
   return {

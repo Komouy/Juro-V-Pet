@@ -543,7 +543,12 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
         12.0,
         delta
       );
-      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0.02, 8.0, delta);
+      groupRef.current.rotation.x = dampExp(
+        groupRef.current.rotation.x,
+        0.06 + Math.sin(t * 1.8) * 0.012 * motionScale,
+        8.0,
+        delta
+      );
       groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 8.0, delta);
     }
   } else if (currentState === "curious") {

@@ -33,7 +33,7 @@ export const RarityStars: React.FC<RarityStarsProps> = ({
   return (
     <div
       className={`
-        inline-flex items-center rounded-[4px] border-2 bg-[#FDFBF7] dark:bg-[#101114]
+        inline-flex items-center rounded-[4px] border-2 bg-[#FDFBF7] dark:bg-[#09090B]
         shadow-[0_1px_0_#18181B] select-none
         ${config.badgeBorderClass}
         ${containerPadding[size]}

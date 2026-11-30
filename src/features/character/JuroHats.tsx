@@ -3,14 +3,14 @@ import * as THREE from "three";
 
 interface JuroHeadwearProps {
   activeHat: string | null | undefined;
-  level: number;
+  level?: number;
   leafUmbrellaRef: React.RefObject<THREE.Group | null>;
   crownRef: React.RefObject<THREE.Group | null>;
   propellerRef: React.RefObject<THREE.Group | null>;
 }
 
 export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
-  ({ activeHat, level, leafUmbrellaRef, crownRef, propellerRef }) => {
+  ({ activeHat, level: _level, leafUmbrellaRef, crownRef, propellerRef }) => {
     return (
       <>
         {/* === 3D COZY LEAF PARASOL / UMBRELLA (Worn during Pixel Rain) === */}
@@ -68,10 +68,10 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
           </group>
         </group>
 
-        {/* === MINI NOBLE GOLDEN CROWN (Evolution Stage 3: Juro Mulia, Lv. 10+) === */}
+        {/* === MINI NOBLE GOLDEN CROWN (Topi Mahkota Mulia: hat-crown) === */}
         <group
           ref={crownRef}
-          visible={level >= 10}
+          visible={activeHat === "hat-crown"}
           position={[0, 0.86, 0.04]}
           rotation={[-0.05, 0, 0]}
         >

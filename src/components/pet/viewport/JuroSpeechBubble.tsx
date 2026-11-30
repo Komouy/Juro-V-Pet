@@ -155,26 +155,26 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
       }}
       className="absolute top-0 left-0 z-35 pointer-events-auto will-change-transform select-none"
     >
-      <div className="relative animate-tray-enter p-3 rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#09090B]">
+      <div className="relative animate-tray-enter p-3 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000]">
         {/* Dynamic Pointer Tail */}
         {isPlacedAbove ? (
           <div
             ref={tailRef}
             style={{ left: `${initialTailLeft}px` }}
-            className="absolute -bottom-2 -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#1E2028] rotate-45 border-r-2 border-b-2 border-charcoal dark:border-[#4A4E5E] pointer-events-none"
+            className="absolute -bottom-2 -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 border-r-2 border-b-2 border-charcoal dark:border-[#232328] pointer-events-none"
             aria-hidden="true"
           />
         ) : (
           <div
             ref={tailRef}
             style={{ left: `${initialTailLeft}px` }}
-            className="absolute -top-2 -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#1E2028] rotate-45 border-l-2 border-t-2 border-charcoal dark:border-[#4A4E5E] pointer-events-none"
+            className="absolute -top-2 -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 border-l-2 border-t-2 border-charcoal dark:border-[#232328] pointer-events-none"
             aria-hidden="true"
           />
         )}
 
         {/* Header Bar */}
-        <div className="flex items-center justify-between gap-3 pb-1.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] mb-2">
+        <div className="flex items-center justify-between gap-3 pb-1.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] mb-2">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-[1px] bg-juro-orange border border-charcoal inline-block" />
             <span className="font-pixel text-xs font-bold uppercase text-juro-orange">

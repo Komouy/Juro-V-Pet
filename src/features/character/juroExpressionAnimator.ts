@@ -43,6 +43,7 @@ interface ExpressionParams {
   dizzyRef: React.RefObject<{ buildup: number; timer: number; lastSoundAt: number; dragAge: number }>;
   isDizzyRef?: React.RefObject<boolean>;
   dirtyShakeTimer: React.RefObject<{ nextShake: number; timer: number }>;
+  isFishingOnPier?: boolean;
 }
 
 /**
@@ -55,7 +56,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     delta,
     pointer,
     currentState,
-    level,
+    level: _level,
     activeHat,
     isRaining,
     isBlowingBubbles,
@@ -75,6 +76,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     dizzyRef,
     isDizzyRef,
     dirtyShakeTimer,
+    isFishingOnPier = false,
   } = params;
 
   const sleepBreath = Math.sin(t * 1.5);
@@ -388,11 +390,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   }
 
   if (refs.sweatDropRef.current) {
-    const showSweat = !isSleeping && !isPlayingToy && expression === "tired" && !isNightSleepy;
-    refs.sweatDropRef.current.visible = showSweat;
-    if (showSweat) {
-      refs.sweatDropRef.current.position.y = 0.48 + Math.sin(t * 6.5) * 0.035;
-    }
+    refs.sweatDropRef.current.visible = false;
   }
 
   if (refs.angerSteamGroupRef.current) {
@@ -541,7 +539,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   }
 
   if (refs.crownRef.current) {
-    const showCrown = level >= 10 && (!activeHat || activeHat === "hat-none");
+    const showCrown = activeHat === "hat-crown";
     refs.crownRef.current.visible = showCrown;
     if (showCrown) {
       refs.crownRef.current.position.y = 0.86 + Math.sin(t * 3.2) * 0.012;
@@ -551,6 +549,39 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
 
   if (refs.propellerRef.current) {
     refs.propellerRef.current.rotation.y = t * 14;
+  }
+
+  // 3D Fishing Rod & Bobber Animation while fishing on the river pier
+  if (refs.fishingRodRef.current) {
+    refs.fishingRodRef.current.visible = Boolean(isFishingOnPier);
+    if (isFishingOnPier) {
+      // Natural rod sway & breathing line tension
+      const rodSwayX = Math.sin(t * 2.2) * 0.03 * motionScale;
+      const rodSwayZ = Math.cos(t * 1.8) * 0.02 * motionScale;
+
+      // Periodic fish nibble / tug cycle every ~3.2 seconds
+      const nibbleCycle = Math.sin(t * 1.95);
+      const isNibble = nibbleCycle > 0.82;
+      const nibbleTug = isNibble ? Math.sin(t * 16) * 0.065 * motionScale : 0;
+
+      refs.fishingRodRef.current.rotation.x = -0.32 + rodSwayX - nibbleTug;
+      refs.fishingRodRef.current.rotation.y = 0.22 + Math.sin(t * 1.5) * 0.015;
+      refs.fishingRodRef.current.rotation.z = -0.14 + rodSwayZ;
+
+      // Bobber floating on water and reacting to nibble tugs
+      if (refs.fishingBobberRef.current) {
+        const bobberWave = Math.sin(t * 3.6) * 0.028;
+        const bobberDip = isNibble ? Math.abs(Math.sin(t * 16)) * 0.075 : 0;
+        refs.fishingBobberRef.current.position.y = 0.52 + bobberWave - bobberDip;
+        refs.fishingBobberRef.current.rotation.z = Math.sin(t * 4.2) * 0.08;
+      }
+
+      // Looking downward forward at the bobber in water
+      if (currentLookRef.current) {
+        currentLookRef.current.x = THREE.MathUtils.lerp(currentLookRef.current.x, 0.18, 0.1);
+        currentLookRef.current.y = THREE.MathUtils.lerp(currentLookRef.current.y, -0.58, 0.1);
+      }
+    }
   }
 
   // Soap foam & water droplets instanced meshes

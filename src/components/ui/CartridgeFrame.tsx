@@ -24,7 +24,7 @@ export const NotchedSlot: React.FC<NotchedSlotProps> = ({
       ? "bg-rose-600"
       : state === "success"
       ? "bg-emerald-600"
-      : "bg-charcoal dark:bg-[#3F424E] group-focus-within:bg-juro-orange";
+      : "bg-charcoal dark:bg-[#232328] group-focus-within:bg-juro-orange";
 
   return (
     <div
@@ -33,7 +33,7 @@ export const NotchedSlot: React.FC<NotchedSlotProps> = ({
       } ${className}`}
     >
       <div
-        className={`cartridge-chamfer w-full flex items-center bg-[#EFE9DC] dark:bg-[#101114] group-focus-within:bg-[#FDFBF7] dark:group-focus-within:bg-[#161820] transition-colors ${innerClassName}`}
+        className={`cartridge-chamfer w-full flex items-center bg-[#EFE9DC] dark:bg-[#09090B] group-focus-within:bg-[#FDFBF7] dark:group-focus-within:bg-[#161820] transition-colors ${innerClassName}`}
       >
         {children}
       </div>

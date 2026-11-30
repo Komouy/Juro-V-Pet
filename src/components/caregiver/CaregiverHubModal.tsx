@@ -147,7 +147,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
   return (
     <div className="flex flex-col min-h-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-3 mb-3 shrink-0">
+      <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 mb-3 shrink-0">
         <div className="flex items-center gap-2">
           <Users size={15} strokeWidth={2.2} className="text-juro-orange shrink-0" />
           <div>
@@ -163,7 +163,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
           <button
             type="button"
             onClick={onClose}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
+            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
             aria-label="Tutup dialog"
           >
             <X size={16} strokeWidth={2.4} />
@@ -194,7 +194,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
       {activeTab === "pairing" && (
         <div className="space-y-3">
           {/* Profil Saya Card */}
-          <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/80 dark:border-[#3F424E]">
+          <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328]">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <span className="font-pixel text-[10px] font-bold uppercase text-neutral-600 dark:text-neutral-400">
@@ -263,7 +263,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               </div>
 
               {/* Kode Pairing Box */}
-              <div className="flex items-center justify-between rounded-[4px] bg-[#FDFBF7] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] p-2.5">
+              <div className="flex items-center justify-between rounded-[4px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] p-2.5">
                 <div>
                   <span className="font-pixel text-[10px] uppercase text-neutral-500 dark:text-neutral-400 block">
                     Kode pairing
@@ -296,7 +296,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
           ) : (
             <div className="space-y-3">
               {/* Buat Kamar Baru */}
-              <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/80 dark:border-[#3F424E] space-y-2">
+              <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] space-y-2">
                 <h4 className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
                   Buat Kamar Baru
                 </h4>
@@ -315,7 +315,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               </div>
 
               {/* Gabung Kamar Pasangan */}
-              <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/80 dark:border-[#3F424E] space-y-2">
+              <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] space-y-2">
                 <h4 className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
                   Gabung Kamar
                 </h4>
@@ -369,9 +369,9 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               return (
                 <div
                   key={log.id}
-                  className="p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal/75 dark:border-[#3F424E] flex items-start gap-2.5"
+                  className="p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/75 dark:border-[#232328] flex items-start gap-2.5"
                 >
-                  <span className="p-1.5 rounded-[3px] bg-[#FDFBF7] dark:bg-[#1E2028] border border-charcoal/60 dark:border-[#3F424E] shrink-0 mt-0.5">
+                  <span className="p-1.5 rounded-[3px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/60 dark:border-[#232328] shrink-0 mt-0.5">
                     {getActionIcon(log.actionType)}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -408,7 +408,7 @@ export const CaregiverHubModal: React.FC<CaregiverHubModalProps> = ({ isOpen, on
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-[6px] bg-[#FDFBF7] dark:bg-[#1E2028] border-2 border-charcoal dark:border-[#4A4E5E] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#09090B] p-5 max-h-[85vh] overflow-y-auto animate-scale-up"
+        className="relative w-full max-w-md rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] p-5 max-h-[85vh] overflow-y-auto animate-scale-up"
       >
         <CaregiverHubPanel onClose={onClose} />
       </div>

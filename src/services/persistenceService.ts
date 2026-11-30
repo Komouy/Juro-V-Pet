@@ -170,6 +170,9 @@ class PersistenceService {
           activeHat,
           pickaxeLevel: Math.round(safeNum(savedGame.pickaxeLevel, 1, 1, 5)),
           deepestFloor,
+          claimedEvolutionRewards: Array.isArray(savedGame.claimedEvolutionRewards)
+            ? savedGame.claimedEvolutionRewards.filter((n): n is number => typeof n === "number")
+            : [],
           miningStamina: Math.round(
             safeNum(savedGame.miningStamina, MAX_MINING_STAMINA, 0, MAX_MINING_STAMINA)
           ),
@@ -253,6 +256,7 @@ class PersistenceService {
         ownedToys: game.ownedToys,
         pickaxeLevel: game.pickaxeLevel,
         deepestFloor: game.deepestFloor,
+        claimedEvolutionRewards: game.claimedEvolutionRewards,
         miningStamina: game.miningStamina,
         miningStaminaUpdatedAt: game.miningStaminaUpdatedAt,
         mineFloor: game.mineFloor,

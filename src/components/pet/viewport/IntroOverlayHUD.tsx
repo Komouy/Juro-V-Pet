@@ -23,7 +23,7 @@ export const IntroOverlayHUD: React.FC<IntroOverlayHUDProps> = ({ onSkip }) => {
         <button
           type="button"
           onClick={handleSkip}
-          className="pointer-events-auto console-btn-bevel inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[38px] px-3 py-1 rounded-[4px] bg-[#FDFBF7] hover:bg-[#FFF6EB] text-[#18181B] border-2 border-[#18181B] shadow-[0_2px_0_#09090B] font-pixel text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors"
+          className="pointer-events-auto console-btn-bevel inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[38px] px-3 py-1 rounded-[4px] bg-[#FDFBF7] hover:bg-[#FFF6EB] text-[#18181B] border-2 border-[#18181B] shadow-[0_2px_0_#000000] font-pixel text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors"
           aria-label="Lewati animasi pembuka"
         >
           <span>Lewati</span>
