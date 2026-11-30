@@ -206,7 +206,6 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                   <div className="shrink-0 flex items-center">
                     {quest.isClaimed ? (
                       <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[3px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-pixel text-[9px] font-bold uppercase shadow-[0_2px_0_#16A34A]">
-                        <Check size={12} strokeWidth={2.6} />
                         <span>Selesai</span>
                       </div>
                     ) : quest.isCompleted ? (
@@ -297,7 +296,6 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
             <div className="shrink-0 flex items-center justify-end">
               {isAllClearClaimed ? (
                 <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[4px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-pixel text-[10px] font-bold uppercase">
-                  <Check size={13} strokeWidth={2.6} />
                   <span>Selesai</span>
                 </div>
               ) : allQuestsClaimed ? (
@@ -306,7 +304,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                   onClick={claimAllClearBonus}
                   className="console-btn-bevel px-3.5 py-2 rounded-[4px] bg-amber-400 hover:bg-amber-500 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[10px] font-bold uppercase cursor-pointer"
                 >
-                  Buka Peti (+{DAILY_ALL_CLEAR_REWARD_COINS} Koin)
+                  Buka Peti
                 </button>
               ) : (
                 <div className="inline-flex items-center gap-1.5 font-mono-hud text-[11px] font-bold px-2.5 py-1 rounded-[3px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/20 text-neutral-500 dark:text-neutral-400">

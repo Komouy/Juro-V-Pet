@@ -67,7 +67,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
                   <ItemIllustration id={hat.illustrationId} size={34} />
                   {isSelected && (
                     <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-[2px] bg-juro-orange text-white border border-charcoal flex items-center justify-center">
-                      <Check size={10} strokeWidth={2.8} />
+
                     </span>
                   )}
                 </div>
@@ -181,7 +181,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
                   </div>
                   {isSelected && (
                     <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-[2px] bg-juro-orange text-white border border-charcoal flex items-center justify-center">
-                      <Check size={10} strokeWidth={2.8} />
+                      
                     </span>
                   )}
                 </div>

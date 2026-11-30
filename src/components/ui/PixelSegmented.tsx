@@ -169,7 +169,6 @@ export function PixelSegmented<T extends string = string>({
                           {opt.badge ?? opt.summary}
                         </span>
                       )}
-                      {isSelected && <Check size={14} strokeWidth={2.6} className="shrink-0" />}
                     </span>
                   </button>
                 );

@@ -189,7 +189,7 @@ export const MiningPage: React.FC = () => {
     const nextFloor = descendMineFloor();
     if (nextFloor === null) return;
     soundEffects.playStairs();
-    useJournalStore.getState().recordProgress("mining_dig", 1);
+    useJournalStore.getState().triggerQuestProgress("mining");
     setFloorTransitionKey((k) => k + 1);
     setBursts([]);
   }, [descendMineFloor]);
@@ -243,7 +243,7 @@ export const MiningPage: React.FC = () => {
       return;
     }
 
-    useJournalStore.getState().recordProgress("mining_dig", 1);
+    useJournalStore.getState().triggerQuestProgress("mining");
 
     // Trigger sharp tile impact shake & bright hit flash
     setShakingTileId(tileId);
@@ -270,7 +270,6 @@ export const MiningPage: React.FC = () => {
     if (result.outcome === "crystal") {
       const crystal = getCrystalById(result.crystalId);
       soundEffects.playCrystalFound();
-      useJournalStore.getState().recordProgress("mining_crystal", result.qty, result.crystalId);
 
       spawnTileBurst({
         tileId,
@@ -375,14 +374,14 @@ export const MiningPage: React.FC = () => {
   return (
     <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
       {/* Compact Console Header */}
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3.5 flex items-center justify-between gap-3">
+      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-3.5 flex items-center justify-between gap-3">
         <h1 className="font-pixel text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
           <Pickaxe size={18} strokeWidth={2.2} className="text-juro-orange" />
           <span>Tambang</span>
         </h1>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white">
             <Coins size={14} strokeWidth={2.2} className="text-amber-500" />
             <span>{coins}</span>
           </span>
@@ -395,7 +394,7 @@ export const MiningPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
@@ -433,7 +432,7 @@ export const MiningPage: React.FC = () => {
             </div>
 
             {/* Segmented 10-Cell Stamina Matrix */}
-            <div className="w-full h-3.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] p-[2px] grid grid-cols-10 gap-[2px]">
+            <div className="w-full h-3.5 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#EFE9DC] dark:bg-[#101114] p-[2px] grid grid-cols-10 gap-[2px]">
               {Array.from({ length: 10 }, (_, idx) => {
                 const filledCount = Math.round((staminaPercent / 100) * 10);
                 const isFilled = idx < filledCount;
@@ -456,7 +455,7 @@ export const MiningPage: React.FC = () => {
           {/* 5x5 Digging Shaft with Micro Screen-Shake & Floor Descent Animation */}
           <Card
             shadowOffset="md"
-            className="p-4 bg-[#1C1917] dark:bg-[#09090B] border-charcoal dark:border-[#232328] overflow-visible"
+            className="p-4 bg-[#1C1917] dark:bg-[#101114] border-charcoal dark:border-[#4A4E5E] overflow-visible"
           >
             <div
               className={
@@ -699,7 +698,7 @@ export const MiningPage: React.FC = () => {
                   label={
                     resetCooldownSecs > 0
                       ? `Reset Lt.1 (${resetCooldownSecs}d)`
-                      : `Reset Lt.1`
+                      : `Reset Lt.1 (-${MINE_RESET_COST})`
                   }
                   icon={RotateCcw}
                   size="sm"
@@ -720,11 +719,14 @@ export const MiningPage: React.FC = () => {
         <div className="lg:col-span-5 space-y-3.5">
           {/* Crystal Pouch Card */}
           <Card shadowOffset="sm" className="p-4 space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#232328]">
+            <div className="flex items-center justify-between pb-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#3F424E]">
               <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
                 <Gem size={15} strokeWidth={2.2} className="text-sky-500" />
                 <span>Kantong Kristal ({totalCrystals})</span>
               </h2>
+              <span className="font-mono-hud text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                ~{estimatedValue} Koin
+              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -735,13 +737,13 @@ export const MiningPage: React.FC = () => {
                 return (
                   <div
                     key={c.id}
-                    className={`p-2.5 rounded-[4px] border-2 bg-[#EFE9DC] dark:bg-[#09090B] flex items-center gap-2.5 transition-all ${
+                    className={`p-2.5 rounded-[4px] border-2 bg-[#EFE9DC] dark:bg-[#101114] flex items-center gap-2.5 transition-all ${
                       isPopping
                         ? "animate-mine-pouch border-juro-orange"
-                        : "border-charcoal/75 dark:border-[#232328]"
+                        : "border-charcoal/75 dark:border-[#3F424E]"
                     } ${locked ? "opacity-55" : ""}`}
                   >
-                    <div className="w-10 h-10 rounded-[3px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/40 dark:border-[#232328] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-[3px] bg-[#FDFBF7] dark:bg-[#1E2028] border border-charcoal/40 dark:border-[#3F424E] flex items-center justify-center shrink-0">
                       <ItemIllustration id={c.illustrationId} size={28} />
                     </div>
                     <div className="min-w-0">
@@ -752,7 +754,7 @@ export const MiningPage: React.FC = () => {
                         ×{count}
                       </p>
                       <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400">
-                        {c.sellPrice} koin
+                        {c.sellPrice} koin · Lt.{c.minFloor}+
                       </p>
                     </div>
                   </div>
@@ -760,12 +762,12 @@ export const MiningPage: React.FC = () => {
               })}
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]">
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E]">
               <Link to="/shop?tab=sell" className="block">
                 <Button
                   label={
                     estimatedValue > 0
-                      ? `Jual Kristal di Toko +${estimatedValue} Koin`
+                      ? `Jual Kristal di Toko (+${estimatedValue} Koin)`
                       : "Buka Pasar Kristal di Toko"
                   }
                   icon={Store}
@@ -781,7 +783,7 @@ export const MiningPage: React.FC = () => {
           <Card variant="warm" shadowOffset="sm" className="p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] flex items-center justify-center shrink-0">
                   <ItemIllustration id={activePickaxe.illustrationId} size={32} />
                 </div>
                 <div className="min-w-0">
@@ -793,6 +795,7 @@ export const MiningPage: React.FC = () => {
                       · Lv.{activePickaxe.level}
                     </span>
                   </div>
+
                 </div>
               </div>
 

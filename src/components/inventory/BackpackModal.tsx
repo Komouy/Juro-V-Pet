@@ -302,7 +302,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                             : "bg-juro-orange hover:bg-[#EA580C] text-white"
                         }`}
                       >
-                        <Check size={11} />
                         <span>
                           {isEquipped && hat.id !== "hat-none"
                             ? "Lepas"
@@ -357,7 +356,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                             : "bg-juro-orange hover:bg-[#EA580C] text-white cursor-pointer"
                         }`}
                       >
-                        <Check size={11} />
                         <span>{isEquipped ? "Dipakai" : "Gunakan"}</span>
                       </button>
                     </div>
