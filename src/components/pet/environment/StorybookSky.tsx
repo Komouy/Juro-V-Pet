@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import type { NormalizedWeather } from "../../../types/ui";
 import { evaluateTimeLapseAtmosphere } from "../../../features/intro/introTimeline";
+import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
 export interface StorybookSkyProps {
   weather: NormalizedWeather;
@@ -27,6 +28,10 @@ const CLOUD_BASE_PUFF: { pos: [number, number, number]; scale: [number, number, 
 };
 
 const _cloudDummy = new THREE.Object3D();
+const _introNightTop = new THREE.Color("#475569");
+const _introRainTop = new THREE.Color("#64748b");
+const _introNightBase = new THREE.Color("#334155");
+const _introRainBase = new THREE.Color("#475569");
 
 /**
  * Generates deterministic starfield positions spread from just above the horizon
@@ -222,6 +227,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     const cloudXOffsetsRef = useRef<Float32Array>(
       Float32Array.from(CLOUD_CONFIGS, (c) => c.baseX)
     );
+    const lastRainScaleRef = useRef<number>(1);
     const sunGroupRef = useRef<THREE.Group>(null);
     const moonGroupRef = useRef<THREE.Group>(null);
     const starsGroupRef = useRef<THREE.Group>(null);
@@ -378,6 +384,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
 
       topMesh.instanceMatrix.needsUpdate = true;
       baseMesh.instanceMatrix.needsUpdate = true;
+      lastRainScaleRef.current = rainScale;
     };
 
     useEffect(() => {
@@ -418,13 +425,38 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
 
       // 1. Drift instanced clouds smoothly across the sky perimeter (2 draw calls total)
       const xs = cloudXOffsetsRef.current;
-      for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
-        xs[i] += delta * CLOUD_CONFIGS[i].speed * cloudMult;
-        if (xs[i] > 48) {
-          xs[i] = -48;
+      const rainScale = activeRaining ? 1.18 : 1;
+      const topMesh = cloudTopInstancedRef.current;
+      const baseMesh = cloudBaseInstancedRef.current;
+
+      if (rainScale !== lastRainScaleRef.current) {
+        for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
+          xs[i] += delta * CLOUD_CONFIGS[i].speed * cloudMult;
+          if (xs[i] > 48) xs[i] = -48;
         }
+        syncCloudMatrices(rainScale);
+      } else if (topMesh && baseMesh) {
+        // Fast path: update X translation directly in the 4x4 matrix buffer (zero Object3D.updateMatrix calls)
+        const topArr = topMesh.instanceMatrix.array as Float32Array;
+        const baseArr = baseMesh.instanceMatrix.array as Float32Array;
+        const puffCount = CLOUD_TOP_PUFFS.length;
+        for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
+          const cfg = CLOUD_CONFIGS[i];
+          let nextX = xs[i] + delta * cfg.speed * cloudMult;
+          if (nextX > 48) nextX = -48;
+          xs[i] = nextX;
+
+          const dir = cfg.flip ? -1 : 1;
+          const s = cfg.scale * rainScale;
+          const baseOffset = i * puffCount;
+          for (let p = 0; p < puffCount; p++) {
+            topArr[(baseOffset + p) * 16 + 12] = nextX + CLOUD_TOP_PUFFS[p].pos[0] * s * dir;
+          }
+          baseArr[i * 16 + 12] = nextX + CLOUD_BASE_PUFF.pos[0] * s * dir;
+        }
+        topMesh.instanceMatrix.needsUpdate = true;
+        baseMesh.instanceMatrix.needsUpdate = true;
       }
-      syncCloudMatrices(activeRaining ? 1.18 : 1);
 
       if (introAtmo) {
         const { celestial } = introAtmo;
@@ -464,12 +496,12 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
           const rainFade = introAtmo.rainIntensity;
           cloudTopMatRef.current.color
             .set("#ffffff")
-            .lerp(new THREE.Color("#475569"), nightFade * 0.78)
-            .lerp(new THREE.Color("#64748b"), rainFade * 0.75);
+            .lerp(_introNightTop, nightFade * 0.78)
+            .lerp(_introRainTop, rainFade * 0.75);
           cloudBaseMatRef.current.color
             .set("#e2e8f0")
-            .lerp(new THREE.Color("#334155"), nightFade * 0.82)
-            .lerp(new THREE.Color("#475569"), rainFade * 0.8);
+            .lerp(_introNightBase, nightFade * 0.82)
+            .lerp(_introRainBase, rainFade * 0.8);
           cloudTopMatRef.current.opacity = 0.94 - nightFade * 0.42;
           cloudBaseMatRef.current.opacity = 0.94 - nightFade * 0.42;
         }
@@ -655,6 +687,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
           ref={cloudTopInstancedRef}
           args={[spherePuffGeo, undefined, CLOUD_CONFIGS.length * CLOUD_TOP_PUFFS.length]}
           frustumCulled={false}
+          raycast={NOOP_RAYCAST}
         >
           <meshBasicMaterial
             ref={cloudTopMatRef}
@@ -669,6 +702,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
           ref={cloudBaseInstancedRef}
           args={[spherePuffGeo, undefined, CLOUD_CONFIGS.length]}
           frustumCulled={false}
+          raycast={NOOP_RAYCAST}
         >
           <meshBasicMaterial
             ref={cloudBaseMatRef}

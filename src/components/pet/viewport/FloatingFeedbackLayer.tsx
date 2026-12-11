@@ -29,28 +29,40 @@ export const FloatingFeedbackLayer: React.FC<FloatingFeedbackLayerProps> = ({
   targetPosRef,
 }) => {
   const items = useFloatingFeedbackStore((s) => s.items);
+  const hasItems = items.length > 0;
   const [juroPos, setJuroPos] = useState<{ x: number; y: number } | null>(null);
 
-  // 60fps tracking of Juro's screen position
+  // Track Juro's screen position only while feedback badges are actively displayed
   useEffect(() => {
-    let animId: number;
+    if (!hasItems) return;
+
+    let animId = 0;
+    let lastX = Number.NaN;
+    let lastY = Number.NaN;
 
     const tick = () => {
       const cur = targetPosRef?.current;
       if (cur) {
-        setJuroPos({
-          x: cur.x,
-          y: cur.headY !== undefined ? cur.headY - 20 : cur.y - 40,
-        });
+        const nextX = Math.round(cur.x);
+        const nextY = Math.round(cur.headY !== undefined ? cur.headY - 20 : cur.y - 40);
+        if (
+          Number.isNaN(lastX) ||
+          Math.abs(nextX - lastX) >= 2 ||
+          Math.abs(nextY - lastY) >= 2
+        ) {
+          lastX = nextX;
+          lastY = nextY;
+          setJuroPos({ x: nextX, y: nextY });
+        }
       }
       animId = requestAnimationFrame(tick);
     };
 
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, [targetPosRef]);
+  }, [hasItems, targetPosRef]);
 
-  if (items.length === 0) return null;
+  if (!hasItems) return null;
 
   const defaultX = juroPos?.x ?? 200;
   const defaultY = juroPos?.y ?? 200;

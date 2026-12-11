@@ -90,7 +90,7 @@ interface MovementStepParams {
  * Advances Juro's locomotion, landmark arrivals, spring physics, collision resolution,
  * scale/squash-and-stretch, screen projection, and contact shadow in one frame.
  */
-export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
+export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
   const {
     t,
     delta,
@@ -330,6 +330,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
 
   const sleepBreath = Math.sin(t * 1.5);
   const liveSurfaceY = getTerrainHeightAt(spring.position.x, spring.position.z);
+  const inWaterNow = isWaterAt(spring.position.x, spring.position.z);
 
   if (groupRef.current) {
     const scale = spring.computeSquashAndStretch();
@@ -357,7 +358,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       scale.y = THREE.MathUtils.clamp(scale.y, 0.88, 1.18);
       scale.x = THREE.MathUtils.clamp(scale.x, 0.90, 1.12);
       scale.z = THREE.MathUtils.clamp(scale.z, 0.90, 1.12);
-      if (isWaterAt(spring.position.x, spring.position.z)) {
+      if (inWaterNow) {
         crawlScale.y *= 0.95;
         crawlScale.x *= 1.03;
         crawlScale.z *= 1.03;
@@ -366,10 +367,9 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       scale.y *= crawlScale.y;
       scale.z *= crawlScale.z;
     } else {
-      const floatingIdle = isWaterAt(spring.position.x, spring.position.z);
-      const breathRate = floatingIdle ? 2.6 : isSleepy ? 1.4 : 2.4;
+      const breathRate = inWaterNow ? 2.6 : isSleepy ? 1.4 : 2.4;
       const primaryBreath =
-        Math.sin(t * breathRate) * (floatingIdle ? 0.024 : isSleepy ? 0.012 : 0.018);
+        Math.sin(t * breathRate) * (inWaterNow ? 0.024 : isSleepy ? 0.012 : 0.018);
       const secondaryRipple = Math.sin(t * breathRate * 2.1) * 0.003;
       const totalBreath = (primaryBreath + secondaryRipple) * motionScale;
       scale.x += totalBreath;
@@ -377,7 +377,6 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       scale.y -= totalBreath * 1.1;
     }
 
-    const inWaterNow = isWaterAt(spring.position.x, spring.position.z);
     const wasInWater = _wasInWaterMap.get(spring) ?? inWaterNow;
     if (inWaterNow && !wasInWater && !isPartner) {
       soundEffects.playSplash();
@@ -526,7 +525,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
       0,
       0.003
     );
-    const shadowOnWater = isWaterAt(spring.position.x, spring.position.z);
+    const shadowOnWater = inWaterNow;
     const contactSurfaceY = shadowOnWater
       ? Math.max(rawContactY, WATER_SURFACE_Y)
       : rawContactY;
@@ -547,6 +546,8 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): void {
     const baseOpacity = THREE.MathUtils.clamp(0.82 / (1 + lift * 0.9), 0.16, 0.82);
     mat.opacity = shadowOnWater ? baseOpacity * 0.55 : baseOpacity;
   }
+
+  return liveSurfaceY;
 }
 
 export { BASE_GROUND_Y };

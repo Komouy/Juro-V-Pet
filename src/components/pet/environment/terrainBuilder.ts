@@ -9,7 +9,12 @@ import {
   groundHeightAt,
 } from "../../../engine/world/mapTerrain";
 import { buildWaterfall } from "./waterfallBuilder";
-import type { AnimatedKoi, WaterfallSystem, WorldBuildContext } from "./worldBuilderTypes";
+import {
+  disableRaycast,
+  type AnimatedKoi,
+  type WaterfallSystem,
+  type WorldBuildContext,
+} from "./worldBuilderTypes";
 
 export interface TerrainAndWaterResult {
   terrainMesh: THREE.Mesh;
@@ -352,25 +357,44 @@ export function buildTerrainAndWater(
     [14.2, 13.5, 0.64, true],
     [17.8, 17.6, 0.52, false],
   ];
-  for (const [lx, lz, lr, hasFlower] of lilySpecs) {
-    const pad = new THREE.Mesh(sharedLilyPadGeo, lilyMat);
-    pad.position.set(lx, -0.28, lz);
-    pad.scale.set(lr, 1, lr);
-    pad.rotation.y = lx * 1.1;
-    rootGroup.add(pad);
+
+  const floraDummy = new THREE.Object3D();
+  const lilyInst = new THREE.InstancedMesh(sharedLilyPadGeo, lilyMat, lilySpecs.length);
+  const petalPositions: Array<[number, number, number]> = [];
+  for (let i = 0; i < lilySpecs.length; i++) {
+    const [lx, lz, lr, hasFlower] = lilySpecs[i];
+    floraDummy.position.set(lx, -0.28, lz);
+    floraDummy.rotation.set(0, lx * 1.1, 0);
+    floraDummy.scale.set(lr, 1, lr);
+    floraDummy.updateMatrix();
+    lilyInst.setMatrixAt(i, floraDummy.matrix);
 
     if (hasFlower) {
-      const flowerGroup = new THREE.Group();
-      flowerGroup.position.set(lx, -0.24, lz);
       for (let p = 0; p < 5; p++) {
-        const petal = new THREE.Mesh(sharedLotusPetalGeo, lotusMat);
         const ang = (p / 5) * Math.PI * 2;
-        petal.position.set(Math.cos(ang) * 0.12, 0.06, Math.sin(ang) * 0.12);
-        petal.scale.set(1.2, 0.7, 0.9);
-        flowerGroup.add(petal);
+        petalPositions.push([lx + Math.cos(ang) * 0.12, -0.18, lz + Math.sin(ang) * 0.12]);
       }
-      rootGroup.add(flowerGroup);
     }
+  }
+  lilyInst.instanceMatrix.needsUpdate = true;
+  lilyInst.computeBoundingSphere();
+  disableRaycast(lilyInst);
+  rootGroup.add(lilyInst);
+
+  if (petalPositions.length > 0) {
+    const lotusInst = new THREE.InstancedMesh(sharedLotusPetalGeo, lotusMat, petalPositions.length);
+    for (let i = 0; i < petalPositions.length; i++) {
+      const [px, py, pz] = petalPositions[i];
+      floraDummy.position.set(px, py, pz);
+      floraDummy.rotation.set(0, 0, 0);
+      floraDummy.scale.set(1.2, 0.7, 0.9);
+      floraDummy.updateMatrix();
+      lotusInst.setMatrixAt(i, floraDummy.matrix);
+    }
+    lotusInst.instanceMatrix.needsUpdate = true;
+    lotusInst.computeBoundingSphere();
+    disableRaycast(lotusInst);
+    rootGroup.add(lotusInst);
   }
 
   const reedStemMat = trackMat(new THREE.MeshStandardMaterial({ color: "#58a346", roughness: 0.82 }));
@@ -384,20 +408,40 @@ export function buildTerrainAndWater(
     [11.4, 13.0],
     [17.6, 15.8],
   ];
+  const reedCount = reedCoords.length * 3;
+  const reedStemInst = new THREE.InstancedMesh(sharedReedStemGeo, reedStemMat, reedCount);
+  const reedHeadInst = new THREE.InstancedMesh(sharedReedHeadGeo, reedHeadMat, reedCount);
+  let reedIdx = 0;
   for (const [rx, rz] of reedCoords) {
     for (let k = 0; k < 3; k++) {
-      const stalk = new THREE.Group();
-      stalk.position.set(rx + (k - 1) * 0.28, -0.35, rz + ((k % 2) - 0.5) * 0.25);
-      const stem = new THREE.Mesh(sharedReedStemGeo, reedStemMat);
-      stem.position.y = 0.5;
-      stalk.add(stem);
-      const head = new THREE.Mesh(sharedReedHeadGeo, reedHeadMat);
-      head.position.y = 0.9;
-      stalk.add(head);
-      stalk.rotation.z = (k - 1) * 0.08;
-      rootGroup.add(stalk);
+      const baseX = rx + (k - 1) * 0.28;
+      const baseY = -0.35;
+      const baseZ = rz + ((k % 2) - 0.5) * 0.25;
+      const tiltZ = (k - 1) * 0.08;
+      const sinT = Math.sin(tiltZ);
+      const cosT = Math.cos(tiltZ);
+
+      floraDummy.position.set(baseX - sinT * 0.5, baseY + cosT * 0.5, baseZ);
+      floraDummy.rotation.set(0, 0, tiltZ);
+      floraDummy.scale.set(1, 1, 1);
+      floraDummy.updateMatrix();
+      reedStemInst.setMatrixAt(reedIdx, floraDummy.matrix);
+
+      floraDummy.position.set(baseX - sinT * 0.9, baseY + cosT * 0.9, baseZ);
+      floraDummy.updateMatrix();
+      reedHeadInst.setMatrixAt(reedIdx, floraDummy.matrix);
+      reedIdx++;
     }
   }
+  reedStemInst.instanceMatrix.needsUpdate = true;
+  reedStemInst.computeBoundingSphere();
+  disableRaycast(reedStemInst);
+  rootGroup.add(reedStemInst);
+
+  reedHeadInst.instanceMatrix.needsUpdate = true;
+  reedHeadInst.computeBoundingSphere();
+  disableRaycast(reedHeadInst);
+  rootGroup.add(reedHeadInst);
 
   // Articulated Storybook Koi Fish (River Canal + Lotus Pond) & Ducklings
   const koiBodyGeo = trackGeo(new THREE.SphereGeometry(0.145, 12, 10));
@@ -637,6 +681,7 @@ export function buildTerrainAndWater(
     tailPivot.add(lowerTail);
 
     koiGroup.add(tailPivot);
+    disableRaycast(koiGroup);
     rootGroup.add(koiGroup);
 
     kois.push({
@@ -681,6 +726,7 @@ export function buildTerrainAndWater(
     beak.rotation.x = Math.PI / 2;
     duckGroup.add(beak);
 
+    disableRaycast(duckGroup);
     rootGroup.add(duckGroup);
     kois.push({
       group: duckGroup,

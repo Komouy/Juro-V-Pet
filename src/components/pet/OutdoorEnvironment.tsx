@@ -239,51 +239,47 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       if (!worldRef.current) return;
       const { kois, rain, lanternLights, lanternBulbs, waterfall } = worldRef.current;
 
+      const dt = Math.min(delta, 0.1);
+      const elapsed = state.clock.elapsedTime;
+
       // Animate flowing river surface downstream & cascading waterfall streaks downward
       if (textures.waterPixel) {
-        textures.waterPixel.offset.x = (state.clock.elapsedTime * 0.015) % 1;
-        textures.waterPixel.offset.y = -((state.clock.elapsedTime * 0.16) % 1);
+        textures.waterPixel.offset.x = (elapsed * 0.015) % 1;
+        textures.waterPixel.offset.y = -((elapsed * 0.16) % 1);
       }
       if (textures.waterfallPixel) {
-        textures.waterfallPixel.offset.y = -((state.clock.elapsedTime * 1.15) % 1);
+        textures.waterfallPixel.offset.y = -((elapsed * 1.15) % 1);
       }
       if (waterfall && waterfall.mistPuffs.length > 0) {
-        const wt = state.clock.elapsedTime;
+        const mistArr = waterfall.mistMesh.instanceMatrix.array as Float32Array;
         for (let m = 0; m < waterfall.mistPuffs.length; m++) {
           const puff = waterfall.mistPuffs[m];
-          const wave = Math.sin(wt * puff.speed + puff.phase);
-          const pulse = 0.88 + 0.16 * Math.sin(wt * puff.speed * 1.3 + puff.phase);
+          const wave = Math.sin(elapsed * puff.speed + puff.phase);
+          const pulse = 0.88 + 0.16 * Math.sin(elapsed * puff.speed * 1.3 + puff.phase);
+          const off = m * 16;
           if (puff.isBase) {
-            puff.mesh.position.set(
-              puff.baseX + Math.cos(wt * 0.9 + puff.phase) * 0.28,
-              puff.baseY + Math.abs(wave) * 0.42,
-              puff.baseZ + Math.sin(wt * 1.1 + puff.phase) * 0.22
-            );
-            puff.mesh.scale.set(
-              puff.baseScale * 1.35 * pulse,
-              puff.baseScale * 0.85 * pulse,
-              puff.baseScale * 1.15 * pulse
-            );
+            mistArr[off] = puff.baseScale * 1.35 * pulse;
+            mistArr[off + 5] = puff.baseScale * 0.85 * pulse;
+            mistArr[off + 10] = puff.baseScale * 1.15 * pulse;
+            mistArr[off + 12] = puff.baseX + Math.cos(elapsed * 0.9 + puff.phase) * 0.28;
+            mistArr[off + 13] = puff.baseY + Math.abs(wave) * 0.42;
+            mistArr[off + 14] = puff.baseZ + Math.sin(elapsed * 1.1 + puff.phase) * 0.22;
           } else {
-            puff.mesh.position.set(
-              puff.baseX,
-              puff.baseY + wave * 0.07,
-              puff.baseZ + Math.abs(wave) * 0.12
-            );
-            puff.mesh.scale.set(
-              puff.baseScale * 1.25 * pulse,
-              puff.baseScale * 0.68 * pulse,
-              puff.baseScale * 0.9 * pulse
-            );
+            mistArr[off] = puff.baseScale * 1.25 * pulse;
+            mistArr[off + 5] = puff.baseScale * 0.68 * pulse;
+            mistArr[off + 10] = puff.baseScale * 0.9 * pulse;
+            mistArr[off + 12] = puff.baseX;
+            mistArr[off + 13] = puff.baseY + wave * 0.07;
+            mistArr[off + 14] = puff.baseZ + Math.abs(wave) * 0.12;
           }
         }
+        waterfall.mistMesh.instanceMatrix.needsUpdate = true;
       }
 
       // Animate swimming koi along canal/pond with tangent heading, S-wave sway, fin paddling & water depth
-      const elapsed = state.clock.elapsedTime;
       for (let i = 0; i < kois.length; i++) {
         const k = kois[i];
-        k.phase += delta * k.speed;
+        k.phase += dt * k.speed;
 
         const rot = k.pathRotation ?? 0;
         const cosR = Math.cos(rot);
@@ -291,12 +287,14 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         const meander = k.meanderAmp ?? 0;
 
         // Local elliptical patrol + gentle sinusoidal river weave
-        const lx = Math.cos(k.phase) * k.radiusX;
-        const lz = Math.sin(k.phase) * k.radiusZ + Math.sin(k.phase * 3.0) * meander;
+        const cosP = Math.cos(k.phase);
+        const sinP = Math.sin(k.phase);
+        const lx = cosP * k.radiusX;
+        const lz = sinP * k.radiusZ + (meander !== 0 ? Math.sin(k.phase * 3.0) * meander : 0);
 
         // Derivatives w.r.t. phase for exact forward tangent direction
-        const dlx = -Math.sin(k.phase) * k.radiusX;
-        const dlz = Math.cos(k.phase) * k.radiusZ + Math.cos(k.phase * 3.0) * 3.0 * meander;
+        const dlx = -sinP * k.radiusX;
+        const dlz = cosP * k.radiusZ + (meander !== 0 ? Math.cos(k.phase * 3.0) * 3.0 * meander : 0);
 
         const wx = k.centerX + lx * cosR - lz * sinR;
         const wz = k.centerZ + lx * sinR + lz * cosR;
@@ -333,7 +331,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       const isRaining = introAtmo ? introAtmo.isRaining : (isRainingProp ?? isRainingWeather(weather));
       if (rain.mesh.visible !== isRaining) {
         rain.mesh.visible = isRaining;
-        rain.ripples.forEach((r) => (r.visible = isRaining));
+        for (let r = 0; r < rain.ripples.length; r++) {
+          rain.ripples[r].visible = isRaining;
+        }
       }
 
       if (isRaining) {
@@ -342,7 +342,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         const count = rain.count;
         const matrixArray = rain.mesh.instanceMatrix.array as Float32Array;
         for (let i = 0; i < count; i++) {
-          let nextY = pos[i * 3 + 1] - speeds[i] * delta;
+          let nextY = pos[i * 3 + 1] - speeds[i] * dt;
           if (nextY < -0.3) {
             nextY = 16 + ((i * 0.6180339) % 1) * 4;
           }
@@ -353,7 +353,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         rain.mesh.instanceMatrix.needsUpdate = true;
 
         for (let r = 0; r < rain.ripples.length; r++) {
-          rain.ripplePhases[r] += delta * 1.5;
+          rain.ripplePhases[r] += dt * 1.5;
           if (rain.ripplePhases[r] > 1.0) rain.ripplePhases[r] = 0;
           const s = 0.5 + rain.ripplePhases[r] * 1.2;
           rain.ripples[r].scale.set(s, s, s);
@@ -399,6 +399,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
       // Adjust lantern light visibility & intensity to optimize mobile GPU shader passes
       if (lanternLights.length > 0) {
+        const lerpAlpha = Math.min(1, dt * 3.0);
         for (let l = 0; l < lanternLights.length; l++) {
           const lt = lanternLights[l];
           const isBedLamp = Boolean(lt.userData?.isBedLamp);
@@ -412,22 +413,33 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             lt.intensity = THREE.MathUtils.lerp(
               lt.intensity,
               currTargetIntensity,
-              delta * 3.0
+              lerpAlpha
             );
           }
         }
+        let updatedSharedBulb = false;
+        let updatedBedBulb = false;
         for (let b = 0; b < lanternBulbs.length; b++) {
           const bulb = lanternBulbs[b];
           const isBedBulb = Boolean(bulb.userData?.isBedLamp);
+          if (isBedBulb) {
+            if (updatedBedBulb) continue;
+            updatedBedBulb = true;
+          } else {
+            if (updatedSharedBulb) continue;
+            updatedSharedBulb = true;
+          }
           const mat = bulb.material as THREE.MeshStandardMaterial;
           if (mat) {
             // Saat malam hari, HANYA bohlam kasur yang menyala, bohlam lain padam (0)
             const currTargetEmissive = isNight && !isBedBulb ? 0 : targetEmissive;
-            mat.emissiveIntensity = THREE.MathUtils.lerp(
-              mat.emissiveIntensity,
-              currTargetEmissive,
-              delta * 3.0
-            );
+            if (Math.abs(mat.emissiveIntensity - currTargetEmissive) > 0.005) {
+              mat.emissiveIntensity = THREE.MathUtils.lerp(
+                mat.emissiveIntensity,
+                currTargetEmissive,
+                lerpAlpha
+              );
+            }
           }
         }
       }

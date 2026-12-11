@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { WATER_SURFACE_Y, WATERFALL_MOUTH } from "../../../engine/world/mapTerrain";
-import type { WaterfallMistPuff, WaterfallSystem, WorldBuildContext } from "./worldBuilderTypes";
+import {
+  disableRaycast,
+  type WaterfallMistPuff,
+  type WaterfallSystem,
+  type WorldBuildContext,
+} from "./worldBuilderTypes";
 
 /**
  * Builds the 3D cascading waterfall at the southern-east island cliff edge,
@@ -104,7 +109,7 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
   const foamVeil = new THREE.Mesh(buildCascadeGeometry(4.2, X_OFFSET, -0.22, 8.6, 8, 12), foamVeilMat);
   wfGroup.add(foamVeil);
 
-  // 2. Frothy Crest Foam Bar & Animated Mist Puffs (lip + bottom plume)
+  // 2. Frothy Crest Foam Bar & Animated Mist Puffs (single InstancedMesh draw call)
   const mistMat = trackMat(
     new THREE.MeshBasicMaterial({
       color: "#f4fbff",
@@ -122,13 +127,8 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
     const px = X_OFFSET - 2.15 + (i / (crestCount - 1)) * 4.3;
     const py = 0.02;
     const pz = 0.08 + ((i % 2) * 0.16);
-    const puff = new THREE.Mesh(mistGeo, mistMat);
-    puff.position.set(px, py, pz);
     const scale = 0.65 + (i % 3) * 0.18;
-    puff.scale.set(scale * 1.25, scale * 0.68, scale * 0.9);
-    wfGroup.add(puff);
     mistPuffs.push({
-      mesh: puff,
       baseX: px,
       baseY: py,
       baseZ: pz,
@@ -145,13 +145,8 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
     const px = X_OFFSET - 2.3 + (i / (plumeCount - 1)) * 4.6;
     const py = -7.85 + (i % 2) * 0.35;
     const pz = 1.28 + ((i % 3) - 1) * 0.22;
-    const puff = new THREE.Mesh(mistGeo, mistMat);
-    puff.position.set(px, py, pz);
     const scale = 1.1 + (i % 3) * 0.28;
-    puff.scale.set(scale * 1.35, scale * 0.85, scale * 1.15);
-    wfGroup.add(puff);
     mistPuffs.push({
-      mesh: puff,
       baseX: px,
       baseY: py,
       baseZ: pz,
@@ -161,6 +156,23 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
       isBase: true,
     });
   }
+
+  const mistMesh = new THREE.InstancedMesh(mistGeo, mistMat, mistPuffs.length);
+  mistMesh.frustumCulled = false;
+  const mistDummy = new THREE.Object3D();
+  for (let i = 0; i < mistPuffs.length; i++) {
+    const p = mistPuffs[i];
+    mistDummy.position.set(p.baseX, p.baseY, p.baseZ);
+    if (p.isBase) {
+      mistDummy.scale.set(p.baseScale * 1.35, p.baseScale * 0.85, p.baseScale * 1.15);
+    } else {
+      mistDummy.scale.set(p.baseScale * 1.25, p.baseScale * 0.68, p.baseScale * 0.9);
+    }
+    mistDummy.updateMatrix();
+    mistMesh.setMatrixAt(i, mistDummy.matrix);
+  }
+  mistMesh.instanceMatrix.needsUpdate = true;
+  wfGroup.add(mistMesh);
 
   // 3. Flanking Boulders at Waterfall Lip (1 rock on left, 1 rock on right)
   const boulderGeo = trackGeo(new THREE.DodecahedronGeometry(0.95, 1));
@@ -193,6 +205,7 @@ export function buildWaterfall(ctx: WorldBuildContext): WaterfallSystem {
   rightRock.receiveShadow = shadowsEnabled;
   wfGroup.add(rightRock);
 
+  disableRaycast(wfGroup);
   rootGroup.add(wfGroup);
-  return { group: wfGroup, mistPuffs };
+  return { group: wfGroup, mistMesh, mistPuffs };
 }

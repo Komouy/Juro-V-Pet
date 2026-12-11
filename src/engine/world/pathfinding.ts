@@ -9,7 +9,6 @@ import {
   WALKABLE_RADIUS,
   distanceToCanalAxis,
   generateWorldProps,
-  isInCanalOrPond,
   isOnCobblePath,
   isOnTrail,
 } from "./mapTerrain";
@@ -67,8 +66,9 @@ export function buildNavGrid(trees: TreeSpec[], rocks: RockSpec[]): NavGrid {
       }
 
       // Water bodies: Juro floats & wades across the meandering river smoothly!
-      const { dist: cDist } = distanceToCanalAxis(x, z);
-      if (isInCanalOrPond(x, z) || cDist < 2.55) {
+      const { dist: cDist, t: cT } = distanceToCanalAxis(x, z);
+      const halfWidth = cT > 0.88 ? 2.55 : 2.35;
+      if (cDist < halfWidth || cDist < 2.55) {
         walkable[idx] = 1;
         cost[idx] = 1.15;
         kind[idx] = "water";
@@ -93,14 +93,19 @@ export function buildNavGrid(trees: TreeSpec[], rocks: RockSpec[]): NavGrid {
   }
 
   const blockRadius = (wx: number, wz: number, r: number) => {
+    const rSq = r * r;
     const minGx = Math.max(0, Math.floor(wx - r + HALF_WORLD));
     const maxGx = Math.min(size - 1, Math.floor(wx + r + HALF_WORLD));
     const minGz = Math.max(0, Math.floor(wz - r + HALF_WORLD));
     const maxGz = Math.min(size - 1, Math.floor(wz + r + HALF_WORLD));
     for (let gz = minGz; gz <= maxGz; gz++) {
+      const pz = gz - HALF_WORLD + 0.5;
+      const dz = pz - wz;
+      const dzSq = dz * dz;
       for (let gx = minGx; gx <= maxGx; gx++) {
-        const p = gridToWorld(gx, gz);
-        if (Math.hypot(p.x - wx, p.z - wz) <= r) {
+        const px = gx - HALF_WORLD + 0.5;
+        const dx = px - wx;
+        if (dx * dx + dzSq <= rSq) {
           const idx = gz * size + gx;
           walkable[idx] = 0;
           cost[idx] = 999;
@@ -166,16 +171,55 @@ function findNearestWalkable(grid: NavGrid, start: GridPoint): GridPoint | null 
 export function hasLineOfSight(grid: NavGrid, a: WorldPoint, b: WorldPoint): boolean {
   const dist = Math.hypot(b.x - a.x, b.z - a.z);
   const steps = Math.ceil(dist * 3.5);
+  const maxIdx = grid.size - 1;
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
     const x = a.x + (b.x - a.x) * t;
     const z = a.z + (b.z - a.z) * t;
-    const g = worldToGrid(x, z);
-    if (grid.walkable[g.gz * grid.size + g.gx] === 0) {
+    const gx = Math.max(0, Math.min(maxIdx, Math.floor(x + HALF_WORLD)));
+    const gz = Math.max(0, Math.min(maxIdx, Math.floor(z + HALF_WORLD)));
+    if (grid.walkable[gz * grid.size + gx] === 0) {
       return false;
     }
   }
   return true;
+}
+
+const ASTAR_DIRS: ReadonlyArray<readonly [number, number, number]> = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, Math.SQRT2],
+  [1, -1, Math.SQRT2],
+  [-1, 1, Math.SQRT2],
+  [-1, -1, Math.SQRT2],
+];
+
+// Reusable A* scratch buffers to avoid per-tap TypedArray allocations on Android
+let _scratchTotal = 0;
+let _gScore = new Float32Array(0);
+let _fScore = new Float32Array(0);
+let _cameFrom = new Int32Array(0);
+let _closed = new Uint8Array(0);
+let _heap = new Int32Array(0);
+let _heapPos = new Int32Array(0);
+
+function ensureAStarScratch(total: number): void {
+  if (_scratchTotal !== total) {
+    _scratchTotal = total;
+    _gScore = new Float32Array(total);
+    _fScore = new Float32Array(total);
+    _cameFrom = new Int32Array(total);
+    _closed = new Uint8Array(total);
+    _heap = new Int32Array(total);
+    _heapPos = new Int32Array(total);
+  }
+  _gScore.fill(Infinity);
+  _fScore.fill(Infinity);
+  _cameFrom.fill(-1);
+  _closed.fill(0);
+  _heapPos.fill(-1);
 }
 
 /**
@@ -199,51 +243,77 @@ export function findPath(grid: NavGrid, from: WorldPoint, to: WorldPoint): World
     return [{ x: to.x, z: to.z }];
   }
 
-  const gScore = new Float32Array(total).fill(Infinity);
-  const fScore = new Float32Array(total).fill(Infinity);
-  const cameFrom = new Int32Array(total).fill(-1);
-  const closed = new Uint8Array(total);
-  const inOpen = new Uint8Array(total);
+  ensureAStarScratch(total);
 
-  const openList: number[] = [startIdx];
-  inOpen[startIdx] = 1;
-  gScore[startIdx] = 0;
-  fScore[startIdx] = Math.hypot(goal.gx - start.gx, goal.gz - start.gz);
+  let heapSize = 0;
 
-  const dirs = [
-    [1, 0, 1],
-    [-1, 0, 1],
-    [0, 1, 1],
-    [0, -1, 1],
-    [1, 1, Math.SQRT2],
-    [1, -1, Math.SQRT2],
-    [-1, 1, Math.SQRT2],
-    [-1, -1, Math.SQRT2],
-  ];
-
-  while (openList.length > 0) {
-    let bestPos = 0;
-    let bestF = fScore[openList[0]];
-    for (let i = 1; i < openList.length; i++) {
-      const f = fScore[openList[i]];
-      if (f < bestF) {
-        bestF = f;
-        bestPos = i;
-      }
+  const siftUp = (pos: number) => {
+    const node = _heap[pos];
+    const nodeF = _fScore[node];
+    while (pos > 0) {
+      const parentPos = (pos - 1) >> 1;
+      const parent = _heap[parentPos];
+      if (nodeF >= _fScore[parent]) break;
+      _heap[pos] = parent;
+      _heapPos[parent] = pos;
+      pos = parentPos;
     }
-    const current = openList[bestPos];
-    openList[bestPos] = openList[openList.length - 1];
-    openList.pop();
-    inOpen[current] = 0;
+    _heap[pos] = node;
+    _heapPos[node] = pos;
+  };
+
+  const siftDown = (pos: number) => {
+    const node = _heap[pos];
+    const nodeF = _fScore[node];
+    const half = heapSize >> 1;
+    while (pos < half) {
+      let childPos = (pos << 1) + 1;
+      let child = _heap[childPos];
+      let childF = _fScore[child];
+      const rightPos = childPos + 1;
+      if (rightPos < heapSize) {
+        const right = _heap[rightPos];
+        const rightF = _fScore[right];
+        if (rightF < childF) {
+          childPos = rightPos;
+          child = right;
+          childF = rightF;
+        }
+      }
+      if (nodeF <= childF) break;
+      _heap[pos] = child;
+      _heapPos[child] = pos;
+      pos = childPos;
+    }
+    _heap[pos] = node;
+    _heapPos[node] = pos;
+  };
+
+  _gScore[startIdx] = 0;
+  _fScore[startIdx] = Math.hypot(goal.gx - start.gx, goal.gz - start.gz);
+  _heap[0] = startIdx;
+  _heapPos[startIdx] = 0;
+  heapSize = 1;
+
+  while (heapSize > 0) {
+    const current = _heap[0];
+    _heapPos[current] = -1;
+    heapSize--;
+    if (heapSize > 0) {
+      const last = _heap[heapSize];
+      _heap[0] = last;
+      _heapPos[last] = 0;
+      siftDown(0);
+    }
 
     if (current === goalIdx) {
       const rawWorld: WorldPoint[] = [];
       let cur = current;
       while (cur !== -1 && cur !== startIdx) {
         const cx = cur % size;
-        const cz = Math.floor(cur / size);
+        const cz = (cur / size) | 0;
         rawWorld.push(gridToWorld(cx, cz));
-        cur = cameFrom[cur];
+        cur = _cameFrom[cur];
       }
       rawWorld.reverse();
       if (rawWorld.length === 0) return [{ x: to.x, z: to.z }];
@@ -272,20 +342,20 @@ export function findPath(grid: NavGrid, from: WorldPoint, to: WorldPoint): World
       return smoothed;
     }
 
-    closed[current] = 1;
+    _closed[current] = 1;
     const cx = current % size;
-    const cz = Math.floor(current / size);
+    const cz = (current / size) | 0;
 
-    for (let d = 0; d < dirs.length; d++) {
-      const dx = dirs[d][0];
-      const dz = dirs[d][1];
-      const stepDist = dirs[d][2];
+    for (let d = 0; d < ASTAR_DIRS.length; d++) {
+      const dx = ASTAR_DIRS[d][0];
+      const dz = ASTAR_DIRS[d][1];
+      const stepDist = ASTAR_DIRS[d][2];
       const nx = cx + dx;
       const nz = cz + dz;
       if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
 
       const nIdx = nz * size + nx;
-      if (closed[nIdx] || grid.walkable[nIdx] === 0) continue;
+      if (_closed[nIdx] || grid.walkable[nIdx] === 0) continue;
 
       if (dx !== 0 && dz !== 0) {
         if (grid.walkable[cz * size + nx] === 0 || grid.walkable[nz * size + cx] === 0) {
@@ -293,15 +363,20 @@ export function findPath(grid: NavGrid, from: WorldPoint, to: WorldPoint): World
         }
       }
 
-      const tentativeG = gScore[current] + stepDist * grid.cost[nIdx];
-      if (tentativeG < gScore[nIdx]) {
-        cameFrom[nIdx] = current;
-        gScore[nIdx] = tentativeG;
+      const tentativeG = _gScore[current] + stepDist * grid.cost[nIdx];
+      if (tentativeG < _gScore[nIdx]) {
+        _cameFrom[nIdx] = current;
+        _gScore[nIdx] = tentativeG;
         const h = Math.hypot(goal.gx - nx, goal.gz - nz);
-        fScore[nIdx] = tentativeG + h;
-        if (!inOpen[nIdx]) {
-          openList.push(nIdx);
-          inOpen[nIdx] = 1;
+        _fScore[nIdx] = tentativeG + h;
+        const existingPos = _heapPos[nIdx];
+        if (existingPos === -1) {
+          _heap[heapSize] = nIdx;
+          _heapPos[nIdx] = heapSize;
+          siftUp(heapSize);
+          heapSize++;
+        } else {
+          siftUp(existingPos);
         }
       }
     }

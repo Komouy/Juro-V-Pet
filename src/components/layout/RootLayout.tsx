@@ -78,7 +78,7 @@ export const RootLayout: React.FC = () => {
         }`}
       >
         {/* Persistent Live 3D Juro Viewport (pauses WebGL loop while overlay or modal covers screen) */}
-        <HomePage isPaused={isOverlayOpen || isHubModalOpen} />
+        <HomePage isPaused={isOverlayOpen || isHubModalOpen || isJournalOpen} />
 
         {/* Handheld Expansion Screen Overlay for Toko, Tambang, Evolusi & Pengaturan */}
         {isOverlayOpen && (

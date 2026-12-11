@@ -3,10 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { PixelInput } from "../components/ui/PixelInput";
+import { PixelSegmented, type SegmentOption } from "../components/ui/PixelSegmented";
 import { PixelSwitch } from "../components/ui/PixelSwitch";
 import { CaregiverHubPanel } from "../components/caregiver/CaregiverHubModal";
 import { usePetStore } from "../stores/petStore";
 import { useUIStore } from "../stores/uiStore";
+import type { GraphicsQualitySetting } from "../engine/world/graphicsProfile";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { persistenceService } from "../services/persistenceService";
 import { notificationService } from "../services/notificationService";
@@ -37,11 +39,20 @@ export const SettingsPage: React.FC = () => {
     soundEnabled,
     scanlinesEnabled,
     actionMenuStyle,
+    graphicsQuality,
     toggleTheme,
     toggleSound,
     toggleScanlines,
     setActionMenuStyle,
+    setGraphicsQuality,
   } = useUIStore();
+
+  const graphicsOptions: SegmentOption<GraphicsQualitySetting>[] = [
+    { value: "auto", label: "Otomatis" },
+    { value: "low", label: "Ringan" },
+    { value: "balanced", label: "Seimbang" },
+    { value: "high", label: "Tinggi" },
+  ];
   const [draftName, setDraftName] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -273,6 +284,27 @@ export const SettingsPage: React.FC = () => {
                 checked={scanlinesEnabled}
                 onChange={toggleScanlines}
               />
+              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]" />
+              <div className="space-y-2">
+                <div>
+                  <div className="text-xs font-semibold text-charcoal dark:text-white">
+                    Kualitas Grafis 3D
+                  </div>
+                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-relaxed mt-0.5">
+                    Otomatis menyesuaikan detail 3D agar ringan di perangkat Android.
+                  </p>
+                </div>
+                <PixelSegmented
+                  size="sm"
+                  fullWidth
+                  value={graphicsQuality}
+                  onChange={(value) => {
+                    setGraphicsQuality(value);
+                    soundEffects.playPop();
+                  }}
+                  options={graphicsOptions}
+                />
+              </div>
             </div>
           </Card>
 

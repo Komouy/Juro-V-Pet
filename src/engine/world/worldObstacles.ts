@@ -122,22 +122,24 @@ function getPropSpatialGrid(): Map<number, SolidObstacle[]> {
   return grid;
 }
 
-function getNearbyPropObstacles(x: number, z: number): SolidObstacle[] {
+const _nearbyPropsScratch: SolidObstacle[] = [];
+
+function fillNearbyPropObstacles(x: number, z: number): SolidObstacle[] {
   const grid = getPropSpatialGrid();
   const cx = Math.floor(x / PROP_CELL_SIZE);
   const cz = Math.floor(z / PROP_CELL_SIZE);
-  const results: SolidObstacle[] = [];
+  _nearbyPropsScratch.length = 0;
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const bucket = grid.get(propCellKey(cx + dx, cz + dz));
       if (bucket) {
         for (let i = 0; i < bucket.length; i++) {
-          results.push(bucket[i]);
+          _nearbyPropsScratch.push(bucket[i]);
         }
       }
     }
   }
-  return results;
+  return _nearbyPropsScratch;
 }
 
 function shouldSkipLandmarkObstacle(
@@ -146,24 +148,23 @@ function shouldSkipLandmarkObstacle(
   isSittingOrHeadingToBench: boolean,
   isBouncingOrHeadingToTrampoline: boolean
 ): boolean {
-  if (
-    isSleepingOrHeading &&
-    (obs.tag === "bed-frame" || Math.hypot(obs.x - JURO_BED_POS.x, obs.z - JURO_BED_POS.z) < 2.35)
-  ) {
-    return true;
+  if (isSleepingOrHeading) {
+    if (obs.tag === "bed-frame") return true;
+    const dx = obs.x - JURO_BED_POS.x;
+    const dz = obs.z - JURO_BED_POS.z;
+    if (dx * dx + dz * dz < 5.5225) return true;
   }
-  if (
-    isSittingOrHeadingToBench &&
-    (obs.tag === "bench" || Math.hypot(obs.x - JURO_BENCH_POS.x, obs.z - JURO_BENCH_POS.z) < 2.35)
-  ) {
-    return true;
+  if (isSittingOrHeadingToBench) {
+    if (obs.tag === "bench") return true;
+    const dx = obs.x - JURO_BENCH_POS.x;
+    const dz = obs.z - JURO_BENCH_POS.z;
+    if (dx * dx + dz * dz < 5.5225) return true;
   }
-  if (
-    isBouncingOrHeadingToTrampoline &&
-    (obs.tag === "trampoline" ||
-      Math.hypot(obs.x - JURO_TRAMPOLINE_POS.x, obs.z - JURO_TRAMPOLINE_POS.z) < 0.75)
-  ) {
-    return true;
+  if (isBouncingOrHeadingToTrampoline) {
+    if (obs.tag === "trampoline") return true;
+    const dx = obs.x - JURO_TRAMPOLINE_POS.x;
+    const dz = obs.z - JURO_TRAMPOLINE_POS.z;
+    if (dx * dx + dz * dz < 0.5625) return true;
   }
   return false;
 }
@@ -188,39 +189,34 @@ export function isInsideObstacle(
     ) {
       continue;
     }
-    if (Math.hypot(x - obs.x, z - obs.z) < obs.radius + pad) {
+    const dx = x - obs.x;
+    const dz = z - obs.z;
+    const r = obs.radius + pad;
+    if (dx * dx + dz * dz < r * r) {
       return true;
     }
   }
 
-  const nearbyProps = getNearbyPropObstacles(x, z);
+  const nearbyProps = fillNearbyPropObstacles(x, z);
   for (let i = 0; i < nearbyProps.length; i++) {
     const prop = nearbyProps[i];
-    if (Math.hypot(x - prop.x, z - prop.z) < prop.radius + pad) {
+    const dx = x - prop.x;
+    const dz = z - prop.z;
+    const r = prop.radius + pad;
+    if (dx * dx + dz * dz < r * r) {
       return true;
     }
   }
 
-  if (!isSleepingOrHeading && Math.hypot(x - JURO_BED_POS.x, z - JURO_BED_POS.z) < 0.55 + pad) {
-    return true;
+  if (!isSleepingOrHeading) {
+    const dx = x - JURO_BED_POS.x;
+    const dz = z - JURO_BED_POS.z;
+    const r = 0.55 + pad;
+    if (dx * dx + dz * dz < r * r) {
+      return true;
+    }
   }
   return false;
-}
-
-function pushOutOfCircle(
-  rx: number,
-  rz: number,
-  cx: number,
-  cz: number,
-  minDist: number
-): { x: number; z: number; pushed: boolean } {
-  const dx = rx - cx;
-  const dz = rz - cz;
-  const dist = Math.hypot(dx, dz);
-  if (dist >= minDist) return { x: rx, z: rz, pushed: false };
-  const nx = dist > 0.0001 ? dx / dist : 1;
-  const nz = dist > 0.0001 ? dz / dist : 0;
-  return { x: cx + nx * minDist, z: cz + nz * minDist, pushed: true };
 }
 
 export function resolveHorizontalCollisions(
@@ -237,7 +233,9 @@ export function resolveHorizontalCollisions(
   let rx = initialClamped.x;
   let rz = initialClamped.z;
   let hitObstacle = false;
-  const nearbyProps = getNearbyPropObstacles(rx, rz);
+  const nearbyProps = fillNearbyPropObstacles(rx, rz);
+  const bedMinDist = 0.55 + petRadius;
+  const bedMinDistSq = bedMinDist * bedMinDist;
 
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < MAP_OBSTACLES.length; i++) {
@@ -253,10 +251,16 @@ export function resolveHorizontalCollisions(
         continue;
       }
       if (bottomY >= obs.topY) continue;
-      const res = pushOutOfCircle(rx, rz, obs.x, obs.z, obs.radius + petRadius);
-      if (res.pushed) {
-        rx = res.x;
-        rz = res.z;
+      const minDist = obs.radius + petRadius;
+      const dx = rx - obs.x;
+      const dz = rz - obs.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq);
+        const nx = dist > 0.0001 ? dx / dist : 1;
+        const nz = dist > 0.0001 ? dz / dist : 0;
+        rx = obs.x + nx * minDist;
+        rz = obs.z + nz * minDist;
         hitObstacle = true;
       }
     }
@@ -264,19 +268,30 @@ export function resolveHorizontalCollisions(
     for (let i = 0; i < nearbyProps.length; i++) {
       const prop = nearbyProps[i];
       if (bottomY >= prop.topY) continue;
-      const res = pushOutOfCircle(rx, rz, prop.x, prop.z, prop.radius + petRadius);
-      if (res.pushed) {
-        rx = res.x;
-        rz = res.z;
+      const minDist = prop.radius + petRadius;
+      const dx = rx - prop.x;
+      const dz = rz - prop.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq);
+        const nx = dist > 0.0001 ? dx / dist : 1;
+        const nz = dist > 0.0001 ? dz / dist : 0;
+        rx = prop.x + nx * minDist;
+        rz = prop.z + nz * minDist;
         hitObstacle = true;
       }
     }
 
     if (!isSleepingOrHeadingToBed) {
-      const res = pushOutOfCircle(rx, rz, JURO_BED_POS.x, JURO_BED_POS.z, 0.55 + petRadius);
-      if (res.pushed) {
-        rx = res.x;
-        rz = res.z;
+      const dx = rx - JURO_BED_POS.x;
+      const dz = rz - JURO_BED_POS.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < bedMinDistSq) {
+        const dist = Math.sqrt(distSq);
+        const nx = dist > 0.0001 ? dx / dist : 1;
+        const nz = dist > 0.0001 ? dz / dist : 0;
+        rx = JURO_BED_POS.x + nx * bedMinDist;
+        rz = JURO_BED_POS.z + nz * bedMinDist;
         hitObstacle = true;
       }
     }

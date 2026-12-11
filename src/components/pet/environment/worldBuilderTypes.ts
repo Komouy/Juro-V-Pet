@@ -31,8 +31,15 @@ export interface RainSystem {
   ripplePhases: Float32Array;
 }
 
+export const NOOP_RAYCAST = (): void => {};
+
+export function disableRaycast(obj: THREE.Object3D): void {
+  obj.traverse((child) => {
+    child.raycast = NOOP_RAYCAST;
+  });
+}
+
 export interface WaterfallMistPuff {
-  mesh: THREE.Mesh;
   baseX: number;
   baseY: number;
   baseZ: number;
@@ -44,6 +51,7 @@ export interface WaterfallMistPuff {
 
 export interface WaterfallSystem {
   group: THREE.Group;
+  mistMesh: THREE.InstancedMesh;
   mistPuffs: WaterfallMistPuff[];
 }
 

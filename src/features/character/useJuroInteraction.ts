@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { BehaviorStateMachine } from "../../engine/behavior/BehaviorStateMachine";
@@ -143,33 +143,36 @@ export function useJuroInteraction({
     };
   }, []);
 
-  const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+  const handlePointerOver = useCallback((e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (typeof document !== "undefined") {
       document.body.style.cursor = "pointer";
     }
-  };
+  }, []);
 
-  const handlePointerOut = () => {
+  const handlePointerOut = useCallback(() => {
     if (typeof document !== "undefined") {
       document.body.style.cursor = "auto";
     }
-  };
+  }, []);
 
-  const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    onPetPointerDown?.();
-    petPointerDownPosRef.current = {
-      x: e.nativeEvent.clientX,
-      y: e.nativeEvent.clientY,
-      time: Date.now(),
-      pointerId: e.nativeEvent.pointerId,
-      isTouch: e.nativeEvent.pointerType === "touch",
-      clicked: false,
-    };
-  };
+  const handlePointerDown = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
+      onPetPointerDown?.();
+      petPointerDownPosRef.current = {
+        x: e.nativeEvent.clientX,
+        y: e.nativeEvent.clientY,
+        time: Date.now(),
+        pointerId: e.nativeEvent.pointerId,
+        isTouch: e.nativeEvent.pointerType === "touch",
+        clicked: false,
+      };
+    },
+    [onPetPointerDown]
+  );
 
-  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+  const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
 
     if (petPointerDownPosRef.current) {
@@ -186,7 +189,7 @@ export function useJuroInteraction({
 
     triggerPetTapRef.current();
     petPointerDownPosRef.current = null;
-  };
+  }, []);
 
   return {
     handlePointerOver,

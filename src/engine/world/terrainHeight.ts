@@ -31,21 +31,25 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function distToPolyline(x: number, z: number, pts: Array<[number, number]>): number {
-  let minDist = Infinity;
+function distToPolyline(x: number, z: number, pts: ReadonlyArray<readonly [number, number]>): number {
+  let minDistSq = Infinity;
   for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, az] = pts[i];
-    const [bx, bz] = pts[i + 1];
+    const ax = pts[i][0];
+    const az = pts[i][1];
+    const bx = pts[i + 1][0];
+    const bz = pts[i + 1][1];
     const vx = bx - ax;
     const vz = bz - az;
     const lenSq = vx * vx + vz * vz;
-    const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / lenSq));
-    const px = ax + t * vx;
-    const pz = az + t * vz;
-    const d = Math.hypot(x - px, z - pz);
-    if (d < minDist) minDist = d;
+    let t = ((x - ax) * vx + (z - az) * vz) / lenSq;
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+    const dx = x - (ax + t * vx);
+    const dz = z - (az + t * vz);
+    const dSq = dx * dx + dz * dz;
+    if (dSq < minDistSq) minDistSq = dSq;
   }
-  return minDist;
+  return Math.sqrt(minDistSq);
 }
 
 export function distanceToTrail(x: number, z: number): number {
@@ -126,27 +130,31 @@ export const WATERFALL_MOUTH = {
 } as const;
 
 export function distanceToCanalAxis(x: number, z: number): { dist: number; t: number } {
-  let minDist = Infinity;
+  let minDistSq = Infinity;
   let bestT = 0;
   const totalSegs = Math.max(1, RIVER_SAMPLES.length - 1);
 
   for (let i = 0; i < totalSegs; i++) {
-    const [ax, az] = RIVER_SAMPLES[i];
-    const [bx, bz] = RIVER_SAMPLES[i + 1];
+    const ax = RIVER_SAMPLES[i][0];
+    const az = RIVER_SAMPLES[i][1];
+    const bx = RIVER_SAMPLES[i + 1][0];
+    const bz = RIVER_SAMPLES[i + 1][1];
     const vx = bx - ax;
     const vz = bz - az;
     const lenSq = vx * vx + vz * vz;
     if (lenSq < 1e-8) continue;
-    const segT = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / lenSq));
-    const px = ax + segT * vx;
-    const pz = az + segT * vz;
-    const d = Math.hypot(x - px, z - pz);
-    if (d < minDist) {
-      minDist = d;
+    let segT = ((x - ax) * vx + (z - az) * vz) / lenSq;
+    if (segT < 0) segT = 0;
+    else if (segT > 1) segT = 1;
+    const dx = x - (ax + segT * vx);
+    const dz = z - (az + segT * vz);
+    const dSq = dx * dx + dz * dz;
+    if (dSq < minDistSq) {
+      minDistSq = dSq;
       bestT = (i + segT) / totalSegs;
     }
   }
-  return { dist: minDist, t: bestT };
+  return { dist: Math.sqrt(minDistSq), t: bestT };
 }
 
 export const WATER_SURFACE_Y = -0.32;
@@ -163,32 +171,38 @@ export function isInCanalOrPond(x: number, z: number): boolean {
 }
 
 export function isOnCobblePath(x: number, z: number): boolean {
-  const cafeDist = Math.hypot((x - 14.5) * 0.85, z + 1.4);
-  if (cafeDist < 5.2) return true;
-  const pierDist = Math.hypot(
-    x - JURO_FISHING_PIER_POS.shoreX,
-    z - JURO_FISHING_PIER_POS.shoreZ
-  );
-  if (pierDist < 1.55) return true;
+  const cdx = (x - 14.5) * 0.85;
+  const cdz = z + 1.4;
+  if (cdx * cdx + cdz * cdz < 5.2 * 5.2) return true;
+  const pdx = x - JURO_FISHING_PIER_POS.shoreX;
+  const pdz = z - JURO_FISHING_PIER_POS.shoreZ;
+  if (pdx * pdx + pdz * pdz < 1.55 * 1.55) return true;
   return false;
 }
 
+const GRASS_PATCHES: ReadonlyArray<readonly [number, number, number]> = [
+  [-15, 4, 9.2],
+  [6, 20, 7.8],
+  [9.5, 9.5, 8.2],
+  [-4, 15, 4.2],
+  [14, -2, 8.2],
+  [-12, -12, 7.5],
+  [13, 19, 5.2],
+  [-19, 17, 5.8],
+  [18, -16, 6.2],
+];
+
 export function grassPatchFactor(x: number, z: number): number {
-  const patches: Array<[number, number, number]> = [
-    [-15, 4, 9.2],
-    [6, 20, 7.8],
-    [9.5, 9.5, 8.2],
-    [-4, 15, 4.2],
-    [14, -2, 8.2],
-    [-12, -12, 7.5],
-    [13, 19, 5.2],
-    [-19, 17, 5.8],
-    [18, -16, 6.2],
-  ];
   let best = 0;
-  for (const [px, pz, r] of patches) {
-    const d = Math.hypot(x - px, z - pz);
-    const f = 1 - smoothstep(r * 0.55, r, d);
+  for (let i = 0; i < GRASS_PATCHES.length; i++) {
+    const px = GRASS_PATCHES[i][0];
+    const pz = GRASS_PATCHES[i][1];
+    const r = GRASS_PATCHES[i][2];
+    const dx = x - px;
+    const dz = z - pz;
+    const dSq = dx * dx + dz * dz;
+    if (dSq >= r * r) continue;
+    const f = 1 - smoothstep(r * 0.55, r, Math.sqrt(dSq));
     if (f > best) best = f;
   }
   return best;
@@ -202,30 +216,46 @@ export function groundHeightAt(x: number, z: number): number {
     Math.sin((x - z) * 0.07) * 0.1;
 
   // Hill 1: Bukit Santai (West Hilltop Cliff Ledge) centered at (-15, 4)
-  const dLounge = Math.hypot(x + 15.0, z - 4.0);
-  const hillLounge = (1 - smoothstep(4.5, 8.2, dLounge)) * 2.3;
+  const dlx = x + 15.0;
+  const dlz = z - 4.0;
+  const dLoungeSq = dlx * dlx + dlz * dlz;
+  const hillLounge = dLoungeSq < 67.24 ? (1 - smoothstep(4.5, 8.2, Math.sqrt(dLoungeSq))) * 2.3 : 0;
 
   // Hill 2: Pos Pandang Selatan (South Cliff Ledge) centered at (6, 20)
-  const dOverlook = Math.hypot(x - 6.0, z - 20.0);
-  const hillOverlook = (1 - smoothstep(3.6, 6.9, dOverlook)) * 1.75;
+  const dox = x - 6.0;
+  const doz = z - 20.0;
+  const dOverlookSq = dox * dox + doz * doz;
+  const hillOverlook = dOverlookSq < 47.61 ? (1 - smoothstep(3.6, 6.9, Math.sqrt(dOverlookSq))) * 1.75 : 0;
 
   // Hill 3: North-East Scenic Cliff Ledge at (19, -15)
-  const dEastLedge = Math.hypot(x - 19.5, z + 15.5);
-  const hillEastLedge = (1 - smoothstep(3.0, 5.8, dEastLedge)) * 1.9;
+  const dex = x - 19.5;
+  const dez = z + 15.5;
+  const dEastLedgeSq = dex * dex + dez * dez;
+  const hillEastLedge = dEastLedgeSq < 33.64 ? (1 - smoothstep(3.0, 5.8, Math.sqrt(dEastLedgeSq))) * 1.9 : 0;
+
+  // Compute river distance & parameter once and reuse for both tunnel mouth & river carve
+  const { dist: canalDist, t: canalT } = distanceToCanalAxis(x, z);
 
   // Hill 4: Tunnel cliff mound behind (-16.5, -16.5)
-  const dTunnelMound = Math.hypot(x + 16.5, z + 16.5);
-  const tunnelMound = (1 - smoothstep(2.8, 7.0, dTunnelMound)) * 4.1;
-  const { dist: canalDist } = distanceToCanalAxis(x, z);
-  const mouthCarve = canalDist < 3.4 && x > -14.8 && z > -14.8 ? 0 : 1;
+  const dtx = x + 16.5;
+  const dtz = z + 16.5;
+  const dTunnelSq = dtx * dtx + dtz * dtz;
+  let tunnelMound = 0;
+  if (dTunnelSq < 49.0 && !(canalDist < 3.4 && x > -14.8 && z > -14.8)) {
+    tunnelMound = (1 - smoothstep(2.8, 7.0, Math.sqrt(dTunnelSq))) * 4.1;
+  }
 
   // Gentle circular forest bowl rim that softens near the island cliff lip
-  const radialDist = Math.hypot(x, z);
-  const rimRise = smoothstep(23.5, 29.2, radialDist) * 1.15;
-  const rimBevel = smoothstep(29.8, ISLAND_RADIUS, radialDist) * 0.45;
-  const rimLift = rimRise - rimBevel;
+  const radialSq = x * x + z * z;
+  let rimLift = 0;
+  if (radialSq > 552.25) {
+    const radialDist = Math.sqrt(radialSq);
+    const rimRise = smoothstep(23.5, 29.2, radialDist) * 1.15;
+    const rimBevel = smoothstep(29.8, ISLAND_RADIUS, radialDist) * 0.45;
+    rimLift = rimRise - rimBevel;
+  }
 
-  h += gentleNoise + hillLounge + hillOverlook + hillEastLedge + tunnelMound * mouthCarve + rimLift;
+  h += gentleNoise + hillLounge + hillOverlook + hillEastLedge + tunnelMound + rimLift;
 
   // Keep sandy trail smoothly graded so character walks cleanly
   const tDist = distanceToTrail(x, z);
@@ -235,17 +265,22 @@ export function groundHeightAt(x: number, z: number): number {
   }
 
   // Flatten plaza around WARUNG & Kios Jamur
-  const dCafePlaza = Math.hypot(x - 15.0, z + 1.5);
-  const cafeFlatten = smoothstep(5.8, 9.2, dCafePlaza);
-  h = h * cafeFlatten + 0.06 * (1 - cafeFlatten);
+  const dcx = x - 15.0;
+  const dcz = z + 1.5;
+  const dCafeSq = dcx * dcx + dcz * dcz;
+  if (dCafeSq < 84.64) {
+    const cafeFlatten = smoothstep(5.8, 9.2, Math.sqrt(dCafeSq));
+    h = h * cafeFlatten + 0.06 * (1 - cafeFlatten);
+  }
 
   // Carve meandering river basin cleanly through terrain and cliff waterfall lip
-  const { t: canalT } = distanceToCanalAxis(x, z);
   const innerWidth = canalT > 0.86 ? 2.15 : 1.9;
   const outerWidth = canalT > 0.86 ? 3.45 : 3.05;
-  const canalFactor = 1 - smoothstep(innerWidth, outerWidth, canalDist);
-  if (canalFactor > 0) {
-    h = h * (1 - canalFactor) + -1.02 * canalFactor;
+  if (canalDist < outerWidth) {
+    const canalFactor = 1 - smoothstep(innerWidth, outerWidth, canalDist);
+    if (canalFactor > 0) {
+      h = h * (1 - canalFactor) + -1.02 * canalFactor;
+    }
   }
 
   return h;
@@ -264,8 +299,11 @@ export function getBridgeElevation(_x: number, _z: number): number | null {
 }
 
 export function isWaterAt(x: number, z: number): boolean {
-  for (const st of STEPPING_STONES) {
-    if (Math.hypot(x - st.x, z - st.z) < st.radius) return false;
+  for (let i = 0; i < STEPPING_STONES.length; i++) {
+    const st = STEPPING_STONES[i];
+    const dx = x - st.x;
+    const dz = z - st.z;
+    if (dx * dx + dz * dz < st.radius * st.radius) return false;
   }
   return isInCanalOrPond(x, z);
 }
@@ -276,13 +314,17 @@ export function isNearWater(x: number, z: number, buffer = 0.6): boolean {
   return canalDist < halfWidth + buffer;
 }
 
+let cachedWorldProps: { trees: TreeSpec[]; rocks: RockSpec[] } | null = null;
+
 export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
+  if (cachedWorldProps) return cachedWorldProps;
+
   const rand = mulberry32(20261122);
   const trees: TreeSpec[] = [];
   const rocks: RockSpec[] = [];
 
   const isReserved = (x: number, z: number, pad = 2.4, maxRadius = TREE_RING_MAX_RADIUS): boolean => {
-    if (Math.hypot(x, z) > maxRadius) return true;
+    if (x * x + z * z > maxRadius * maxRadius) return true;
     const { dist, t } = distanceToCanalAxis(x, z);
     const riverClearance = (t > 0.85 ? 4.3 : 3.5) + pad * 0.35;
     if (dist < riverClearance) return true;
@@ -290,32 +332,52 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
     if (isOnCobblePath(x, z)) return true;
     if (distanceToTrail(x, z) < 2.65) return true;
 
-    for (const lm of LANDMARKS) {
+    for (let i = 0; i < LANDMARKS.length; i++) {
+      const lm = LANDMARKS[i];
       const clearRadius = lm.id === "cafe" ? 6.4 : lm.id === "lounge" ? 5.6 : lm.id === "fishing_pier" ? 3.8 : 4.4;
-      if (Math.hypot(x - lm.position.x, z - lm.position.z) < clearRadius) return true;
-      if (Math.hypot(x - lm.entryPoint.x, z - lm.entryPoint.z) < 2.5) return true;
+      const dx = x - lm.position.x;
+      const dz = z - lm.position.z;
+      if (dx * dx + dz * dz < clearRadius * clearRadius) return true;
+      const ex = x - lm.entryPoint.x;
+      const ez = z - lm.entryPoint.z;
+      if (ex * ex + ez * ez < 6.25) return true;
     }
 
-    for (const st of STEPPING_STONES) {
-      if (Math.hypot(x - st.x, z - st.z) < 2.1) return true;
+    for (let i = 0; i < STEPPING_STONES.length; i++) {
+      const st = STEPPING_STONES[i];
+      const dx = x - st.x;
+      const dz = z - st.z;
+      if (dx * dx + dz * dz < 4.41) return true;
     }
 
-    for (const stump of STUMP_SPECS) {
-      if (Math.hypot(x - stump.x, z - stump.z) < 2.0) return true;
+    for (let i = 0; i < STUMP_SPECS.length; i++) {
+      const stump = STUMP_SPECS[i];
+      const dx = x - stump.x;
+      const dz = z - stump.z;
+      if (dx * dx + dz * dz < 4.0) return true;
     }
 
-    for (const fence of FENCE_SPECS) {
-      if (Math.hypot(x - fence.x, z - fence.z) < 2.6) return true;
+    for (let i = 0; i < FENCE_SPECS.length; i++) {
+      const fence = FENCE_SPECS[i];
+      const dx = x - fence.x;
+      const dz = z - fence.z;
+      if (dx * dx + dz * dz < 6.76) return true;
     }
 
-    if (Math.hypot(x + 16.5, z + 16.5) < 5.6) return true;
-    if (Math.hypot(x - JURO_TRAMPOLINE_POS.x, z - JURO_TRAMPOLINE_POS.z) < 3.4) return true;
+    const tdx = x + 16.5;
+    const tdz = z + 16.5;
+    if (tdx * tdx + tdz * tdz < 31.36) return true;
+    const trdx = x - JURO_TRAMPOLINE_POS.x;
+    const trdz = z - JURO_TRAMPOLINE_POS.z;
+    if (trdx * trdx + trdz * trdz < 11.56) return true;
     return false;
   };
 
   const canPlaceTree = (x: number, z: number): boolean => {
-    for (const t of trees) {
-      if (Math.hypot(x - t.x, z - t.z) < 2.65) {
+    for (let i = 0; i < trees.length; i++) {
+      const dx = x - trees[i].x;
+      const dz = z - trees[i].z;
+      if (dx * dx + dz * dz < 7.0225) {
         return false;
       }
     }
@@ -386,8 +448,10 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
     if (isReserved(x, z, 1.5, TREE_RING_MAX_RADIUS - 1.5)) continue;
 
     let tooClose = false;
-    for (const t of trees) {
-      if (Math.hypot(x - t.x, z - t.z) < 1.9) {
+    for (let i = 0; i < trees.length; i++) {
+      const dx = x - trees[i].x;
+      const dz = z - trees[i].z;
+      if (dx * dx + dz * dz < 3.61) {
         tooClose = true;
         break;
       }
@@ -402,10 +466,13 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
     });
   }
 
-  return {
+  cachedWorldProps = {
     trees,
-    rocks: rocks.filter(
-      (r) => Math.hypot(r.x - JURO_FISHING_PIER_POS.x, r.z - JURO_FISHING_PIER_POS.z) >= 5.5
-    ),
+    rocks: rocks.filter((r) => {
+      const dx = r.x - JURO_FISHING_PIER_POS.x;
+      const dz = r.z - JURO_FISHING_PIER_POS.z;
+      return dx * dx + dz * dz >= 30.25;
+    }),
   };
+  return cachedWorldProps;
 }

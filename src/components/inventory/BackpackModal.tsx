@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
   Briefcase,
-  Check,
   Coins,
   Crown,
   Fish,
@@ -25,6 +24,7 @@ import {
 } from "../../data/economyCatalog";
 import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
+import { useShallow } from "zustand/react/shallow";
 import { useGameStore } from "../../stores/gameStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import type { FoodItem, ToyItem } from "../../types/pet";
@@ -73,7 +73,26 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     sellCrystal,
     sellAllCrystals,
     addLog,
-  } = useGameStore();
+  } = useGameStore(
+    useShallow((s) => ({
+      coins: s.coins,
+      unlockedHats: s.unlockedHats,
+      activeHat: s.activeHat,
+      unlockedSkins: s.unlockedSkins,
+      activeSkin: s.activeSkin,
+      foodInventory: s.foodInventory,
+      ownedToys: s.ownedToys,
+      caughtFish: s.caughtFish,
+      crystals: s.crystals,
+      equipHat: s.equipHat,
+      equipSkin: s.equipSkin,
+      sellFish: s.sellFish,
+      sellAllFish: s.sellAllFish,
+      sellCrystal: s.sellCrystal,
+      sellAllCrystals: s.sellAllCrystals,
+      addLog: s.addLog,
+    }))
+  );
 
   if (!isOpen) return null;
 
@@ -210,7 +229,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-2.5 sm:p-4 bg-black/55 backdrop-blur-[2px] select-none"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-2.5 sm:p-4 bg-black/60 select-none"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) {

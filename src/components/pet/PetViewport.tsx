@@ -117,11 +117,19 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       decayNightSleep: s.decayNightSleep,
     }))
   );
-  const { addLog, addCoins, foodInventory, ownedToys } = useGameStore();
+  const { addLog, addCoins, foodInventory, ownedToys } = useGameStore(
+    useShallow((s) => ({
+      addLog: s.addLog,
+      addCoins: s.addCoins,
+      foodInventory: s.foodInventory,
+      ownedToys: s.ownedToys,
+    }))
+  );
   const weather = useUIStore((s) => s.weather);
   const autoRaining = useUIStore((s) => s.autoRaining);
   const syncAutoWeather = useUIStore((s) => s.syncAutoWeather);
   const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
+  const graphicsQuality = useUIStore((s) => s.graphicsQuality);
   const cameraResetNonce = useUIStore((s) => s.cameraResetNonce);
   const hasSeenIntro = useUIStore((s) => s.hasSeenIntro);
   const markIntroSeen = useUIStore((s) => s.markIntroSeen);
@@ -279,6 +287,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     landmarks.setIsBenchMenuOpen(false);
   }, [landmarks]);
 
+  const handleCloseTrampolineMenu = useCallback(() => {
+    landmarks.setIsTrampolineMenuOpen(false);
+  }, [landmarks]);
+
+  const handleClosePierMenu = useCallback(() => {
+    landmarks.setIsPierMenuOpen(false);
+  }, [landmarks]);
+
   const speech = usePetSpeech({
     weather,
     isDraggingPet,
@@ -332,13 +348,20 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     };
   }, []);
 
+  const effectiveGraphicsSetting =
+    graphicsQuality === "auto"
+      ? adaptiveDowngrade
+        ? "low"
+        : "auto"
+      : graphicsQuality;
+
   const graphicsProfile = useMemo(
     () =>
       resolveGraphicsProfile(
-        adaptiveDowngrade ? "low" : "auto",
+        effectiveGraphicsSetting,
         readGraphicsEnvironment({ isSoftwareRenderer: isSoftwareGl, viewportWidth })
       ),
-    [adaptiveDowngrade, isSoftwareGl, viewportWidth]
+    [effectiveGraphicsSetting, isSoftwareGl, viewportWidth]
   );
 
   const handleAdaptiveDowngrade = useCallback(() => {
@@ -700,9 +723,13 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     return "night";
   }, [dayTimeWeather]);
   const activeTheme = TIME_THEMES[activePhase];
-  const activePalette = getEffectiveWeatherPalette(dayTimeWeather, isRaining);
+  const activePalette = useMemo(
+    () => getEffectiveWeatherPalette(dayTimeWeather, isRaining),
+    [dayTimeWeather, isRaining]
+  );
   const totalFoodStock = SHOP_FOODS.reduce((acc, f) => acc + (foodInventory[f.id] ?? 0), 0);
   const orbitEnabled = !isIntroActive && !isDraggingPet && !dragSystem.isDraggingTool;
+  const isScenePaused = isPaused || isTabHidden || isBackpackOpen;
 
   return (
     <div
@@ -733,6 +760,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             <MiniMap
               playerX={savedInitialPos?.x ?? 0}
               playerZ={savedInitialPos?.z ?? 0}
+              isPaused={isScenePaused}
               juroWorldPosRef={juroWorldPosRef}
               juroYawRef={juroYawRef}
             />
@@ -774,10 +802,10 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       <SceneErrorBoundary>
         <SceneCanvas
           graphicsProfile={graphicsProfile}
-          isPaused={isPaused || isTabHidden}
+          isPaused={isScenePaused}
           isIntroPlaying={isIntroActive}
           onIntroComplete={markIntroSeen}
-          onAdaptiveDowngrade={handleAdaptiveDowngrade}
+          onAdaptiveDowngrade={graphicsQuality === "auto" ? handleAdaptiveDowngrade : undefined}
           setIsSoftwareGl={setIsSoftwareGl}
           activePalette={activePalette}
           normalizedWeather={dayTimeWeather}
@@ -810,20 +838,20 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onBenchClick={landmarks.handleBenchClick}
           onSitOnBench={landmarks.handleSitOnBench}
           onStandFromBench={landmarks.handleStandFromBench}
-          onCloseBenchMenu={() => landmarks.setIsBenchMenuOpen(false)}
+          onCloseBenchMenu={handleDismissBenchMenu}
           onBenchArrival={landmarks.handleBenchArrival}
           isSittingOnBench={landmarks.isSittingOnBench}
           isTrampolineMenuOpen={landmarks.isTrampolineMenuOpen}
           onTrampolineClick={landmarks.handleTrampolineClick}
           onStartBounce={landmarks.handleStartBounce}
           onStopBounce={landmarks.handleStopBounce}
-          onCloseTrampolineMenu={() => landmarks.setIsTrampolineMenuOpen(false)}
+          onCloseTrampolineMenu={handleCloseTrampolineMenu}
           onTrampolineArrival={landmarks.handleTrampolineArrival}
           isBouncingOnTrampoline={landmarks.isBouncingOnTrampoline}
           isPierMenuOpen={landmarks.isPierMenuOpen}
           onFishingPierClick={landmarks.handleFishingPierClick}
           onStartFishing={landmarks.handleStartFishing}
-          onClosePierMenu={() => landmarks.setIsPierMenuOpen(false)}
+          onClosePierMenu={handleClosePierMenu}
           onFishingPierArrival={landmarks.handleFishingPierArrival}
           isFishingOnPier={landmarks.isFishingOpen}
           onGroundClick={landmarks.handleGroundClick}

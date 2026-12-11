@@ -8,7 +8,6 @@ import {
   Fish,
   Pickaxe,
   Coins,
-  Check,
   Clock,
   Gift,
 } from "lucide-react";
@@ -90,7 +89,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Misi Harian Lembah"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-charcoal/60 backdrop-blur-[1px] select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-charcoal/65 select-none"
       onClick={onClose}
     >
       <div

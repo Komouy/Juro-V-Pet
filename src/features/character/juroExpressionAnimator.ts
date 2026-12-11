@@ -26,6 +26,7 @@ interface ExpressionParams {
   level: number;
   activeHat: string;
   isRaining: boolean;
+  isNightSleepy?: boolean;
   isBlowingBubbles: boolean;
   isDraggingFood: boolean;
   isCurrentlyEating: boolean;
@@ -59,6 +60,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     level: _level,
     activeHat,
     isRaining,
+    isNightSleepy: isNightSleepyParam,
     isBlowingBubbles,
     isDraggingFood,
     isCurrentlyEating,
@@ -83,22 +85,29 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   const isEating = currentState === "eating";
   const isPlayingToy = currentState === "play" && Boolean(currentToyBeingPlayed);
   const isDirty = liveAttributes.cleanliness < 45;
-  const isNightSleepy = isBedtimeHour();
+  const isNightSleepy = isNightSleepyParam ?? isBedtimeHour();
 
   type NeedExpression = "hungry" | "tired" | "angry" | "bored" | "normal";
   let expression: NeedExpression = "normal";
-  const candidateNeeds: { type: NeedExpression; val: number }[] = [
-    { type: "hungry", val: liveAttributes.hunger },
-    { type: "tired", val: liveAttributes.energy },
-    { type: "angry", val: liveAttributes.affection },
-    { type: "bored", val: liveAttributes.happiness },
-  ];
-  candidateNeeds.sort((a, b) => a.val - b.val);
-  if (candidateNeeds[0].val < 45) {
-    expression = candidateNeeds[0].type;
-  }
   if (isNightSleepy) {
     expression = "tired";
+  } else {
+    let minVal = 45;
+    if (liveAttributes.hunger < minVal) {
+      minVal = liveAttributes.hunger;
+      expression = "hungry";
+    }
+    if (liveAttributes.energy < minVal) {
+      minVal = liveAttributes.energy;
+      expression = "tired";
+    }
+    if (liveAttributes.affection < minVal) {
+      minVal = liveAttributes.affection;
+      expression = "angry";
+    }
+    if (liveAttributes.happiness < minVal) {
+      expression = "bored";
+    }
   }
 
   // Blinking
@@ -368,13 +377,17 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
 
   // Cheeks & Overlays
   const isAngry = !isSleeping && expression === "angry";
-  const cheekColor = isAngry
-    ? "#DC2626"
+  const cheekHex = isAngry
+    ? 0xdc2626
     : isBlowingBubbles || isPlayingBubbles
-    ? "#F43F5E"
-    : "#F97316";
-  if (refs.leftCheekMatRef.current) refs.leftCheekMatRef.current.color.set(cheekColor);
-  if (refs.rightCheekMatRef.current) refs.rightCheekMatRef.current.color.set(cheekColor);
+    ? 0xf43f5e
+    : 0xf97316;
+  if (refs.leftCheekMatRef.current && refs.leftCheekMatRef.current.color.getHex() !== cheekHex) {
+    refs.leftCheekMatRef.current.color.setHex(cheekHex);
+  }
+  if (refs.rightCheekMatRef.current && refs.rightCheekMatRef.current.color.getHex() !== cheekHex) {
+    refs.rightCheekMatRef.current.color.setHex(cheekHex);
+  }
   if (refs.leftCheekGroupRef.current && refs.rightCheekGroupRef.current) {
     const cheekScale = isAngry ? 1.25 : 1.0;
     refs.leftCheekGroupRef.current.scale.setScalar(cheekScale);
@@ -506,10 +519,10 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   if (refs.zzzGroupRef.current) {
     refs.zzzGroupRef.current.visible = isSleeping;
     if (isSleeping) {
-      Z_OFFSETS.forEach((offset, idx) => {
+      for (let idx = 0; idx < Z_OFFSETS.length; idx++) {
         const sprite = refs.zSpriteRefs.current[idx];
         if (sprite) {
-          const progress = (t * 0.35 + offset) % 1;
+          const progress = (t * 0.35 + Z_OFFSETS[idx]) % 1;
           sprite.position.x = 0.55 + progress * 0.5 + Math.sin(progress * Math.PI * 2) * 0.12;
           sprite.position.y = 0.62 + progress * 1.15;
           sprite.position.z = 0.45;
@@ -523,7 +536,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
               : 1.0;
           (sprite.material as THREE.SpriteMaterial).opacity = Math.max(0, Math.min(1, alpha));
         }
-      });
+      }
     }
   }
 

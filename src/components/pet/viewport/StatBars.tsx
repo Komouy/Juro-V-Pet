@@ -164,15 +164,6 @@ export const StatBars: React.FC<StatBarsProps> = ({
     },
   ];
 
-  const stateLabel =
-    currentState === "sleep"
-      ? "Tidur"
-      : currentState === "eating"
-      ? "Makan"
-      : currentState === "play"
-      ? "Main"
-      : "";
-
   return (
     <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 z-20 pointer-events-none">
       <div className="relative pointer-events-auto">

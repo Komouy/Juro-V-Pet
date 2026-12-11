@@ -8,7 +8,7 @@ import {
   groundHeightAt,
   walkableHeightAt,
 } from "../../../engine/world/mapTerrain";
-import type { WorldBuildContext } from "./worldBuilderTypes";
+import { disableRaycast, type WorldBuildContext } from "./worldBuilderTypes";
 
 /**
  * Builds composite landmarks (canal footbridge, mine tunnel, sofa bed lounge,
@@ -51,7 +51,6 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     const post = new THREE.Mesh(lanternPostGeo, woodMat);
     post.position.y = 1.1;
-    post.castShadow = shadowsEnabled;
     g.add(post);
 
     const arm = new THREE.Mesh(lanternArmGeo, darkIronMat);
@@ -71,6 +70,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       registerPointLight(lightPriority, g, "#ffc46b", 0.9, 13, 1.6, 0.44, 1.8, 0);
     }
 
+    disableRaycast(g);
     rootGroup.add(g);
     return g;
   };
@@ -149,6 +149,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     }
     registerPointLight(3, tunnel, "#ffbb5c", 1.2, 15, 1.5, 0, 2.4, 1.4);
 
+    disableRaycast(tunnel);
     rootGroup.add(tunnel);
   }
 
@@ -194,7 +195,6 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       const pillow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.32, 0.65)), pillowMat);
       pillow.position.set(-1.12, 0.44, pz);
       pillow.rotation.z = 0.18;
-      pillow.castShadow = shadowsEnabled;
       lounge.add(pillow);
     }
 
@@ -208,14 +208,17 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     const knobMat = trackMat(new THREE.MeshStandardMaterial({ color: "#f59e0b", metalness: 0.8, roughness: 0.2 }));
     const knob = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.04, 8, 8)), knobMat);
     knob.position.set(0.02, 0.21, -2.65);
+    disableRaycast(knob);
     lounge.add(knob);
 
     const lampBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.12, 0.16, 0.08, 10)), tableMat);
     lampBase.position.set(-0.35, 0.46, -2.65);
+    disableRaycast(lampBase);
     lounge.add(lampBase);
 
     const lampStem = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8)), knobMat);
     lampStem.position.set(-0.35, 0.64, -2.65);
+    disableRaycast(lampStem);
     lounge.add(lampStem);
 
     const shadeMat = trackMat(
@@ -228,6 +231,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     );
     const shade = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.20, 0.32, 0.28, 12, 1, true)), shadeMat);
     shade.position.set(-0.35, 0.82, -2.65);
+    disableRaycast(shade);
     lounge.add(shade);
 
     const bedBulbMat = trackMat(
@@ -241,6 +245,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     const bedBulb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 8, 8)), bedBulbMat);
     bedBulb.position.set(-0.35, 0.80, -2.65);
     bedBulb.userData = { isBedLamp: true };
+    disableRaycast(bedBulb);
     lounge.add(bedBulb);
     lanternBulbs.push(bedBulb);
 
@@ -251,6 +256,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     );
     const bedGlow = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.48, 10, 8)), glowMat);
     bedGlow.position.set(-0.35, 0.82, -2.65);
+    disableRaycast(bedGlow);
     lounge.add(bedGlow);
 
     const stairStepGeo = trackGeo(new THREE.BoxGeometry(0.8, 0.22, 1.9));
@@ -260,7 +266,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       const step = new THREE.Mesh(stairStepGeo, stoneMat);
       step.position.set(sx, sy, 4.0);
       step.receiveShadow = shadowsEnabled;
-      step.castShadow = shadowsEnabled;
+      disableRaycast(step);
       rootGroup.add(step);
     }
 
@@ -349,6 +355,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     registerPointLight(2, cafe, "#ffc06e", 1.1, 15, 1.5, 0, 2.4, 3.4);
 
+    disableRaycast(cafe);
     rootGroup.add(cafe);
     createLantern(15.3, groundHeightAt(15.3, -0.5), -0.5, true, 6);
   }
@@ -599,52 +606,99 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     lanternLights.push(light);
   }
 
-  // --- G. TREE STUMPS & FENCES ---
-  const stumpTopMat = trackMat(new THREE.MeshStandardMaterial({ color: "#efd19c", roughness: 0.82 }));
-  const stumpBaseGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.52, 0.58, 8));
-  const stumpRingGeo = trackGeo(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 8));
-  for (const st of STUMP_SPECS) {
-    const sy = groundHeightAt(st.x, st.z);
-    const g = new THREE.Group();
-    g.position.set(st.x, sy, st.z);
-    g.rotation.y = st.rotation;
-    g.scale.setScalar(st.scale);
+  // --- G. TREE STUMPS & FENCES (Instanced for minimal Android draw calls) ---
+  const propDummy = new THREE.Object3D();
+  if (STUMP_SPECS.length > 0) {
+    const stumpTopMat = trackMat(new THREE.MeshStandardMaterial({ color: "#efd19c", roughness: 0.82 }));
+    const stumpBaseGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.52, 0.58, 8));
+    const stumpRingGeo = trackGeo(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 8));
+    const stumpBaseInst = new THREE.InstancedMesh(stumpBaseGeo, woodMat, STUMP_SPECS.length);
+    const stumpRingInst = new THREE.InstancedMesh(stumpRingGeo, stumpTopMat, STUMP_SPECS.length);
 
-    const base = new THREE.Mesh(stumpBaseGeo, woodMat);
-    base.position.y = 0.28;
-    base.castShadow = shadowsEnabled;
-    g.add(base);
+    for (let i = 0; i < STUMP_SPECS.length; i++) {
+      const st = STUMP_SPECS[i];
+      const sy = groundHeightAt(st.x, st.z);
 
-    const ring = new THREE.Mesh(stumpRingGeo, stumpTopMat);
-    ring.position.y = 0.57;
-    g.add(ring);
+      propDummy.position.set(st.x, sy + 0.28 * st.scale, st.z);
+      propDummy.rotation.set(0, st.rotation, 0);
+      propDummy.scale.setScalar(st.scale);
+      propDummy.updateMatrix();
+      stumpBaseInst.setMatrixAt(i, propDummy.matrix);
 
-    rootGroup.add(g);
+      propDummy.position.set(st.x, sy + 0.57 * st.scale, st.z);
+      propDummy.updateMatrix();
+      stumpRingInst.setMatrixAt(i, propDummy.matrix);
+    }
+
+    stumpBaseInst.instanceMatrix.needsUpdate = true;
+    stumpBaseInst.computeBoundingSphere();
+    disableRaycast(stumpBaseInst);
+    rootGroup.add(stumpBaseInst);
+
+    stumpRingInst.instanceMatrix.needsUpdate = true;
+    stumpRingInst.computeBoundingSphere();
+    disableRaycast(stumpRingInst);
+    rootGroup.add(stumpRingInst);
   }
 
-  const fencePostGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.1, 1.05, 6));
-  for (const f of FENCE_SPECS) {
-    const fy = groundHeightAt(f.x, f.z);
-    const fg = new THREE.Group();
-    fg.position.set(f.x, fy, f.z);
-    fg.rotation.y = f.rotation;
+  if (FENCE_SPECS.length > 0) {
+    const fencePostGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.1, 1.05, 6));
+    const fenceRailGeo = trackGeo(new THREE.BoxGeometry(1, 0.1, 0.08));
+    let totalPosts = 0;
+    for (let i = 0; i < FENCE_SPECS.length; i++) {
+      totalPosts += FENCE_SPECS[i].panels + 1;
+    }
+    const totalRails = FENCE_SPECS.length * 2;
+    const fencePostInst = new THREE.InstancedMesh(fencePostGeo, woodMat, totalPosts);
+    const fenceRailInst = new THREE.InstancedMesh(fenceRailGeo, woodMat, totalRails);
 
-    for (let p = 0; p <= f.panels; p++) {
-      const post = new THREE.Mesh(fencePostGeo, woodMat);
-      post.position.set((p - f.panels * 0.5) * 1.15, 0.48, 0);
-      post.rotation.z = (p % 2 === 0 ? 1 : -1) * 0.05;
-      fg.add(post);
+    let postIdx = 0;
+    let railIdx = 0;
+    const parentQuat = new THREE.Quaternion();
+    const localQuat = new THREE.Quaternion();
+    const postAxisY = new THREE.Vector3(0, 1, 0);
+    const postAxisZ = new THREE.Vector3(0, 0, 1);
+
+    for (let i = 0; i < FENCE_SPECS.length; i++) {
+      const f = FENCE_SPECS[i];
+      const fy = groundHeightAt(f.x, f.z);
+      const cosR = Math.cos(f.rotation);
+      const sinR = Math.sin(f.rotation);
+      parentQuat.setFromAxisAngle(postAxisY, f.rotation);
+
+      for (let p = 0; p <= f.panels; p++) {
+        const lx = (p - f.panels * 0.5) * 1.15;
+        const wx = f.x + lx * cosR;
+        const wz = f.z - lx * sinR;
+        propDummy.position.set(wx, fy + 0.48, wz);
+        localQuat.setFromAxisAngle(postAxisZ, (p % 2 === 0 ? 1 : -1) * 0.05);
+        propDummy.quaternion.copy(parentQuat).multiply(localQuat);
+        propDummy.scale.set(1, 1, 1);
+        propDummy.updateMatrix();
+        fencePostInst.setMatrixAt(postIdx++, propDummy.matrix);
+      }
+
+      const railLen = f.panels * 1.15 + 0.3;
+      const rwx = f.x + 0.06 * sinR;
+      const rwz = f.z + 0.06 * cosR;
+      propDummy.quaternion.copy(parentQuat);
+      propDummy.scale.set(railLen, 1, 1);
+      for (const ry of [0.36, 0.72]) {
+        propDummy.position.set(rwx, fy + ry, rwz);
+        propDummy.updateMatrix();
+        fenceRailInst.setMatrixAt(railIdx++, propDummy.matrix);
+      }
     }
 
-    const railLen = f.panels * 1.15 + 0.3;
-    const railGeo = trackGeo(new THREE.BoxGeometry(railLen, 0.1, 0.08));
-    for (const ry of [0.36, 0.72]) {
-      const rail = new THREE.Mesh(railGeo, woodMat);
-      rail.position.set(0, ry, 0.06);
-      fg.add(rail);
-    }
+    fencePostInst.instanceMatrix.needsUpdate = true;
+    fencePostInst.computeBoundingSphere();
+    disableRaycast(fencePostInst);
+    rootGroup.add(fencePostInst);
 
-    rootGroup.add(fg);
+    fenceRailInst.instanceMatrix.needsUpdate = true;
+    fenceRailInst.computeBoundingSphere();
+    disableRaycast(fenceRailInst);
+    rootGroup.add(fenceRailInst);
   }
 
   // --- H. INTERACTIVE HITBOXES ---

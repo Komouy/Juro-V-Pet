@@ -14,6 +14,7 @@ import {
   Z_OFFSETS,
   type JuroVisualRefs,
 } from "./juroTypes";
+import { NOOP_RAYCAST } from "../../components/pet/environment/worldBuilderTypes";
 
 const CRUMB_PALETTES: Record<string, [string, string, string, string]> = {
   "melon-cubes": ["#34D399", "#10B981", "#A7F3D0", "#ECFDF5"],
@@ -52,7 +53,7 @@ interface JuroCharacterMeshesProps {
  * Pure 3D scene graph for Juro's body, facial expressions, headwear,
  * bath particles, contact shadow, and world toys.
  */
-export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
+export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.memo(({
   refs,
   outerBodyGeometry,
   skinPalette,
@@ -83,14 +84,16 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
       <group
         ref={refs.groupRef}
         position={[0, -0.1, 0]}
-        onPointerOver={onPointerOver}
-        onPointerOut={onPointerOut}
-        onPointerDown={onPointerDown}
-        onClick={onClick}
       >
-        {/* Invisible Comfortable Hitbox (Radius 1.85) */}
-        <mesh position={[0, 0.48, 0]}>
-          <sphereGeometry args={[1.85, 16, 12]} />
+        {/* Invisible Comfortable Hitbox (Radius 1.85) — handles all pointer raycasting cleanly */}
+        <mesh
+          position={[0, 0.48, 0]}
+          onPointerOver={onPointerOver}
+          onPointerOut={onPointerOut}
+          onPointerDown={onPointerDown}
+          onClick={onClick}
+        >
+          <sphereGeometry args={[1.85, 14, 10]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
 
@@ -100,6 +103,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
           geometry={outerBodyGeometry}
           castShadow={shadowsEnabled}
           receiveShadow={shadowsEnabled}
+          raycast={NOOP_RAYCAST}
         >
           {usePhysicalMaterial ? (
             <meshPhysicalMaterial
@@ -166,31 +170,31 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
 
         {/* === AWAKE EYES === */}
         <group ref={refs.leftEyeRef} position={[-0.35, 0.07, 0.96]} rotation={[0, -0.24, -0.05]}>
-          <mesh scale={[1.0, 1.24, 0.52]}>
-            <sphereGeometry args={[0.11, 24, 24]} />
+          <mesh scale={[1.0, 1.24, 0.52]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.11, 16, 12]} />
             <meshStandardMaterial color="#1E140E" roughness={0.08} metalness={0.05} />
           </mesh>
-          <mesh ref={refs.leftCatchlightRef} position={[0.032, 0.042, 0.056]}>
-            <sphereGeometry args={[0.032, 12, 12]} />
+          <mesh ref={refs.leftCatchlightRef} position={[0.032, 0.042, 0.056]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.032, 10, 8]} />
             <meshBasicMaterial color="#FFFFFF" />
           </mesh>
-          <mesh ref={refs.leftSubCatchlightRef} position={[-0.025, -0.042, 0.052]}>
-            <sphereGeometry args={[0.014, 10, 10]} />
+          <mesh ref={refs.leftSubCatchlightRef} position={[-0.025, -0.042, 0.052]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.014, 8, 8]} />
             <meshBasicMaterial color="#FFFFFF" opacity={0.7} transparent />
           </mesh>
         </group>
 
         <group ref={refs.rightEyeRef} position={[0.35, 0.07, 0.96]} rotation={[0, 0.24, 0.05]}>
-          <mesh scale={[1.0, 1.24, 0.52]}>
-            <sphereGeometry args={[0.11, 24, 24]} />
+          <mesh scale={[1.0, 1.24, 0.52]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.11, 16, 12]} />
             <meshStandardMaterial color="#1E140E" roughness={0.08} metalness={0.05} />
           </mesh>
-          <mesh ref={refs.rightCatchlightRef} position={[0.032, 0.042, 0.056]}>
-            <sphereGeometry args={[0.032, 12, 12]} />
+          <mesh ref={refs.rightCatchlightRef} position={[0.032, 0.042, 0.056]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.032, 10, 8]} />
             <meshBasicMaterial color="#FFFFFF" />
           </mesh>
-          <mesh ref={refs.rightSubCatchlightRef} position={[-0.025, -0.042, 0.052]}>
-            <sphereGeometry args={[0.014, 10, 10]} />
+          <mesh ref={refs.rightSubCatchlightRef} position={[-0.025, -0.042, 0.052]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.014, 8, 8]} />
             <meshBasicMaterial color="#FFFFFF" opacity={0.7} transparent />
           </mesh>
         </group>
@@ -520,8 +524,9 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
           args={[undefined, undefined, SOAP_BUBBLES_DATA.length]}
           visible={false}
           frustumCulled={false}
+          raycast={NOOP_RAYCAST}
         >
-          <sphereGeometry args={[1, 12, 10]} />
+          <sphereGeometry args={[1, 10, 8]} />
           <meshStandardMaterial
             color="#F0F9FF"
             roughness={0.12}
@@ -538,8 +543,9 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
           args={[undefined, undefined, WATER_DROPS_DATA.length]}
           visible={false}
           frustumCulled={false}
+          raycast={NOOP_RAYCAST}
         >
-          <sphereGeometry args={[1, 8, 8]} />
+          <sphereGeometry args={[1, 8, 6]} />
           <meshStandardMaterial
             color="#38BDF8"
             roughness={0.08}
@@ -553,7 +559,12 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
       </group>
 
       {/* Soft Contact Shadow */}
-      <mesh ref={refs.shadowRef} position={[0, -0.912, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh
+        ref={refs.shadowRef}
+        position={[0, -0.912, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        raycast={NOOP_RAYCAST}
+      >
         <planeGeometry args={[1, 1]} />
         <meshBasicMaterial
           map={softShadowTexture ?? undefined}
@@ -588,7 +599,13 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
       )}
 
       {isPlayingToy && currentToyBeingPlayed && (
-        <mesh ref={refs.worldToyShadowRef} position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <mesh
+          ref={refs.worldToyShadowRef}
+          position={[0, 0, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={false}
+          raycast={NOOP_RAYCAST}
+        >
           <planeGeometry args={[0.22, 0.22]} />
           <meshBasicMaterial
             map={softShadowTexture ?? undefined}
@@ -601,4 +618,4 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = ({
       )}
     </>
   );
-};
+});

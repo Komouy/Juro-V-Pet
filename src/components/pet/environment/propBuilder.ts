@@ -11,7 +11,7 @@ import {
   type RockSpec,
   type TreeSpec,
 } from "../../../engine/world/mapTerrain";
-import type { RainSystem, WorldBuildContext } from "./worldBuilderTypes";
+import { disableRaycast, type RainSystem, type WorldBuildContext } from "./worldBuilderTypes";
 
 /**
  * Builds instanced pine trees, round trees, rocks, grass tufts, wildflowers,
@@ -98,6 +98,7 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.computeBoundingSphere();
+      disableRaycast(im);
       rootGroup.add(im);
     });
   }
@@ -156,6 +157,7 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.computeBoundingSphere();
+      disableRaycast(im);
       rootGroup.add(im);
     });
   }
@@ -178,6 +180,7 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
     });
     rockInst.instanceMatrix.needsUpdate = true;
     rockInst.computeBoundingSphere();
+    disableRaycast(rockInst);
     rootGroup.add(rockInst);
   }
 
@@ -217,6 +220,7 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
     });
     tuftInst.instanceMatrix.needsUpdate = true;
     tuftInst.computeBoundingSphere();
+    disableRaycast(tuftInst);
     rootGroup.add(tuftInst);
   }
 
@@ -233,6 +237,7 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
     });
     flInst.instanceMatrix.needsUpdate = true;
     flInst.computeBoundingSphere();
+    disableRaycast(flInst);
     rootGroup.add(flInst);
   }
 
@@ -302,6 +307,7 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
     }
     rm.position.set(rx, -0.27, rz);
     rm.visible = false;
+    disableRaycast(rm);
     ripplePhases[r] = randRain();
     rootGroup.add(rm);
     ripples.push(rm);

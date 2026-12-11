@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useRef } from "react";
+import React, { Suspense, useCallback, useEffect, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -132,6 +132,14 @@ const PerformanceWatchdog: React.FC<{
   const frameCountRef = useRef(0);
   const triggeredRef = useRef(false);
 
+  useEffect(() => {
+    if (enabled) {
+      accumTimeRef.current = 0;
+      frameCountRef.current = 0;
+      triggeredRef.current = false;
+    }
+  }, [enabled]);
+
   useFrame((_, delta) => {
     if (!enabled || triggeredRef.current || !onDowngrade) return;
     const clampedDelta = Math.min(delta, 0.25);
@@ -221,6 +229,26 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const sunLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
+  const contextCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      contextCleanupRef.current?.();
+      contextCleanupRef.current = null;
+    };
+  }, []);
+
+  const partnerName = partnerPet?.name;
+  const partnerOwnerName = partnerPet?.ownerName;
+  const handlePartnerPetClick = useCallback(() => {
+    if (!partnerName || !partnerOwnerName) return;
+    soundEffects.playPop();
+    useCaregiverStore.getState().recordAction(
+      "interaction",
+      `Menyapa ${partnerName} milik ${partnerOwnerName} yang sedang berkunjung di lembah.`,
+      { affection: 5, happiness: 5 }
+    );
+  }, [partnerName, partnerOwnerName]);
 
   useEffect(() => {
     if (isIntroPlaying) return;
@@ -259,7 +287,11 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         const handleContextLost = (e: Event) => {
           e.preventDefault();
         };
+        contextCleanupRef.current?.();
         dom.addEventListener("webglcontextlost", handleContextLost, false);
+        contextCleanupRef.current = () => {
+          dom.removeEventListener("webglcontextlost", handleContextLost, false);
+        };
       }}
       gl={{
         antialias: graphicsProfile.antialias,
@@ -436,14 +468,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
                 sphereSegments={graphicsProfile.juroSphereSegs}
                 usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
                 shadowsEnabled={graphicsProfile.shadowsEnabled}
-                onPetClick={() => {
-                  soundEffects.playPop();
-                  useCaregiverStore.getState().recordAction(
-                    "interaction",
-                    `Menyapa ${partnerPet.name} milik ${partnerPet.ownerName} yang sedang berkunjung di lembah.`,
-                    { affection: 5, happiness: 5 }
-                  );
-                }}
+                onPetClick={handlePartnerPetClick}
               />
             )}
 

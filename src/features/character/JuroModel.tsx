@@ -49,6 +49,35 @@ import {
 
 export type { JuroScreenTarget, BathLiveState, WalkCommand, JuroModelProps } from "./juroTypes";
 
+let _sharedJuroTextures: {
+  sleepZTexture: THREE.Texture | null;
+  softShadowTexture: THREE.Texture | null;
+  dizzyEyeTexture: THREE.Texture | null;
+  dizzyMouthTexture: THREE.Texture | null;
+  dizzyStarTexture: THREE.Texture | null;
+} | null = null;
+
+function getSharedJuroTextures() {
+  if (!_sharedJuroTextures) {
+    _sharedJuroTextures = {
+      sleepZTexture: createSleepZTexture(),
+      softShadowTexture: createSoftShadowTexture(),
+      dizzyEyeTexture: createDizzyEyeTexture(),
+      dizzyMouthTexture: createDizzyMouthTexture(),
+      dizzyStarTexture: createDizzyStarTexture(),
+    };
+  }
+  return _sharedJuroTextures;
+}
+
+let _sharedMouthShapes: ReturnType<typeof createMouthShapes> | null = null;
+function getSharedMouthShapes() {
+  if (!_sharedMouthShapes) {
+    _sharedMouthShapes = createMouthShapes();
+  }
+  return _sharedMouthShapes;
+}
+
 export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   onDraggingChange: _onDraggingChange,
   bathStateRef,
@@ -210,7 +239,12 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       setBehaviorState: s.setBehaviorState,
     }))
   );
-  const { activeSkin: storeSkin, activeHat: storeHat } = useGameStore();
+  const { activeSkin: storeSkin, activeHat: storeHat } = useGameStore(
+    useShallow((s) => ({
+      activeSkin: s.activeSkin,
+      activeHat: s.activeHat,
+    }))
+  );
   const activeSkin = customSkin ?? storeSkin;
   const activeHat = customHat !== undefined ? customHat : storeHat;
   const skinPalette = getSkinById(activeSkin);
@@ -237,11 +271,14 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     });
   }, [isPartner]);
 
-  const sleepZTexture = useMemo(() => createSleepZTexture(), []);
-  const softShadowTexture = useMemo(() => createSoftShadowTexture(), []);
-  const dizzyEyeTexture = useMemo(() => createDizzyEyeTexture(), []);
-  const dizzyMouthTexture = useMemo(() => createDizzyMouthTexture(), []);
-  const dizzyStarTexture = useMemo(() => createDizzyStarTexture(), []);
+  const {
+    sleepZTexture,
+    softShadowTexture,
+    dizzyEyeTexture,
+    dizzyMouthTexture,
+    dizzyStarTexture,
+  } = useMemo(() => getSharedJuroTextures(), []);
+  const bedtimeCacheRef = useRef({ value: false, lastCheckedAt: 0 });
 
   const prefersReducedMotionRef = useRef(false);
   useEffect(() => {
@@ -411,7 +448,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     };
   }, [outerBodyGeometry]);
 
-  const mouthShapes = useMemo(() => createMouthShapes(), []);
+  const mouthShapes = useMemo(() => getSharedMouthShapes(), []);
 
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
@@ -475,7 +512,12 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     const effectiveEating = !isPartner && storeState === "eating";
     const isPlayingToyNow = effectiveToy !== null;
     const motionScale = prefersReducedMotionRef.current ? 0.3 : 1;
-    const isNightSleepy = isBedtimeHour();
+    const nowWallMs = Date.now();
+    if (nowWallMs - bedtimeCacheRef.current.lastCheckedAt > 10_000) {
+      bedtimeCacheRef.current.value = isBedtimeHour();
+      bedtimeCacheRef.current.lastCheckedAt = nowWallMs;
+    }
+    const isNightSleepy = bedtimeCacheRef.current.value;
     const isSleepy = isNightSleepy || liveAttributes.energy < 45;
 
     if (dizzyRef.current.timer > 0) {
@@ -503,7 +545,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     const partnerPose =
       isPartner && interpolationBuffer ? interpolationBuffer.sample(Date.now()) : null;
 
-    stepJuroMovementAndPhysics({
+    const liveSurfaceY = stepJuroMovementAndPhysics({
       t,
       delta,
       isPartner,
@@ -566,12 +608,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
         if (currentState === "wander") {
           const tx = fsm.wanderTarget.x;
           const tz = fsm.wanderTarget.z;
-          if (
-            Math.hypot(
-              tx - lastSyncedWanderTargetRef.current.x,
-              tz - lastSyncedWanderTargetRef.current.z
-            ) > 0.15
-          ) {
+          const dx = tx - lastSyncedWanderTargetRef.current.x;
+          const dz = tz - lastSyncedWanderTargetRef.current.z;
+          if (Number.isNaN(dx) || dx * dx + dz * dz > 0.0225) {
             lastSyncedWanderTargetRef.current.set(tx, 0, tz);
             syncCoordinator.publishWalkIntent(
               spring.position,
@@ -588,7 +627,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       }
     }
 
-    const restY = getTerrainHeightAt(spring.position.x, spring.position.z) + currentBottomOffset;
+    const restY = liveSurfaceY + currentBottomOffset;
     if (!isPartner) {
       updateEatingAndToys({
         t,
@@ -626,6 +665,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       level,
       activeHat,
       isRaining,
+      isNightSleepy,
       isBlowingBubbles: !isPartner && isBlowingBubbles,
       isDraggingFood: !isPartner && isDraggingFood,
       isCurrentlyEating: effectiveEating,
