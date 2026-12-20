@@ -7,7 +7,6 @@ import {
   RpgShopIcon,
 } from "../ui/JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { useGameStore } from "../../stores/gameStore";
 
 const MOBILE_LINKS = [
   { path: "/", label: "Home", icon: RpgHomeIcon },
@@ -18,21 +17,12 @@ const MOBILE_LINKS = [
 
 export const MobileNav: React.FC = () => {
   const location = useLocation();
-  const hasCrystals = useGameStore(
-    (s) =>
-      (s.crystals.quartz ?? 0) +
-        (s.crystals.amber ?? 0) +
-        (s.crystals.emerald ?? 0) +
-        (s.crystals.amethyst ?? 0) >
-      0
-  );
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FDFBF7] dark:bg-[#121216] border-t-2 border-charcoal dark:border-[#232328] pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-around h-14 px-2 max-w-lg mx-auto">
         {MOBILE_LINKS.map(({ path, label, icon: Icon }) => {
           const isActive = location.pathname === path;
-          const showDot = path === "/shop" && hasCrystals && !isActive;
           return (
             <Link
               key={path}
@@ -59,12 +49,6 @@ export const MobileNav: React.FC = () => {
               )}
               <span className="relative inline-flex">
                 <Icon size={18} strokeWidth={isActive ? 2.4 : 2} />
-                {showDot && (
-                  <span
-                    className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-[1px] bg-sky-500 border border-charcoal"
-                    aria-hidden="true"
-                  />
-                )}
               </span>
               <span className="font-sans text-[10px] font-bold uppercase tracking-wide mt-1 leading-none">
                 {label}

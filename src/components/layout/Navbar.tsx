@@ -58,15 +58,6 @@ export const Navbar: React.FC = () => {
     };
   }, [isMenuOpen]);
 
-  const hasCrystals = useGameStore(
-    (s) =>
-      (s.crystals.quartz ?? 0) +
-        (s.crystals.amber ?? 0) +
-        (s.crystals.emerald ?? 0) +
-        (s.crystals.amethyst ?? 0) >
-      0
-  );
-
   const handleResetCamera = () => {
     soundEffects.playClick();
     triggerCameraReset();
@@ -110,7 +101,6 @@ export const Navbar: React.FC = () => {
         <div className="hidden md:flex items-center gap-1 p-1 rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]">
           {NAV_LINKS.map(({ path, label }) => {
             const isActive = location.pathname === path;
-            const showDot = path === "/shop" && hasCrystals && !isActive;
             return (
               <Link
                 key={path}
@@ -129,12 +119,6 @@ export const Navbar: React.FC = () => {
                 `}
               >
                 {label}
-                {showDot && (
-                  <span
-                    className="inline-block w-1.5 h-1.5 rounded-[1px] bg-sky-500 border border-charcoal ml-1.5 align-middle"
-                    aria-hidden="true"
-                  />
-                )}
               </Link>
             );
           })}
