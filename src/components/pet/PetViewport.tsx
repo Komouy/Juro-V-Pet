@@ -38,6 +38,7 @@ import { MiniMap } from "./viewport/MiniMap";
 import { ActionTray } from "./viewport/ActionTray";
 import { ActionDock } from "./viewport/ActionDock";
 import { JuroChatModal } from "./viewport/JuroChatModal";
+import { PairingChatOverlay } from "./viewport/PairingChatOverlay";
 import { JuroContextMenu } from "./viewport/JuroContextMenu";
 import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
 import { FloatingFeedbackLayer } from "./viewport/FloatingFeedbackLayer";
@@ -939,6 +940,12 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             isDockMode={actionMenuStyle === "dock"}
           />
 
+          {/* Live Pairing Chat Feed (Transparan Glassmorphism Kiri Bawah) */}
+          <PairingChatOverlay
+            visible={!isChatOpen && !landmarks.isFishingOpen && !isBackpackOpen}
+            isDockMode={actionMenuStyle === "dock"}
+          />
+
           {actionMenuStyle === "floating" && (
             <JuroContextMenu
               open={juroMenu.open}
@@ -955,6 +962,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
                   cg.openHubModal();
                   return;
                 }
+                soundEffects.playPop();
                 void cg.recordAction("message", msg);
               }}
               isChatLoading={false}
