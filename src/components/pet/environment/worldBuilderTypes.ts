@@ -51,7 +51,6 @@ export interface WaterfallMistPuff {
 
 export interface WaterfallSystem {
   group: THREE.Group;
-  mistMesh: THREE.InstancedMesh;
   mistPuffs: WaterfallMistPuff[];
 }
 
