@@ -80,13 +80,6 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                 <p className="text-xs text-neutral-600 dark:text-neutral-400">
                   Stok makanan habis.
                 </p>
-                <Link
-                  to="/shop?tab=food"
-                  className="console-btn-bevel inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-xs font-bold uppercase hover:bg-[#EA580C]"
-                >
-                  <RpgShopIcon size={14} />
-                  <span>Beli Makanan di Toko</span>
-                </Link>
               </div>
             ) : (
               <div className="flex items-stretch gap-2 overflow-x-auto max-w-[92vw] pb-1">
