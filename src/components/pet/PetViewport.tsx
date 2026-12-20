@@ -157,6 +157,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const isHeadingToPierRef = useRef<boolean>(false);
   const wakeCooldownUntilRef = useRef<number>(0);
   const isDizzyRef = useRef<boolean>(false);
+  const isFishingOpenRef = useRef<boolean>(false);
   const [cameraMode] = useState<CameraMode>("follow");
 
   const [activeTray, setActiveTray] = useState<ActiveTray>("none");
@@ -194,6 +195,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
 
   const handlePetClick = useCallback(
     (screenPos?: { x: number; y: number }, tapCount = 1) => {
+      if (isFishingOpenRef.current) {
+        return;
+      }
       if (isCameraDraggingRef.current || Date.now() - cameraDragEndTimeRef.current < 160) {
         return;
       }
@@ -312,13 +316,18 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     onDismissBenchMenu: handleDismissBenchMenu,
   });
   hideSpeechRef.current = speech.hideSpeechBubble;
+  isFishingOpenRef.current = landmarks.isFishingOpen;
 
-  // Clear any existing speech bubble when entering fishing or opening backpack
+  // Clear any existing speech bubble, menu, or chat when entering fishing or opening backpack
   useEffect(() => {
+    if (landmarks.isFishingOpen) {
+      closeJuroMenu();
+      setIsChatOpen(false);
+    }
     if (landmarks.isFishingOpen || isBackpackOpen) {
       speech.hideSpeechBubble();
     }
-  }, [landmarks.isFishingOpen, isBackpackOpen, speech]);
+  }, [landmarks.isFishingOpen, isBackpackOpen, speech, closeJuroMenu]);
 
   // Keep evolution alerts completely silent and non-intrusive
   useEffect(() => {
