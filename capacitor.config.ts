@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// Jika variabel VITE_CAPACITOR_LIVE_URL diset, APK memuat server remote untuk live debug.
-// Secara default (kosong), APK memuat aset lokal dari webDir: 'dist' secara standalone & offline-ready.
-const liveUrl = process.env.VITE_CAPACITOR_LIVE_URL;
+// Secara default APK memuat URL produksi Vercel agar selalu mengikuti pembaruan website tanpa instal ulang.
+// Variabel VITE_CAPACITOR_LIVE_URL dapat diset untuk menimpa URL saat debugging.
+const liveUrl = process.env.VITE_CAPACITOR_LIVE_URL || 'https://jurovpet.vercel.app';
 
 const config: CapacitorConfig = {
   appId: 'com.jurovpet.app',
@@ -10,7 +10,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    ...(liveUrl ? { url: liveUrl, cleartext: false } : {}),
+    url: liveUrl,
+    cleartext: false,
   },
 };
 
