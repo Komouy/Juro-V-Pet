@@ -157,6 +157,12 @@ const PerformanceWatchdog: React.FC<{
  * 3D WebGL viewport canvas containing sky, lighting, outdoor valley landmarks,
  * primary and partner Juro characters, and camera orbit controls.
  */
+const SUN_DEFAULT_POS: [number, number, number] = [22, 30, 14];
+const FILL_LIGHT_POS: [number, number, number] = [-20, 14, -18];
+const RIM_LIGHT_POS: [number, number, number] = [-2.5, 2.0, 3.5];
+const CAMERA_CONFIG = { position: [11.5, 13.5, 13.5] as [number, number, number], fov: 42, near: 0.5, far: 180 };
+const SHADOWS_PCF = { type: THREE.PCFShadowMap } as const;
+
 const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   graphicsProfile,
   isPaused = false,
@@ -251,31 +257,75 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
     }
   }, [isIntroPlaying, activePalette]);
 
+  const shadowMapSize = React.useMemo<[number, number]>(
+    () => [graphicsProfile.shadowMapSize || 512, graphicsProfile.shadowMapSize || 512],
+    [graphicsProfile.shadowMapSize]
+  );
+
+  const glConfig = React.useMemo(
+    () => ({
+      antialias: graphicsProfile.antialias,
+      alpha: false,
+      powerPreference: "high-performance" as const,
+      toneMapping: THREE.ACESFilmicToneMapping,
+      toneMappingExposure: 0.88,
+      stencil: false,
+      depth: true,
+    }),
+    [graphicsProfile.antialias]
+  );
+
+  const mouseButtons = React.useMemo(
+    () => ({
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: cameraMode === "free" ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+    }),
+    [cameraMode]
+  );
+
+  const handleCreated = React.useCallback(
+    ({ gl }: { gl: THREE.WebGLRenderer }) => {
+      if (detectSoftwareWebGL(gl)) {
+        setIsSoftwareGl(true);
+      }
+      const dom = gl.domElement;
+      const handleContextLost = (e: Event) => {
+        e.preventDefault();
+      };
+      dom.addEventListener("webglcontextlost", handleContextLost, false);
+    },
+    [setIsSoftwareGl]
+  );
+
+  const handlePartnerPetClick = React.useCallback(() => {
+    if (!activePartnerPet) return;
+    soundEffects.playPop();
+    useCaregiverStore.getState().recordAction(
+      "interaction",
+      `Menyapa ${activePartnerPet.name} milik ${activePartnerPet.ownerName} yang sedang berkunjung di lembah.`,
+      { affection: 5, happiness: 5 }
+    );
+  }, [activePartnerPet]);
+
+  const isBlowingBubbles =
+    dragVisual !== null &&
+    dragVisual.moved &&
+    dragVisual.payload.kind === "toy" &&
+    dragVisual.payload.toy.id === "bubble-blower";
+  const isDraggingFood =
+    dragVisual !== null &&
+    dragVisual.moved &&
+    dragVisual.payload.kind === "food";
+
   return (
     <Canvas
       frameloop={isPaused ? "demand" : "always"}
-      shadows={graphicsProfile.shadowsEnabled ? { type: THREE.PCFShadowMap } : false}
-      camera={{ position: [11.5, 13.5, 13.5], fov: 42, near: 0.5, far: 180 }}
+      shadows={graphicsProfile.shadowsEnabled ? SHADOWS_PCF : false}
+      camera={CAMERA_CONFIG}
       dpr={graphicsProfile.dpr}
-      onCreated={({ gl }) => {
-        if (detectSoftwareWebGL(gl)) {
-          setIsSoftwareGl(true);
-        }
-        const dom = gl.domElement;
-        const handleContextLost = (e: Event) => {
-          e.preventDefault();
-        };
-        dom.addEventListener("webglcontextlost", handleContextLost, false);
-      }}
-      gl={{
-        antialias: graphicsProfile.antialias,
-        alpha: false,
-        powerPreference: "high-performance",
-        toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 0.88,
-        stencil: false,
-        depth: true,
-      }}
+      onCreated={handleCreated}
+      gl={glConfig}
     >
       <Suspense fallback={null}>
         <color ref={bgColorRef} attach="background" args={[activePalette.sky]} />
@@ -320,11 +370,11 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         />
         <directionalLight
           ref={sunLightRef}
-          position={[22, 30, 14]}
+          position={SUN_DEFAULT_POS}
           color={activePalette.sunColor}
           intensity={activePalette.sunIntensity}
           castShadow={graphicsProfile.shadowsEnabled}
-          shadow-mapSize={[graphicsProfile.shadowMapSize || 512, graphicsProfile.shadowMapSize || 512]}
+          shadow-mapSize={shadowMapSize}
           shadow-camera-near={4}
           shadow-camera-far={80}
           shadow-camera-left={-28}
@@ -336,15 +386,17 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         />
         <directionalLight
           ref={fillLightRef}
-          position={[-20, 14, -18]}
+          position={FILL_LIGHT_POS}
           color="#9ec8ff"
           intensity={activePalette.fillIntensity}
         />
-        <directionalLight
-          position={[-2.5, 2.0, 3.5]}
-          intensity={activePalette.isNight ? 0.35 : 0.45}
-          color="#FFF5EA"
-        />
+        {graphicsProfile.tier !== "low" && (
+          <directionalLight
+            position={RIM_LIGHT_POS}
+            intensity={activePalette.isNight ? 0.35 : 0.45}
+            color="#FFF5EA"
+          />
+        )}
 
         <OutdoorEnvironment
           theme={activeTheme}
@@ -413,17 +465,8 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               sphereSegments={graphicsProfile.juroSphereSegs}
               usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
               shadowsEnabled={graphicsProfile.shadowsEnabled}
-              isBlowingBubbles={
-                dragVisual !== null &&
-                dragVisual.moved &&
-                dragVisual.payload.kind === "toy" &&
-                dragVisual.payload.toy.id === "bubble-blower"
-              }
-              isDraggingFood={
-                dragVisual !== null &&
-                dragVisual.moved &&
-                dragVisual.payload.kind === "food"
-              }
+              isBlowingBubbles={isBlowingBubbles}
+              isDraggingFood={isDraggingFood}
             />
 
             {activePartnerPet && (
@@ -446,14 +489,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
                 sphereSegments={graphicsProfile.juroSphereSegs}
                 usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
                 shadowsEnabled={graphicsProfile.shadowsEnabled}
-                onPetClick={() => {
-                  soundEffects.playPop();
-                  useCaregiverStore.getState().recordAction(
-                    "interaction",
-                    `Menyapa ${activePartnerPet.name} milik ${activePartnerPet.ownerName} yang sedang berkunjung di lembah.`,
-                    { affection: 5, happiness: 5 }
-                  );
-                }}
+                onPetClick={handlePartnerPetClick}
               />
             )}
 
@@ -466,11 +502,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               onStart={onOrbitStart}
               onChange={onOrbitChange}
               onEnd={onOrbitEnd}
-              mouseButtons={{
-                LEFT: THREE.MOUSE.ROTATE,
-                MIDDLE: THREE.MOUSE.DOLLY,
-                RIGHT: cameraMode === "free" ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
-              }}
+              mouseButtons={mouseButtons}
               minDistance={4.0}
               maxDistance={54.0}
               minPolarAngle={Math.PI * 0.12}

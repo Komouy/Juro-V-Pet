@@ -137,16 +137,18 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const hasRegisteredName = useCaregiverStore((s) => s.hasRegisteredName);
   const partnerPet = useCaregiverStore((s) => s.partnerPet);
   const openJournal = useJournalStore((s) => s.openJournal);
-  const dailyQuests = useJournalStore((s) => s.dailyQuests);
-  const pendingQuestsCount = dailyQuests.filter((q) => !q.isClaimed).length;
+  const pendingQuestsCount = useJournalStore((s) =>
+    s.dailyQuests.reduce((acc, q) => acc + (q.isClaimed ? 0 : 1), 0)
+  );
   const isIntroActive = !hasSeenIntro;
 
-  const savedInitialPos = usePetStore.getState().lastPosition;
-  const juroWorldPosRef = useRef<THREE.Vector3>(
-    savedInitialPos
+  const juroWorldPosRef = useRef<THREE.Vector3>(null!);
+  if (juroWorldPosRef.current === null) {
+    const savedInitialPos = usePetStore.getState().lastPosition;
+    juroWorldPosRef.current = savedInitialPos
       ? new THREE.Vector3(savedInitialPos.x, savedInitialPos.y, savedInitialPos.z)
-      : new THREE.Vector3(0, -0.45, -0.35)
-  );
+      : new THREE.Vector3(0, -0.45, -0.35);
+  }
   const juroYawRef = useRef<number>(0);
   const [isDraggingPet, setIsDraggingPet] = useState(false);
   const isHeadingToBedRef = useRef<boolean>(false);
@@ -759,8 +761,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           {/* Top-Right HUD Instrument Column (MiniMap + Jurnal + Partner) */}
           <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 z-30 pointer-events-auto flex flex-col items-end gap-2">
             <MiniMap
-              playerX={savedInitialPos?.x ?? 0}
-              playerZ={savedInitialPos?.z ?? 0}
+              playerX={juroWorldPosRef.current.x}
+              playerZ={juroWorldPosRef.current.z}
               isPaused={isScenePaused}
               juroWorldPosRef={juroWorldPosRef}
               juroYawRef={juroYawRef}

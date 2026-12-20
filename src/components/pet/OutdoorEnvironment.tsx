@@ -234,29 +234,41 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       setHoveredLandmark("none");
     }, []);
 
+    // Precompute weather/time flags outside useFrame to avoid normalizing strings 60 times/sec
+    const weatherFlags = useMemo(() => {
+      const normW = normalizeWeather(weather);
+      return {
+        isRaining: isRainingProp ?? isRainingWeather(weather),
+        isNight: normW === "malam" || theme.isNight,
+        isSunset: normW === "senja",
+        isMorning: normW === "pagi",
+      };
+    }, [weather, isRainingProp, theme.isNight]);
+
     // 60fps frame loop for ambient animations (koi, ducks, ripples, rain, lanterns, water caustics)
     useFrame((state, delta) => {
       if (!worldRef.current) return;
+      const dt = Math.min(delta, 0.1);
+      const elapsed = state.clock.elapsedTime;
       const { kois, rain, lanternLights, lanternBulbs } = worldRef.current;
 
       // Animate flowing river surface downstream & cascading waterfall streaks downward
       if (textures.waterPixel) {
-        textures.waterPixel.offset.x = (state.clock.elapsedTime * 0.015) % 1;
-        textures.waterPixel.offset.y = -((state.clock.elapsedTime * 0.16) % 1);
+        textures.waterPixel.offset.x = (elapsed * 0.015) % 1;
+        textures.waterPixel.offset.y = -((elapsed * 0.16) % 1);
       }
       if (textures.waterfallPixel) {
-        textures.waterfallPixel.offset.y = -((state.clock.elapsedTime * 1.15) % 1);
+        textures.waterfallPixel.offset.y = -((elapsed * 1.15) % 1);
       }
 
       // Animate swimming koi along canal/pond with tangent heading, S-wave sway, fin paddling & water depth
-      const elapsed = state.clock.elapsedTime;
       for (let i = 0; i < kois.length; i++) {
         const k = kois[i];
-        k.phase += delta * k.speed;
+        k.phase += dt * k.speed;
 
         const rot = k.pathRotation ?? 0;
-        const cosR = Math.cos(rot);
-        const sinR = Math.sin(rot);
+        const cosR = rot === 0 ? 1 : Math.cos(rot);
+        const sinR = rot === 0 ? 0 : Math.sin(rot);
         const meander = k.meanderAmp ?? 0;
 
         // Local elliptical patrol + gentle sinusoidal river weave
@@ -299,10 +311,12 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           : null;
 
       // Animate rain & water ripples during rain
-      const isRaining = introAtmo ? introAtmo.isRaining : (isRainingProp ?? isRainingWeather(weather));
+      const isRaining = introAtmo ? introAtmo.isRaining : weatherFlags.isRaining;
       if (rain.mesh.visible !== isRaining) {
         rain.mesh.visible = isRaining;
-        rain.ripples.forEach((r) => (r.visible = isRaining));
+        for (let r = 0; r < rain.ripples.length; r++) {
+          rain.ripples[r].visible = isRaining;
+        }
       }
 
       if (isRaining) {
@@ -311,7 +325,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         const count = rain.count;
         const matrixArray = rain.mesh.instanceMatrix.array as Float32Array;
         for (let i = 0; i < count; i++) {
-          let nextY = pos[i * 3 + 1] - speeds[i] * delta;
+          let nextY = pos[i * 3 + 1] - speeds[i] * dt;
           if (nextY < -0.3) {
             nextY = 16 + ((i * 0.6180339) % 1) * 4;
           }
@@ -322,7 +336,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         rain.mesh.instanceMatrix.needsUpdate = true;
 
         for (let r = 0; r < rain.ripples.length; r++) {
-          rain.ripplePhases[r] += delta * 1.5;
+          rain.ripplePhases[r] += dt * 1.5;
           if (rain.ripplePhases[r] > 1.0) rain.ripplePhases[r] = 0;
           const s = 0.5 + rain.ripplePhases[r] * 1.2;
           rain.ripples[r].scale.set(s, s, s);
@@ -332,10 +346,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       }
 
       // Adjust lantern light intensity & bulb emissive based on time-of-day + rain
-      const normW = normalizeWeather(weather);
-      const isNight = introAtmo ? introAtmo.isNight : (normW === "malam" || theme.isNight);
-      const isSunset = introAtmo ? false : normW === "senja";
-      const isMorning = introAtmo ? false : normW === "pagi";
+      const isNight = introAtmo ? introAtmo.isNight : weatherFlags.isNight;
+      const isSunset = introAtmo ? false : weatherFlags.isSunset;
+      const isMorning = introAtmo ? false : weatherFlags.isMorning;
       const targetIntensity = isNight
         ? isRaining
           ? 3.2
@@ -381,7 +394,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             lt.intensity = THREE.MathUtils.lerp(
               lt.intensity,
               currTargetIntensity,
-              delta * 3.0
+              dt * 3.0
             );
           }
         }
@@ -396,7 +409,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               mat.emissiveIntensity = THREE.MathUtils.lerp(
                 mat.emissiveIntensity,
                 currTargetEmissive,
-                delta * 3.0
+                dt * 3.0
               );
             }
           }

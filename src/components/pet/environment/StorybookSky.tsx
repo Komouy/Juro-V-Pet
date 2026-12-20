@@ -353,6 +353,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     }, [introActive, cloudColor, cloudOpacity, raining, sunConfig.position]);
 
     useFrame((state, delta) => {
+      const dt = Math.min(delta, 0.1);
       const t = state.clock.elapsedTime;
       const introAtmo =
         introActive && introProgressRef
@@ -366,7 +367,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       const rainScale = activeRaining ? 1.16 : 1;
       for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
         const cfg = CLOUD_CONFIGS[i];
-        xs[i] += delta * cfg.speed * cloudMult;
+        xs[i] += dt * cfg.speed * cloudMult;
         if (xs[i] > 48) {
           xs[i] = -48;
         }
@@ -394,7 +395,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
         }
         if (sunRayMatRef.current) {
           sunRayMatRef.current.opacity = 0.42 * celestial.sunOpacity * clearFactor;
-          sunRayMatRef.current.rotation += delta * 0.9;
+          sunRayMatRef.current.rotation += dt * 0.9;
         }
         if (moonGroupRef.current) {
           moonGroupRef.current.position.set(...celestial.moonPos);
@@ -443,12 +444,13 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
         matB.opacity = 0.76 + Math.cos(t * 2.7) * 0.24;
       }
       if (heroStarsRef.current) {
-        heroStarsRef.current.children.forEach((child, idx) => {
+        const children = heroStarsRef.current.children;
+        for (let idx = 0; idx < children.length; idx++) {
           const hero = HERO_NIGHT_STARS[idx];
-          if (!hero) return;
+          if (!hero) continue;
           const pulse = 0.85 + Math.sin(t * 2.4 + hero.phase) * 0.24;
-          child.scale.setScalar(hero.size * pulse);
-        });
+          children[idx].scale.setScalar(hero.size * pulse);
+        }
       }
     }
 
@@ -461,7 +463,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       }
       if (sunRaysSpriteRef.current) {
         const mat = sunRaysSpriteRef.current.material as THREE.SpriteMaterial;
-        mat.rotation += delta * 0.14;
+        mat.rotation += dt * 0.14;
         sunRaysSpriteRef.current.scale.setScalar(
           sunConfig.rayScale * (1 + Math.cos(t * 1.2) * 0.03)
         );
