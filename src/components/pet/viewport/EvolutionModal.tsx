@@ -52,12 +52,12 @@ export const EvolutionModal: React.FC<EvolutionModalProps> = ({
         </div>
 
         <div className="space-y-1.5">
-          <h2 className="font-pixel text-base font-bold uppercase text-charcoal dark:text-white">
+          <h2 className="font-sans text-base font-bold uppercase text-charcoal dark:text-white">
             Juro Berevolusi!
           </h2>
           <p className="text-sm text-charcoal/80 dark:text-neutral-300">
             Wujud baru:{" "}
-            <span className="font-pixel text-juro-orange font-bold">
+            <span className="font-sans text-juro-orange font-bold">
               {pendingEvolutionAlert.stageName}
             </span>{" "}
             <span className="font-mono-hud">(Level {pendingEvolutionAlert.level})</span>
@@ -75,7 +75,7 @@ export const EvolutionModal: React.FC<EvolutionModalProps> = ({
             soundEffects.playClick();
             onClear();
           }}
-          className="console-btn-bevel w-full py-2.5 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-pixel text-xs font-bold uppercase hover:bg-[#EA580C] cursor-pointer"
+          className="console-btn-bevel w-full py-2.5 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-sans text-xs font-bold uppercase hover:bg-[#EA580C] cursor-pointer"
         >
           Lanjutkan
         </button>

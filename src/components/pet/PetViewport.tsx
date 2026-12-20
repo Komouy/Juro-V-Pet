@@ -15,7 +15,7 @@ import { useCaregiverStore } from "../../stores/caregiverStore";
 import { CaregiverOnboardingModal } from "../caregiver/CaregiverOnboardingModal";
 import { SHOP_FOODS } from "../../data/economyCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { CalendarCheck } from "lucide-react";
+import { RpgQuestScrollIcon } from "../ui/JuroRpgIcons";
 import { useJournalStore } from "../../stores/journalStore";
 import {
   isBedtimeHour,
@@ -772,8 +772,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               title="Buka Misi Harian Lembah"
               aria-label="Buka Misi Harian"
             >
-              <CalendarCheck size={13} className="text-juro-orange shrink-0" />
-              <span className="font-pixel text-[10px] font-bold uppercase text-charcoal dark:text-white">
+              <RpgQuestScrollIcon size={16} />
+              <span className="font-sans text-[10px] font-bold uppercase text-charcoal dark:text-white">
                 Misi
               </span>
               {pendingQuestsCount > 0 && (
@@ -932,13 +932,10 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             />
           )}
 
-          {/* JuroChatModal tersedia di semua mode UI (dock maupun floating) */}
+          {/* JuroChatModal (Chat Perawat Mode Pairing) */}
           <JuroChatModal
             isOpen={isChatOpen}
             onClose={() => setIsChatOpen(false)}
-            onSendMessage={speech.handleSendMessage}
-            isLoading={speech.speechBubble.isLoading}
-            petName={name}
             isDockMode={actionMenuStyle === "dock"}
           />
 
@@ -951,8 +948,16 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               currentState={currentState}
               totalFoodStock={totalFoodStock}
               onAction={handleMenuAction}
-              onSendMessage={speech.handleSendMessage}
-              isChatLoading={speech.speechBubble.isLoading}
+              onSendMessage={(msg) => {
+                const cg = useCaregiverStore.getState();
+                if (!cg.activeRoomCode) {
+                  closeJuroMenu();
+                  cg.openHubModal();
+                  return;
+                }
+                void cg.recordAction("message", msg);
+              }}
+              isChatLoading={false}
               menuRef={juroMenuRef}
               tailRef={tailRef}
             />

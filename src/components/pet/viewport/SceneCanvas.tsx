@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef } from "react";
+import React, { Suspense, useEffect, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -22,6 +22,7 @@ import type { PetBehaviorState } from "../../../types/pet";
 import type { PartnerPetState } from "../../../types/caregiver";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
+import { usePartnerPetStore } from "../../../stores/partnerPetStore";
 import type { DragVisualState, WeatherPalette } from "./viewportConstants";
 
 interface SceneCanvasProps {
@@ -132,14 +133,6 @@ const PerformanceWatchdog: React.FC<{
   const frameCountRef = useRef(0);
   const triggeredRef = useRef(false);
 
-  useEffect(() => {
-    if (enabled) {
-      accumTimeRef.current = 0;
-      frameCountRef.current = 0;
-      triggeredRef.current = false;
-    }
-  }, [enabled]);
-
   useFrame((_, delta) => {
     if (!enabled || triggeredRef.current || !onDowngrade) return;
     const clampedDelta = Math.min(delta, 0.25);
@@ -229,26 +222,11 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const sunLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
-  const contextCleanupRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      contextCleanupRef.current?.();
-      contextCleanupRef.current = null;
-    };
-  }, []);
-
-  const partnerName = partnerPet?.name;
-  const partnerOwnerName = partnerPet?.ownerName;
-  const handlePartnerPetClick = useCallback(() => {
-    if (!partnerName || !partnerOwnerName) return;
-    soundEffects.playPop();
-    useCaregiverStore.getState().recordAction(
-      "interaction",
-      `Menyapa ${partnerName} milik ${partnerOwnerName} yang sedang berkunjung di lembah.`,
-      { affection: 5, happiness: 5 }
-    );
-  }, [partnerName, partnerOwnerName]);
+  const activeRoomCode = useCaregiverStore((s) => s.activeRoomCode);
+  const myCaregiverName = useCaregiverStore((s) => s.myProfile?.name ?? "");
+  const livePartnerPet = usePartnerPetStore((s) => s.partnerPet);
+  const activePartnerPet = livePartnerPet ?? partnerPet;
+  const isPaired = Boolean(activeRoomCode);
 
   useEffect(() => {
     if (isIntroPlaying) return;
@@ -287,11 +265,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         const handleContextLost = (e: Event) => {
           e.preventDefault();
         };
-        contextCleanupRef.current?.();
         dom.addEventListener("webglcontextlost", handleContextLost, false);
-        contextCleanupRef.current = () => {
-          dom.removeEventListener("webglcontextlost", handleContextLost, false);
-        };
       }}
       gl={{
         antialias: graphicsProfile.antialias,
@@ -434,6 +408,8 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               isRaining={isRaining}
               isDizzyRef={isDizzyRef}
               level={level}
+              caregiverName={myCaregiverName}
+              showCaregiverNameplate={isPaired}
               sphereSegments={graphicsProfile.juroSphereSegs}
               usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
               shadowsEnabled={graphicsProfile.shadowsEnabled}
@@ -450,25 +426,34 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               }
             />
 
-            {partnerPet && (
+            {activePartnerPet && (
               <JuroModel
                 isPartner={true}
-                customSkin={partnerPet.activeSkin}
-                customHat={partnerPet.activeHat}
-                level={partnerPet.level}
-                partnerState={partnerPet.currentState as PetBehaviorState}
-                isPartnerOnline={partnerPet.isOnline}
-                partnerPosition={partnerPet.position}
-                partnerWalkTarget={partnerPet.walkTarget ?? null}
-                partnerYaw={partnerPet.yaw}
-                partnerLastUpdated={partnerPet.lastUpdated}
+                customSkin={activePartnerPet.activeSkin}
+                customHat={activePartnerPet.activeHat}
+                level={activePartnerPet.level}
+                partnerState={activePartnerPet.currentState as PetBehaviorState}
+                isPartnerOnline={activePartnerPet.isOnline}
+                partnerPosition={activePartnerPet.position}
+                partnerWalkTarget={activePartnerPet.walkTarget ?? null}
+                partnerYaw={activePartnerPet.yaw}
+                partnerLastUpdated={activePartnerPet.lastUpdated}
                 initialPosition={JURO_BED_SLOT_2}
-                partnerName={partnerPet.name}
+                partnerName={activePartnerPet.name}
+                caregiverName={activePartnerPet.ownerName}
+                showCaregiverNameplate={isPaired}
                 isRaining={isRaining}
                 sphereSegments={graphicsProfile.juroSphereSegs}
                 usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
                 shadowsEnabled={graphicsProfile.shadowsEnabled}
-                onPetClick={handlePartnerPetClick}
+                onPetClick={() => {
+                  soundEffects.playPop();
+                  useCaregiverStore.getState().recordAction(
+                    "interaction",
+                    `Menyapa ${activePartnerPet.name} milik ${activePartnerPet.ownerName} yang sedang berkunjung di lembah.`,
+                    { affection: 5, happiness: 5 }
+                  );
+                }}
               />
             )}
 

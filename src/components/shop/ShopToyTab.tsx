@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, ShoppingBag } from "lucide-react";
+import { RpgBagIcon, RpgCheckIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { SHOP_TOYS } from "../../data/economyCatalog";
@@ -40,16 +40,16 @@ export const ShopToyTab: React.FC<ShopToyTabProps> = ({ coins, ownedToys, onBuyT
                 isOwned ? "text-emerald-600 dark:text-emerald-400" : "text-juro-orange"
               }`}
             >
-              {isOwned ? "Permanen" : `${toy.price} Koin`}
+              {isOwned ? "" : `${toy.price} Koin`}
             </span>
 
             {isOwned ? (
-              <ShopStatusStamp label="Dimiliki" icon={Check} tone="good" />
+              <ShopStatusStamp label="Dimiliki" icon={RpgCheckIcon} tone="good" />
             ) : (
               <PriceKeycapButton
                 label="Beli"
                 priceText={`${toy.price}`}
-                icon={ShoppingBag}
+                icon={RpgBagIcon}
                 disabled={!canBuy}
                 onClick={() => onBuyToy(toy.id, toy.name, toy.price)}
               />

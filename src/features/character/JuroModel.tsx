@@ -110,7 +110,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   customHat,
   isPartner = false,
   initialPosition,
-  partnerName: _partnerName,
+  partnerName,
+  caregiverName,
+  showCaregiverNameplate = false,
   partnerState,
   isPartnerOnline = true,
   partnerPosition,
@@ -687,6 +689,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     });
   });
 
+  const localPetName = usePetStore((s) => s.name);
+
   return (
     <JuroCharacterMeshes
       refs={refs}
@@ -702,6 +706,15 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       isPlayingToy={!isPartner && storeState === "play" && Boolean(currentToyBeingPlayed)}
       currentToyBeingPlayed={isPartner ? null : currentToyBeingPlayed}
       isFishingOnPier={isFishingOnPier}
+      caregiverNameplate={
+        showCaregiverNameplate && caregiverName
+          ? {
+              petName: isPartner ? partnerName || "Juro" : localPetName || "Juro",
+              caregiverName,
+              isOnline: isPartner ? isPartnerOnline : true,
+            }
+          : null
+      }
       sleepZTexture={sleepZTexture}
       softShadowTexture={softShadowTexture}
       dizzyEyeTexture={dizzyEyeTexture}

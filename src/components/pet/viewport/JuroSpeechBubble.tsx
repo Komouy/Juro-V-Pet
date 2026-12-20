@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { X } from "lucide-react";
+import { RpgCloseIcon } from "../../ui/JuroRpgIcons";
 import type { JuroScreenTarget } from "../../../features/character/JuroModel";
 
 export interface JuroSpeechBubbleProps {
@@ -177,7 +177,7 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
         <div className="flex items-center justify-between gap-3 pb-1.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] mb-2">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-[1px] bg-juro-orange border border-charcoal inline-block" />
-            <span className="font-pixel text-xs font-bold uppercase text-juro-orange">
+            <span className="font-sans text-xs font-bold uppercase text-juro-orange">
               {petName}
             </span>
           </div>
@@ -188,14 +188,14 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
             className="text-neutral-500 hover:text-charcoal dark:hover:text-white p-0.5 rounded-[3px] transition-colors cursor-pointer"
             aria-label="Tutup pesan"
           >
-            <X size={14} strokeWidth={2.2} />
+            <RpgCloseIcon size={14} />
           </button>
         </div>
 
         {/* Content: Loading Blocks or Juro's Reply */}
         {isLoading ? (
           <div className="flex items-center gap-2 py-0.5 text-charcoal dark:text-neutral-200">
-            <span className="font-pixel text-[11px] text-neutral-600 dark:text-neutral-400">
+            <span className="font-sans text-[11px] text-neutral-600 dark:text-neutral-400">
               Juro berpikir
             </span>
             <span className="inline-flex gap-1">

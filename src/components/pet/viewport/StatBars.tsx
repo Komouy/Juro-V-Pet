@@ -1,5 +1,11 @@
 import React from "react";
-import { Utensils, Moon, Heart, Droplets, ChevronRight } from "lucide-react";
+import {
+  RpgChevronRightIcon,
+  RpgDropletIcon,
+  RpgFoodIcon,
+  RpgHeartIcon,
+  RpgMoonIcon,
+} from "../../ui/JuroRpgIcons";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 
 export interface StatBarsProps {
@@ -131,7 +137,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
       label: "Lapar",
       trayAction: "food" as const,
       value: Math.round(hunger),
-      icon: Utensils,
+      icon: RpgFoodIcon,
       barColor: "bg-juro-orange",
       iconColor: "text-juro-orange",
     },
@@ -140,7 +146,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
       label: "Tidur",
       trayAction: "sleep" as const,
       value: Math.round(energy),
-      icon: Moon,
+      icon: RpgMoonIcon,
       barColor: "bg-indigo-500",
       iconColor: "text-indigo-500 dark:text-indigo-400",
     },
@@ -149,7 +155,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
       label: "Senang",
       trayAction: "toy" as const,
       value: Math.round(happiness),
-      icon: Heart,
+      icon: RpgHeartIcon,
       barColor: "bg-rose-500",
       iconColor: "text-rose-500",
     },
@@ -158,7 +164,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
       label: "Bersih",
       trayAction: "bath" as const,
       value: Math.round(cleanliness),
-      icon: Droplets,
+      icon: RpgDropletIcon,
       barColor: "bg-sky-500",
       iconColor: "text-sky-500",
     },
@@ -240,7 +246,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                   happiness={happiness}
                   cleanliness={cleanliness}
                 />
-                <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate uppercase">
+                <span className="font-sans text-xs font-bold text-charcoal dark:text-white truncate uppercase">
                   {name} · Lv.{level}
                 </span>
               </div>
@@ -296,7 +302,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                     >
                       {stat.value}%
                     </span>
-                    <ChevronRight
+                    <RpgChevronRightIcon
                       size={12}
                       className="text-neutral-400 group-hover:text-juro-orange transition-colors shrink-0"
                     />

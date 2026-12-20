@@ -37,7 +37,6 @@ export interface JuroSkin {
   name: string;
   colorA: string;
   colorB: string;
-  flavorDesc: string;
   crystalCost: {
     crystalId: CrystalId;
     amount: number;
@@ -58,7 +57,6 @@ export const SKIN_CATALOG: JuroSkin[] = [
     name: "Classic Juro",
     colorA: "#F97316",
     colorB: "#FED7AA",
-    flavorDesc: "Karakter slime jeli oranye orisinal dengan nuansa hangat.",
     crystalCost: null,
     centerColor: "#FFF3E8",
     midColor: "#FFBA75",
@@ -71,7 +69,6 @@ export const SKIN_CATALOG: JuroSkin[] = [
     name: "Charcoal Shadow",
     colorA: "#171717",
     colorB: "#F97316",
-    flavorDesc: "Kombinasi tegas charcoal monokrom beraksen oranye menyala.",
     crystalCost: null,
     centerColor: "#78716C",
     midColor: "#3F3F46",
@@ -84,7 +81,6 @@ export const SKIN_CATALOG: JuroSkin[] = [
     name: "Lilac Peach",
     colorA: "#C084FC",
     colorB: "#FDBA74",
-    flavorDesc: "Gradasi pastel lembut terinspirasi senja musim semi.",
     crystalCost: null,
     centerColor: "#FDF4FF",
     midColor: "#E9D5FF",
@@ -97,7 +93,6 @@ export const SKIN_CATALOG: JuroSkin[] = [
     name: "Mint Sherbet",
     colorA: "#4ADE80",
     colorB: "#A7F3D0",
-    flavorDesc: "Sensasi sejuk daun mint dan sorbet buah segar.",
     crystalCost: { crystalId: "emerald", amount: 2 },
     centerColor: "#ECFDF5",
     midColor: "#6EE7B7",
@@ -110,7 +105,6 @@ export const SKIN_CATALOG: JuroSkin[] = [
     name: "Azure Breeze",
     colorA: "#38BDF8",
     colorB: "#E0F2FE",
-    flavorDesc: "Warna langit pagi cerah di pesisir pantai.",
     crystalCost: { crystalId: "amethyst", amount: 2 },
     centerColor: "#F0F9FF",
     midColor: "#7DD3FC",
@@ -123,7 +117,6 @@ export const SKIN_CATALOG: JuroSkin[] = [
     name: "Sakura Jeli",
     colorA: "#FB7185",
     colorB: "#FECDD3",
-    flavorDesc: "Kilauan merah muda lembut terinspirasi kelopak bunga sakura di tepian sungai lembah. Hadiah eksklusif evolusi Lv. 5–9.",
     crystalCost: null,
     isEvolutionReward: true,
     requiredLevel: 5,
@@ -149,7 +142,6 @@ export interface JuroHat {
   id: string;
   name: string;
   illustrationId: string;
-  flavorDesc: string;
   price: number;
   crystalCost?: {
     crystalId: CrystalId;
@@ -164,7 +156,6 @@ export const HAT_CATALOG: JuroHat[] = [
     id: "hat-none",
     name: "Tanpa Topi",
     illustrationId: "hat-none",
-    flavorDesc: "Tampilan alami Juro tanpa aksesoris penutup kepala.",
     price: 0,
     crystalCost: null,
   },
@@ -172,7 +163,6 @@ export const HAT_CATALOG: JuroHat[] = [
     id: "hat-crown",
     name: "Mahkota Mulia",
     illustrationId: "hat-crown",
-    flavorDesc: "Mahkota emas berhias permata merah delima, lambang kehormatan pet slime dewasa. Hadiah eksklusif evolusi Lv. 10+.",
     price: 0,
     crystalCost: null,
     isEvolutionReward: true,
@@ -182,7 +172,6 @@ export const HAT_CATALOG: JuroHat[] = [
     id: "hat-party",
     name: "Topi Pesta",
     illustrationId: "hat-party",
-    flavorDesc: "Topi kerucut pesta bernuansa pastel ceria penuh kegembiraan.",
     price: 80,
     crystalCost: null,
   },
@@ -190,7 +179,6 @@ export const HAT_CATALOG: JuroHat[] = [
     id: "hat-straw",
     name: "Topi Jerami",
     illustrationId: "hat-straw",
-    flavorDesc: "Anyaman jerami sejuk berhias pita hitam untuk bersantai di bawah terik mentari.",
     price: 120,
     crystalCost: null,
   },
@@ -198,7 +186,6 @@ export const HAT_CATALOG: JuroHat[] = [
     id: "hat-chef",
     name: "Topi Koki",
     illustrationId: "hat-chef",
-    flavorDesc: "Topi koki putih berlipit klasik untuk pet yang gemar mencicipi hidangan lezat.",
     price: 160,
     crystalCost: null,
   },
@@ -206,7 +193,6 @@ export const HAT_CATALOG: JuroHat[] = [
     id: "hat-propeller",
     name: "Topi Baling",
     illustrationId: "hat-propeller",
-    flavorDesc: "Topi warna-warni ceria dengan baling-baling yang berputar saat tertiup angin.",
     price: 220,
     crystalCost: null,
   },
@@ -214,7 +200,6 @@ export const HAT_CATALOG: JuroHat[] = [
     id: "hat-top",
     name: "Topi Pesulap",
     illustrationId: "hat-top",
-    flavorDesc: "Topi silinder hitam anggun berbalut pita merah pekat khas pesulap ulung.",
     price: 280,
     crystalCost: null,
   },

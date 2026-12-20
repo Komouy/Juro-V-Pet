@@ -54,6 +54,12 @@ export function sanitizeForFirebase<T>(data: T): T {
  * Menghasilkan kode pairing kamar 4-digit yang mudah dibaca (misal: JURO-5821)
  */
 export function generatePairingCode(): string {
+  if (typeof globalThis !== "undefined" && globalThis.crypto?.getRandomValues) {
+    const arr = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(arr);
+    const digits = 1000 + (arr[0] % 9000);
+    return `JURO-${digits}`;
+  }
   const digits = Math.floor(1000 + Math.random() * 9000);
   return `JURO-${digits}`;
 }
@@ -352,16 +358,26 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     onValue(caregiversRef, caregiversCb, onError);
     this.subListeners.push({ target: caregiversRef, callback: caregiversCb });
 
-    // 3. Sub-listener: Dual-Pet Realtime States & Coordinates
+    // 3. Sub-listener: Dual-Pet Realtime States & Coordinates (deduplicated against self-echo)
     const petsRef = ref(db, `rooms/${cleanCode}/pets`);
+    let lastPartnerSignature = "";
     const petsCb = (snap: DataSnapshot) => {
       if (!snap.exists()) {
-        callbacks.onPartnerPetSync?.(null);
+        if (lastPartnerSignature !== "null") {
+          lastPartnerSignature = "null";
+          callbacks.onPartnerPetSync?.(null);
+        }
         return;
       }
       const petsMap = snap.val() as Record<string, PartnerPetState>;
       const partnerEntry = Object.entries(petsMap).find(([cgId]) => cgId !== myCaregiverId);
-      callbacks.onPartnerPetSync?.(partnerEntry ? partnerEntry[1] : null);
+      const partner = partnerEntry ? partnerEntry[1] : null;
+      const sig = partner
+        ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}`
+        : "null";
+      if (sig === lastPartnerSignature) return;
+      lastPartnerSignature = sig;
+      callbacks.onPartnerPetSync?.(partner);
     };
     onValue(petsRef, petsCb, onError);
     this.subListeners.push({ target: petsRef, callback: petsCb });
@@ -412,7 +428,8 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     const db = getFirebaseDatabaseInstance();
     if (!db) return false;
 
-    const cleanCode = roomCode.trim().toUpperCase();
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode) return false;
 
     try {
       const logsRef = ref(db, `rooms/${cleanCode}/activityLogs`);
@@ -501,7 +518,8 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     const db = getFirebaseDatabaseInstance();
     if (!db) return false;
 
-    const cleanCode = roomCode.trim().toUpperCase();
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode) return false;
 
     try {
       const updates: Record<string, unknown> = {
@@ -534,7 +552,8 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
   ): Promise<boolean> {
     const db = getFirebaseDatabaseInstance();
     if (!db) return false;
-    const cleanCode = roomCode.trim().toUpperCase();
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode) return false;
 
     try {
       const updates: Record<string, unknown> = {
@@ -564,7 +583,8 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
   ): Promise<boolean> {
     const db = getFirebaseDatabaseInstance();
     if (!db) return false;
-    const cleanCode = roomCode.trim().toUpperCase();
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode) return false;
 
     try {
       const prefix = `rooms/${cleanCode}/pets/${caregiverId}`;
@@ -586,6 +606,18 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  public async markOfflineBeforeLeave(roomCode: string, caregiverId: string): Promise<void> {
+    const db = getFirebaseDatabaseInstance();
+    if (!db) return;
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode || !caregiverId) return;
+    try {
+      await set(ref(db, `rooms/${cleanCode}/pets/${caregiverId}/isOnline`), false);
+    } catch {
+      // Ignore network errors while leaving
     }
   }
 

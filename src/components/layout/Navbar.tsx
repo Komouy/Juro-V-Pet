@@ -1,22 +1,20 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Settings,
-  Sun,
-  Moon,
-  Volume2,
-  VolumeX,
-  RotateCcw,
-  Menu,
-  X,
-  ChevronRight,
-  Coins,
-  AppWindow,
-} from "lucide-react";
+  RpgChevronRightIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgGearIcon,
+  RpgMenuIcon,
+  RpgMoonIcon,
+  RpgResetIcon,
+  RpgSoundOffIcon,
+  RpgSoundOnIcon,
+  RpgSunWakeIcon,
+} from "../ui/JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useUIStore } from "../../stores/uiStore";
 import { useGameStore } from "../../stores/gameStore";
-import { desktopGlanceService } from "../../services/desktopGlanceService";
 
 const NAV_LINKS = [
   { path: "/", label: "Home" },
@@ -103,7 +101,7 @@ export const Navbar: React.FC = () => {
             alt="Logo Juro"
             className="w-6 h-6 object-contain group-hover:scale-105 transition-transform"
           />
-          <span className="font-pixel text-sm sm:text-base font-bold text-charcoal dark:text-white tracking-wider uppercase whitespace-nowrap">
+          <span className="font-sans text-sm sm:text-base font-bold text-charcoal dark:text-white tracking-wider uppercase whitespace-nowrap">
             JURO
           </span>
         </Link>
@@ -121,7 +119,7 @@ export const Navbar: React.FC = () => {
                   if (!isActive) soundEffects.playTab();
                 }}
                 className={`
-                  relative font-pixel text-xs font-bold uppercase tracking-wide px-3.5 py-1.5 rounded-[3px] transition-all duration-120 select-none whitespace-nowrap shrink-0
+                  relative font-sans text-xs font-bold uppercase tracking-wide px-3.5 py-1.5 rounded-[3px] transition-all duration-120 select-none whitespace-nowrap shrink-0
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange
                   ${
                     isActive
@@ -152,25 +150,11 @@ export const Navbar: React.FC = () => {
             title="Buka Toko & Dompet"
             aria-label={`Saldo: ${coins} Koin`}
           >
-            <Coins size={14} className="text-amber-500 shrink-0" />
+            <RpgCoinIcon size={16} />
             <span className="font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white">
               {coins}
             </span>
           </Link>
-
-          {/* Desktop Pet Glance */}
-          <button
-            type="button"
-            onClick={() => {
-              soundEffects.playClick();
-              desktopGlanceService.openDesktopPip();
-            }}
-            className="console-btn-bevel hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] text-charcoal dark:text-neutral-200 hover:text-juro-orange cursor-pointer transition-colors"
-            title="Buka Pet Glance"
-            aria-label="Buka Pet Glance Desktop"
-          >
-            <AppWindow size={15} />
-          </button>
 
           {/* Menu Dropdown Trigger */}
           <button
@@ -188,30 +172,12 @@ export const Navbar: React.FC = () => {
                 : "bg-[#FDFBF7] text-charcoal hover:bg-[#EFE9DC] dark:bg-[#121216] dark:text-neutral-200 dark:hover:bg-[#272A35]"
             }`}
           >
-            {isMenuOpen ? <X size={16} strokeWidth={2.4} /> : <Menu size={16} strokeWidth={2.4} />}
+            {isMenuOpen ? <RpgCloseIcon size={15} /> : <RpgMenuIcon size={16} />}
           </button>
 
           {/* Console Control Dropdown Menu */}
           {isMenuOpen && (
             <div className="absolute right-0 top-full mt-2.5 w-60 bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] rounded-[6px] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#000000] p-1.5 z-50 flex flex-col gap-0.5 animate-tray-enter select-none">
-              {/* Pet Glance */}
-              <button
-                type="button"
-                onClick={() => {
-                  soundEffects.playClick();
-                  desktopGlanceService.openDesktopPip();
-                  setIsMenuOpen(false);
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <AppWindow size={15} className="text-juro-orange shrink-0" />
-                  <span className="text-xs sm:text-sm font-semibold text-charcoal dark:text-neutral-100 truncate">
-                    Pet Glance
-                  </span>
-                </div>
-              </button>
-
               {/* Reset Kamera */}
               <button
                 type="button"
@@ -222,7 +188,7 @@ export const Navbar: React.FC = () => {
                 className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <RotateCcw size={15} className="text-juro-orange shrink-0" />
+                  <RpgResetIcon size={15} className="text-juro-orange shrink-0" />
                   <span className="text-xs sm:text-sm font-semibold text-charcoal dark:text-neutral-100 truncate">
                     Reset Kamera
                   </span>
@@ -237,16 +203,16 @@ export const Navbar: React.FC = () => {
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   {soundEnabled ? (
-                    <Volume2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <RpgSoundOnIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ) : (
-                    <VolumeX size={15} className="text-neutral-400 shrink-0" />
+                    <RpgSoundOffIcon size={15} className="text-neutral-400 shrink-0" />
                   )}
                   <span className="text-xs sm:text-sm font-semibold text-charcoal dark:text-neutral-100 truncate">
                     Suara
                   </span>
                 </div>
                 <span
-                  className={`font-pixel text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border ${
+                  className={`font-sans text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border ${
                     soundEnabled
                       ? "bg-emerald-50 text-emerald-700 border-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
                       : "bg-neutral-200 text-neutral-600 border-neutral-400 dark:bg-neutral-800 dark:text-neutral-400"
@@ -264,9 +230,9 @@ export const Navbar: React.FC = () => {
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   {theme === "dark" ? (
-                    <Moon size={15} className="text-indigo-400 shrink-0" />
+                    <RpgMoonIcon size={15} className="text-indigo-400 shrink-0" />
                   ) : (
-                    <Sun size={15} className="text-amber-500 shrink-0" />
+                    <RpgSunWakeIcon size={16} className="text-amber-500 shrink-0" />
                   )}
                   <span className="text-xs sm:text-sm font-semibold text-charcoal dark:text-neutral-100 truncate">
                     Tema
@@ -290,19 +256,12 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Settings
-                    size={15}
-                    className={
-                      location.pathname === "/settings"
-                        ? "text-white shrink-0"
-                        : "text-charcoal/70 dark:text-neutral-300 shrink-0"
-                    }
-                  />
+                  <RpgGearIcon size={16} className="shrink-0" />
                   <span className="text-xs sm:text-sm font-semibold truncate">
                     Pengaturan
                   </span>
                 </div>
-                <ChevronRight
+                <RpgChevronRightIcon
                   size={14}
                   className={
                     location.pathname === "/settings"

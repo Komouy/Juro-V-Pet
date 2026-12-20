@@ -2,7 +2,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { Navigate, createBrowserRouter, useRouteError } from "react-router-dom";
 import { RootLayout } from "../components/layout/RootLayout";
-import { RotateCcw, AlertTriangle } from "lucide-react";
+import { RpgAlertIcon, RpgResetIcon } from "../components/ui/JuroRpgIcons";
 import { Button } from "../components/ui/Button";
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -86,7 +86,7 @@ export const RouteErrorBoundary: React.FC = () => {
     <div className="min-h-screen bg-neutral-50 dark:bg-dark-bg flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-md p-6 text-center space-y-4">
         <div className="w-12 h-12 mx-auto rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-center">
-          <AlertTriangle className="text-amber-600 dark:text-amber-400" size={24} />
+          <RpgAlertIcon className="text-amber-600 dark:text-amber-400" size={24} />
         </div>
         <h1 className="text-base font-bold text-neutral-900 dark:text-white">
           {isChunkError ? "Pembaruan Versi Baru" : "Terjadi Kendala Memuat"}
@@ -99,7 +99,7 @@ export const RouteErrorBoundary: React.FC = () => {
         <div className="pt-2">
           <Button
             label="Muat Ulang Halaman"
-            icon={RotateCcw}
+            icon={RpgResetIcon}
             variant="primary"
             size="md"
             onClick={() => {

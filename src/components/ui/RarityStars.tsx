@@ -1,5 +1,5 @@
 import React from "react";
-import { Star } from "lucide-react";
+import { RpgStarIcon } from "./JuroRpgIcons";
 import { getRarityStarConfig, type RarityGrade } from "./rarityConfig";
 
 export interface RarityStarsProps {
@@ -44,7 +44,7 @@ export const RarityStars: React.FC<RarityStarsProps> = ({
     >
       <div className="flex items-center gap-0.5">
         {Array.from({ length: config.count }).map((_, i) => (
-          <Star
+          <RpgStarIcon
             key={i}
             size={config.starSize}
             strokeWidth={1.8}
@@ -54,7 +54,7 @@ export const RarityStars: React.FC<RarityStarsProps> = ({
         ))}
       </div>
       {showLabel && (
-        <span className="font-pixel text-[10px] font-bold text-charcoal dark:text-neutral-200 ml-1 leading-none">
+        <span className="font-sans text-[10px] font-bold text-charcoal dark:text-neutral-200 ml-1 leading-none">
           {config.label}
         </span>
       )}

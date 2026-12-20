@@ -11,6 +11,7 @@ import {
 import {
   generateWorldProps,
   groundHeightAt,
+  walkableHeightAt,
 } from "./terrainHeight";
 
 export const MAP_OBSTACLES: SolidObstacle[] = [
@@ -114,7 +115,9 @@ function getPropSpatialGrid(): Map<number, SolidObstacle[]> {
       x: r.x,
       z: r.z,
       radius: 0.78 * r.scale,
-      topY: groundHeightAt(r.x, r.z) + 2.4 * r.scale,
+      // Matches propBuilder DodecahedronGeometry(0.75) at y = gy + 0.25*s with scaleY = 0.72*s
+      topY: groundHeightAt(r.x, r.z) + 0.79 * r.scale,
+      tag: "rock",
     });
   }
 
@@ -122,24 +125,22 @@ function getPropSpatialGrid(): Map<number, SolidObstacle[]> {
   return grid;
 }
 
-const _nearbyPropsScratch: SolidObstacle[] = [];
-
-function fillNearbyPropObstacles(x: number, z: number): SolidObstacle[] {
+function getNearbyPropObstacles(x: number, z: number): SolidObstacle[] {
   const grid = getPropSpatialGrid();
   const cx = Math.floor(x / PROP_CELL_SIZE);
   const cz = Math.floor(z / PROP_CELL_SIZE);
-  _nearbyPropsScratch.length = 0;
+  const results: SolidObstacle[] = [];
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const bucket = grid.get(propCellKey(cx + dx, cz + dz));
       if (bucket) {
         for (let i = 0; i < bucket.length; i++) {
-          _nearbyPropsScratch.push(bucket[i]);
+          results.push(bucket[i]);
         }
       }
     }
   }
-  return _nearbyPropsScratch;
+  return results;
 }
 
 function shouldSkipLandmarkObstacle(
@@ -148,25 +149,54 @@ function shouldSkipLandmarkObstacle(
   isSittingOrHeadingToBench: boolean,
   isBouncingOrHeadingToTrampoline: boolean
 ): boolean {
-  if (isSleepingOrHeading) {
-    if (obs.tag === "bed-frame") return true;
-    const dx = obs.x - JURO_BED_POS.x;
-    const dz = obs.z - JURO_BED_POS.z;
-    if (dx * dx + dz * dz < 5.5225) return true;
+  if (
+    isSleepingOrHeading &&
+    (obs.tag === "bed-frame" || Math.hypot(obs.x - JURO_BED_POS.x, obs.z - JURO_BED_POS.z) < 2.35)
+  ) {
+    return true;
   }
-  if (isSittingOrHeadingToBench) {
-    if (obs.tag === "bench") return true;
-    const dx = obs.x - JURO_BENCH_POS.x;
-    const dz = obs.z - JURO_BENCH_POS.z;
-    if (dx * dx + dz * dz < 5.5225) return true;
+  if (
+    isSittingOrHeadingToBench &&
+    (obs.tag === "bench" || Math.hypot(obs.x - JURO_BENCH_POS.x, obs.z - JURO_BENCH_POS.z) < 2.35)
+  ) {
+    return true;
   }
-  if (isBouncingOrHeadingToTrampoline) {
-    if (obs.tag === "trampoline") return true;
-    const dx = obs.x - JURO_TRAMPOLINE_POS.x;
-    const dz = obs.z - JURO_TRAMPOLINE_POS.z;
-    if (dx * dx + dz * dz < 0.5625) return true;
+  if (
+    isBouncingOrHeadingToTrampoline &&
+    (obs.tag === "trampoline" ||
+      Math.hypot(obs.x - JURO_TRAMPOLINE_POS.x, obs.z - JURO_TRAMPOLINE_POS.z) < 0.75)
+  ) {
+    return true;
   }
   return false;
+}
+
+/**
+ * Returns the highest walkable rock surface Y at (x, z), or null if no rock is underfoot.
+ */
+export function getRockTopAt(x: number, z: number, pad = 0.25): number | null {
+  const nearbyProps = getNearbyPropObstacles(x, z);
+  let highest: number | null = null;
+  for (let i = 0; i < nearbyProps.length; i++) {
+    const prop = nearbyProps[i];
+    if (prop.tag !== "rock") continue;
+    if (Math.hypot(x - prop.x, z - prop.z) <= prop.radius + pad) {
+      if (highest === null || prop.topY > highest) {
+        highest = prop.topY;
+      }
+    }
+  }
+  return highest;
+}
+
+/**
+ * Returns the effective walkable surface height at (x, z), including rock tops
+ * so Juro can hop onto and stand stably atop valley boulders.
+ */
+export function getWalkableSurfaceY(x: number, z: number, pad = 0.25): number {
+  const baseY = walkableHeightAt(x, z);
+  const rockTop = getRockTopAt(x, z, pad);
+  return rockTop !== null ? Math.max(baseY, rockTop) : baseY;
 }
 
 export function isInsideObstacle(
@@ -189,34 +219,39 @@ export function isInsideObstacle(
     ) {
       continue;
     }
-    const dx = x - obs.x;
-    const dz = z - obs.z;
-    const r = obs.radius + pad;
-    if (dx * dx + dz * dz < r * r) {
+    if (Math.hypot(x - obs.x, z - obs.z) < obs.radius + pad) {
       return true;
     }
   }
 
-  const nearbyProps = fillNearbyPropObstacles(x, z);
+  const nearbyProps = getNearbyPropObstacles(x, z);
   for (let i = 0; i < nearbyProps.length; i++) {
     const prop = nearbyProps[i];
-    const dx = x - prop.x;
-    const dz = z - prop.z;
-    const r = prop.radius + pad;
-    if (dx * dx + dz * dz < r * r) {
+    if (Math.hypot(x - prop.x, z - prop.z) < prop.radius + pad) {
       return true;
     }
   }
 
-  if (!isSleepingOrHeading) {
-    const dx = x - JURO_BED_POS.x;
-    const dz = z - JURO_BED_POS.z;
-    const r = 0.55 + pad;
-    if (dx * dx + dz * dz < r * r) {
-      return true;
-    }
+  if (!isSleepingOrHeading && Math.hypot(x - JURO_BED_POS.x, z - JURO_BED_POS.z) < 0.55 + pad) {
+    return true;
   }
   return false;
+}
+
+function pushOutOfCircle(
+  rx: number,
+  rz: number,
+  cx: number,
+  cz: number,
+  minDist: number
+): { x: number; z: number; pushed: boolean } {
+  const dx = rx - cx;
+  const dz = rz - cz;
+  const dist = Math.hypot(dx, dz);
+  if (dist >= minDist) return { x: rx, z: rz, pushed: false };
+  const nx = dist > 0.0001 ? dx / dist : 1;
+  const nz = dist > 0.0001 ? dz / dist : 0;
+  return { x: cx + nx * minDist, z: cz + nz * minDist, pushed: true };
 }
 
 export function resolveHorizontalCollisions(
@@ -233,9 +268,7 @@ export function resolveHorizontalCollisions(
   let rx = initialClamped.x;
   let rz = initialClamped.z;
   let hitObstacle = false;
-  const nearbyProps = fillNearbyPropObstacles(rx, rz);
-  const bedMinDist = 0.55 + petRadius;
-  const bedMinDistSq = bedMinDist * bedMinDist;
+  const nearbyProps = getNearbyPropObstacles(rx, rz);
 
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < MAP_OBSTACLES.length; i++) {
@@ -251,47 +284,32 @@ export function resolveHorizontalCollisions(
         continue;
       }
       if (bottomY >= obs.topY) continue;
-      const minDist = obs.radius + petRadius;
-      const dx = rx - obs.x;
-      const dz = rz - obs.z;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < minDist * minDist) {
-        const dist = Math.sqrt(distSq);
-        const nx = dist > 0.0001 ? dx / dist : 1;
-        const nz = dist > 0.0001 ? dz / dist : 0;
-        rx = obs.x + nx * minDist;
-        rz = obs.z + nz * minDist;
+      const res = pushOutOfCircle(rx, rz, obs.x, obs.z, obs.radius + petRadius);
+      if (res.pushed) {
+        rx = res.x;
+        rz = res.z;
         hitObstacle = true;
       }
     }
 
     for (let i = 0; i < nearbyProps.length; i++) {
       const prop = nearbyProps[i];
-      if (bottomY >= prop.topY) continue;
-      const minDist = prop.radius + petRadius;
-      const dx = rx - prop.x;
-      const dz = rz - prop.z;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < minDist * minDist) {
-        const dist = Math.sqrt(distSq);
-        const nx = dist > 0.0001 ? dx / dist : 1;
-        const nz = dist > 0.0001 ? dz / dist : 0;
-        rx = prop.x + nx * minDist;
-        rz = prop.z + nz * minDist;
+      // Allow stepping/standing onto rocks when feet are at or near the rock top
+      const climbClearance = prop.tag === "rock" ? 0.16 : 0;
+      if (bottomY >= prop.topY - climbClearance) continue;
+      const res = pushOutOfCircle(rx, rz, prop.x, prop.z, prop.radius + petRadius);
+      if (res.pushed) {
+        rx = res.x;
+        rz = res.z;
         hitObstacle = true;
       }
     }
 
     if (!isSleepingOrHeadingToBed) {
-      const dx = rx - JURO_BED_POS.x;
-      const dz = rz - JURO_BED_POS.z;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < bedMinDistSq) {
-        const dist = Math.sqrt(distSq);
-        const nx = dist > 0.0001 ? dx / dist : 1;
-        const nz = dist > 0.0001 ? dz / dist : 0;
-        rx = JURO_BED_POS.x + nx * bedMinDist;
-        rz = JURO_BED_POS.z + nz * bedMinDist;
+      const res = pushOutOfCircle(rx, rz, JURO_BED_POS.x, JURO_BED_POS.z, 0.55 + petRadius);
+      if (res.pushed) {
+        rx = res.x;
+        rz = res.z;
         hitObstacle = true;
       }
     }

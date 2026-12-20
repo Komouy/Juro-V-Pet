@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Coins, Fish, RotateCcw, X } from "lucide-react";
+import { RpgCloseIcon, RpgCoinIcon, RpgFishIcon, RpgResetIcon } from "../ui/JuroRpgIcons";
 import {
   rollFishWeight,
   rollRandomFish,
@@ -22,7 +22,9 @@ import { FishIllustration } from "./FishIllustration";
 
 type FishingStage = "ready" | "waiting" | "bite" | "reeling" | "caught" | "missed";
 
-export interface FishingModalProps {
+export const TAP_DRAG_THRESHOLD_PX = 10;
+
+interface FishingModalProps {
   isOpen: boolean;
   onClose: () => void;
   isDockMode?: boolean;
@@ -286,6 +288,65 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
     };
   }, [handleClose, handleHookAttempt, startCast]);
 
+  // Distinguish clean tap/click vs camera drag while waiting or on bite
+  useEffect(() => {
+    if (stage !== "waiting" && stage !== "bite") return;
+
+    let activePointerId: number | null = null;
+    let downX = 0;
+    let downY = 0;
+    let isDrag = false;
+
+    const isInteractiveUiTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(target.closest("button, a, input, textarea, select, nav, header, [role='dialog']"));
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (isInteractiveUiTarget(e.target)) return;
+      activePointerId = e.pointerId;
+      downX = e.clientX;
+      downY = e.clientY;
+      isDrag = false;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > TAP_DRAG_THRESHOLD_PX) {
+        isDrag = true;
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      const shouldStrike = !isDrag;
+      activePointerId = null;
+      isDrag = false;
+      if (shouldStrike) {
+        handleHookAttempt();
+      }
+    };
+
+    const onPointerCancel = (e: PointerEvent) => {
+      if (activePointerId !== null && e.pointerId === activePointerId) {
+        activePointerId = null;
+        isDrag = false;
+      }
+    };
+
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+    };
+  }, [stage, handleHookAttempt]);
+
   useEffect(() => {
     return () => {
       clearPendingTimers();
@@ -310,7 +371,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 
   const missSubtitle =
     missReason === "early"
-      ? "Tunggu sampai tanda seru (!) muncul."
+      ? ""
       : missReason === "late"
       ? "Segera ketuk layar begitu tanda (!) muncul."
       : "Ikan berhasil lepas dari jangkauan bar hijau.";
@@ -330,9 +391,9 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           <div className="rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] p-3 flex flex-col items-center gap-2.5">
             <div className="w-full flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Fish size={15} className="text-sky-600 dark:text-sky-400" />
-                <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
-                  Dermaga Sungai
+                <RpgFishIcon size={16} />
+                <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
+                  Pemancingan
                 </span>
               </div>
               <button
@@ -341,13 +402,13 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 className="p-1 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
                 aria-label="Tutup dermaga"
               >
-                <X size={14} strokeWidth={2.2} />
+                <RpgCloseIcon size={14} />
               </button>
             </div>
             <button
               type="button"
               onClick={startCast}
-              className="console-btn-bevel w-full py-2.5 px-4 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-pixel text-xs font-bold uppercase cursor-pointer"
+              className="console-btn-bevel w-full py-2.5 px-4 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-sans text-xs font-bold uppercase cursor-pointer"
             >
               Lempar Kail
             </button>
@@ -355,18 +416,14 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         </div>
       )}
 
-      {/* STAGE: WAITING & BITE ("!") — Screen-wide Tap/Click to Strike */}
+      {/* STAGE: WAITING & BITE ("!") — Pass-through overlay so camera drags still work; clean tap strikes */}
       {(stage === "waiting" || stage === "bite") && (
         <div
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            handleHookAttempt();
-          }}
-          className="pointer-events-auto absolute inset-0 touch-none flex flex-col items-center justify-center cursor-pointer select-none px-4"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none px-4"
         >
           {stage === "bite" && (
             <div className="mb-3 px-4 py-1.5 rounded-[5px] bg-[#FACC15] border-2 border-charcoal shadow-[0_4px_0_#18181B] animate-bounce">
-              <span className="font-pixel text-2xl font-extrabold text-charcoal leading-none block">
+              <span className="font-sans text-2xl font-extrabold text-charcoal leading-none block">
                 !
               </span>
             </div>
@@ -491,7 +548,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             <FishIllustration fishId={activeFish.id} size={56} />
 
             <div className="space-y-0.5">
-              <h3 className="font-pixel text-sm font-bold text-charcoal dark:text-white">
+              <h3 className="font-sans text-sm font-bold text-charcoal dark:text-white">
                 {activeFish.name}
               </h3>
               <div className="flex items-center justify-center gap-2.5 font-mono-hud text-xs font-bold">
@@ -500,7 +557,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 </span>
                 <span className="text-neutral-400">·</span>
                 <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                  <Coins size={12} />
+                  <RpgCoinIcon size={14} />
                   {activeFish.sellPrice} koin
                 </span>
               </div>
@@ -510,15 +567,15 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={startCast}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
-                <RotateCcw size={13} />
+                <RpgResetIcon size={14} />
                 <span>Lagi</span>
               </button>
               <button
                 type="button"
                 onClick={handleClose}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 <span>Selesai</span>
               </button>
@@ -534,7 +591,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             onPointerDown={(e) => e.stopPropagation()}
             className="pointer-events-auto w-full max-w-[290px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
           >
-            <h3 className="font-pixel text-xs font-bold uppercase text-rose-700 dark:text-rose-300">
+            <h3 className="font-sans text-xs font-bold uppercase text-rose-700 dark:text-rose-300">
               {missTitle}
             </h3>
             <p className="text-xs text-neutral-700 dark:text-neutral-300">{missSubtitle}</p>
@@ -542,15 +599,15 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={startCast}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
-                <RotateCcw size={13} />
+                <RpgResetIcon size={14} />
                 <span>Lempar</span>
               </button>
               <button
                 type="button"
                 onClick={handleClose}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 <span>Tutup</span>
               </button>

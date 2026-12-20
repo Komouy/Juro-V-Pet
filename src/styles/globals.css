@@ -20,9 +20,8 @@
   --color-dark-border: #232328;
   --color-dark-accent: #F97316;
 
-  --font-pixel: "Silkscreen", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 html {
@@ -39,11 +38,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Display pixel font utility for console labels, titles & keycaps */
-.font-pixel,
-.pixel-text {
-  font-family: var(--font-pixel);
-  letter-spacing: 0.01em;
+/* Display heading utility for console labels, titles & keycaps */
+.font-display {
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
 }
 
 /* Tabular monospace readout for stats, counters & codes */
@@ -101,27 +99,6 @@ body {
   );
 }
 
-/* Optional subtle CRT Console Scanlines overlay */
-.console-scanlines {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(24, 24, 27, 0.04) 0px,
-    rgba(24, 24, 27, 0.04) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
-.dark .console-scanlines {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.18) 0px,
-    rgba(0, 0, 0, 0.18) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
 @keyframes console-blink {
   0%, 49% {
     opacity: 1;
@@ -133,6 +110,83 @@ body {
 
 .animate-console-cursor {
   animation: console-blink 1s steps(2, start) infinite;
+}
+
+/* Tactile Cozy RPG Slot Micro-Interactions (GPU-only) */
+.rpg-slot {
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.rpg-slot:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.rpg-slot:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.rpg-slot:hover:not(:disabled) .rpg-slot-icon {
+  transform: scale(1.08);
+}
+
+.rpg-slot-icon {
+  transition: transform 0.14s ease;
+}
+
+@keyframes quest-claim-pop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.6;
+  }
+  55% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes quest-chest-nudge {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-7deg) scale(1.06);
+  }
+  40% {
+    transform: rotate(7deg) scale(1.06);
+  }
+  60% {
+    transform: rotate(-4deg) scale(1.03);
+  }
+  80% {
+    transform: rotate(4deg) scale(1.02);
+  }
+}
+
+.animate-quest-pop {
+  animation: quest-claim-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-quest-chest {
+  animation: quest-chest-nudge 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpg-slot,
+  .rpg-slot-icon {
+    transition: none;
+  }
+  .rpg-slot:hover:not(:disabled),
+  .rpg-slot:hover:not(:disabled) .rpg-slot-icon {
+    transform: none;
+  }
+  .animate-quest-pop,
+  .animate-quest-chest {
+    animation: none;
+  }
 }
 
 /* Mechanical Handheld Console Scrollbar */

@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Pickaxe,
-  ArrowDown,
-  Zap,
-  Store,
-  RotateCcw,
-  Coins,
-  Gem,
-  Layers,
-  ChevronRight,
-  Check,
-  Clock,
-  X,
-} from "lucide-react";
+  RpgArrowDownIcon,
+  RpgCheckIcon,
+  RpgChevronRightIcon,
+  RpgClockIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgEnergyBoltIcon,
+  RpgGemIcon,
+  RpgLayersIcon,
+  RpgPickaxeIcon,
+  RpgResetIcon,
+  RpgShopIcon,
+} from "../components/ui/JuroRpgIcons";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { ItemIllustration } from "../components/items/ItemIllustration";
@@ -375,18 +375,18 @@ export const MiningPage: React.FC = () => {
     <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
       {/* Compact Console Header */}
       <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-3.5 flex items-center justify-between gap-3">
-        <h1 className="font-pixel text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <Pickaxe size={18} strokeWidth={2.2} className="text-juro-orange" />
+        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
+          <RpgPickaxeIcon size={19} />
           <span>Tambang</span>
         </h1>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white">
-            <Coins size={14} strokeWidth={2.2} className="text-amber-500" />
+            <RpgCoinIcon size={15} />
             <span>{coins}</span>
           </span>
           <Link to="/shop?tab=sell">
-            <Button label="Jual" icon={Store} size="sm" variant="primary" />
+            <Button label="Jual" icon={RpgShopIcon} size="sm" variant="primary" />
           </Link>
           <button
             type="button"
@@ -398,7 +398,7 @@ export const MiningPage: React.FC = () => {
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
-            <X size={16} strokeWidth={2.4} />
+            <RpgCloseIcon size={15} />
           </button>
         </div>
       </div>
@@ -410,13 +410,13 @@ export const MiningPage: React.FC = () => {
           {/* Floor & Persisted Stamina HUD */}
           <Card shadowOffset="sm" className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <span className="font-pixel text-xs sm:text-sm font-bold uppercase text-juro-orange">
+              <span className="font-sans text-xs sm:text-sm font-bold uppercase text-juro-orange">
                 Lantai {mineFloor}
               </span>
 
               <div className="flex flex-wrap items-center gap-2 font-mono-hud text-xs">
                 <span className="font-bold text-charcoal dark:text-neutral-200 flex items-center gap-1.5">
-                  <Zap size={13} strokeWidth={2.2} className="text-amber-500" />
+                  <RpgEnergyBoltIcon size={14} />
                   <span>
                     Stamina {miningStamina}/{MAX_MINING_STAMINA}
                   </span>
@@ -424,7 +424,7 @@ export const MiningPage: React.FC = () => {
                 {miningStamina < MAX_MINING_STAMINA && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                     <span>·</span>
-                    <Clock size={11} strokeWidth={2.2} />
+                    <RpgClockIcon size={12} />
                     <span>+1 ({formatCountdownSeconds(nextStaminaMs)})</span>
                   </span>
                 )}
@@ -581,7 +581,7 @@ export const MiningPage: React.FC = () => {
                         {tile.dug && tile.reward.kind === "ladder" && (
                           <div className="flex flex-col items-center justify-center">
                             <ItemIllustration id="mine-ladder" size={32} />
-                            <span className="rounded-[2px] font-pixel text-[9px] font-bold uppercase text-amber-200 bg-neutral-900/95 px-1.5 py-0.5 border border-amber-400 -mt-1">
+                            <span className="rounded-[2px] font-sans text-[9px] font-bold uppercase text-amber-200 bg-neutral-900/95 px-1.5 py-0.5 border border-amber-400 -mt-1">
                               Turun
                             </span>
                           </div>
@@ -597,7 +597,7 @@ export const MiningPage: React.FC = () => {
                               />
                             </div>
                             <span className="absolute inline-flex items-center justify-center w-5 h-5 rounded-[3px] bg-emerald-500 text-white border border-charcoal">
-                              <Check size={11} strokeWidth={2.8} />
+                              <RpgCheckIcon size={11} />
                             </span>
                           </div>
                         )}
@@ -678,7 +678,7 @@ export const MiningPage: React.FC = () => {
                         ? `Ke Lt.${deepestFloor} (${resetCooldownSecs}d)`
                         : `Ke Lt.${deepestFloor} (-${MINE_RESET_COST})`
                     }
-                    icon={Layers}
+                    icon={RpgLayersIcon}
                     size="sm"
                     variant="accent"
                     disabled={resetCooldownSecs > 0 || miningStamina < MINE_RESET_COST}
@@ -688,7 +688,7 @@ export const MiningPage: React.FC = () => {
                 {ladderRevealed && (
                   <Button
                     label={`Turun Lt.${mineFloor + 1}`}
-                    icon={ArrowDown}
+                    icon={RpgArrowDownIcon}
                     size="sm"
                     variant="primary"
                     onClick={handleDescendFloor}
@@ -700,7 +700,7 @@ export const MiningPage: React.FC = () => {
                       ? `Reset Lt.1 (${resetCooldownSecs}d)`
                       : `Reset Lt.1 (-${MINE_RESET_COST})`
                   }
-                  icon={RotateCcw}
+                  icon={RpgResetIcon}
                   size="sm"
                   variant="secondary"
                   disabled={
@@ -720,9 +720,9 @@ export const MiningPage: React.FC = () => {
           {/* Crystal Pouch Card */}
           <Card shadowOffset="sm" className="p-4 space-y-3">
             <div className="flex items-center justify-between pb-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#3F424E]">
-              <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
-                <Gem size={15} strokeWidth={2.2} className="text-sky-500" />
-                <span>Kantong Kristal ({totalCrystals})</span>
+              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+                <RpgGemIcon size={16} />
+                <span>Kantong Kristal {totalCrystals}</span>
               </h2>
               <span className="font-mono-hud text-xs font-bold text-emerald-600 dark:text-emerald-400">
                 ~{estimatedValue} Koin
@@ -770,7 +770,7 @@ export const MiningPage: React.FC = () => {
                       ? `Jual Kristal di Toko (+${estimatedValue} Koin)`
                       : "Buka Pasar Kristal di Toko"
                   }
-                  icon={Store}
+                  icon={RpgShopIcon}
                   size="sm"
                   variant="primary"
                   className="w-full min-h-[40px]"
@@ -801,10 +801,10 @@ export const MiningPage: React.FC = () => {
 
               <Link
                 to="/shop?tab=tools"
-                className="shrink-0 inline-flex items-center gap-0.5 font-pixel text-xs font-bold uppercase text-juro-orange hover:underline"
+                className="shrink-0 inline-flex items-center gap-0.5 font-sans text-xs font-bold uppercase text-juro-orange hover:underline"
               >
                 <span>Upgrade</span>
-                <ChevronRight size={14} strokeWidth={2.2} />
+                <RpgChevronRightIcon size={14} />
               </Link>
             </div>
           </Card>

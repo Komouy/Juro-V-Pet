@@ -87,7 +87,6 @@ interface UIState {
   autoRaining: boolean;
   autoWeatherNextChangeAt: number;
   soundEnabled: boolean;
-  scanlinesEnabled: boolean;
   hasSeenIntro: boolean;
   isMobileNavOpen: boolean;
   actionMenuStyle: ActionMenuStyle;
@@ -100,7 +99,6 @@ interface UIState {
   setWeather: (weather: WeatherMode) => void;
   syncAutoWeather: (nowMs?: number, rng?: () => number) => void;
   toggleSound: () => void;
-  toggleScanlines: () => void;
   markIntroSeen: () => void;
   resetIntro: () => void;
   setMobileNav: (open: boolean) => void;
@@ -131,15 +129,6 @@ const getInitialGraphicsQuality = (): GraphicsQualitySetting => {
   return "auto";
 };
 
-const getInitialScanlinesEnabled = (): boolean => {
-  if (typeof window !== "undefined" && window.localStorage) {
-    const saved = window.localStorage.getItem("juro_scanlines_enabled");
-    if (saved === "false") return false;
-    if (saved === "true") return true;
-  }
-  return true;
-};
-
 const INTRO_SEEN_STORAGE_KEY = "juro_has_seen_intro";
 
 const getInitialHasSeenIntro = (): boolean => {
@@ -157,7 +146,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   autoRaining: initialAutoWeather.isRaining,
   autoWeatherNextChangeAt: initialAutoWeather.nextChangeAt,
   soundEnabled: true,
-  scanlinesEnabled: getInitialScanlinesEnabled(),
   hasSeenIntro: getInitialHasSeenIntro(),
   isMobileNavOpen: false,
   actionMenuStyle: getInitialActionMenuStyle(),
@@ -207,14 +195,6 @@ export const useUIStore = create<UIState>((set, get) => ({
     }
   },
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
-  toggleScanlines: () =>
-    set((s) => {
-      const next = !s.scanlinesEnabled;
-      if (typeof window !== "undefined" && window.localStorage) {
-        window.localStorage.setItem("juro_scanlines_enabled", String(next));
-      }
-      return { scanlinesEnabled: next };
-    }),
   markIntroSeen: () => {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem(INTRO_SEEN_STORAGE_KEY, "true");

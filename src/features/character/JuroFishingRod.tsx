@@ -2,6 +2,26 @@ import React from "react";
 import * as THREE from "three";
 import { type JuroSkin } from "../../data/economyCatalog";
 
+/**
+ * Resting tilt of the rod shaft inside the hand pivot group (radians).
+ * Positive X tilts the rod FORWARD (+Y -> +Z) over the river,
+ * Negative Z angles the rod slightly OUTWARD (+Y -> +X) away from Juro's body.
+ */
+const ROD_TILT_X = 0.88;
+const ROD_TILT_Z = -0.12;
+const ROD_TIP_LOCAL_Y = 1.91;
+
+// Exact tip coordinates in `rodRef` local space after applying R = Rx(ROD_TILT_X) * Rz(ROD_TILT_Z)
+const TIP_X = -ROD_TIP_LOCAL_Y * Math.sin(ROD_TILT_Z);
+const TIP_Y_AFTER_Z = ROD_TIP_LOCAL_Y * Math.cos(ROD_TILT_Z);
+const TIP_Y = TIP_Y_AFTER_Z * Math.cos(ROD_TILT_X);
+const TIP_Z = TIP_Y_AFTER_Z * Math.sin(ROD_TILT_X);
+
+/** Resting Y coordinate of the bobber in `rodRef` local space (aligns with river surface). */
+export const FISHING_BOBBER_BASE_Y = -0.92;
+const LINE_LENGTH = TIP_Y - FISHING_BOBBER_BASE_Y;
+const LINE_CENTER_Y = (TIP_Y + FISHING_BOBBER_BASE_Y) / 2;
+
 export interface JuroFishingRodProps {
   rodRef: React.RefObject<THREE.Group | null>;
   bobberRef: React.RefObject<THREE.Group | null>;
@@ -11,8 +31,8 @@ export interface JuroFishingRodProps {
 }
 
 /**
- * 3D Fishing Rod model held by Juro while fishing on the river pier.
- * Features bamboo pole, brass reel, slime nub grip, nylon line, and floating bobber.
+ * 3D Fishing Rod model held by Juro on the left side (+X) while fishing on the river pier.
+ * Positioned outside Juro's body silhouette so neither the rod nor line clips into the slime.
  */
 export const JuroFishingRod: React.FC<JuroFishingRodProps> = ({
   rodRef,
@@ -22,10 +42,10 @@ export const JuroFishingRod: React.FC<JuroFishingRodProps> = ({
   visible = false,
 }) => {
   return (
-    <group ref={rodRef} position={[0.72, 0.18, 0.62]} visible={visible}>
-      {/* Juro's Slime Hand / Nub holding the rod — anchored to side of body */}
+    <group ref={rodRef} position={[1.18, -0.08, 0.28]} visible={visible}>
+      {/* Juro's Slime Hand / Nub holding the rod — cleanly outside left side (+X) */}
       <mesh position={[0, 0, 0]} castShadow>
-        <sphereGeometry args={[0.11, 12, 10]} />
+        <sphereGeometry args={[0.12, 12, 10]} />
         <meshStandardMaterial
           color={skinPalette.colorA}
           roughness={0.22}
@@ -35,8 +55,8 @@ export const JuroFishingRod: React.FC<JuroFishingRodProps> = ({
         />
       </mesh>
 
-      {/* Rod Group (Angled forward and outward away from body) */}
-      <group position={[0.0, 0.04, 0.0]} rotation={[-0.55, 0.18, 0.12]}>
+      {/* Rod Shaft Group (Tilted forward over the river and outward away from Juro's body) */}
+      <group position={[0.0, 0.02, 0.0]} rotation={[ROD_TILT_X, 0, ROD_TILT_Z]}>
         {/* Cork / Wood Grip Handle */}
         <mesh position={[0, 0.12, 0]} castShadow>
           <cylinderGeometry args={[0.024, 0.028, 0.28, 8]} />
@@ -99,23 +119,20 @@ export const JuroFishingRod: React.FC<JuroFishingRodProps> = ({
         ))}
 
         {/* Tip Top Ring */}
-        <mesh position={[0, 1.91, 0]}>
+        <mesh position={[0, ROD_TIP_LOCAL_Y, 0]}>
           <sphereGeometry args={[0.012, 6, 6]} />
           <meshStandardMaterial color="#D97706" roughness={0.3} metalness={0.7} />
         </mesh>
+      </group>
 
-        {/* Translucent Fishing Line Extending from Tip to Water */}
-        <mesh
-          ref={lineRef}
-          position={[0.08, 1.25, 0.28]}
-          rotation={[0.26, 0.08, -0.06]}
-        >
-          <cylinderGeometry args={[0.0025, 0.0025, 1.45, 4]} />
-          <meshBasicMaterial color="#E0F2FE" transparent opacity={0.75} />
-        </mesh>
+      {/* Translucent Fishing Line hanging vertically from the rod tip down to the bobber */}
+      <mesh ref={lineRef} position={[TIP_X, LINE_CENTER_Y + 0.02, TIP_Z]}>
+        <cylinderGeometry args={[0.003, 0.003, LINE_LENGTH, 4]} />
+        <meshBasicMaterial color="#E0F2FE" transparent opacity={0.8} />
+      </mesh>
 
-        {/* Classic Red & White Fishing Bobber (Floating on water surface) */}
-        <group ref={bobberRef} position={[0.16, 0.52, 0.58]}>
+      {/* Classic Red & White Fishing Bobber (Floating on water surface in front of Juro) */}
+      <group ref={bobberRef} position={[TIP_X, FISHING_BOBBER_BASE_Y, TIP_Z]}>
           {/* Top Red Hemisphere */}
           <mesh position={[0, 0.022, 0]}>
             <sphereGeometry args={[0.042, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
@@ -147,7 +164,6 @@ export const JuroFishingRod: React.FC<JuroFishingRodProps> = ({
             <meshBasicMaterial color="#BAE6FD" transparent opacity={0.55} side={THREE.DoubleSide} />
           </mesh>
         </group>
-      </group>
     </group>
   );
 };

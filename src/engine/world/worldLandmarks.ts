@@ -13,7 +13,7 @@ export interface SolidObstacle {
   z: number;
   radius: number;
   topY: number;
-  tag?: "bed-frame" | "bench" | "trampoline";
+  tag?: "bed-frame" | "bench" | "trampoline" | "rock";
 }
 
 export interface Landmark {

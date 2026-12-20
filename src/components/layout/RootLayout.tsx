@@ -5,7 +5,6 @@ import { MobileNav } from "./MobileNav";
 import { PixelToast } from "../ui/PixelToast";
 import { CaregiverHubModal } from "../caregiver/CaregiverHubModal";
 import { CaregiverJournalModal } from "../journal/CaregiverJournalModal";
-import { DesktopPetGlance } from "../glance/DesktopPetGlance";
 import { HomePage } from "../../pages/HomePage";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { useJournalStore } from "../../stores/journalStore";
@@ -25,7 +24,6 @@ export const RootLayout: React.FC = () => {
   const isJournalOpen = useJournalStore((s) => s.isJournalOpen);
   const closeJournal = useJournalStore((s) => s.closeJournal);
   const weather = useUIStore((s) => s.weather);
-  const scanlinesEnabled = useUIStore((s) => s.scanlinesEnabled);
   const hasSeenIntro = useUIStore((s) => s.hasSeenIntro);
   const isIntroActive = !isOverlayOpen && !hasSeenIntro;
 
@@ -70,7 +68,6 @@ export const RootLayout: React.FC = () => {
       <PixelToast />
       <CaregiverHubModal isOpen={isHubModalOpen} onClose={closeHubModal} />
       <CaregiverJournalModal isOpen={isJournalOpen} onClose={closeJournal} />
-      {!isIntroActive && <DesktopPetGlance />}
 
       <div
         className={`relative flex-1 min-h-0 w-full flex flex-col ${
@@ -95,12 +92,6 @@ export const RootLayout: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-4xl max-h-full flex flex-col rounded-[8px] bg-[#F4EFE6] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] overflow-hidden animate-scale-up"
             >
-              {scanlinesEnabled && (
-                <div
-                  aria-hidden="true"
-                  className="console-scanlines absolute inset-0 pointer-events-none z-50"
-                />
-              )}
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 <div key={location.pathname} className="animate-page-enter">
                   <Outlet />

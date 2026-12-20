@@ -1,5 +1,10 @@
 import React from "react";
-import { Check, Gem, Palette, ShoppingBag } from "lucide-react";
+import {
+  RpgBagIcon,
+  RpgCheckIcon,
+  RpgGemIcon,
+  RpgPaletteIcon,
+} from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { HAT_CATALOG, SKIN_CATALOG, getCrystalById, type CrystalId } from "../../data/economyCatalog";
@@ -37,18 +42,19 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2">
         <div className="flex items-center gap-2">
-          <ShoppingBag size={16} strokeWidth={2.2} className="text-juro-orange" />
-          <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
+          <RpgBagIcon size={16} className="text-juro-orange" />
+          <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
             Koleksi Topi
           </h2>
         </div>
         <span className="font-mono-hud text-xs font-bold text-neutral-600 dark:text-neutral-400">
-          {unlockedHats.length}/{HAT_CATALOG.length}
+          {unlockedHats.filter((id) => id !== "hat-none").length}/
+          {HAT_CATALOG.filter((h) => h.id !== "hat-none").length}
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {HAT_CATALOG.map((hat) => {
+        {HAT_CATALOG.filter((hat) => hat.id !== "hat-none").map((hat) => {
           const isUnlocked = unlockedHats.includes(hat.id);
           const isSelected = (activeHat ?? "hat-none") === hat.id;
           const canBuy = coins >= hat.price;
@@ -90,27 +96,23 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
 
               <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex items-center justify-end">
                 {isSelected ? (
-                  <ShopStatusStamp label="Dipakai" icon={Check} tone="accent" className="w-full" />
+                  <ShopStatusStamp label="Dipakai" icon={RpgCheckIcon} tone="accent" className="w-full" />
                 ) : isUnlocked ? (
                   <EquipTogglePill
-                    label={hat.id === "hat-none" ? "Lepas Topi" : "Pakai Topi"}
-                    icon={ShoppingBag}
+                    label="Pakai Topi"
+                    icon={RpgBagIcon}
                     onClick={() => onEquipHat(hat.id, hat.name)}
                     className="w-full"
                   />
                 ) : hat.isEvolutionReward ? (
-                  <span className="w-full text-center font-pixel text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
-                    Lv {hat.requiredLevel}+
-                  </span>
-                ) : hat.isEvolutionReward ? (
-                  <span className="w-full text-center font-pixel text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
-                    Klaim di Evolusi
+                  <span className="w-full text-center font-sans text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
+                    Lv {hat.requiredLevel}+ · Klaim di Evolusi
                   </span>
                 ) : (
                   <PriceKeycapButton
                     label="Beli"
                     priceText={`${hat.price}`}
-                    icon={ShoppingBag}
+                    icon={RpgBagIcon}
                     disabled={!canBuy}
                     onClick={() => onUnlockHat(hat.id, hat.name, hat.price)}
                     className="w-full"
@@ -126,8 +128,8 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
     <div className="space-y-3 pt-1">
       <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2">
         <div className="flex items-center gap-2">
-          <Palette size={16} strokeWidth={2.2} className="text-juro-orange" />
-          <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
+          <RpgPaletteIcon size={16} className="text-juro-orange" />
+          <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
             Warna Tubuh Jeli
           </h2>
         </div>
@@ -198,26 +200,26 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
 
               <div className="shrink-0 lg:w-full lg:pt-2.5 lg:border-t-2 lg:border-dashed lg:border-charcoal/15 dark:lg:border-[#232328]">
                 {isSelected ? (
-                  <ShopStatusStamp label="Dipakai" icon={Check} tone="accent" className="lg:w-full" />
+                  <ShopStatusStamp label="Dipakai" icon={RpgCheckIcon} tone="accent" className="lg:w-full" />
                 ) : isUnlocked ? (
                   <EquipTogglePill
                     label="Pakai"
-                    icon={Palette}
+                    icon={RpgPaletteIcon}
                     onClick={() => onEquipSkin(skin.id, skin.name)}
                     className="lg:w-full"
                   />
                 ) : skin.isEvolutionReward ? (
-                  <span className="lg:w-full text-center font-pixel text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
+                  <span className="lg:w-full text-center font-sans text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
                     Lv 5-9
                   </span>
                 ) : skin.isEvolutionReward ? (
-                  <span className="lg:w-full text-center font-pixel text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
+                  <span className="lg:w-full text-center font-sans text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
                     Klaim di Evolusi
                   </span>
                 ) : (
                   <PriceKeycapButton
                     label={costLabel}
-                    icon={Gem}
+                    icon={RpgGemIcon}
                     disabled={!canUnlock}
                     onClick={() => onUnlockSkin(skin.id, skin.name, costLabel)}
                     className="lg:w-full"

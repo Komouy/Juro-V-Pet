@@ -3,7 +3,6 @@ import { RouterProvider } from "react-router-dom";
 import { router } from "./routes";
 import { persistenceService } from "../services/persistenceService";
 import { notificationService } from "../services/notificationService";
-import { desktopGlanceService } from "../services/desktopGlanceService";
 import { usePetStore } from "../stores/petStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 
@@ -17,16 +16,10 @@ export const App: React.FC = () => {
       const { hunger, energy, cleanliness, name } = usePetStore.getState();
       if (typeof document !== "undefined" && document.hidden) {
         // Saat aplikasi diminimalkan atau beralih ke latar belakang:
-        // Jadwalkan alarm notifikasi native mandiri dan sinkronkan widget Android
+        // Jadwalkan alarm notifikasi native mandiri
         notificationService.scheduleBackgroundAlerts(
           { hunger, energy, cleanliness },
           name
-        );
-        desktopGlanceService.updateAndroidWidget(
-          name,
-          `${name} sedang santai di lembah.`,
-          Math.round(hunger),
-          Math.round(energy)
         );
       } else {
         // Saat aplikasi dibuka kembali: bersihkan jadwal pengingat lama agar tidak berulang

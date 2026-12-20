@@ -1,5 +1,5 @@
 import React from "react";
-import { Coins } from "lucide-react";
+import { RpgCoinIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { SHOP_FOODS } from "../../data/economyCatalog";
@@ -47,7 +47,7 @@ export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({ coins, foodInventory, 
               <PriceKeycapButton
                 label="Beli"
                 priceText={`${food.price}`}
-                icon={Coins}
+                icon={RpgCoinIcon}
                 disabled={!canBuy1}
                 onClick={() => onBuyFood(food.id, food.name, 1, food.price)}
                 className="w-full sm:w-auto"

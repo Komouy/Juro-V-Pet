@@ -77,7 +77,7 @@ export const PixelSwitch: React.FC<PixelSwitchProps> = ({
       >
         <span
           aria-hidden="true"
-          className={`font-pixel text-[8px] font-bold leading-none select-none transition-opacity ${
+          className={`font-sans text-[8px] font-bold leading-none select-none transition-opacity ${
             checked ? "text-white ml-1 opacity-100" : "opacity-0"
           }`}
         >
@@ -85,7 +85,7 @@ export const PixelSwitch: React.FC<PixelSwitchProps> = ({
         </span>
         <span
           aria-hidden="true"
-          className={`font-pixel text-[8px] font-bold leading-none select-none ml-auto mr-1 transition-opacity ${
+          className={`font-sans text-[8px] font-bold leading-none select-none ml-auto mr-1 transition-opacity ${
             !checked ? "text-charcoal/70 dark:text-neutral-400 opacity-100" : "opacity-0"
           }`}
         >

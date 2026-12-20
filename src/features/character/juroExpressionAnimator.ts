@@ -6,6 +6,7 @@ import type { PetAttributes, PetBehaviorState, ToyItem } from "../../types/pet";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { isBedtimeHour } from "../../utils/timeOfDay";
 import { shouldShowRainLeaf } from "./juroHelpers";
+import { FISHING_BOBBER_BASE_Y } from "./JuroFishingRod";
 import {
   SOAP_BUBBLES_DATA,
   WATER_DROPS_DATA,
@@ -577,15 +578,15 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       const isNibble = nibbleCycle > 0.82;
       const nibbleTug = isNibble ? Math.sin(t * 16) * 0.065 * motionScale : 0;
 
-      refs.fishingRodRef.current.rotation.x = -0.32 + rodSwayX - nibbleTug;
-      refs.fishingRodRef.current.rotation.y = 0.22 + Math.sin(t * 1.5) * 0.015;
-      refs.fishingRodRef.current.rotation.z = -0.14 + rodSwayZ;
+      refs.fishingRodRef.current.rotation.x = rodSwayX + nibbleTug;
+      refs.fishingRodRef.current.rotation.y = Math.sin(t * 1.5) * 0.015;
+      refs.fishingRodRef.current.rotation.z = rodSwayZ;
 
       // Bobber floating on water and reacting to nibble tugs
       if (refs.fishingBobberRef.current) {
         const bobberWave = Math.sin(t * 3.6) * 0.028;
         const bobberDip = isNibble ? Math.abs(Math.sin(t * 16)) * 0.075 : 0;
-        refs.fishingBobberRef.current.position.y = 0.52 + bobberWave - bobberDip;
+        refs.fishingBobberRef.current.position.y = FISHING_BOBBER_BASE_Y + bobberWave - bobberDip;
         refs.fishingBobberRef.current.rotation.z = Math.sin(t * 4.2) * 0.08;
       }
 

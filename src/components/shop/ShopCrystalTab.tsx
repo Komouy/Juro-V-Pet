@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRightLeft, Coins, Pickaxe } from "lucide-react";
+import { RpgCoinIcon, RpgPickaxeIcon, RpgSwapIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { CRYSTAL_CATALOG, type CrystalId } from "../../data/economyCatalog";
@@ -33,12 +33,12 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
     >
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-[4px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">
-          <ArrowRightLeft size={16} strokeWidth={2.2} className="text-juro-orange" />
+          <RpgSwapIcon size={16} className="text-juro-orange" />
         </div>
         <p className="font-mono-hud text-sm font-bold text-charcoal dark:text-white">
           {totalCrystals > 0
             ? `${totalCrystals} Kristal`
-            : "Kantong kristal kosong"}
+            : ""}
         </p>
       </div>
 
@@ -46,11 +46,11 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
         <PriceKeycapButton
           label="Jual Semua"
           priceText={`+${totalCrystalValue}`}
-          icon={Coins}
+          icon={RpgCoinIcon}
           onClick={onSellAll}
         />
       ) : (
-        <PriceKeycapButton label="Ke Tambang" icon={Pickaxe} tone="charcoal" onClick={onGoToMine} />
+        <PriceKeycapButton label="Ke Tambang" icon={RpgPickaxeIcon} tone="charcoal" onClick={onGoToMine} />
       )}
     </Card>
 
@@ -97,7 +97,7 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
                   <PriceKeycapButton
                     label="Semua"
                     priceText={`+${totalVal}`}
-                    icon={Coins}
+                    icon={RpgCoinIcon}
                     onClick={() => onSellCrystal(c.id, c.name, count)}
                     className="flex-1"
                   />

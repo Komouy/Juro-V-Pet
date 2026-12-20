@@ -8,6 +8,7 @@ import {
   BASE_GROUND_Y,
   WATER_SURFACE_Y,
   getTerrainHeightAt,
+  getWalkableSurfaceY,
   isWaterAt,
   resolveHorizontalCollisions,
 } from "../../engine/world/mapTerrain";
@@ -172,7 +173,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     });
   }
 
-  const currGroundY = getTerrainHeightAt(spring.position.x, spring.position.z);
+  const currGroundY = getWalkableSurfaceY(spring.position.x, spring.position.z);
   const restY = currGroundY + currentBottomOffset;
 
   let crawlScale = { x: 1, y: 1, z: 1 };
@@ -329,7 +330,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
   }
 
   const sleepBreath = Math.sin(t * 1.5);
-  const liveSurfaceY = getTerrainHeightAt(spring.position.x, spring.position.z);
+  const liveSurfaceY = getWalkableSurfaceY(spring.position.x, spring.position.z);
   const inWaterNow = isWaterAt(spring.position.x, spring.position.z);
 
   if (groupRef.current) {

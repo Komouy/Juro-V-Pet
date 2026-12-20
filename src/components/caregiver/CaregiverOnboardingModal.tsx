@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
-import { User } from "lucide-react";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { addPetMemory } from "../../services/petMemoryService";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { PixelInput } from "../ui/PixelInput";
 import { Button } from "../ui/Button";
+import { RpgUserIcon } from "../ui/JuroRpgIcons";
 
 interface CaregiverOnboardingModalProps {
   onSuccess?: (name: string) => void;
@@ -48,15 +48,12 @@ export const CaregiverOnboardingModal: React.FC<CaregiverOnboardingModalProps> =
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-charcoal/65 select-none animate-fade-in">
       <div className="relative w-full max-w-sm rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] p-6 animate-scale-up">
         <div className="text-center mb-5">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] rounded-[4px] mb-3">
-            <User size={22} className="text-juro-orange" />
+          <div className="inline-flex items-center justify-center w-12 h-12 bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] rounded-[6px] mb-3 shadow-[0_2px_0_#18181B]">
+            <RpgUserIcon size={26} />
           </div>
-          <h2 className="font-pixel text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white mb-1.5">
-            Selamat Datang di Lembah Juro
+          <h2 className="font-sans text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white">
+            Lembah Juro
           </h2>
-          <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            Masukkan namamu agar Juro dapat mengenal dan mengingatmu.
-          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">

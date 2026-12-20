@@ -1,21 +1,21 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Users,
-  BookOpen,
-  Copy,
-  Check,
-  X,
-  LogOut,
-  HeartHandshake,
-  Utensils,
-  Bath,
-  Gamepad2,
-  Moon,
-  Heart,
-  Fish,
-  ShoppingBag,
-} from "lucide-react";
+  RpgBagIcon,
+  RpgBathIcon,
+  RpgBookIcon,
+  RpgCheckIcon,
+  RpgCloseIcon,
+  RpgCopyIcon,
+  RpgFishIcon,
+  RpgFoodIcon,
+  RpgHandshakeIcon,
+  RpgHeartIcon,
+  RpgLogoutIcon,
+  RpgMoonIcon,
+  RpgToyIcon,
+  RpgUsersIcon,
+} from "../ui/JuroRpgIcons";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import type { CareActionType } from "../../types/caregiver";
@@ -31,24 +31,24 @@ interface CaregiverHubModalProps {
 function getActionIcon(type: CareActionType) {
   switch (type) {
     case "feed":
-      return <Utensils size={13} className="text-orange-500" />;
+      return <RpgFoodIcon size={15} />;
     case "bath":
-      return <Bath size={13} className="text-cyan-500" />;
+      return <RpgBathIcon size={15} />;
     case "play":
-      return <Gamepad2 size={13} className="text-emerald-500" />;
+      return <RpgToyIcon size={15} />;
     case "sleep":
     case "wake":
-      return <Moon size={13} className="text-indigo-400" />;
+      return <RpgMoonIcon size={14} />;
     case "pet":
-      return <Heart size={13} className="text-pink-500" />;
+      return <RpgHeartIcon size={14} />;
     case "fishing":
-      return <Fish size={13} className="text-sky-500" />;
+      return <RpgFishIcon size={15} />;
     case "shop":
     case "skin":
     case "accessory":
-      return <ShoppingBag size={13} className="text-amber-500" />;
+      return <RpgBagIcon size={14} />;
     default:
-      return <HeartHandshake size={13} className="text-emerald-500" />;
+      return <RpgHandshakeIcon size={15} />;
   }
 }
 
@@ -149,9 +149,9 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
       {/* Header */}
       <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 mb-3 shrink-0">
         <div className="flex items-center gap-2">
-          <Users size={15} strokeWidth={2.2} className="text-juro-orange shrink-0" />
+          <RpgUsersIcon size={17} />
           <div>
-            <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white leading-tight">
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white leading-tight">
               Profil &amp; Perawat
             </h2>
             <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400">
@@ -166,7 +166,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
             className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
             aria-label="Tutup dialog"
           >
-            <X size={16} strokeWidth={2.4} />
+            <RpgCloseIcon size={15} />
           </button>
         )}
       </div>
@@ -197,7 +197,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
           <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328]">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <span className="font-pixel text-[10px] font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                <span className="font-sans text-[10px] font-bold uppercase text-neutral-600 dark:text-neutral-400">
                   Profil kamu
                 </span>
                 {isEditingName ? (
@@ -225,14 +225,14 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                         setEditNameValue(myProfile?.name || "");
                         setIsEditingName(true);
                       }}
-                      className="font-pixel text-[10px] font-bold uppercase text-juro-orange hover:underline cursor-pointer"
+                      className="font-sans text-[10px] font-bold uppercase text-juro-orange hover:underline cursor-pointer"
                     >
                       Ubah
                     </button>
                   </div>
                 )}
               </div>
-              <div className="w-9 h-9 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal flex items-center justify-center font-pixel font-bold text-sm shrink-0">
+              <div className="w-9 h-9 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal flex items-center justify-center font-sans font-bold text-sm shrink-0">
                 {myProfile?.name?.charAt(0).toUpperCase() || "P"}
               </div>
             </div>
@@ -247,7 +247,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                     className={`w-2 h-2 rounded-[1px] border border-charcoal shrink-0 ${connectionMeta.dotClass}`}
                   />
                   <span
-                    className={`font-pixel text-[11px] font-bold uppercase truncate ${connectionMeta.textClass}`}
+                    className={`font-sans text-[11px] font-bold uppercase truncate ${connectionMeta.textClass}`}
                   >
                     Kamar Pairing ({connectionMeta.label})
                   </span>
@@ -255,9 +255,9 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                 <button
                   type="button"
                   onClick={disconnectRoom}
-                  className="flex items-center gap-1 font-pixel text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                  className="flex items-center gap-1 font-sans text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                 >
-                  <LogOut size={13} />
+                  <RpgLogoutIcon size={14} />
                   Putuskan
                 </button>
               </div>
@@ -265,7 +265,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               {/* Kode Pairing Box */}
               <div className="flex items-center justify-between rounded-[4px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] p-2.5">
                 <div>
-                  <span className="font-pixel text-[10px] uppercase text-neutral-500 dark:text-neutral-400 block">
+                  <span className="font-sans text-[10px] uppercase text-neutral-500 dark:text-neutral-400 block">
                     Kode pairing
                   </span>
                   <span className="font-mono-hud text-base font-bold text-charcoal dark:text-white tracking-wider">
@@ -275,7 +275,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                 <Button
                   type="button"
                   onClick={handleCopyCode}
-                  icon={copiedCode ? Check : Copy}
+                  icon={copiedCode ? RpgCheckIcon : RpgCopyIcon}
                   label={copiedCode ? "Tersalin" : "Salin"}
                   size="sm"
                   variant="secondary"
@@ -297,7 +297,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
             <div className="space-y-3">
               {/* Buat Kamar Baru */}
               <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] space-y-2">
-                <h4 className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
+                <h4 className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
                   Buat Kamar Baru
                 </h4>
                 <p className="text-xs text-neutral-600 dark:text-neutral-400">
@@ -316,7 +316,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
 
               {/* Gabung Kamar Pasangan */}
               <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] space-y-2">
-                <h4 className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
+                <h4 className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
                   Gabung Kamar
                 </h4>
                 <form onSubmit={handleStartJoinRoom} className="flex items-center gap-2">
@@ -355,8 +355,8 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
         <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
           {activityLogs.length === 0 ? (
             <div className="p-5 text-center text-neutral-500">
-              <BookOpen size={26} className="mx-auto mb-2 opacity-40" />
-              <p className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-neutral-300">
+              <RpgBookIcon size={28} className="mx-auto mb-2 opacity-60" />
+              <p className="font-sans text-xs font-bold uppercase text-charcoal dark:text-neutral-300">
                 Belum ada riwayat asuh
               </p>
               <p className="text-xs text-neutral-500 mt-1">

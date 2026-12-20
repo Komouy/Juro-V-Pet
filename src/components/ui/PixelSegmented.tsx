@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import { RpgChevronDownIcon, type RpgIconComponent } from "./JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useUIStore } from "../../stores/uiStore";
 
@@ -8,7 +8,7 @@ export interface SegmentOption<T extends string = string> {
   label: string;
   badge?: string;
   summary?: string;
-  icon?: LucideIcon;
+  icon?: RpgIconComponent;
 }
 
 export interface PixelSegmentedProps<T extends string = string> {
@@ -94,7 +94,7 @@ export function PixelSegmented<T extends string = string>({
                   <ActiveIcon size={13} strokeWidth={2.4} />
                 </span>
               )}
-              <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white tracking-wide truncate">
+              <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white tracking-wide truncate">
                 {activeOption.label}
               </span>
               {activeOption.badge && (
@@ -110,7 +110,7 @@ export function PixelSegmented<T extends string = string>({
                   {activeOption.summary}
                 </span>
               )}
-              <ChevronDown
+              <RpgChevronDownIcon
                 size={16}
                 strokeWidth={2.4}
                 className={`text-charcoal dark:text-neutral-200 transition-transform duration-150 ${
@@ -152,7 +152,7 @@ export function PixelSegmented<T extends string = string>({
                           }
                         />
                       )}
-                      <span className="font-pixel text-xs font-bold uppercase tracking-wide truncate">
+                      <span className="font-sans text-xs font-bold uppercase tracking-wide truncate">
                         {opt.label}
                       </span>
                     </span>
@@ -200,7 +200,7 @@ export function PixelSegmented<T extends string = string>({
               type="button"
               onClick={() => handleSelect(opt.value)}
               className={`
-                rounded-[3px] font-pixel font-bold uppercase tracking-wide transition-all duration-120 select-none
+                rounded-[3px] font-sans font-bold uppercase tracking-wide transition-all duration-120 select-none
                 inline-flex items-center justify-center whitespace-nowrap cursor-pointer min-w-0
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange
                 ${sizeClasses[size]}

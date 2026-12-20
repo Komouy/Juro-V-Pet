@@ -7,6 +7,7 @@ import { FoodProp3D, HeartPop3D } from "./FoodProp3D";
 import { ToyProp3D, MusicalNote3D, PlayBubble3D } from "./ToyProp3D";
 import { JuroHeadwear } from "./JuroHats";
 import { JuroFishingRod } from "./JuroFishingRod";
+import { JuroCaregiverNameplate } from "./JuroCaregiverNameplate";
 import type { JuroMouthShapes } from "./juroMouthShapes";
 import {
   SOAP_BUBBLES_DATA,
@@ -15,6 +16,33 @@ import {
   type JuroVisualRefs,
 } from "./juroTypes";
 import { NOOP_RAYCAST } from "../../components/pet/environment/worldBuilderTypes";
+
+const MUD_SPOTS_DATA: Array<{
+  pos: [number, number, number];
+  rot: [number, number, number];
+  scale: [number, number, number];
+  radius: number;
+  color: string;
+}> = [
+  // Dahi / atas kepala (sekeliling, hindari area tengah topi)
+  { pos: [-0.42, 0.72, 0.42], rot: [0.55, -0.35, 0.25], scale: [1.35, 0.34, 1.0], radius: 0.11, color: "#5C3419" },
+  { pos: [0.46, 0.68, 0.40], rot: [0.5, 0.38, -0.28], scale: [1.15, 0.32, 0.92], radius: 0.10, color: "#4E2A12" },
+  { pos: [-0.14, 0.58, 0.74], rot: [0.85, -0.1, 0.1], scale: [1.1, 0.32, 0.85], radius: 0.085, color: "#6B3D1F" },
+  { pos: [0.22, 0.48, 0.82], rot: [0.95, 0.2, -0.15], scale: [0.9, 0.3, 0.75], radius: 0.065, color: "#5C3419" },
+  // Pipi luar & samping (jauh dari mata dan perona pipi)
+  { pos: [-0.82, 0.24, 0.58], rot: [0.15, -0.75, 0.25], scale: [1.05, 0.85, 0.32], radius: 0.125, color: "#5C3419" },
+  { pos: [-0.74, -0.18, 0.66], rot: [-0.12, -0.68, -0.2], scale: [0.9, 0.62, 0.3], radius: 0.085, color: "#4E2A12" },
+  { pos: [0.84, 0.22, 0.56], rot: [0.18, 0.76, -0.22], scale: [1.15, 0.82, 0.32], radius: 0.115, color: "#6B3D1F" },
+  { pos: [0.78, -0.22, 0.62], rot: [-0.14, 0.66, 0.18], scale: [0.95, 0.68, 0.3], radius: 0.095, color: "#45240E" },
+  // Bagian bawah perut kiri & kanan (menjauh dari tepat di bawah mulut)
+  { pos: [-0.54, -0.44, 0.76], rot: [0.55, -0.42, 0.18], scale: [1.25, 0.38, 0.88], radius: 0.10, color: "#5C3419" },
+  { pos: [0.56, -0.42, 0.74], rot: [0.52, 0.44, -0.2], scale: [1.18, 0.36, 0.82], radius: 0.095, color: "#4E2A12" },
+  { pos: [-0.28, -0.52, 0.82], rot: [0.68, -0.2, 0.1], scale: [0.85, 0.3, 0.65], radius: 0.06, color: "#6B3D1F" },
+  { pos: [0.32, -0.48, 0.84], rot: [0.65, 0.24, -0.12], scale: [0.78, 0.28, 0.6], radius: 0.052, color: "#45240E" },
+  // Sisi belakang & punggung
+  { pos: [0.28, 0.36, -0.82], rot: [-0.45, 0.32, 0], scale: [1.25, 0.42, 0.95], radius: 0.13, color: "#5C3419" },
+  { pos: [-0.48, -0.12, -0.84], rot: [-0.15, -0.48, 0.2], scale: [1.15, 0.65, 0.45], radius: 0.115, color: "#4E2A12" },
+];
 
 const CRUMB_PALETTES: Record<string, [string, string, string, string]> = {
   "melon-cubes": ["#34D399", "#10B981", "#A7F3D0", "#ECFDF5"],
@@ -38,6 +66,11 @@ interface JuroCharacterMeshesProps {
   isPlayingToy: boolean;
   currentToyBeingPlayed: ToyItem | null;
   isFishingOnPier?: boolean;
+  caregiverNameplate?: {
+    petName: string;
+    caregiverName: string;
+    isOnline: boolean;
+  } | null;
   sleepZTexture: THREE.Texture | null;
   softShadowTexture: THREE.Texture | null;
   dizzyEyeTexture: THREE.Texture | null;
@@ -67,6 +100,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
   isPlayingToy,
   currentToyBeingPlayed,
   isFishingOnPier = false,
+  caregiverNameplate = null,
   sleepZTexture,
   softShadowTexture,
   dizzyEyeTexture,
@@ -457,26 +491,12 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         </group>
 
         <group ref={refs.mudGroupRef} visible={false}>
-          <mesh position={[0.18, 0.74, 0.42]} rotation={[0.4, 0.2, -0.3]} scale={[1.2, 0.35, 1.0]}>
-            <sphereGeometry args={[0.12, 12, 12]} />
-            <meshStandardMaterial color="#451A03" roughness={0.85} />
-          </mesh>
-          <mesh position={[-0.72, 0.16, 0.65]} rotation={[-0.2, -0.5, 0.3]} scale={[0.85, 1.25, 0.4]}>
-            <sphereGeometry args={[0.13, 12, 12]} />
-            <meshStandardMaterial color="#3E1A04" roughness={0.85} />
-          </mesh>
-          <mesh position={[0.78, -0.15, 0.58]} rotation={[0.2, 0.6, -0.2]} scale={[1.1, 0.85, 0.45]}>
-            <sphereGeometry args={[0.11, 12, 12]} />
-            <meshStandardMaterial color="#451A03" roughness={0.85} />
-          </mesh>
-          <mesh position={[-0.15, -0.42, 0.88]} rotation={[0.5, 0, 0]} scale={[1.15, 0.4, 0.8]}>
-            <sphereGeometry args={[0.09, 10, 10]} />
-            <meshStandardMaterial color="#3A1700" roughness={0.9} />
-          </mesh>
-          <mesh position={[0.22, 0.38, -0.78]} rotation={[-0.4, 0.3, 0]} scale={[1.0, 0.5, 0.9]}>
-            <sphereGeometry args={[0.13, 12, 12]} />
-            <meshStandardMaterial color="#451A03" roughness={0.85} />
-          </mesh>
+          {MUD_SPOTS_DATA.map((spot, idx) => (
+            <mesh key={`mud-${idx}`} position={spot.pos} rotation={spot.rot} scale={spot.scale}>
+              <sphereGeometry args={[spot.radius, 10, 10]} />
+              <meshStandardMaterial color={spot.color} roughness={0.88} metalness={0.02} />
+            </mesh>
+          ))}
         </group>
 
         <group ref={refs.dustGroupRef} visible={false}>
@@ -518,6 +538,15 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           crownRef={refs.crownRef}
           propellerRef={refs.propellerRef}
         />
+
+        {caregiverNameplate && (
+          <JuroCaregiverNameplate
+            petName={caregiverNameplate.petName}
+            caregiverName={caregiverNameplate.caregiverName}
+            isOnline={caregiverNameplate.isOnline}
+            hasHat={Boolean(activeHat && activeHat !== "hat-none")}
+          />
+        )}
 
         <instancedMesh
           ref={refs.soapFoamInstRef}

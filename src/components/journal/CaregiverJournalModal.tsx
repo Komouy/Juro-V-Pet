@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from "react";
 import {
-  CalendarCheck,
-  X,
-  Utensils,
-  Droplets,
-  Footprints,
-  Fish,
-  Pickaxe,
-  Coins,
-  Clock,
-  Gift,
-} from "lucide-react";
+  RpgCheckIcon,
+  RpgClockIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgDropletIcon,
+  RpgFishIcon,
+  RpgFoodIcon,
+  RpgFootprintsIcon,
+  RpgGiftIcon,
+  RpgHeartIcon,
+  RpgPickaxeIcon,
+  RpgQuestScrollIcon,
+} from "../ui/JuroRpgIcons";
+import { soundEffects } from "../../engine/audio/soundEffects";
 import {
   useJournalStore,
   DAILY_ALL_CLEAR_REWARD_COINS,
@@ -25,14 +28,14 @@ export interface CaregiverJournalModalProps {
 
 const QUEST_ICONS: Record<
   ActiveDailyQuest["iconName"],
-  React.FC<{ size?: number; className?: string; strokeWidth?: number }>
+  React.FC<{ size?: number; className?: string }>
 > = {
-  utensils: Utensils,
-  droplets: Droplets,
-  footprints: Footprints,
-  fish: Fish,
-  pickaxe: Pickaxe,
-  coins: Coins,
+  utensils: RpgFoodIcon,
+  droplets: RpgDropletIcon,
+  footprints: RpgFootprintsIcon,
+  fish: RpgFishIcon,
+  pickaxe: RpgPickaxeIcon,
+  coins: RpgCoinIcon,
 };
 
 export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
@@ -46,6 +49,8 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   const checkAndRefreshDailyQuests = useJournalStore((s) => s.checkAndRefreshDailyQuests);
 
   const [timeLeft, setTimeLeft] = useState<string>("");
+  const [recentClaimId, setRecentClaimId] = useState<string | null>(null);
+  const [chestOpenedPop, setChestOpenedPop] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -68,14 +73,25 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
       const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
 
       setTimeLeft(
-        `${String(hours).padStart(2, "0")}j ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}d`
+        `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
       );
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        soundEffects.playDismiss();
+        onClose();
+      }
     };
 
     updateTimer();
     const timer = setInterval(updateTimer, 1000);
-    return () => clearInterval(timer);
-  }, [isOpen, checkAndRefreshDailyQuests]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, checkAndRefreshDailyQuests, onClose]);
 
   if (!isOpen) return null;
 
@@ -84,235 +100,229 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   const progressPercent = totalQuests > 0 ? Math.round((claimedCount / totalQuests) * 100) : 0;
   const allQuestsClaimed = totalQuests > 0 && dailyQuests.every((q) => q.isClaimed);
 
+  const handleClaimQuest = (questId: string) => {
+    soundEffects.playCash();
+    setRecentClaimId(questId);
+    claimDailyQuest(questId);
+    setTimeout(() => setRecentClaimId((cur) => (cur === questId ? null : cur)), 400);
+  };
+
+  const handleClaimChest = () => {
+    soundEffects.playSuccess();
+    setChestOpenedPop(true);
+    claimAllClearBonus();
+    setTimeout(() => setChestOpenedPop(false), 450);
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Misi Harian Lembah"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-charcoal/65 select-none"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-[2px] select-none animate-fade-in"
+      onClick={() => {
+        soundEffects.playDismiss();
+        onClose();
+      }}
     >
       <div
-        className="w-full max-w-lg rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#000000] flex flex-col max-h-[88vh] overflow-hidden"
+        className="w-full max-w-md rounded-[14px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_8px_0_#18181B] dark:shadow-[0_8px_0_#000000] flex flex-col max-h-[88vh] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
         <header className="px-4 py-3 border-b-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-[3px] bg-juro-orange text-white border-2 border-charcoal flex items-center justify-center shadow-[0_2px_0_#18181B] shrink-0">
-              <CalendarCheck size={16} strokeWidth={2.4} />
+            <div className="w-9 h-9 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] flex items-center justify-center shrink-0">
+              <RpgQuestScrollIcon size={24} />
             </div>
             <div>
-              <h2 className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
+              <h2 className="font-sans text-sm font-bold uppercase tracking-wide text-charcoal dark:text-white leading-tight">
                 Misi Harian
               </h2>
-              <p className="text-[11px] text-neutral-600 dark:text-neutral-400 font-medium">
-                Aktivitas Lembah &amp; Panduan Merawat Juro
-              </p>
+              {timeLeft && (
+                <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
+                  <RpgClockIcon size={12} />
+                  <span>{timeLeft}</span>
+                </div>
+              )}
             </div>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] text-charcoal dark:text-white hover:border-juro-orange hover:text-juro-orange shadow-[0_2px_0_#18181B] cursor-pointer"
+            onClick={() => {
+              soundEffects.playDismiss();
+              onClose();
+            }}
+            className="rpg-slot w-8 h-8 rounded-[8px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] text-charcoal dark:text-white hover:border-juro-orange shadow-[0_2px_0_#18181B] inline-flex items-center justify-center cursor-pointer"
             aria-label="Tutup Misi Harian"
           >
-            <X size={15} strokeWidth={2.4} />
+            <RpgCloseIcon size={15} />
           </button>
         </header>
 
-        {/* Progress & Countdown Section */}
-        <div className="p-4 border-b-2 border-charcoal/20 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] shrink-0 space-y-2.5">
-          <div className="flex items-center justify-between text-xs font-pixel font-bold uppercase">
-            <span className="text-charcoal dark:text-neutral-200">Kemajuan Hari Ini</span>
-            <span className="font-mono-hud text-juro-orange">
-              {claimedCount} / {totalQuests} Selesai
+        {/* Visual Step Progress Track */}
+        <div className="px-4 py-3 border-b-2 border-dashed border-charcoal/15 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-3 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border-2 border-charcoal dark:border-[#232328] overflow-hidden p-0.5">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-juro-orange transition-all duration-500 ease-out"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            <span className="font-mono-hud text-xs font-bold text-charcoal dark:text-white shrink-0">
+              {claimedCount}/{totalQuests}
             </span>
-          </div>
-
-          <div className="w-full h-3 rounded-[3px] bg-[#E4E4E7] dark:bg-[#18181D] border-2 border-charcoal dark:border-[#232328] overflow-hidden p-0.5">
-            <div
-              className="h-full bg-juro-orange transition-all duration-300 rounded-[1px]"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-[11px] text-neutral-600 dark:text-neutral-400 pt-0.5">
-            <span>Selesaikan misi harian untuk mendapatkan bonus koin &amp; afeksi.</span>
-            {timeLeft && (
-              <span className="inline-flex items-center gap-1 font-mono-hud font-bold text-neutral-700 dark:text-neutral-300 shrink-0 ml-2">
-                <Clock size={12} className="text-neutral-500 shrink-0" />
-                <span>{timeLeft}</span>
-              </span>
-            )}
           </div>
         </div>
 
-        {/* Quest List Body (Scrollable) */}
+        {/* Quest Cards Body */}
         <div className="p-3 sm:p-4 overflow-y-auto space-y-2.5 flex-1">
-          {dailyQuests.map((quest, index) => {
-            const IconComponent = QUEST_ICONS[quest.iconName] || CalendarCheck;
+          {dailyQuests.map((quest) => {
+            const IconComponent = QUEST_ICONS[quest.iconName] || RpgQuestScrollIcon;
             const progressRatio = Math.min(1, quest.currentCount / Math.max(1, quest.targetCount));
             const questPercent = Math.round(progressRatio * 100);
+            const justClaimed = recentClaimId === quest.id;
 
             return (
               <div
                 key={quest.id}
-                className={`p-3 rounded-[6px] border-2 border-charcoal dark:border-[#232328] transition-all flex flex-col gap-2.5 ${
+                className={`p-3 rounded-[10px] border-2 transition-all duration-200 hover:-translate-y-0.5 ${
+                  justClaimed ? "animate-quest-pop" : ""
+                } ${
                   quest.isClaimed
-                    ? "bg-[#F4F4F5] dark:bg-[#09090B] opacity-80"
-                    : "bg-[#FDFBF7] dark:bg-[#121216] shadow-[0_2px_0_#18181B]"
+                    ? "bg-[#EFE9DC]/55 dark:bg-[#09090B] border-charcoal/30 dark:border-[#232328] opacity-75"
+                    : quest.isCompleted
+                    ? "bg-[#FFF6EB] dark:bg-[#231B14] border-juro-orange shadow-[0_3px_0_#C2410C]"
+                    : "bg-[#FDFBF7] dark:bg-[#09090B] border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B]"
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
-                      className={`w-9 h-9 rounded-[4px] border-2 border-charcoal shrink-0 flex items-center justify-center ${
-                        quest.isClaimed
-                          ? "bg-[#E4E4E7] dark:bg-[#18181D] text-neutral-500"
-                          : quest.isCompleted
-                          ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shadow-[0_2px_0_#18181B]"
-                          : "bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-neutral-300"
+                      className={`w-11 h-11 rounded-[10px] border-2 shrink-0 flex items-center justify-center transition-transform duration-200 ${
+                        quest.isCompleted && !quest.isClaimed
+                          ? "bg-amber-200 dark:bg-amber-950/60 border-juro-orange scale-105"
+                          : "bg-[#EFE9DC] dark:bg-[#121216] border-charcoal/40 dark:border-[#232328]"
                       }`}
                     >
-                      <IconComponent size={16} strokeWidth={2.2} />
+                      <IconComponent size={24} />
                     </div>
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-pixel text-[9px] text-neutral-500 uppercase">
-                          #{index + 1}
+                    <div className="min-w-0 flex-1">
+                      <h3
+                        className={`font-sans text-xs font-bold uppercase truncate ${
+                          quest.isClaimed
+                            ? "line-through text-neutral-500"
+                            : "text-charcoal dark:text-white"
+                        }`}
+                      >
+                        {quest.title}
+                      </h3>
+
+                      {/* Progress Bar */}
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="flex-1 h-2 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              quest.isClaimed
+                                ? "bg-emerald-500"
+                                : quest.isCompleted
+                                ? "bg-juro-orange"
+                                : "bg-amber-400"
+                            }`}
+                            style={{ width: `${questPercent}%` }}
+                          />
+                        </div>
+                        <span className="font-mono-hud text-[10px] font-bold text-neutral-600 dark:text-neutral-300 shrink-0">
+                          {quest.currentCount}/{quest.targetCount}
                         </span>
-                        <h3
-                          className={`font-pixel text-[11px] font-bold uppercase truncate ${
-                            quest.isClaimed
-                              ? "line-through text-neutral-500 dark:text-neutral-400"
-                              : "text-charcoal dark:text-white"
-                          }`}
-                        >
-                          {quest.title}
-                        </h3>
                       </div>
 
-                      <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1 leading-snug">
-                        {quest.description}
-                      </p>
+                      {/* Reward Chips */}
+                      <div className="mt-1.5 flex items-center gap-2 text-[10px] font-mono-hud font-bold">
+                        <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                          <RpgCoinIcon size={12} />+{quest.rewardCoins}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                          <RpgHeartIcon size={12} />+{quest.rewardAffection}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Status / Claim Action */}
-                  <div className="shrink-0 flex items-center">
+                  {/* Interactive Claim / Status Control */}
+                  <div className="shrink-0">
                     {quest.isClaimed ? (
-                      <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[3px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-pixel text-[9px] font-bold uppercase shadow-[0_2px_0_#16A34A]">
-                        <span>Selesai</span>
+                      <div className="w-9 h-9 rounded-[8px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center">
+                        <RpgCheckIcon size={16} />
                       </div>
                     ) : quest.isCompleted ? (
                       <button
                         type="button"
-                        onClick={() => claimDailyQuest(quest.id)}
-                        className="console-btn-bevel px-3 py-1.5 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[9px] font-bold uppercase cursor-pointer"
+                        onClick={() => handleClaimQuest(quest.id)}
+                        className="rpg-slot px-3 py-2 rounded-[8px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
                       >
                         Klaim
                       </button>
-                    ) : (
-                      <div className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 px-2 py-1 rounded-[3px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/30">
-                        {quest.currentCount} / {quest.targetCount}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Progress bar and Rewards footer */}
-                <div className="pt-2 border-t border-dashed border-charcoal/15 dark:border-[#232328] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-1 max-w-xs">
-                    <div className="w-full h-2 rounded-[2px] bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          quest.isClaimed
-                            ? "bg-neutral-400 dark:bg-neutral-500"
-                            : quest.isCompleted
-                            ? "bg-emerald-500"
-                            : "bg-juro-orange"
-                        }`}
-                        style={{ width: `${questPercent}%` }}
-                      />
-                    </div>
-                    <span className="font-mono-hud text-[10px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
-                      {quest.currentCount}/{quest.targetCount}
-                    </span>
-                  </div>
-
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono-hud font-bold self-end sm:self-auto">
-                    <span className="px-1.5 py-0.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#18181D] border border-charcoal/30 dark:border-[#232328] text-amber-700 dark:text-amber-400">
-                      +{quest.rewardCoins} Koin
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#18181D] border border-charcoal/30 dark:border-[#232328] text-pink-700 dark:text-pink-400">
-                      +{quest.rewardAffection} Afeksi
-                    </span>
+                    ) : null}
                   </div>
                 </div>
               </div>
             );
           })}
 
-          {/* All-Clear Daily Bonus Card */}
-          <div className="mt-3 p-3.5 rounded-[6px] border-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_2px_0_#18181B]">
+          {/* Interactive All-Clear Gift Chest */}
+          <div
+            className={`mt-2 p-3 rounded-[12px] border-2 flex items-center justify-between gap-3 transition-all ${
+              chestOpenedPop ? "animate-quest-pop" : ""
+            } ${
+              allQuestsClaimed && !isAllClearClaimed
+                ? "bg-[#FFF1DF] dark:bg-[#261C12] border-juro-orange shadow-[0_4px_0_#C2410C]"
+                : "bg-[#EFE9DC] dark:bg-[#09090B] border-charcoal dark:border-[#232328]"
+            }`}
+          >
             <div className="flex items-center gap-3 min-w-0">
               <div
-                className={`w-10 h-10 rounded-[4px] border-2 border-charcoal shrink-0 flex items-center justify-center ${
-                  isAllClearClaimed
-                    ? "bg-emerald-100 text-emerald-700 border-emerald-700"
-                    : allQuestsClaimed
-                    ? "bg-amber-300 text-charcoal shadow-[0_2px_0_#18181B]"
-                    : "bg-[#FDFBF7] dark:bg-[#121216] text-neutral-500"
+                className={`w-11 h-11 rounded-[10px] border-2 border-charcoal shrink-0 flex items-center justify-center bg-[#FDFBF7] dark:bg-[#121216] ${
+                  allQuestsClaimed && !isAllClearClaimed ? "animate-quest-chest" : ""
                 }`}
               >
-                <Gift size={20} strokeWidth={2.2} />
+                <RpgGiftIcon size={24} />
               </div>
-
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white">
-                    Peti Hadiah Harian
-                  </h3>
-                  {isAllClearClaimed && (
-                    <span className="font-pixel text-[9px] px-1.5 py-0.5 rounded-[2px] bg-emerald-600 text-white font-bold uppercase">
-                      Sudah Diklaim
-                    </span>
-                  )}
+                <div className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
+                  Bonus Harian
                 </div>
-                <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5 leading-snug">
-                  {isAllClearClaimed
-                    ? "Hadiah bonus harian telah berhasil diterima. Kembalilah besok untuk misi baru!"
-                    : allQuestsClaimed
-                    ? "Semua misi harian hari ini selesai! Tekan tombol untuk mengambil peti hadiah."
-                    : "Selesaikan dan klaim seluruh misi di atas untuk membuka peti hadiah harian."}
-                </p>
+                <div className="flex items-center gap-2 font-mono-hud text-[11px] font-bold mt-0.5">
+                  <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                    <RpgCoinIcon size={12} />+{DAILY_ALL_CLEAR_REWARD_COINS}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                    <RpgHeartIcon size={12} />+{DAILY_ALL_CLEAR_REWARD_AFFECTION}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="shrink-0 flex items-center justify-end">
-              {isAllClearClaimed ? (
-                <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[4px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-pixel text-[10px] font-bold uppercase">
-                  <span>Selesai</span>
-                </div>
-              ) : allQuestsClaimed ? (
-                <button
-                  type="button"
-                  onClick={claimAllClearBonus}
-                  className="console-btn-bevel px-3.5 py-2 rounded-[4px] bg-amber-400 hover:bg-amber-500 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[10px] font-bold uppercase cursor-pointer"
-                >
-                  Buka Peti
-                </button>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 font-mono-hud text-[11px] font-bold px-2.5 py-1 rounded-[3px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/20 text-neutral-500 dark:text-neutral-400">
-                  <span>+{DAILY_ALL_CLEAR_REWARD_COINS} Koin</span>
-                  <span>·</span>
-                  <span>+{DAILY_ALL_CLEAR_REWARD_AFFECTION} Afeksi</span>
-                </div>
-              )}
-            </div>
+            {isAllClearClaimed ? (
+              <div className="w-9 h-9 rounded-[8px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center shrink-0">
+                <RpgCheckIcon size={16} />
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={!allQuestsClaimed}
+                onClick={handleClaimChest}
+                className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[8px] border-2 border-charcoal font-sans text-[11px] font-bold uppercase ${
+                  allQuestsClaimed
+                    ? "bg-amber-400 text-charcoal shadow-[0_3px_0_#18181B] cursor-pointer"
+                    : "bg-[#E4E4E7] dark:bg-[#18181D] text-neutral-400 border-charcoal/30 cursor-not-allowed"
+                }`}
+              >
+                Buka
+              </button>
+            )}
           </div>
         </div>
       </div>

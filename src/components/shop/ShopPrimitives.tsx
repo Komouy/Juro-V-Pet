@@ -1,11 +1,11 @@
 import React from "react";
-import { type LucideIcon } from "lucide-react";
+import { type RpgIconComponent } from "../ui/JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 
 export interface PriceKeycapButtonProps {
   label: string;
   priceText?: string;
-  icon?: LucideIcon;
+  icon?: RpgIconComponent;
   tone?: "orange" | "charcoal";
   disabled?: boolean;
   onClick: () => void;
@@ -42,7 +42,7 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
       className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0 ${toneStyle} ${className}`}
     >
       {Icon && <Icon size={13} strokeWidth={2.3} className="shrink-0" />}
-      <span className="font-pixel text-[11px] font-bold uppercase leading-none whitespace-nowrap">
+      <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
         {label}
       </span>
       {priceText && (
@@ -89,7 +89,7 @@ export const NotchedActionKeycap: React.FC<NotchedActionKeycapProps> = ({
       }}
       className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] dark:hover:bg-[#1A1C23] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0 transition-colors ${className}`}
     >
-      <span className="font-pixel text-[11px] font-bold uppercase leading-none whitespace-nowrap">
+      <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
         {label}
       </span>
       {subText && (
@@ -103,7 +103,7 @@ export const NotchedActionKeycap: React.FC<NotchedActionKeycapProps> = ({
 
 export interface EquipTogglePillProps {
   label: string;
-  icon: LucideIcon;
+  icon: RpgIconComponent;
   onClick: () => void;
   className?: string;
 }
@@ -127,7 +127,7 @@ export const EquipTogglePill: React.FC<EquipTogglePillProps> = ({
       className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] hover:border-juro-orange hover:text-juro-orange cursor-pointer select-none ${className}`}
     >
       <Icon size={13} strokeWidth={2.3} className="shrink-0 text-juro-orange" />
-      <span className="font-pixel text-[11px] font-bold uppercase leading-none whitespace-nowrap">
+      <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
         {label}
       </span>
     </button>
@@ -136,7 +136,7 @@ export const EquipTogglePill: React.FC<EquipTogglePillProps> = ({
 
 export interface ShopStatusStampProps {
   label: string;
-  icon?: LucideIcon;
+  icon?: RpgIconComponent;
   tone?: "accent" | "good" | "neutral";
   className?: string;
 }
@@ -159,7 +159,7 @@ export const ShopStatusStamp: React.FC<ShopStatusStampProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-dashed font-pixel text-[11px] font-bold uppercase leading-none select-none whitespace-nowrap ${toneClass} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-dashed font-sans text-[11px] font-bold uppercase leading-none select-none whitespace-nowrap ${toneClass} ${className}`}
     >
       {Icon && <Icon size={12} strokeWidth={2.5} className="shrink-0" />}
       <span>{label}</span>

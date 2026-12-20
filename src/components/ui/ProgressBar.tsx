@@ -1,10 +1,15 @@
 import React from "react";
-import { type LucideIcon } from "lucide-react";
+
+export type ProgressBarIcon = React.ComponentType<{
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}>;
 
 export interface ProgressBarProps {
   label: string;
   value: number; // 0 to 100
-  icon: LucideIcon;
+  icon: ProgressBarIcon;
   color?: string; // tailwind bg class
   unit?: string;
 }

@@ -115,6 +115,8 @@ export interface JuroModelProps {
   isPartner?: boolean;
   initialPosition?: { x: number; y?: number; z: number };
   partnerName?: string;
+  caregiverName?: string;
+  showCaregiverNameplate?: boolean;
   partnerState?: PetBehaviorState;
   isPartnerOnline?: boolean;
   partnerPosition?: { x: number; y: number; z: number };

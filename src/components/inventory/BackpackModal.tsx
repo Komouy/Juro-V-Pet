@@ -1,19 +1,19 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
-  Briefcase,
-  Coins,
-  Crown,
-  Fish,
-  Gamepad2,
-  Gem,
-  Palette,
-  Pickaxe,
-  Store,
-  Utensils,
-  X,
-} from "lucide-react";
+  RpgBackpackIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgCrownIcon,
+  RpgFishIcon,
+  RpgFoodIcon,
+  RpgGemIcon,
+  RpgPaletteIcon,
+  RpgPickaxeIcon,
+  RpgShopIcon,
+  RpgToyIcon,
+} from "../ui/JuroRpgIcons";
 import {
   CRYSTAL_CATALOG,
   HAT_CATALOG,
@@ -24,14 +24,12 @@ import {
 } from "../../data/economyCatalog";
 import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { useShallow } from "zustand/react/shallow";
 import { useGameStore } from "../../stores/gameStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import type { FoodItem, ToyItem } from "../../types/pet";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { FishIllustration } from "../fishing/FishIllustration";
 import { RarityStars } from "../ui/RarityStars";
-import { PixelSegmented, type SegmentOption } from "../ui/PixelSegmented";
 
 export type BackpackTab = "hats" | "skins" | "food" | "toys" | "fish" | "crystals";
 
@@ -43,9 +41,11 @@ export interface BackpackModalProps {
   onFeedFish: (fish: FishSpecies) => void;
 }
 
+const MIN_BAG_SLOTS = 8;
+
 /**
- * Unified Backpack Modal (Ransel) displaying owned Hats, Skins, Food, Toys,
- * Caught River Fish, and Mined Crystals with direct action and pairing sync support.
+ * Stitched leather satchel / adventurer bag RPG inventory UI.
+ * Displays 6 pocket tabs, a tactile square item grid, and a docked action footer.
  */
 export const BackpackModal: React.FC<BackpackModalProps> = ({
   isOpen,
@@ -55,6 +55,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   onFeedFish,
 }) => {
   const [activeTab, setActiveTab] = useState<BackpackTab>("hats");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const {
     coins,
@@ -73,26 +74,77 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     sellCrystal,
     sellAllCrystals,
     addLog,
-  } = useGameStore(
-    useShallow((s) => ({
-      coins: s.coins,
-      unlockedHats: s.unlockedHats,
-      activeHat: s.activeHat,
-      unlockedSkins: s.unlockedSkins,
-      activeSkin: s.activeSkin,
-      foodInventory: s.foodInventory,
-      ownedToys: s.ownedToys,
-      caughtFish: s.caughtFish,
-      crystals: s.crystals,
-      equipHat: s.equipHat,
-      equipSkin: s.equipSkin,
-      sellFish: s.sellFish,
-      sellAllFish: s.sellAllFish,
-      sellCrystal: s.sellCrystal,
-      sellAllCrystals: s.sellAllCrystals,
-      addLog: s.addLog,
-    }))
+  } = useGameStore();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        soundEffects.playDismiss();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  const ownedHatList = useMemo(
+    () => HAT_CATALOG.filter((h) => unlockedHats.includes(h.id)),
+    [unlockedHats]
   );
+  const ownedSkinList = useMemo(
+    () => SKIN_CATALOG.filter((s) => unlockedSkins.includes(s.id)),
+    [unlockedSkins]
+  );
+  const ownedFoodList = useMemo(
+    () => SHOP_FOODS.filter((f) => (foodInventory[f.id] ?? 0) > 0),
+    [foodInventory]
+  );
+  const ownedToyList = useMemo(
+    () => SHOP_TOYS.filter((t) => ownedToys.includes(t.id)),
+    [ownedToys]
+  );
+  const ownedFishList = useMemo(
+    () => FISH_CATALOG.filter((f) => (caughtFish[f.id]?.count ?? 0) > 0),
+    [caughtFish]
+  );
+  const ownedCrystalList = useMemo(
+    () => CRYSTAL_CATALOG.filter((c) => (crystals[c.id] ?? 0) > 0),
+    [crystals]
+  );
+
+  // Auto-select first item when switching pockets or when current selection disappears
+  useEffect(() => {
+    if (!isOpen) return;
+    const ids =
+      activeTab === "hats"
+        ? ownedHatList.map((x) => x.id)
+        : activeTab === "skins"
+        ? ownedSkinList.map((x) => x.id)
+        : activeTab === "food"
+        ? ownedFoodList.map((x) => x.id)
+        : activeTab === "toys"
+        ? ownedToyList.map((x) => x.id)
+        : activeTab === "fish"
+        ? ownedFishList.map((x) => x.id)
+        : ownedCrystalList.map((x) => x.id);
+
+    if (ids.length === 0) {
+      setSelectedId(null);
+    } else if (!selectedId || !ids.includes(selectedId)) {
+      setSelectedId(ids[0]);
+    }
+  }, [
+    isOpen,
+    activeTab,
+    selectedId,
+    ownedHatList,
+    ownedSkinList,
+    ownedFoodList,
+    ownedToyList,
+    ownedFishList,
+    ownedCrystalList,
+  ]);
 
   if (!isOpen) return null;
 
@@ -101,9 +153,12 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     logText: string,
     coinDelta?: number
   ) => {
-    addLog("interaction", logText);
     const cg = useCaregiverStore.getState();
-    cg.recordAction(actionType, logText, coinDelta ? { coins: coinDelta } : {});
+    if (cg.myProfile) {
+      cg.recordAction(actionType, logText, coinDelta ? { coins: coinDelta } : {});
+    } else {
+      addLog("interaction", logText);
+    }
     if (cg.activeRoomCode) {
       cg.syncCurrentState();
     }
@@ -116,8 +171,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playEquip();
-    const label = nextId === "hat-none" ? "Melepas topi Juro." : `Memakaikan ${name} kepada Juro.`;
-    syncIfPaired("accessory", label);
+    syncIfPaired(
+      "accessory",
+      nextId === "hat-none" ? "Melepas topi Juro." : `Memakaikan ${name} kepada Juro.`
+    );
   };
 
   const handleEquipSkin = (skinId: string, name: string) => {
@@ -141,13 +198,16 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
   const handleSellAllFish = () => {
     const earned = sellAllFish();
-    if (earned <= 0) return;
+    if (earned <= 0) {
+      soundEffects.playError();
+      return;
+    }
     soundEffects.playCash();
     syncIfPaired("shop", `Menjual seluruh ikan hasil pancingan (+${earned} koin).`, earned);
   };
 
-  const handleSellOneCrystal = (id: CrystalId, name: string) => {
-    const earned = sellCrystal(id, 1);
+  const handleSellOneCrystal = (crystalId: CrystalId, name: string) => {
+    const earned = sellCrystal(crystalId, 1);
     if (earned <= 0) {
       soundEffects.playError();
       return;
@@ -158,17 +218,13 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
   const handleSellAllCrystals = () => {
     const earned = sellAllCrystals();
-    if (earned <= 0) return;
+    if (earned <= 0) {
+      soundEffects.playError();
+      return;
+    }
     soundEffects.playCash();
-    syncIfPaired("shop", `Menjual seluruh stok kristal (+${earned} koin).`, earned);
+    syncIfPaired("shop", `Menjual seluruh kristal tambang (+${earned} koin).`, earned);
   };
-
-  const ownedHatList = HAT_CATALOG.filter((h) => unlockedHats.includes(h.id));
-  const ownedSkinList = SKIN_CATALOG.filter((s) => unlockedSkins.includes(s.id));
-  const ownedFoodList = SHOP_FOODS.filter((f) => (foodInventory[f.id] ?? 0) > 0);
-  const ownedToyList = SHOP_TOYS.filter((t) => ownedToys.includes(t.id));
-  const ownedFishList = FISH_CATALOG.filter((f) => (caughtFish[f.id]?.count ?? 0) > 0);
-  const ownedCrystalList = CRYSTAL_CATALOG.filter((c) => (crystals[c.id] ?? 0) > 0);
 
   const totalFishValue = ownedFishList.reduce(
     (sum, f) => sum + (caughtFish[f.id]?.count ?? 0) * f.sellPrice,
@@ -179,57 +235,363 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     0
   );
 
-  const tabCountBadge: Record<BackpackTab, number> = {
-    hats: ownedHatList.filter((h) => h.id !== "hat-none").length,
-    skins: ownedSkinList.length,
-    food: ownedFoodList.reduce((sum, f) => sum + (foodInventory[f.id] ?? 0), 0),
-    toys: ownedToyList.length,
-    fish: ownedFishList.reduce((sum, f) => sum + (caughtFish[f.id]?.count ?? 0), 0),
-    crystals: ownedCrystalList.reduce((sum, c) => sum + (crystals[c.id] ?? 0), 0),
-  };
-
-  const tabOptions: SegmentOption<BackpackTab>[] = [
+  const pockets: Array<{
+    id: BackpackTab;
+    label: string;
+    count: number;
+    icon: React.ReactNode;
+  }> = [
+    { id: "hats", label: "Topi", count: ownedHatList.length, icon: <RpgCrownIcon size={16} /> },
+    { id: "skins", label: "Warna", count: ownedSkinList.length, icon: <RpgPaletteIcon size={16} /> },
     {
-      value: "hats",
-      label: "Topi",
-      icon: Crown,
-      badge: tabCountBadge.hats > 0 ? `${tabCountBadge.hats}` : undefined,
+      id: "food",
+      label: "Makan",
+      count: ownedFoodList.reduce((s, f) => s + (foodInventory[f.id] ?? 0), 0),
+      icon: <RpgFoodIcon size={17} />,
     },
+    { id: "toys", label: "Main", count: ownedToyList.length, icon: <RpgToyIcon size={17} /> },
     {
-      value: "skins",
-      label: "Warna",
-      icon: Palette,
-      badge: tabCountBadge.skins > 0 ? `${tabCountBadge.skins}` : undefined,
-    },
-    {
-      value: "food",
-      label: "Makanan",
-      icon: Utensils,
-      badge: tabCountBadge.food > 0 ? `${tabCountBadge.food}` : undefined,
-    },
-    {
-      value: "toys",
-      label: "Mainan",
-      icon: Gamepad2,
-      badge: tabCountBadge.toys > 0 ? `${tabCountBadge.toys}` : undefined,
-    },
-    {
-      value: "fish",
+      id: "fish",
       label: "Ikan",
-      icon: Fish,
-      badge: tabCountBadge.fish > 0 ? `${tabCountBadge.fish}` : undefined,
+      count: ownedFishList.reduce((s, f) => s + (caughtFish[f.id]?.count ?? 0), 0),
+      icon: <RpgFishIcon size={16} />,
     },
     {
-      value: "crystals",
+      id: "crystals",
       label: "Kristal",
-      icon: Gem,
-      badge: tabCountBadge.crystals > 0 ? `${tabCountBadge.crystals}` : undefined,
+      count: ownedCrystalList.reduce((s, c) => s + (crystals[c.id] ?? 0), 0),
+      icon: <RpgGemIcon size={16} />,
     },
   ];
 
+  // Build normalized slot cards for active pocket
+  const activeCount =
+    activeTab === "hats"
+      ? ownedHatList.length
+      : activeTab === "skins"
+      ? ownedSkinList.length
+      : activeTab === "food"
+      ? ownedFoodList.length
+      : activeTab === "toys"
+      ? ownedToyList.length
+      : activeTab === "fish"
+      ? ownedFishList.length
+      : ownedCrystalList.length;
+
+  const emptySlotCount = Math.max(0, MIN_BAG_SLOTS - activeCount);
+
+  const renderSlotVisual = (id: string) => {
+    if (activeTab === "hats") {
+      const hat = ownedHatList.find((h) => h.id === id);
+      return hat ? <ItemIllustration id={hat.illustrationId} size={40} /> : null;
+    }
+    if (activeTab === "skins") {
+      const skin = ownedSkinList.find((s) => s.id === id);
+      return skin ? (
+        <div
+          className="w-10 h-10 rounded-full border-2 border-[#3E2716] shadow-inner"
+          style={{
+            background: `radial-gradient(circle at 32% 28%, ${skin.centerColor}, ${skin.colorA} 68%, ${skin.edgeColor})`,
+          }}
+        />
+      ) : null;
+    }
+    if (activeTab === "food") {
+      return <ItemIllustration id={id} size={40} />;
+    }
+    if (activeTab === "toys") {
+      return <ItemIllustration id={id} size={40} />;
+    }
+    if (activeTab === "fish") {
+      return <FishIllustration fishId={id} size={40} />;
+    }
+    const crystal = ownedCrystalList.find((c) => c.id === id);
+    return crystal ? <ItemIllustration id={crystal.illustrationId} size={38} /> : null;
+  };
+
+  const renderSelectedFooter = () => {
+    if (!selectedId) {
+      if (activeTab === "food") {
+        return (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#5C3D23] dark:text-neutral-300">
+              Stok kosong
+            </span>
+            <Link
+              to="/shop?tab=food"
+              onClick={onClose}
+              className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold"
+            >
+              <RpgShopIcon size={15} />
+              <span>Toko</span>
+            </Link>
+          </div>
+        );
+      }
+      if (activeTab === "crystals") {
+        return (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#5C3D23] dark:text-neutral-300">
+              Belum ada kristal
+            </span>
+            <Link
+              to="/mine"
+              onClick={onClose}
+              className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold"
+            >
+              <RpgPickaxeIcon size={15} />
+              <span>Tambang</span>
+            </Link>
+          </div>
+        );
+      }
+      return (
+        <div className="text-xs font-semibold text-[#5C3D23] dark:text-neutral-400">
+          {activeTab === "fish" ? "Pancing ikan di Dermaga Sungai." : "Kantong kosong."}
+        </div>
+      );
+    }
+
+    if (activeTab === "hats") {
+      const hat = ownedHatList.find((h) => h.id === selectedId);
+      if (!hat) return null;
+      const isEquipped = activeHat === hat.id;
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+              <ItemIllustration id={hat.illustrationId} size={34} />
+            </div>
+            <span className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+              {hat.name}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleEquipHat(hat.id, hat.name)}
+            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer ${
+              isEquipped ? "bg-amber-400 text-charcoal" : "bg-juro-orange text-white"
+            }`}
+          >
+            {isEquipped && hat.id !== "hat-none" ? "Lepas" : isEquipped ? "Aktif" : "Pakai"}
+          </button>
+        </div>
+      );
+    }
+
+    if (activeTab === "skins") {
+      const skin = ownedSkinList.find((s) => s.id === selectedId);
+      if (!skin) return null;
+      const isEquipped = activeSkin === skin.id;
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="w-10 h-10 shrink-0 rounded-full border-2 border-[#3E2716]"
+              style={{
+                background: `radial-gradient(circle at 32% 28%, ${skin.centerColor}, ${skin.colorA} 68%, ${skin.edgeColor})`,
+              }}
+            />
+            <span className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+              {skin.name}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={isEquipped}
+            onClick={() => handleEquipSkin(skin.id, skin.name)}
+            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold ${
+              isEquipped
+                ? "bg-emerald-600 text-white opacity-90 cursor-default"
+                : "bg-juro-orange text-white cursor-pointer"
+            }`}
+          >
+            {isEquipped ? "Dipakai" : "Pakai"}
+          </button>
+        </div>
+      );
+    }
+
+    if (activeTab === "food") {
+      const food = ownedFoodList.find((f) => f.id === selectedId);
+      if (!food) return null;
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+              <ItemIllustration id={food.id} size={34} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                {food.name}
+              </div>
+              <div className="font-mono-hud text-[11px] font-bold text-juro-orange">
+                +{food.hungerRestore} · +{food.xpReward} XP
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onFeedFood(food);
+              onClose();
+            }}
+            className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+          >
+            Beri
+          </button>
+        </div>
+      );
+    }
+
+    if (activeTab === "toys") {
+      const toy = ownedToyList.find((t) => t.id === selectedId);
+      if (!toy) return null;
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+              <ItemIllustration id={toy.id} size={34} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                {toy.name}
+              </div>
+              <div className="font-mono-hud text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                +{toy.happinessGain} · -{toy.energyCost} E
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onPlayToy(toy);
+              onClose();
+            }}
+            className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-rose-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+          >
+            Main
+          </button>
+        </div>
+      );
+    }
+
+    if (activeTab === "fish") {
+      const fish = ownedFishList.find((f) => f.id === selectedId);
+      if (!fish) return null;
+      const rec = caughtFish[fish.id];
+      return (
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+              <FishIllustration fishId={fish.id} size={34} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                  {fish.name}
+                </span>
+                <RarityStars rarity={fish.rarity} size="sm" />
+              </div>
+              <div className="font-mono-hud text-[11px] text-[#6B4B32] dark:text-neutral-400">
+                {(rec?.bestWeight ?? 0).toFixed(1)} kg · +{fish.hungerRestore}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onFeedFish(fish);
+                onClose();
+              }}
+              className="rpg-slot px-3 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            >
+              Suapi
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSellOneFish(fish)}
+              className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            >
+              <RpgCoinIcon size={14} />
+              <span>+{fish.sellPrice}</span>
+            </button>
+            {totalFishValue > fish.sellPrice && (
+              <button
+                type="button"
+                onClick={handleSellAllFish}
+                className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+                title={`Jual semua ikan (+${totalFishValue})`}
+              >
+                <span>Semua</span>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const crystal = ownedCrystalList.find((c) => c.id === selectedId);
+    if (!crystal) return null;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+            <ItemIllustration id={crystal.illustrationId} size={34} />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                {crystal.name}
+              </span>
+              <RarityStars rarity={crystal.rarity} size="sm" />
+            </div>
+            <div className="font-mono-hud text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+              {crystal.sellPrice} koin / unit
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => handleSellOneCrystal(crystal.id, crystal.name)}
+            className="rpg-slot inline-flex items-center gap-1 px-3 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+          >
+            <RpgCoinIcon size={14} />
+            <span>+{crystal.sellPrice}</span>
+          </button>
+          {totalCrystalValue > crystal.sellPrice && (
+            <button
+              type="button"
+              onClick={handleSellAllCrystals}
+              className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              title={`Jual semua kristal (+${totalCrystalValue})`}
+            >
+              <span>Semua</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const slotItems: Array<{ id: string; qty?: number; equipped?: boolean; name: string }> =
+    activeTab === "hats"
+      ? ownedHatList.map((h) => ({ id: h.id, equipped: activeHat === h.id, name: h.name }))
+      : activeTab === "skins"
+      ? ownedSkinList.map((s) => ({ id: s.id, equipped: activeSkin === s.id, name: s.name }))
+      : activeTab === "food"
+      ? ownedFoodList.map((f) => ({ id: f.id, qty: foodInventory[f.id] ?? 0, name: f.name }))
+      : activeTab === "toys"
+      ? ownedToyList.map((t) => ({ id: t.id, name: t.name }))
+      : activeTab === "fish"
+      ? ownedFishList.map((f) => ({ id: f.id, qty: caughtFish[f.id]?.count ?? 0, name: f.name }))
+      : ownedCrystalList.map((c) => ({ id: c.id, qty: crystals[c.id] ?? 0, name: c.name }));
+
   const modalContent = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-2.5 sm:p-4 bg-black/60 select-none"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-2.5 sm:p-4 bg-black/55 backdrop-blur-[2px] select-none"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -238,396 +600,141 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         }
       }}
     >
+      {/* Outer Leather Satchel Frame */}
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Ransel Inventori Juro"
-        className="w-full max-w-[680px] max-h-[88vh] flex flex-col rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] dark:shadow-[0_6px_0_#000000] overflow-hidden"
+        aria-label="Tas Inventori Juro"
+        className="relative w-full max-w-[540px] max-h-[88vh] flex flex-col rounded-[18px] bg-[#8B5A2B] dark:bg-[#231914] border-[3px] border-[#3E2411] dark:border-[#4A3728] shadow-[0_10px_0_#241409] overflow-hidden"
       >
-        {/* Top Header matching ShopPage */}
-        <div className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 bg-[#EFE9DC] dark:bg-[#09090B] border-b-2 border-charcoal dark:border-[#232328] shrink-0">
-          <div className="flex items-center gap-2">
-            <Briefcase size={17} strokeWidth={2.2} className="text-juro-orange" />
-            <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white tracking-wide">
-              Ransel
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs font-bold text-charcoal dark:text-white">
-              <Coins size={13} strokeWidth={2.2} className="text-amber-500" />
-              <span>{coins}</span>
+        {/* Top Leather Flap Header with Brass Clasps */}
+        <div className="relative px-4 pt-3 pb-3.5 bg-gradient-to-b from-[#A06935] to-[#7D4F24] dark:from-[#2F2118] dark:to-[#1F1510] border-b-[3px] border-[#3E2411] dark:border-[#4A3728] shrink-0">
+          {/* Decorative stitched seam */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 bottom-1.5 border-b-2 border-dashed border-[#FDE68A]/35"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-[8px] bg-[#5B3618] dark:bg-[#121216] border-2 border-[#3E2411] shadow-inner flex items-center justify-center">
+                <RpgBackpackIcon size={26} />
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                soundEffects.playDismiss();
-                onClose();
-              }}
-              className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
-              aria-label="Tutup ransel"
-            >
-              <X size={16} strokeWidth={2.4} />
-            </button>
-          </div>
-        </div>
 
-        {/* Category Selector matching ShopPage PixelSegmented (dropdown on mobile, segmented bar on desktop) */}
-        <div className="px-3.5 pt-3 pb-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] shrink-0">
-          <PixelSegmented
-            mobileDropdown
-            fullWidth
-            size="sm"
-            value={activeTab}
-            onChange={setActiveTab}
-            options={tabOptions}
+            <div className="flex items-center gap-2">
+              {/* Coin Pouch */}
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] font-mono-hud text-xs font-bold text-[#FEF3C7]">
+                <RpgCoinIcon size={15} />
+                <span>{coins}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEffects.playDismiss();
+                  onClose();
+                }}
+                className="rpg-slot w-8 h-8 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] dark:text-neutral-200 cursor-pointer"
+                aria-label="Tutup tas"
+              >
+                <RpgCloseIcon size={15} />
+              </button>
+            </div>
+          </div>
+
+          {/* Brass Buckle Tabs */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:flex absolute -bottom-2 left-16 w-5 h-3.5 rounded-[3px] bg-gradient-to-b from-[#FDE047] to-[#B45309] border border-[#3E2411]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:flex absolute -bottom-2 right-16 w-5 h-3.5 rounded-[3px] bg-gradient-to-b from-[#FDE047] to-[#B45309] border border-[#3E2411]"
           />
         </div>
 
-        {/* Scrollable Content Grid */}
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
-          {/* TAB 1: TOPI */}
-          {activeTab === "hats" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {ownedHatList.map((hat) => {
-                const isEquipped = activeHat === hat.id;
+        {/* Inner Stitched Cloth Compartment */}
+        <div className="flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-dashed border-[#8B5A2B]/55 dark:border-[#3A2B20] overflow-hidden">
+          {/* Equal-width Stitched Pocket Tabs (no scroll, no clipping, no count badges) */}
+          <div className="grid grid-cols-6 gap-1.5 px-2.5 pt-2.5 pb-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
+            {pockets.map((pocket) => {
+              const active = activeTab === pocket.id;
+              return (
+                <button
+                  key={pocket.id}
+                  type="button"
+                  onClick={() => {
+                    soundEffects.playClick();
+                    setActiveTab(pocket.id);
+                  }}
+                  title={pocket.label}
+                  aria-label={pocket.label}
+                  className={`rpg-slot w-full min-w-0 inline-flex items-center justify-center gap-1 px-1 py-1.5 rounded-[8px] border-2 text-[11px] font-bold cursor-pointer ${
+                    active
+                      ? "bg-[#8B5A2B] dark:bg-juro-orange text-[#FFFBEB] border-[#3E2411] dark:border-charcoal shadow-[0_2px_0_#3E2411]"
+                      : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328] hover:border-[#8B5A2B]"
+                  }`}
+                >
+                  <span className="inline-flex items-center justify-center shrink-0">{pocket.icon}</span>
+                  <span className="hidden sm:inline truncate">{pocket.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Square RPG Bag Slot Grid */}
+          <div className="flex-1 min-h-0 overflow-y-auto p-3">
+            <div className="grid grid-cols-4 sm:grid-cols-4 gap-2.5">
+              {slotItems.map((item) => {
+                const isSelected = selectedId === item.id;
                 return (
-                  <div
-                    key={hat.id}
-                    className={`flex items-center gap-3 p-2.5 rounded-[5px] border-2 ${
-                      isEquipped
-                        ? "bg-[#FFF6EB] dark:bg-[#241E18] border-juro-orange shadow-[0_2px_0_#18181B]"
-                        : "bg-[#EFE9DC]/60 dark:bg-[#09090B] border-charcoal dark:border-[#232328]"
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      soundEffects.playPop();
+                      setSelectedId(item.id);
+                    }}
+                    title={item.name}
+                    aria-label={item.name}
+                    className={`rpg-slot relative aspect-square rounded-[10px] border-2 flex items-center justify-center p-1.5 cursor-pointer ${
+                      isSelected
+                        ? "bg-[#FFF6EB] dark:bg-[#261C15] border-juro-orange shadow-[0_3px_0_#C2410C]"
+                        : "bg-[#FDFBF7] dark:bg-[#09090B] border-[#C7B293] dark:border-[#232328] shadow-[inset_0_2px_0_rgba(139,90,43,0.12)] hover:border-[#8B5A2B]"
                     }`}
                   >
-                    <div className="shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
-                      <ItemIllustration id={hat.illustrationId} size={38} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
-                          {hat.name}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-neutral-600 dark:text-neutral-400 line-clamp-2 mt-0.5">
-                        {hat.flavorDesc}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => handleEquipHat(hat.id, hat.name)}
-                        className={`mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer ${
-                          isEquipped
-                            ? "bg-amber-400 hover:bg-amber-500 text-charcoal"
-                            : "bg-juro-orange hover:bg-[#EA580C] text-white"
-                        }`}
-                      >
-                        <span>
-                          {isEquipped && hat.id !== "hat-none"
-                            ? "Lepas"
-                            : isEquipped
-                            ? "Aktif"
-                            : "Pakai"}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* TAB 2: WARNA / SKIN */}
-          {activeTab === "skins" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {ownedSkinList.map((skin) => {
-                const isEquipped = activeSkin === skin.id;
-                return (
-                  <div
-                    key={skin.id}
-                    className={`flex items-center gap-3 p-2.5 rounded-[5px] border-2 ${
-                      isEquipped
-                        ? "bg-[#FFF6EB] dark:bg-[#241E18] border-juro-orange shadow-[0_2px_0_#18181B]"
-                        : "bg-[#EFE9DC]/60 dark:bg-[#09090B] border-charcoal dark:border-[#232328]"
-                    }`}
-                  >
-                    <div
-                      className="shrink-0 w-12 h-12 rounded-full border-2 border-charcoal shadow-inner"
-                      style={{
-                        background: `radial-gradient(circle at 32% 28%, ${skin.centerColor}, ${skin.colorA} 68%, ${skin.edgeColor})`,
-                      }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
-                          {skin.name}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-neutral-600 dark:text-neutral-400 line-clamp-2 mt-0.5">
-                        {skin.flavorDesc}
-                      </p>
-                      <button
-                        type="button"
-                        disabled={isEquipped}
-                        onClick={() => handleEquipSkin(skin.id, skin.name)}
-                        className={`mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border-2 border-charcoal font-pixel text-[10px] font-bold uppercase ${
-                          isEquipped
-                            ? "bg-emerald-600 text-white opacity-90 cursor-default"
-                            : "bg-juro-orange hover:bg-[#EA580C] text-white cursor-pointer"
-                        }`}
-                      >
-                        <span>{isEquipped ? "Dipakai" : "Gunakan"}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* TAB 3: MAKANAN */}
-          {activeTab === "food" &&
-            (ownedFoodList.length === 0 ? (
-              <div className="py-8 text-center space-y-3">
-                <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                  Stok makanan di ransel sedang kosong.
-                </p>
-                <Link
-                  to="/shop?tab=food"
-                  onClick={onClose}
-                  className="console-btn-bevel inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-xs font-bold uppercase"
-                >
-                  <Store size={13} />
-                  <span>Beli Makanan di Toko</span>
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {ownedFoodList.map((food) => {
-                  const qty = foodInventory[food.id] ?? 0;
-                  return (
-                    <div
-                      key={food.id}
-                      className="flex items-center gap-3 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
-                    >
-                      <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
-                        <ItemIllustration id={food.id} size={36} />
-                        <span className="font-mono-hud absolute -top-1.5 -right-1.5 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
-                          ×{qty}
-                        </span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="font-pixel text-xs font-bold text-charcoal dark:text-white block truncate">
-                          {food.name}
-                        </span>
-                        <div className="font-mono-hud text-[11px] font-bold text-juro-orange mt-0.5">
-                          +{food.hungerRestore} Lapar · +{food.xpReward} XP
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onFeedFood(food);
-                            onClose();
-                          }}
-                          className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer"
-                        >
-                          <Utensils size={11} />
-                          <span>Beri Makan</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-
-          {/* TAB 4: MAINAN */}
-          {activeTab === "toys" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {ownedToyList.map((toy) => (
-                <div
-                  key={toy.id}
-                  className="flex items-center gap-3 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
-                >
-                  <div className="shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
-                    <ItemIllustration id={toy.id} size={36} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-pixel text-xs font-bold text-charcoal dark:text-white block truncate">
-                      {toy.name}
+                    <span className="rpg-slot-icon inline-flex items-center justify-center">
+                      {renderSlotVisual(item.id)}
                     </span>
-                    <div className="font-mono-hud text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-0.5">
-                      +{toy.happinessGain} Bahagia · -{toy.energyCost} Energi
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onPlayToy(toy);
-                        onClose();
-                      }}
-                      className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-rose-600 hover:bg-rose-700 text-white border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer"
-                    >
-                      <Gamepad2 size={11} />
-                      <span>Mainkan</span>
-                    </button>
-                  </div>
-                </div>
+                    {item.equipped && (
+                      <span
+                        className="absolute top-1 left-1 w-2.5 h-2.5 rounded-full bg-emerald-500 border border-[#3E2411]"
+                        title="Aktif"
+                      />
+                    )}
+                    {item.qty !== undefined && item.qty > 0 && (
+                      <span className="font-mono-hud absolute bottom-1 right-1 px-1 py-0.5 rounded-[4px] bg-[#3E2411] dark:bg-juro-orange text-[#FFFBEB] text-[9px] font-bold leading-none">
+                        ×{item.qty}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {/* Empty stitched pouch slots to keep the authentic RPG bag silhouette */}
+              {Array.from({ length: emptySlotCount }).map((_, idx) => (
+                <div
+                  key={`empty-${idx}`}
+                  aria-hidden="true"
+                  className="aspect-square rounded-[10px] border-2 border-dashed border-[#C7B293]/70 dark:border-[#232328] bg-[#ECE3D1]/60 dark:bg-[#09090B]/40"
+                />
               ))}
             </div>
-          )}
+          </div>
 
-          {/* TAB 5: IKAN HASIL PANCINGAN */}
-          {activeTab === "fish" &&
-            (ownedFishList.length === 0 ? (
-              <div className="py-8 text-center space-y-2">
-                <p className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
-                  Belum Ada Ikan
-                </p>
-                <p className="text-xs text-neutral-600 dark:text-neutral-400 max-w-xs mx-auto">
-                  Ketuk Dermaga Sungai di lembah untuk memancing ikan segar bersama Juro.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {ownedFishList.map((fish) => {
-                  const rec = caughtFish[fish.id];
-                  const qty = rec?.count ?? 0;
-                  const bestKg = rec?.bestWeight ?? 0;
-                  return (
-                    <div
-                      key={fish.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
-                          <FishIllustration fishId={fish.id} size={38} />
-                          <span className="font-mono-hud absolute -top-1.5 -right-1.5 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
-                            ×{qty}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
-                              {fish.name}
-                            </span>
-                            <RarityStars rarity={fish.rarity} size="sm" />
-                          </div>
-                          <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-                            Rekor: {bestKg.toFixed(1)} kg · +{fish.hungerRestore} Lapar · {fish.sellPrice} koin
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onFeedFish(fish);
-                            onClose();
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer"
-                        >
-                          <Utensils size={11} />
-                          <span>Suapi</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSellOneFish(fish)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer"
-                        >
-                          <Coins size={11} />
-                          <span>Jual +{fish.sellPrice}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {totalFishValue > 0 && (
-                  <div className="pt-1 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleSellAllFish}
-                      className="console-btn-bevel inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-amber-400 hover:bg-amber-500 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
-                    >
-                      <Coins size={13} />
-                      <span>Jual Semua Ikan +{totalFishValue} koin</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-
-          {/* TAB 6: KRISTAL TAMBANG */}
-          {activeTab === "crystals" &&
-            (ownedCrystalList.length === 0 ? (
-              <div className="py-8 text-center space-y-3">
-                <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                  Belum ada kristal di ransel. Kunjungi tambang untuk mencari kristal.
-                </p>
-                <Link
-                  to="/mine"
-                  onClick={onClose}
-                  className="console-btn-bevel inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-xs font-bold uppercase"
-                >
-                  <Pickaxe size={13} />
-                  <span>Buka Tambang</span>
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {ownedCrystalList.map((crystal) => {
-                  const qty = crystals[crystal.id] ?? 0;
-                  return (
-                    <div
-                      key={crystal.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-[5px] bg-[#EFE9DC]/60 dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328]"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative shrink-0 w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal/30 flex items-center justify-center">
-                          <ItemIllustration id={crystal.illustrationId} size={36} />
-                          <span className="font-mono-hud absolute -top-1.5 -right-1.5 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
-                            ×{qty}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-pixel text-xs font-bold text-charcoal dark:text-white truncate">
-                              {crystal.name}
-                            </span>
-                            <RarityStars rarity={crystal.rarity} size="sm" />
-                          </div>
-                          <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-                            Harga jual: {crystal.sellPrice} koin / unit
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleSellOneCrystal(crystal.id, crystal.name)}
-                        className="shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal font-pixel text-[10px] font-bold uppercase cursor-pointer"
-                      >
-                        <Coins size={11} />
-                        <span>Jual 1 +{crystal.sellPrice}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-
-                {totalCrystalValue > 0 && (
-                  <div className="pt-1 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleSellAllCrystals}
-                      className="console-btn-bevel inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-amber-400 hover:bg-amber-500 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-[11px] font-bold uppercase cursor-pointer"
-                    >
-                      <Coins size={13} />
-                      <span>Jual Semua Kristal +{totalCrystalValue} koin</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+          {/* Docked Selected-Item Action Tray */}
+          <div className="px-3 py-2.5 bg-[#EAE0CC] dark:bg-[#09090B] border-t-2 border-[#8B5A2B]/30 dark:border-[#232328] shrink-0">
+            {renderSelectedFooter()}
+          </div>
         </div>
       </div>
     </div>

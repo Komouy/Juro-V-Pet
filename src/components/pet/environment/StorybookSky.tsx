@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import type { NormalizedWeather } from "../../../types/ui";
 import { evaluateTimeLapseAtmosphere } from "../../../features/intro/introTimeline";
-import { NOOP_RAYCAST } from "./worldBuilderTypes";
+import { createCloudSpriteTextures } from "./cloudSpriteTextures";
 
 export interface StorybookSkyProps {
   weather: NormalizedWeather;
@@ -15,23 +15,10 @@ export interface StorybookSkyProps {
   introProgressRef?: React.RefObject<number>;
 }
 
-const CLOUD_TOP_PUFFS: Array<{ pos: [number, number, number]; scale: [number, number, number] }> = [
-  { pos: [0, 0.12, 0], scale: [1.15, 0.92, 0.95] },
-  { pos: [-0.95, -0.1, 0.08], scale: [0.82, 0.68, 0.78] },
-  { pos: [0.98, -0.08, -0.06], scale: [0.86, 0.72, 0.8] },
-  { pos: [0.25, 0.52, 0], scale: [0.72, 0.64, 0.7] },
-];
-
-const CLOUD_BASE_PUFF: { pos: [number, number, number]; scale: [number, number, number] } = {
-  pos: [0, -0.25, 0],
-  scale: [1.55, 0.55, 0.92],
-};
-
-const _cloudDummy = new THREE.Object3D();
-const _introNightTop = new THREE.Color("#475569");
-const _introRainTop = new THREE.Color("#64748b");
-const _introNightBase = new THREE.Color("#334155");
-const _introRainBase = new THREE.Color("#475569");
+// Reusable scratch colors to avoid GC allocations inside useFrame
+const _tmpCloudColor = new THREE.Color();
+const _tmpNightTint = new THREE.Color("#475569");
+const _tmpRainTint = new THREE.Color("#64748b");
 
 /**
  * Generates deterministic starfield positions spread from just above the horizon
@@ -216,18 +203,15 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     weather,
     isNight,
     isRaining = false,
-    cloudSegments = [10, 8],
+    cloudSegments: _cloudSegments = [10, 8],
     introActive = false,
     introProgressRef,
   }) => {
-    const cloudTopInstancedRef = useRef<THREE.InstancedMesh>(null);
-    const cloudBaseInstancedRef = useRef<THREE.InstancedMesh>(null);
-    const cloudTopMatRef = useRef<THREE.MeshBasicMaterial>(null);
-    const cloudBaseMatRef = useRef<THREE.MeshBasicMaterial>(null);
+    const cloudSpriteRefs = useRef<Array<THREE.Sprite | null>>([]);
+    const cloudMatRefs = useRef<Array<THREE.SpriteMaterial | null>>([]);
     const cloudXOffsetsRef = useRef<Float32Array>(
       Float32Array.from(CLOUD_CONFIGS, (c) => c.baseX)
     );
-    const lastRainScaleRef = useRef<number>(1);
     const sunGroupRef = useRef<THREE.Group>(null);
     const moonGroupRef = useRef<THREE.Group>(null);
     const starsGroupRef = useRef<THREE.Group>(null);
@@ -247,21 +231,17 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     const sunGlowTex = useMemo(() => createRadialGlowTexture(128), []);
     const sunRayTex = useMemo(() => createSunRayTexture(256), []);
     const starTex = useMemo(() => createStarSpriteTexture(64), []);
+    const cloudTextures = useMemo(() => createCloudSpriteTextures(), []);
 
     useEffect(() => {
       return () => {
         sunGlowTex?.dispose();
         sunRayTex?.dispose();
         starTex?.dispose();
+        cloudTextures.forEach((tex) => tex.dispose());
       };
-    }, [sunGlowTex, sunRayTex, starTex]);
+    }, [sunGlowTex, sunRayTex, starTex, cloudTextures]);
 
-    // Shared cloud & star geometries (disposed cleanly on unmount)
-    const [cloudSegW, cloudSegH] = cloudSegments;
-    const spherePuffGeo = useMemo(
-      () => new THREE.SphereGeometry(1, cloudSegW, cloudSegH),
-      [cloudSegW, cloudSegH]
-    );
   const starGeoA = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(starPositionsA, 3));
@@ -275,38 +255,37 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
 
   useEffect(() => {
     return () => {
-      spherePuffGeo.dispose();
       starGeoA.dispose();
       starGeoB.dispose();
     };
-  }, [spherePuffGeo, starGeoA, starGeoB]);
+  }, [starGeoA, starGeoB]);
 
   const raining = isRaining || weather === "hujan";
 
-  // Cloud palette & opacity per weather/time phase (rain follows current time-of-day)
-  const { cloudTopColor, cloudBaseColor, cloudOpacity } = useMemo(() => {
+  // Cloud sprite tint & opacity per weather/time phase (rain follows current time-of-day)
+  const { cloudColor, cloudOpacity } = useMemo(() => {
     if (raining) {
       if (isNight || weather === "malam") {
-        return { cloudTopColor: "#26344a", cloudBaseColor: "#192334", cloudOpacity: 0.56 };
+        return { cloudColor: "#26344a", cloudOpacity: 0.52 };
       }
       if (weather === "senja") {
-        return { cloudTopColor: "#7e6775", cloudBaseColor: "#5b4754", cloudOpacity: 0.90 };
+        return { cloudColor: "#7e6775", cloudOpacity: 0.88 };
       }
       if (weather === "pagi") {
-        return { cloudTopColor: "#9cb3c5", cloudBaseColor: "#7990a3", cloudOpacity: 0.90 };
+        return { cloudColor: "#9cb3c5", cloudOpacity: 0.88 };
       }
-      return { cloudTopColor: "#94a3b8", cloudBaseColor: "#64748b", cloudOpacity: 0.90 };
+      return { cloudColor: "#94a3b8", cloudOpacity: 0.88 };
     }
     if (weather === "pagi") {
-      return { cloudTopColor: "#fffbeb", cloudBaseColor: "#fde68a", cloudOpacity: 0.94 };
+      return { cloudColor: "#fffbeb", cloudOpacity: 0.94 };
     }
     if (weather === "senja") {
-      return { cloudTopColor: "#ffedd5", cloudBaseColor: "#fdba74", cloudOpacity: 0.92 };
+      return { cloudColor: "#ffedd5", cloudOpacity: 0.92 };
     }
     if (weather === "malam") {
-      return { cloudTopColor: "#475569", cloudBaseColor: "#334155", cloudOpacity: 0.44 };
+      return { cloudColor: "#475569", cloudOpacity: 0.42 };
     }
-    return { cloudTopColor: "#ffffff", cloudBaseColor: "#e2e8f0", cloudOpacity: 0.95 };
+    return { cloudColor: "#ffffff", cloudOpacity: 0.95 };
   }, [weather, raining, isNight]);
 
   // Sun geometry & colors tuned per sunlit time phase
@@ -344,62 +323,21 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     };
   }, [weather]);
 
-    const syncCloudMatrices = (rainScale: number) => {
-      const topMesh = cloudTopInstancedRef.current;
-      const baseMesh = cloudBaseInstancedRef.current;
-      if (!topMesh || !baseMesh) return;
-      const xs = cloudXOffsetsRef.current;
-
-      for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
-        const cfg = CLOUD_CONFIGS[i];
-        const dir = cfg.flip ? -1 : 1;
-        const s = cfg.scale * rainScale;
-        const cx = xs[i];
-
-        for (let p = 0; p < CLOUD_TOP_PUFFS.length; p++) {
-          const puff = CLOUD_TOP_PUFFS[p];
-          _cloudDummy.position.set(
-            cx + puff.pos[0] * s * dir,
-            cfg.y + puff.pos[1] * s,
-            cfg.z + puff.pos[2] * s
-          );
-          _cloudDummy.scale.set(puff.scale[0] * s, puff.scale[1] * s, puff.scale[2] * s);
-          _cloudDummy.updateMatrix();
-          topMesh.setMatrixAt(i * CLOUD_TOP_PUFFS.length + p, _cloudDummy.matrix);
-        }
-
-        _cloudDummy.position.set(
-          cx + CLOUD_BASE_PUFF.pos[0] * s * dir,
-          cfg.y + CLOUD_BASE_PUFF.pos[1] * s,
-          cfg.z + CLOUD_BASE_PUFF.pos[2] * s
-        );
-        _cloudDummy.scale.set(
-          CLOUD_BASE_PUFF.scale[0] * s,
-          CLOUD_BASE_PUFF.scale[1] * s,
-          CLOUD_BASE_PUFF.scale[2] * s
-        );
-        _cloudDummy.updateMatrix();
-        baseMesh.setMatrixAt(i, _cloudDummy.matrix);
-      }
-
-      topMesh.instanceMatrix.needsUpdate = true;
-      baseMesh.instanceMatrix.needsUpdate = true;
-      lastRainScaleRef.current = rainScale;
-    };
-
-    useEffect(() => {
-      syncCloudMatrices(raining ? 1.18 : 1);
-    }, [raining]);
-
     useEffect(() => {
       if (introActive) return;
-      if (cloudTopMatRef.current) {
-        cloudTopMatRef.current.color.set(cloudTopColor);
-        cloudTopMatRef.current.opacity = cloudOpacity;
-      }
-      if (cloudBaseMatRef.current) {
-        cloudBaseMatRef.current.color.set(cloudBaseColor);
-        cloudBaseMatRef.current.opacity = cloudOpacity;
+      for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
+        const mat = cloudMatRefs.current[i];
+        if (mat) {
+          mat.color.set(cloudColor);
+          mat.opacity = cloudOpacity;
+        }
+        const sprite = cloudSpriteRefs.current[i];
+        if (sprite) {
+          const cfg = CLOUD_CONFIGS[i];
+          const s = cfg.scale * (raining ? 1.16 : 1);
+          const dir = cfg.flip ? -1 : 1;
+          sprite.scale.set(s * 3.8 * dir, s * 1.9, 1);
+        }
       }
       if (sunGroupRef.current) {
         sunGroupRef.current.position.set(...sunConfig.position);
@@ -412,7 +350,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       if (starsGroupRef.current) {
         starsGroupRef.current.visible = true;
       }
-    }, [introActive, cloudTopColor, cloudBaseColor, cloudOpacity, sunConfig.position]);
+    }, [introActive, cloudColor, cloudOpacity, raining, sunConfig.position]);
 
     useFrame((state, delta) => {
       const t = state.clock.elapsedTime;
@@ -423,39 +361,24 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       const cloudMult = introAtmo ? introAtmo.cloudSpeedMultiplier : 1;
       const activeRaining = introAtmo ? introAtmo.isRaining : raining;
 
-      // 1. Drift instanced clouds smoothly across the sky perimeter (2 draw calls total)
+      // 1. Drift lightweight 2D cloud billboard sprites across sky perimeter (no matrix buffer re-uploads)
       const xs = cloudXOffsetsRef.current;
-      const rainScale = activeRaining ? 1.18 : 1;
-      const topMesh = cloudTopInstancedRef.current;
-      const baseMesh = cloudBaseInstancedRef.current;
-
-      if (rainScale !== lastRainScaleRef.current) {
-        for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
-          xs[i] += delta * CLOUD_CONFIGS[i].speed * cloudMult;
-          if (xs[i] > 48) xs[i] = -48;
+      const rainScale = activeRaining ? 1.16 : 1;
+      for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
+        const cfg = CLOUD_CONFIGS[i];
+        xs[i] += delta * cfg.speed * cloudMult;
+        if (xs[i] > 48) {
+          xs[i] = -48;
         }
-        syncCloudMatrices(rainScale);
-      } else if (topMesh && baseMesh) {
-        // Fast path: update X translation directly in the 4x4 matrix buffer (zero Object3D.updateMatrix calls)
-        const topArr = topMesh.instanceMatrix.array as Float32Array;
-        const baseArr = baseMesh.instanceMatrix.array as Float32Array;
-        const puffCount = CLOUD_TOP_PUFFS.length;
-        for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
-          const cfg = CLOUD_CONFIGS[i];
-          let nextX = xs[i] + delta * cfg.speed * cloudMult;
-          if (nextX > 48) nextX = -48;
-          xs[i] = nextX;
-
-          const dir = cfg.flip ? -1 : 1;
-          const s = cfg.scale * rainScale;
-          const baseOffset = i * puffCount;
-          for (let p = 0; p < puffCount; p++) {
-            topArr[(baseOffset + p) * 16 + 12] = nextX + CLOUD_TOP_PUFFS[p].pos[0] * s * dir;
+        const sprite = cloudSpriteRefs.current[i];
+        if (sprite) {
+          sprite.position.x = xs[i];
+          if (introAtmo) {
+            const dir = cfg.flip ? -1 : 1;
+            const s = cfg.scale * rainScale;
+            sprite.scale.set(s * 3.8 * dir, s * 1.9, 1);
           }
-          baseArr[i * 16 + 12] = nextX + CLOUD_BASE_PUFF.pos[0] * s * dir;
         }
-        topMesh.instanceMatrix.needsUpdate = true;
-        baseMesh.instanceMatrix.needsUpdate = true;
       }
 
       if (introAtmo) {
@@ -491,19 +414,20 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
           (starsLayerBRef.current.material as THREE.PointsMaterial).opacity =
             (0.76 + Math.cos(t * 3.1) * 0.2) * celestial.starOpacity;
         }
-        if (cloudTopMatRef.current && cloudBaseMatRef.current) {
-          const nightFade = celestial.starOpacity;
-          const rainFade = introAtmo.rainIntensity;
-          cloudTopMatRef.current.color
-            .set("#ffffff")
-            .lerp(_introNightTop, nightFade * 0.78)
-            .lerp(_introRainTop, rainFade * 0.75);
-          cloudBaseMatRef.current.color
-            .set("#e2e8f0")
-            .lerp(_introNightBase, nightFade * 0.82)
-            .lerp(_introRainBase, rainFade * 0.8);
-          cloudTopMatRef.current.opacity = 0.94 - nightFade * 0.42;
-          cloudBaseMatRef.current.opacity = 0.94 - nightFade * 0.42;
+
+        const nightFade = celestial.starOpacity;
+        const rainFade = introAtmo.rainIntensity;
+        _tmpCloudColor
+          .set("#ffffff")
+          .lerp(_tmpNightTint, nightFade * 0.78)
+          .lerp(_tmpRainTint, rainFade * 0.75);
+        const targetOpacity = 0.94 - nightFade * 0.42;
+        for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
+          const mat = cloudMatRefs.current[i];
+          if (mat) {
+            mat.color.copy(_tmpCloudColor);
+            mat.opacity = targetOpacity;
+          }
         }
         return;
       }
@@ -681,39 +605,38 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
         </group>
       )}
 
-      {/* --- 4. DRIFTING SCULPTED CUMULUS CLOUDS (2 Instanced Draw Calls) --- */}
-      <group>
-        <instancedMesh
-          ref={cloudTopInstancedRef}
-          args={[spherePuffGeo, undefined, CLOUD_CONFIGS.length * CLOUD_TOP_PUFFS.length]}
-          frustumCulled={false}
-          raycast={NOOP_RAYCAST}
-        >
-          <meshBasicMaterial
-            ref={cloudTopMatRef}
-            color={cloudTopColor}
-            transparent
-            opacity={cloudOpacity}
-            depthWrite={false}
-            fog={false}
-          />
-        </instancedMesh>
-        <instancedMesh
-          ref={cloudBaseInstancedRef}
-          args={[spherePuffGeo, undefined, CLOUD_CONFIGS.length]}
-          frustumCulled={false}
-          raycast={NOOP_RAYCAST}
-        >
-          <meshBasicMaterial
-            ref={cloudBaseMatRef}
-            color={cloudBaseColor}
-            transparent
-            opacity={cloudOpacity}
-            depthWrite={false}
-            fog={false}
-          />
-        </instancedMesh>
-      </group>
+      {/* --- 4. DRIFTING 2D BILLBOARD CLOUD IMAGES (28 Triangles Total) --- */}
+      {cloudTextures.length > 0 && (
+        <group>
+          {CLOUD_CONFIGS.map((cfg, idx) => {
+            const s = cfg.scale * (raining ? 1.16 : 1);
+            const dir = cfg.flip ? -1 : 1;
+            const tex = cloudTextures[idx % cloudTextures.length];
+            return (
+              <sprite
+                key={`cloud-sprite-${idx}`}
+                ref={(el) => {
+                  cloudSpriteRefs.current[idx] = el;
+                }}
+                position={[cfg.baseX, cfg.y, cfg.z]}
+                scale={[s * 3.8 * dir, s * 1.9, 1]}
+              >
+                <spriteMaterial
+                  ref={(el) => {
+                    cloudMatRefs.current[idx] = el;
+                  }}
+                  map={tex}
+                  color={cloudColor}
+                  transparent
+                  opacity={cloudOpacity}
+                  depthWrite={false}
+                  fog={false}
+                />
+              </sprite>
+            );
+          })}
+        </group>
+      )}
     </group>
   );
 });

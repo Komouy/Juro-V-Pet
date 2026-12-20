@@ -1,14 +1,19 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Store, Pickaxe, TrendingUp } from "lucide-react";
+import {
+  RpgEvolutionIcon,
+  RpgHomeIcon,
+  RpgPickaxeIcon,
+  RpgShopIcon,
+} from "../ui/JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useGameStore } from "../../stores/gameStore";
 
 const MOBILE_LINKS = [
-  { path: "/", label: "Home", icon: Home },
-  { path: "/shop", label: "Toko", icon: Store },
-  { path: "/mine", label: "Tambang", icon: Pickaxe },
-  { path: "/evolution", label: "Evolusi", icon: TrendingUp },
+  { path: "/", label: "Home", icon: RpgHomeIcon },
+  { path: "/shop", label: "Toko", icon: RpgShopIcon },
+  { path: "/mine", label: "Tambang", icon: RpgPickaxeIcon },
+  { path: "/evolution", label: "Evolusi", icon: RpgEvolutionIcon },
 ];
 
 export const MobileNav: React.FC = () => {
@@ -61,7 +66,7 @@ export const MobileNav: React.FC = () => {
                   />
                 )}
               </span>
-              <span className="font-pixel text-[10px] font-bold uppercase tracking-wide mt-1 leading-none">
+              <span className="font-sans text-[10px] font-bold uppercase tracking-wide mt-1 leading-none">
                 {label}
               </span>
             </Link>

@@ -3,33 +3,31 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { PixelInput } from "../components/ui/PixelInput";
-import { PixelSegmented, type SegmentOption } from "../components/ui/PixelSegmented";
 import { PixelSwitch } from "../components/ui/PixelSwitch";
 import { CaregiverHubPanel } from "../components/caregiver/CaregiverHubModal";
 import { usePetStore } from "../stores/petStore";
 import { useUIStore } from "../stores/uiStore";
-import type { GraphicsQualitySetting } from "../engine/world/graphicsProfile";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { persistenceService } from "../services/persistenceService";
 import { notificationService } from "../services/notificationService";
 import {
-  User,
-  Sliders,
-  RotateCcw,
-  Check,
-  Download,
-  Upload,
-  Database,
-  Settings,
-  Bell,
-  Smartphone,
-  Share2,
-  Copy,
-  MessageSquare,
-  LayoutGrid,
-  Play,
-  X,
-} from "lucide-react";
+  RpgBellIcon,
+  RpgChatIcon,
+  RpgCheckIcon,
+  RpgCloseIcon,
+  RpgCopyIcon,
+  RpgDatabaseIcon,
+  RpgDockIcon,
+  RpgDownloadIcon,
+  RpgGearIcon,
+  RpgPhoneIcon,
+  RpgPlayIcon,
+  RpgResetIcon,
+  RpgShareIcon,
+  RpgSlidersIcon,
+  RpgUploadIcon,
+  RpgUserIcon,
+} from "../components/ui/JuroRpgIcons";
 
 export const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -37,22 +35,11 @@ export const SettingsPage: React.FC = () => {
   const {
     theme,
     soundEnabled,
-    scanlinesEnabled,
     actionMenuStyle,
-    graphicsQuality,
     toggleTheme,
     toggleSound,
-    toggleScanlines,
     setActionMenuStyle,
-    setGraphicsQuality,
   } = useUIStore();
-
-  const graphicsOptions: SegmentOption<GraphicsQualitySetting>[] = [
-    { value: "auto", label: "Otomatis" },
-    { value: "low", label: "Ringan" },
-    { value: "balanced", label: "Seimbang" },
-    { value: "high", label: "Tinggi" },
-  ];
   const [draftName, setDraftName] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -201,8 +188,8 @@ export const SettingsPage: React.FC = () => {
   return (
     <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
       <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3.5 flex items-center justify-between gap-3">
-        <h1 className="font-pixel text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <Settings size={18} strokeWidth={2.2} className="text-juro-orange" />
+        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
+          <RpgGearIcon size={19} />
           <span>Pengaturan</span>
         </h1>
         <button
@@ -215,7 +202,7 @@ export const SettingsPage: React.FC = () => {
           aria-label="Tutup dan kembali ke Home"
           title="Kembali ke Home"
         >
-          <X size={16} strokeWidth={2.4} />
+          <RpgCloseIcon size={15} />
         </button>
       </div>
 
@@ -224,8 +211,8 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-3.5">
           {/* Pet Name */}
           <Card shadowOffset="sm" className="p-4">
-            <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white mb-3 flex items-center gap-2">
-              <User size={15} strokeWidth={2.2} className="text-juro-orange" />
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white mb-3 flex items-center gap-2">
+              <RpgUserIcon size={17} />
               <span>Nama Juro</span>
             </h2>
             <form onSubmit={handleSaveName} className="flex flex-col sm:flex-row sm:items-end gap-2.5">
@@ -235,13 +222,12 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => setDraftName(e.target.value)}
                   onClear={() => setDraftName("")}
                   placeholder="Nama pet..."
-                  maxLength={18}
                   isSuccess={savedSuccess}
                 />
               </div>
               <Button
                 label={savedSuccess ? "Tersimpan" : "Simpan"}
-                icon={savedSuccess ? Check : undefined}
+                icon={savedSuccess ? RpgCheckIcon : undefined}
                 size="md"
                 variant="primary"
                 type="submit"
@@ -260,8 +246,8 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-3.5">
           {/* Preferences */}
           <Card shadowOffset="sm" className="p-4">
-            <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white mb-3.5 flex items-center gap-2">
-              <Sliders size={15} strokeWidth={2.2} className="text-juro-orange" />
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white mb-3.5 flex items-center gap-2">
+              <RpgSlidersIcon size={17} />
               <span>Tampilan &amp; Suara</span>
             </h2>
 
@@ -277,41 +263,13 @@ export const SettingsPage: React.FC = () => {
                 checked={soundEnabled}
                 onChange={toggleSound}
               />
-              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]" />
-              <PixelSwitch
-                label="Garis Layar CRT"
-                description="Tekstur garis tipis ala konsol retro pada panel."
-                checked={scanlinesEnabled}
-                onChange={toggleScanlines}
-              />
-              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]" />
-              <div className="space-y-2">
-                <div>
-                  <div className="text-xs font-semibold text-charcoal dark:text-white">
-                    Kualitas Grafis 3D
-                  </div>
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-relaxed mt-0.5">
-                    Otomatis menyesuaikan detail 3D agar ringan di perangkat Android.
-                  </p>
-                </div>
-                <PixelSegmented
-                  size="sm"
-                  fullWidth
-                  value={graphicsQuality}
-                  onChange={(value) => {
-                    setGraphicsQuality(value);
-                    soundEffects.playPop();
-                  }}
-                  options={graphicsOptions}
-                />
-              </div>
             </div>
           </Card>
 
           {/* Interaction Style */}
           <Card shadowOffset="sm" className="p-4 space-y-3">
-            <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
-              <Settings size={15} strokeWidth={2.2} className="text-juro-orange" />
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+              <RpgGearIcon size={17} />
               <span>Gaya Menu Interaksi</span>
             </h2>
 
@@ -330,14 +288,11 @@ export const SettingsPage: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
-                    <MessageSquare size={13} className="text-juro-orange shrink-0" />
-                    <span>Melayang di Juro</span>
+                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
+                    <RpgChatIcon size={16} />
+                    <span>Melayang</span>
                   </span>
                 </div>
-                <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                  Ketuk Juro untuk membuka menu di dekatnya.
-                </p>
               </button>
 
               {/* Option 2: Bottom Dock */}
@@ -354,14 +309,11 @@ export const SettingsPage: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
-                    <LayoutGrid size={13} className="text-juro-orange shrink-0" />
+                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
+                    <RpgDockIcon size={16} />
                     <span>Bilah Bawah</span>
                   </span>
                 </div>
-                <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                  Menu aksi selalu tampil di bawah layar.
-                </p>
               </button>
             </div>
           </Card>
@@ -369,8 +321,8 @@ export const SettingsPage: React.FC = () => {
           {/* Notifications & Reminders */}
           <Card shadowOffset="sm" className="p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
-                <Bell size={15} strokeWidth={2.2} className="text-juro-orange" />
+              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+                <RpgBellIcon size={17} />
                 <span>Notifikasi</span>
               </h2>
               <Button
@@ -384,13 +336,10 @@ export const SettingsPage: React.FC = () => {
 
             <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
               <PixelSwitch
-                label="Aktifkan Notifikasi Pengingat"
+                label="Pengingat"
                 checked={notifEnabled}
                 onChange={handleToggleNotifications}
               />
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Kirim pengingat saat Juro lapar, lelah, kotor, atau dirawat pasangan.
-              </p>
             </div>
           </Card>
         </div>
@@ -399,8 +348,8 @@ export const SettingsPage: React.FC = () => {
         <Card shadowOffset="sm" className="p-4 h-full flex flex-col justify-between gap-3">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
-                <Smartphone size={15} strokeWidth={2.2} className="text-juro-orange" />
+              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+                <RpgPhoneIcon size={17} />
                 <span>Aplikasi Android</span>
               </h2>
             </div>
@@ -427,21 +376,21 @@ export const SettingsPage: React.FC = () => {
           <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center gap-2">
             <Button
               label="Unduh APK"
-              icon={Download}
+              icon={RpgDownloadIcon}
               size="sm"
               variant="primary"
               onClick={handleDownloadApk}
             />
             <Button
               label="Salin Link"
-              icon={Copy}
+              icon={RpgCopyIcon}
               size="sm"
               variant="secondary"
               onClick={handleCopyApkLink}
             />
             <Button
               label="Bagikan"
-              icon={Share2}
+              icon={RpgShareIcon}
               size="sm"
               variant="secondary"
               onClick={handleShareApk}
@@ -452,21 +401,21 @@ export const SettingsPage: React.FC = () => {
         {/* Backup & Reset */}
         <Card shadowOffset="sm" className="p-4 h-full flex flex-col justify-between gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
-              <Database size={15} strokeWidth={2.2} className="text-juro-orange" />
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+              <RpgDatabaseIcon size={17} />
               <span>Cadangan Data</span>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 label="Ekspor JSON"
-                icon={Download}
+                icon={RpgDownloadIcon}
                 size="sm"
                 variant="secondary"
                 onClick={handleExportBackup}
               />
               <Button
                 label="Impor JSON"
-                icon={Upload}
+                icon={RpgUploadIcon}
                 size="sm"
                 variant="secondary"
                 onClick={() => fileInputRef.current?.click()}
@@ -483,12 +432,12 @@ export const SettingsPage: React.FC = () => {
 
           <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold text-charcoal dark:text-neutral-200 flex items-center gap-1.5">
-              <Play size={14} strokeWidth={2.2} className="text-juro-orange" />
+              <RpgPlayIcon size={15} />
               <span>Animasi Pembuka</span>
             </span>
             <Button
               label="Putar Ulang Intro"
-              icon={Play}
+              icon={RpgPlayIcon}
               size="sm"
               variant="secondary"
               onClick={handleReplayIntro}
@@ -497,7 +446,7 @@ export const SettingsPage: React.FC = () => {
 
           <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
-              <RotateCcw size={14} strokeWidth={2.2} />
+              <RpgResetIcon size={14} />
               <span>Reset Progres</span>
             </span>
 

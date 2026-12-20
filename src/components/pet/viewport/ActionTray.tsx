@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Store, X } from "lucide-react";
+import { RpgCloseIcon, RpgShopIcon } from "../../ui/JuroRpgIcons";
 import { ItemIllustration } from "../../items/ItemIllustration";
 import { SHOP_FOODS, SHOP_TOYS } from "../../../data/economyCatalog";
 import { soundEffects } from "../../../engine/audio/soundEffects";
@@ -51,15 +51,15 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
         return (
           <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-3">
             <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
-              <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
+              <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
                 Stok Makanan
               </span>
               <div className="flex items-center gap-2">
                 <Link
                   to="/shop?tab=food"
-                  className="console-btn-bevel inline-flex items-center gap-1 font-pixel text-[11px] font-bold uppercase px-2.5 py-1 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C]"
+                  className="console-btn-bevel inline-flex items-center gap-1 font-sans text-[11px] font-bold uppercase px-2.5 py-1 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C]"
                 >
-                  <Store size={12} strokeWidth={2.2} />
+                  <RpgShopIcon size={13} />
                   <span>Toko</span>
                 </Link>
                 <button
@@ -70,7 +70,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                   className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
                   aria-label="Tutup menu makanan"
                 >
-                  <X size={15} strokeWidth={2.2} />
+                  <RpgCloseIcon size={14} />
                 </button>
               </div>
             </div>
@@ -82,9 +82,9 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                 </p>
                 <Link
                   to="/shop?tab=food"
-                  className="console-btn-bevel inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-xs font-bold uppercase hover:bg-[#EA580C]"
+                  className="console-btn-bevel inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-xs font-bold uppercase hover:bg-[#EA580C]"
                 >
-                  <Store size={13} strokeWidth={2.2} />
+                  <RpgShopIcon size={14} />
                   <span>Beli Makanan di Toko</span>
                 </Link>
               </div>
@@ -129,16 +129,16 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
         return (
           <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-3">
             <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
-              <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
+              <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
                 Koleksi Mainan
               </span>
               <div className="flex items-center gap-2">
                 {myToys.length < SHOP_TOYS.length && (
                   <Link
                     to="/shop?tab=toy"
-                    className="console-btn-bevel inline-flex items-center gap-1 font-pixel text-[11px] font-bold uppercase px-2.5 py-1 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C]"
+                    className="console-btn-bevel inline-flex items-center gap-1 font-sans text-[11px] font-bold uppercase px-2.5 py-1 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C]"
                   >
-                    <Store size={12} strokeWidth={2.2} />
+                    <RpgShopIcon size={13} />
                     <span>Toko</span>
                   </Link>
                 )}
@@ -150,7 +150,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                   className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
                   aria-label="Tutup menu mainan"
                 >
-                  <X size={15} strokeWidth={2.2} />
+                  <RpgCloseIcon size={14} />
                 </button>
               </div>
             </div>
@@ -193,7 +193,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
       {activeTray === "bath" && (
         <div className="animate-tray-enter w-full rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-3">
           <div className="flex items-center justify-between gap-4 pb-2 mb-2.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
-            <span className="font-pixel text-xs font-bold uppercase text-charcoal dark:text-white">
+            <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
               Peralatan Mandi
             </span>
             <button
@@ -204,7 +204,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
               aria-label="Tutup alat mandi"
             >
-              <X size={15} strokeWidth={2.2} />
+              <RpgCloseIcon size={14} />
             </button>
           </div>
 

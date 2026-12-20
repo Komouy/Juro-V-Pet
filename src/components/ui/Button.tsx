@@ -1,11 +1,16 @@
 import React from "react";
-import { type LucideIcon } from "lucide-react";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useUIStore } from "../../stores/uiStore";
 
+export type ButtonIcon = React.ComponentType<{
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}>;
+
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
-  icon?: LucideIcon;
+  icon?: ButtonIcon;
   variant?: "primary" | "secondary" | "accent" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   loading?: boolean;
@@ -59,7 +64,7 @@ export const Button: React.FC<ButtonProps> = ({
       disabled={disabled || loading}
       className={`
         console-btn-bevel relative inline-flex items-center justify-center rounded-[4px] border-2
-        font-pixel font-bold uppercase tracking-wide
+        font-sans font-bold uppercase tracking-wide
         cursor-pointer select-none
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange focus-visible:ring-offset-1
         disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0

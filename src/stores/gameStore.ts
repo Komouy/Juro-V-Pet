@@ -25,11 +25,31 @@ import {
   type MineTile,
 } from "../engine/mining/mineGenerator";
 import { getFishById } from "../engine/fishing/fishCatalog";
+import {
+  canAfford,
+  parseStrictPositiveInt,
+  toPositiveInt,
+} from "../domain/validators/economyValidators";
 
 type CoinListener = (amount: number) => void;
-let coinListener: CoinListener | null = null;
-export function registerCoinListener(listener: CoinListener | null): void {
-  coinListener = listener;
+const coinListeners = new Set<CoinListener>();
+
+function emitCoinEarned(amount: number): void {
+  if (!Number.isFinite(amount) || amount <= 0) return;
+  for (const listener of coinListeners) {
+    listener(amount);
+  }
+}
+
+export function registerCoinListener(listener: CoinListener | null): () => void {
+  if (listener === null) {
+    coinListeners.clear();
+    return () => {};
+  }
+  coinListeners.add(listener);
+  return () => {
+    coinListeners.delete(listener);
+  };
 }
 
 export interface CaughtFishRecord {
@@ -168,26 +188,32 @@ export const useGameStore = create<GameState>((set, get) => ({
     })),
 
   addCoins: (amount, trackQuest = true) => {
+    if (!Number.isFinite(amount) || amount === 0) return;
     set((s) => ({ coins: Math.max(0, s.coins + amount) }));
-    if (trackQuest && amount > 0 && coinListener) {
-      coinListener(amount);
+    if (trackQuest && amount > 0) {
+      emitCoinEarned(amount);
     }
   },
 
   addCrystal: (id, amount = 1) => {
-    if (amount <= 0) return;
+    const qty = parseStrictPositiveInt(amount);
+    if (qty === null) return;
+    if (!CRYSTAL_CATALOG.some((c) => c.id === id)) return;
     set((s) => ({
       crystals: {
         ...s.crystals,
-        [id]: (s.crystals[id] ?? 0) + amount,
+        [id]: (s.crystals[id] ?? 0) + qty,
       },
     }));
   },
 
   sellCrystal: (id, amount = 1) => {
+    const requested = toPositiveInt(amount);
+    if (requested <= 0) return 0;
+
     const state = get();
     const owned = state.crystals[id] ?? 0;
-    const sellQty = Math.min(owned, Math.max(0, amount));
+    const sellQty = Math.min(owned, requested);
     if (sellQty <= 0) return 0;
 
     const crystal = getCrystalById(id);
@@ -201,7 +227,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
     }));
 
-    if (coinListener) coinListener(earned);
+    emitCoinEarned(earned);
     return earned;
   },
 
@@ -221,7 +247,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       crystals: { ...DEFAULT_CRYSTALS },
     }));
 
-    if (coinListener) coinListener(totalEarned);
+    emitCoinEarned(totalEarned);
     return totalEarned;
   },
 
@@ -402,19 +428,20 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   buyFood: (foodId, quantity = 1) => {
-    if (quantity <= 0) return false;
+    const qty = parseStrictPositiveInt(quantity);
+    if (qty === null) return false;
     const item = SHOP_FOODS.find((f) => f.id === foodId);
     if (!item) return false;
 
-    const totalCost = item.price * quantity;
+    const totalCost = item.price * qty;
     const state = get();
-    if (state.coins < totalCost) return false;
+    if (!canAfford(state.coins, totalCost)) return false;
 
     set((s) => ({
       coins: s.coins - totalCost,
       foodInventory: {
         ...s.foodInventory,
-        [foodId]: (s.foodInventory[foodId] ?? 0) + quantity,
+        [foodId]: (s.foodInventory[foodId] ?? 0) + qty,
       },
     }));
     return true;
@@ -468,6 +495,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const state = get();
     if (state.unlockedSkins.includes(skinId)) return false;
+
+    // Evolution reward skins must be unlocked via claimEvolutionReward()
+    if (skin.isEvolutionReward && !skin.crystalCost) return false;
 
     if (skin.crystalCost) {
       const { crystalId, amount } = skin.crystalCost;
@@ -636,13 +666,16 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   sellFish: (fishId, amount = 1) => {
+    const requested = toPositiveInt(amount);
+    if (requested <= 0) return 0;
+
     const fish = getFishById(fishId);
     if (!fish) return 0;
 
     const state = get();
     const rec = state.caughtFish[fishId];
     const owned = rec?.count ?? 0;
-    const sellQty = Math.min(owned, Math.max(0, Math.floor(amount)));
+    const sellQty = Math.min(owned, requested);
     if (sellQty <= 0) return 0;
 
     const earned = sellQty * fish.sellPrice;
@@ -659,7 +692,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         },
       };
     });
-    if (coinListener) coinListener(earned);
+    emitCoinEarned(earned);
     return earned;
   },
 
@@ -674,7 +707,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         totalEarned += rec.count * fish.sellPrice;
         nextCaught[id] = { count: 0, bestWeight: rec.bestWeight };
       } else if (rec) {
-        nextCaught[id] = { count: 0, bestWeight: rec.bestWeight };
+        // Preserve unrecognized or already-empty records without wiping them
+        nextCaught[id] = { ...rec };
       }
     }
 
@@ -684,7 +718,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       coins: s.coins + totalEarned,
       caughtFish: nextCaught,
     }));
-    if (coinListener) coinListener(totalEarned);
+    emitCoinEarned(totalEarned);
     return totalEarned;
   },
 }));

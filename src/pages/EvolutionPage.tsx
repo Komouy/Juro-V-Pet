@@ -4,7 +4,13 @@ import { Card } from "../components/ui/Card";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { usePetStore } from "../stores/petStore";
 import { useGameStore } from "../stores/gameStore";
-import { TrendingUp, CheckCircle2, X, Gift, Lock } from "lucide-react";
+import {
+  RpgCheckCircleIcon,
+  RpgCloseIcon,
+  RpgEvolutionIcon,
+  RpgGiftIcon,
+  RpgLockIcon,
+} from "../components/ui/JuroRpgIcons";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { ItemIllustration } from "../components/items/ItemIllustration";
 
@@ -102,9 +108,7 @@ export const EvolutionPage: React.FC = () => {
       stageName: "Slime Memantul",
       current: level >= 5 && level < 10,
       completed: level >= 10,
-      perks: [
-        "Ukuran tubuh remaja (100%)"
-      ],
+      perks: [],
       reward: {
         stageNum: 2 as const,
         claimed: claimedEvolutionRewards.includes(2),
@@ -129,9 +133,7 @@ export const EvolutionPage: React.FC = () => {
       stageName: "Juro Mulia",
       current: level >= 10,
       completed: false,
-      perks: [
-        "Ukuran dewasa maksimal (120%)"
-      ],
+      perks: [],
       reward: {
         stageNum: 3 as const,
         claimed: claimedEvolutionRewards.includes(3),
@@ -161,25 +163,22 @@ export const EvolutionPage: React.FC = () => {
     <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
       {/* Compact Console Header */}
       <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3.5 flex items-center justify-between gap-3">
-        <h1 className="font-pixel text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <TrendingUp size={18} strokeWidth={2.2} className="text-juro-orange" />
+        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
+          <RpgEvolutionIcon size={19} />
           <span>Evolusi</span>
         </h1>
         <div className="flex items-center gap-2.5">
-          <span className="text-xs text-neutral-600 dark:text-neutral-400 hidden sm:inline">
-            Tahapan pertumbuhan Juro
-          </span>
           <button
             type="button"
             onClick={() => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+            className="rpg-slot w-8 h-8 rounded-[6px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
-            title="Kembali ke Home"
+            title="Kembali"
           >
-            <X size={16} strokeWidth={2.4} />
+            <RpgCloseIcon size={15} />
           </button>
         </div>
       </div>
@@ -187,7 +186,7 @@ export const EvolutionPage: React.FC = () => {
       {/* Progress Level Card */}
       <Card shadowOffset="sm" variant="warm" className="p-4">
         <div className="flex items-center justify-between gap-3 mb-2.5">
-          <h2 className="font-pixel text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white">
+          <h2 className="font-sans text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white">
             {name} · Level {level}
           </h2>
           <span className="font-mono-hud text-xs font-bold text-charcoal/75 dark:text-neutral-300">
@@ -198,7 +197,7 @@ export const EvolutionPage: React.FC = () => {
         <ProgressBar
           label={`Menuju Level ${level + 1}`}
           value={xpPercent}
-          icon={TrendingUp}
+          icon={RpgEvolutionIcon}
           color="bg-juro-orange"
         />
       </Card>
@@ -206,12 +205,9 @@ export const EvolutionPage: React.FC = () => {
       {/* Section: Wujud Fisik */}
       <div className="space-y-3.5">
         <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2.5">
-          <h2 className="font-pixel text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
+          <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
             Wujud Fisik
           </h2>
-          <span className="font-mono-hud text-xs text-neutral-600 dark:text-neutral-400">
-            3 tahap pertumbuhan (perubahan ukuran tubuh)
-          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
@@ -244,7 +240,7 @@ export const EvolutionPage: React.FC = () => {
                       </div>
                     </div>
                     <span
-                      className={`font-pixel text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border shrink-0 ${
+                      className={`font-sans text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border shrink-0 ${
                         stage.completed
                           ? "bg-emerald-50 text-emerald-700 border-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
                           : stage.current
@@ -257,33 +253,34 @@ export const EvolutionPage: React.FC = () => {
                   </div>
 
                   {/* Physical perks list */}
-                  <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
-                    {stage.perks.map((perk) => (
-                      <div
-                        key={perk}
-                        className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200"
-                      >
-                        <CheckCircle2
-                          size={13}
-                          strokeWidth={2.2}
-                          className={
-                            isUnlocked
-                              ? "text-emerald-600 shrink-0"
-                              : "text-neutral-400 shrink-0"
-                          }
-                        />
-                        <span>{perk}</span>
-                      </div>
-                    ))}
-                  </div>
+                  {stage.perks.length > 0 && (
+                    <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
+                      {stage.perks.map((perk) => (
+                        <div
+                          key={perk}
+                          className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200"
+                        >
+                          <RpgCheckCircleIcon
+                            size={13}
+                            className={
+                              isUnlocked
+                                ? "text-emerald-600 shrink-0"
+                                : "text-neutral-400 shrink-0"
+                            }
+                          />
+                          <span>{perk}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Claimable Evolution Reward Box */}
                 {stage.reward && (
                   <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-pixel text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
-                        <Gift size={13} className="text-juro-orange" />
+                      <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
+                        <RpgGiftIcon size={14} />
                         <span>Hadiah Evolusi</span>
                       </span>
                     </div>
@@ -311,7 +308,7 @@ export const EvolutionPage: React.FC = () => {
                               </div>
                             )}
                             {item.previewType === "coin" && (
-                              <div className="w-5 h-5 rounded-[3px] bg-amber-400 text-amber-900 border border-amber-600 flex items-center justify-center shrink-0 font-pixel text-[10px] font-bold">
+                              <div className="w-5 h-5 rounded-[3px] bg-amber-400 text-amber-900 border border-amber-600 flex items-center justify-center shrink-0 font-sans text-[10px] font-bold">
                                 K
                               </div>
                             )}
@@ -327,21 +324,21 @@ export const EvolutionPage: React.FC = () => {
                     </div>
 
                     {stage.reward.claimed ? (
-                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-600 dark:border-emerald-500 text-emerald-700 dark:text-emerald-300 font-pixel text-[11px] font-bold uppercase select-none">
+                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-600 dark:border-emerald-500 text-emerald-700 dark:text-emerald-300 font-sans text-[11px] font-bold uppercase select-none">
                         <span>Hadiah Selesai Diklaim</span>
                       </div>
                     ) : stage.reward.canClaim ? (
                       <button
                         type="button"
                         onClick={() => handleClaim(stage.reward!.stageNum)}
-                        className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-pixel text-xs font-bold uppercase cursor-pointer"
+                        className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-xs font-bold uppercase cursor-pointer"
                       >
-                        <Gift size={14} />
+                        <RpgGiftIcon size={14} />
                         <span>Klaim Hadiah</span>
                       </button>
                     ) : (
-                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/20 text-neutral-500 font-pixel text-[10px] font-bold uppercase select-none">
-                        <Lock size={12} />
+                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/20 text-neutral-500 font-sans text-[10px] font-bold uppercase select-none">
+                        <RpgLockIcon size={13} />
                         <span>Buka di Level {stage.num === 2 ? "5" : "10"}</span>
                       </div>
                     )}

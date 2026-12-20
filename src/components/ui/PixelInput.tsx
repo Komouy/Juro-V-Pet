@@ -1,11 +1,16 @@
 import React, { useId, useState } from "react";
-import { type LucideIcon, X, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  RpgAlertIcon,
+  RpgCheckCircleIcon,
+  RpgCloseIcon,
+  type RpgIconComponent,
+} from "./JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { NotchedSlot } from "./CartridgeFrame";
 
 export interface PixelInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
-  icon?: LucideIcon;
+  icon?: RpgIconComponent;
   error?: string;
   hint?: string;
   isSuccess?: boolean;
@@ -53,7 +58,7 @@ export const PixelInput: React.FC<PixelInputProps> = ({
           {label && (
             <label
               htmlFor={inputId}
-              className="font-pixel text-[11px] font-bold uppercase tracking-wide text-charcoal dark:text-neutral-200 cursor-pointer"
+              className="font-sans text-[11px] font-bold uppercase tracking-wide text-charcoal dark:text-neutral-200 cursor-pointer"
             >
               {label}
             </label>
@@ -84,7 +89,7 @@ export const PixelInput: React.FC<PixelInputProps> = ({
             />
           ) : (
             <span
-              className={`font-pixel text-xs font-bold leading-none transition-colors ${
+              className={`font-sans text-xs font-bold leading-none transition-colors ${
                 isFocused && !disabled ? "text-juro-orange" : "text-juro-orange/70"
               }`}
             >
@@ -128,14 +133,14 @@ export const PixelInput: React.FC<PixelInputProps> = ({
                 title="Bersihkan input"
                 aria-label="Bersihkan input"
               >
-                <X size={13} strokeWidth={2.2} />
+                <RpgCloseIcon size={13} />
               </button>
             )}
             {isSuccess && !error && (
-              <CheckCircle2 size={15} strokeWidth={2.2} className="text-emerald-600 dark:text-emerald-400" />
+              <RpgCheckCircleIcon size={15} className="text-emerald-600 dark:text-emerald-400" />
             )}
             {error && (
-              <AlertCircle size={15} strokeWidth={2.2} className="text-rose-600 dark:text-rose-400" />
+              <RpgAlertIcon size={15} className="text-rose-600 dark:text-rose-400" />
             )}
           </div>
         ) : null}
@@ -144,7 +149,7 @@ export const PixelInput: React.FC<PixelInputProps> = ({
       {/* Helper / Error Text */}
       {error ? (
         <p className="text-xs font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
-          <AlertCircle size={13} strokeWidth={2.2} />
+          <RpgAlertIcon size={13} />
           <span>{error}</span>
         </p>
       ) : hint ? (

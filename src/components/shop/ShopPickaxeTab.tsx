@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, Lock, Pickaxe } from "lucide-react";
+import { RpgCheckIcon, RpgLockIcon, RpgPickaxeIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { PICKAXE_TIERS } from "../../data/economyCatalog";
@@ -36,7 +36,7 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
           >
             <div className="flex items-center gap-3 min-w-0">
               <span
-                className={`w-9 h-9 rounded-[4px] border-2 font-pixel text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                className={`w-9 h-9 rounded-[4px] border-2 font-sans text-[11px] font-bold flex items-center justify-center shrink-0 ${
                   isActive
                     ? "bg-juro-orange text-white border-charcoal"
                     : isOwned
@@ -61,14 +61,14 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
 
             <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] sm:pt-0 sm:border-t-0 flex items-center justify-end shrink-0 w-full sm:w-auto">
               {isActive ? (
-                <ShopStatusStamp label="Aktif" icon={Check} tone="accent" className="w-full sm:w-auto" />
+                <ShopStatusStamp label="Aktif" icon={RpgCheckIcon} tone="accent" className="w-full sm:w-auto" />
               ) : isOwned ? (
-                <ShopStatusStamp label="Dimiliki" icon={Check} tone="good" className="w-full sm:w-auto" />
+                <ShopStatusStamp label="Dimiliki" icon={RpgCheckIcon} tone="good" className="w-full sm:w-auto" />
               ) : isNext ? (
                 <PriceKeycapButton
                   label="Upgrade"
                   priceText={`${tier.price}`}
-                  icon={Pickaxe}
+                  icon={RpgPickaxeIcon}
                   disabled={!canBuy}
                   onClick={() => onUpgradePickaxe(tier.name, tier.price)}
                   className="w-full sm:w-auto"
@@ -76,7 +76,7 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
               ) : (
                 <ShopStatusStamp
                   label={`Butuh Lv.${tier.level - 1}`}
-                  icon={Lock}
+                  icon={RpgLockIcon}
                   tone="neutral"
                   className="w-full sm:w-auto"
                 />

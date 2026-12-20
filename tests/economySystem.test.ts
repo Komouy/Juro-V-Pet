@@ -77,7 +77,7 @@ describe("Economy, Mining & Shop System", () => {
     expect(useGameStore.getState().consumeFood("biscuit")).toBe(false);
   });
 
-  it("purchases permanent toys only once", () => {
+  it("purchases toys only once", () => {
     useGameStore.setState({ coins: 200 });
 
     // Bubble blower costs 130 coins

@@ -23,6 +23,17 @@ import {
   onPetMemoriesChanged,
 } from "../services/petMemoryService";
 import { notificationService } from "../services/notificationService";
+import {
+  MAX_CAREGIVER_NAME_LENGTH,
+  MAX_CAREGIVER_ROLE_LENGTH,
+  clampMinInt,
+  clampPetStat,
+  normalizeRoomCode,
+  sanitizeCaregiverText,
+  toActivityLogType,
+  toValidBehaviorState,
+} from "../domain/validators/pairingValidators";
+import { toNonNegativeFinite } from "../domain/validators/economyValidators";
 
 const PROFILE_STORAGE_KEY = "juro_caregiver_profile";
 const ROOM_STORAGE_KEY = "juro_caregiver_room";
@@ -37,7 +48,25 @@ export function getCaregiverSyncPort(): IRoomSyncPort {
   return activeSyncPort;
 }
 
-const isSyncingFromRemote = false;
+let isSyncingFromRemote = false;
+
+function safeSetLocalStorage(key: string, value: string): void {
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore storage quota/privacy mode errors
+  }
+}
+
+function safeRemoveLocalStorage(key: string): void {
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function getStoredProfile(): CaregiverProfile | null {
   if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
@@ -117,18 +146,20 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
     },
 
     setProfile: (name: string, roleTitle = "Perawat Juro") => {
-      const cleanName = name.trim();
+      const cleanName = sanitizeCaregiverText(name, MAX_CAREGIVER_NAME_LENGTH);
       if (!cleanName) return;
+      const cleanRole =
+        sanitizeCaregiverText(roleTitle, MAX_CAREGIVER_ROLE_LENGTH) || "Perawat Juro";
 
       const profile: CaregiverProfile = {
         id: get().myProfile?.id || `cg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         name: cleanName,
-        roleTitle: roleTitle.trim() || "Perawat Juro",
+        roleTitle: cleanRole,
         avatarColor: "#F97316",
         joinedAt: get().myProfile?.joinedAt || Date.now(),
       };
 
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      safeSetLocalStorage(PROFILE_STORAGE_KEY, JSON.stringify(profile));
       set({ myProfile: profile, hasRegisteredName: true });
     },
 
@@ -197,7 +228,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
       const result = await activeSyncPort.createPairingRoom(myProfile, initialJuro);
 
       if (result.ok && result.roomCode) {
-        localStorage.setItem(ROOM_STORAGE_KEY, result.roomCode);
+        safeSetLocalStorage(ROOM_STORAGE_KEY, result.roomCode);
         set({
           activeRoomCode: result.roomCode,
           pairingStatus: "paired",
@@ -217,12 +248,18 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         return { ok: false, error: "Isi nama perawat terlebih dahulu." };
       }
 
+      const normalizedCode = normalizeRoomCode(roomCodeInput);
+      if (!normalizedCode) {
+        set({ pairingStatus: "error", errorMessage: "Kode kamar tidak valid." });
+        return { ok: false, error: "Kode kamar tidak valid." };
+      }
+
       set({ pairingStatus: "loading", errorMessage: null });
-      const result = await activeSyncPort.joinPairingRoom(roomCodeInput, myProfile);
+      const result = await activeSyncPort.joinPairingRoom(normalizedCode, myProfile);
 
       if (result.ok && result.roomData) {
         const room = result.roomData;
-        localStorage.setItem(ROOM_STORAGE_KEY, room.roomCode);
+        safeSetLocalStorage(ROOM_STORAGE_KEY, room.roomCode);
 
         const partner =
           room.caregivers.caregiver1.id === myProfile.id
@@ -231,18 +268,19 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
 
         if (room.juro) {
           const roomJuro = room.juro;
+          const prevPet = usePetStore.getState();
           usePetStore.setState({
-            name: roomJuro.name,
-            level: roomJuro.level,
-            xp: roomJuro.xp,
-            xpToNextLevel: roomJuro.xpToNextLevel,
-            hunger: roomJuro.hunger,
-            energy: roomJuro.energy,
-            happiness: roomJuro.happiness,
-            cleanliness: roomJuro.cleanliness,
-            affection: roomJuro.affection,
-            currentState: (roomJuro.currentState as any) || "idle",
-            lastUpdated: roomJuro.lastUpdated || Date.now(),
+            name: sanitizeCaregiverText(roomJuro.name || prevPet.name, 24) || prevPet.name,
+            level: clampMinInt(roomJuro.level, 1, prevPet.level),
+            xp: clampMinInt(roomJuro.xp, 0, prevPet.xp),
+            xpToNextLevel: clampMinInt(roomJuro.xpToNextLevel, 1, prevPet.xpToNextLevel),
+            hunger: clampPetStat(roomJuro.hunger, prevPet.hunger),
+            energy: clampPetStat(roomJuro.energy, prevPet.energy),
+            happiness: clampPetStat(roomJuro.happiness, prevPet.happiness),
+            cleanliness: clampPetStat(roomJuro.cleanliness, prevPet.cleanliness),
+            affection: clampPetStat(roomJuro.affection, prevPet.affection),
+            currentState: toValidBehaviorState(roomJuro.currentState),
+            lastUpdated: clampMinInt(roomJuro.lastUpdated, 0, Date.now()),
           });
 
           useGameStore.setState((prev) => ({
@@ -254,21 +292,39 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
             unlockedHats: Array.from(
               new Set([...(prev.unlockedHats || []), ...(roomJuro.unlockedHats || [])])
             ),
-            deepestFloor: Math.max(prev.deepestFloor ?? 1, roomJuro.deepestFloor ?? 1),
-            coins: roomJuro.coins ?? prev.coins,
-            crystals: roomJuro.crystals || prev.crystals,
+            deepestFloor: Math.max(
+              prev.deepestFloor ?? 1,
+              clampMinInt(roomJuro.deepestFloor, 1, 1)
+            ),
+            coins:
+              typeof roomJuro.coins === "number"
+                ? Math.floor(toNonNegativeFinite(roomJuro.coins, prev.coins))
+                : prev.coins,
+            crystals: roomJuro.crystals
+              ? { ...prev.crystals, ...roomJuro.crystals }
+              : prev.crystals,
             caughtFish: roomJuro.caughtFish
               ? sanitizeCaughtFishRecord(roomJuro.caughtFish)
               : prev.caughtFish,
-            foodInventory: roomJuro.foodInventory || prev.foodInventory,
+            foodInventory: roomJuro.foodInventory
+              ? { ...prev.foodInventory, ...roomJuro.foodInventory }
+              : prev.foodInventory,
             ownedToys: Array.from(
               new Set([...(prev.ownedToys || []), ...(roomJuro.ownedToys || [])])
             ),
-            pickaxeLevel: Math.max(prev.pickaxeLevel ?? 1, roomJuro.pickaxeLevel ?? 1),
+            pickaxeLevel: Math.max(
+              prev.pickaxeLevel ?? 1,
+              clampMinInt(roomJuro.pickaxeLevel, 1, 1)
+            ),
           }));
 
           if (roomJuro.memories && Array.isArray(roomJuro.memories)) {
-            syncAndMergeMemories(roomJuro.memories);
+            isSyncingFromRemote = true;
+            try {
+              syncAndMergeMemories(roomJuro.memories);
+            } finally {
+              isSyncingFromRemote = false;
+            }
           }
         }
 
@@ -299,8 +355,12 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         clearTimeout(syncDebounceTimer);
         syncDebounceTimer = null;
       }
+      const { activeRoomCode, myProfile } = get();
+      if (activeRoomCode && myProfile) {
+        void activeSyncPort.markOfflineBeforeLeave?.(activeRoomCode, myProfile.id);
+      }
       activeSyncPort.unsubscribe();
-      localStorage.removeItem(ROOM_STORAGE_KEY);
+      safeRemoveLocalStorage(ROOM_STORAGE_KEY);
       usePartnerPetStore.getState().clearPartnerPet();
       set({
         activeRoomCode: null,
@@ -339,7 +399,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
 
       useGameStore
         .getState()
-        .addLog(actionType === "shop" ? "interaction" : (actionType as any), description);
+        .addLog(toActivityLogType(actionType), description);
 
       if (activeRoomCode) {
         const pet = usePetStore.getState();
@@ -444,7 +504,12 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
       activeSyncPort.subscribeToRoom(activeRoomCode, myProfile.id, {
         onJuroStateSync: (incoming) => {
           if (incoming.memories && Array.isArray(incoming.memories)) {
-            syncAndMergeMemories(incoming.memories);
+            isSyncingFromRemote = true;
+            try {
+              syncAndMergeMemories(incoming.memories);
+            } finally {
+              isSyncingFromRemote = false;
+            }
           }
           if (incoming.updatedByCaregiverId && incoming.updatedByCaregiverId !== myProfile.id) {
             useGameStore.setState((prev) => ({
@@ -479,11 +544,23 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         },
 
         onPartnerPetSync: (partnerPet) => {
+          const prev = get().partnerPet;
           usePartnerPetStore.getState().setPartnerPet(partnerPet);
-          set({
-            partnerPet,
-            isPartnerPetPresent: partnerPet !== null,
-          });
+          // Avoid re-rendering caregiver UI components when only high-frequency coordinates changed
+          const metaChanged =
+            (prev === null) !== (partnerPet === null) ||
+            prev?.isOnline !== partnerPet?.isOnline ||
+            prev?.ownerName !== partnerPet?.ownerName ||
+            prev?.name !== partnerPet?.name ||
+            prev?.activeSkin !== partnerPet?.activeSkin ||
+            prev?.activeHat !== partnerPet?.activeHat ||
+            prev?.level !== partnerPet?.level;
+          if (metaChanged) {
+            set({
+              partnerPet,
+              isPartnerPetPresent: partnerPet !== null,
+            });
+          }
         },
 
         onInitialLogsLoaded: (logs) => {

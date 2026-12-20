@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from "react";
 import {
-  Coins,
-  Droplets,
-  Gem,
-  Heart,
-  Smile,
-  Star,
-  Sun,
-  Utensils,
-  Zap,
-} from "lucide-react";
+  RpgCoinIcon,
+  RpgDropletIcon,
+  RpgEnergyBoltIcon,
+  RpgFoodIcon,
+  RpgGemIcon,
+  RpgHeartIcon,
+  RpgSmileIcon,
+  RpgStarIcon,
+  RpgSunWakeIcon,
+} from "../../ui/JuroRpgIcons";
 import {
   useFloatingFeedbackStore,
   type FloatingFeedbackItem,
@@ -71,23 +71,23 @@ export const FloatingFeedbackLayer: React.FC<FloatingFeedbackLayerProps> = ({
     const iconSize = 12;
     switch (type) {
       case "coin":
-        return <Coins size={iconSize} className="text-amber-500 fill-amber-500 shrink-0" />;
+        return <RpgCoinIcon size={iconSize} />;
       case "xp":
-        return <Star size={iconSize} className="text-sky-500 fill-sky-500 shrink-0" />;
+        return <RpgStarIcon size={iconSize} className="text-sky-500 shrink-0" />;
       case "heart":
-        return <Heart size={iconSize} className="text-rose-500 fill-rose-500 shrink-0" />;
+        return <RpgHeartIcon size={iconSize} />;
       case "happy":
-        return <Smile size={iconSize} className="text-rose-500 shrink-0" />;
+        return <RpgSmileIcon size={iconSize} />;
       case "clean":
-        return <Droplets size={iconSize} className="text-sky-500 fill-sky-500 shrink-0" />;
+        return <RpgDropletIcon size={iconSize} />;
       case "food":
-        return <Utensils size={iconSize} className="text-amber-600 shrink-0" />;
+        return <RpgFoodIcon size={iconSize} />;
       case "energy":
-        return <Sun size={iconSize} className="text-amber-500 fill-amber-500 shrink-0" />;
+        return <RpgSunWakeIcon size={iconSize} />;
       case "crystal":
-        return <Gem size={iconSize} className="text-purple-500 fill-purple-500 shrink-0" />;
+        return <RpgGemIcon size={iconSize} />;
       default:
-        return <Zap size={iconSize} className="text-amber-500 shrink-0" />;
+        return <RpgEnergyBoltIcon size={iconSize} />;
     }
   };
 
@@ -136,7 +136,7 @@ export const FloatingFeedbackLayer: React.FC<FloatingFeedbackLayerProps> = ({
               absolute pointer-events-none select-none
               flex items-center gap-1.5 px-2 py-0.5 rounded-[4px]
               border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B]
-              font-pixel text-[11px] font-bold uppercase leading-none whitespace-nowrap
+              font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap
               ${item.colorClass}
             `}
           >

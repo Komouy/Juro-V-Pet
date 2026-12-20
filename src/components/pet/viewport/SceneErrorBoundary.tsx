@@ -1,5 +1,5 @@
 import React from "react";
-import { RotateCcw } from "lucide-react";
+import { RpgResetIcon } from "../../ui/JuroRpgIcons";
 
 interface SceneErrorBoundaryProps {
   children: React.ReactNode;
@@ -64,7 +64,7 @@ export class SceneErrorBoundary extends React.Component<
               onClick={this.handleRetry}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-juro-orange text-white text-xs font-semibold hover:bg-orange-600 active:scale-[0.98] cursor-pointer transition-all"
             >
-              <RotateCcw size={14} strokeWidth={2} />
+              <RpgResetIcon size={14} />
               Muat Ulang Tampilan 3D
             </button>
           </div>

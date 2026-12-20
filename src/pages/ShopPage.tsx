@@ -1,6 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Store, Coins, Gem, Pickaxe, Palette, Utensils, Gamepad2, X } from "lucide-react";
+import {
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgFoodIcon,
+  RpgGemIcon,
+  RpgPaletteIcon,
+  RpgPickaxeIcon,
+  RpgShopIcon,
+  RpgToyIcon,
+} from "../components/ui/JuroRpgIcons";
 import { PixelSegmented } from "../components/ui/PixelSegmented";
 import { ShopFoodTab } from "../components/shop/ShopFoodTab";
 import { ShopToyTab } from "../components/shop/ShopToyTab";
@@ -11,11 +20,6 @@ import { useGameStore } from "../stores/gameStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import {
   CRYSTAL_CATALOG,
-  HAT_CATALOG,
-  PICKAXE_TIERS,
-  SHOP_FOODS,
-  SHOP_TOYS,
-  SKIN_CATALOG,
   type CrystalId,
 } from "../data/economyCatalog";
 import { soundEffects } from "../engine/audio/soundEffects";
@@ -81,11 +85,8 @@ export const ShopPage: React.FC = () => {
     sound: "cash" | "unlock" | "equip";
     pulse?: boolean;
     logText: string;
-    toastText?: string;
-    toastTone?: "success" | "info";
     careAction: CareActionType;
     coinDelta?: number;
-    failToast?: string;
   }) => {
     if (!opts.ok) {
       soundEffects.playError();
@@ -96,10 +97,12 @@ export const ShopPage: React.FC = () => {
     else soundEffects.playEquip();
 
     if (opts.pulse) triggerWalletPulse();
-    addLog("interaction", opts.logText);
-    useCaregiverStore
-      .getState()
-      .recordAction(opts.careAction, opts.logText, opts.coinDelta ? { coins: opts.coinDelta } : {});
+    const cg = useCaregiverStore.getState();
+    if (cg.myProfile) {
+      cg.recordAction(opts.careAction, opts.logText, opts.coinDelta ? { coins: opts.coinDelta } : {});
+    } else {
+      addLog("interaction", opts.logText);
+    }
   };
 
   const totalCrystals = CRYSTAL_CATALOG.reduce((acc, c) => acc + (crystals[c.id] ?? 0), 0);
@@ -107,15 +110,6 @@ export const ShopPage: React.FC = () => {
     (acc, c) => acc + (crystals[c.id] ?? 0) * c.sellPrice,
     0
   );
-  const totalFoodStock = SHOP_FOODS.reduce((acc, f) => acc + (foodInventory[f.id] ?? 0), 0);
-
-  const tabSummaryLabel: Record<ShopTab, string> = {
-    food: `${SHOP_FOODS.length} Menu · ${totalFoodStock} Stok`,
-    toy: `${ownedToys.length}/${SHOP_TOYS.length} Dimiliki`,
-    skins: `${unlockedHats.length + unlockedSkins.length}/${HAT_CATALOG.length + SKIN_CATALOG.length} Koleksi`,
-    sell: `${totalCrystals} Kristal`,
-    tools: `Beliung Lv.${pickaxeLevel}/${PICKAXE_TIERS.length}`,
-  };
 
   const handleBuyFood = (foodId: string, name: string, qty: number, unitPrice: number) =>
     commitTransaction({
@@ -123,10 +117,8 @@ export const ShopPage: React.FC = () => {
       sound: "cash",
       pulse: true,
       logText: `Membeli ${qty}× ${name} di Toko (-${unitPrice * qty} koin).`,
-      toastText: `+${qty} ${name}`,
       careAction: "shop",
       coinDelta: -(unitPrice * qty),
-      failToast: "Koin belum cukup",
     });
 
   const handleBuyToy = (toyId: string, name: string, price: number) =>
@@ -134,11 +126,9 @@ export const ShopPage: React.FC = () => {
       ok: buyToy(toyId),
       sound: "unlock",
       pulse: true,
-      logText: `Membeli mainan permanen ${name} (-${price} koin).`,
-      toastText: `${name} dimiliki`,
+      logText: `Membeli mainan ${name} (-${price} koin).`,
       careAction: "shop",
       coinDelta: -price,
-      failToast: "Koin belum cukup",
     });
 
   const handleEquipSkin = (skinId: string, name: string) =>
@@ -146,10 +136,7 @@ export const ShopPage: React.FC = () => {
       ok: equipSkin(skinId),
       sound: "equip",
       logText: `Mengganti tampilan warna Juro ke ${name}.`,
-      toastText: `Warna: ${name}`,
-      toastTone: "info",
       careAction: "skin",
-      failToast: "Gagal mengganti warna",
     });
 
   const handleUnlockSkin = (skinId: string, name: string, costLabel: string) =>
@@ -157,10 +144,8 @@ export const ShopPage: React.FC = () => {
       ok: unlockSkin(skinId),
       sound: "unlock",
       pulse: true,
-      logText: `Membuka warna ${name} (-${costLabel})!`,
-      toastText: `Terbuka: ${name}`,
+      logText: `Membuka warna ${name} (-${costLabel}).`,
       careAction: "skin",
-      failToast: "Kristal belum cukup",
     });
 
   const handleEquipHat = (hatId: string, name: string) => {
@@ -169,10 +154,7 @@ export const ShopPage: React.FC = () => {
       ok: equipHat(hatId),
       sound: "equip",
       logText,
-      toastText: hatId === "hat-none" ? "Topi dilepas" : `Topi: ${name}`,
-      toastTone: "info",
       careAction: "accessory",
-      failToast: "Gagal memakai topi",
     });
   };
 
@@ -182,10 +164,8 @@ export const ShopPage: React.FC = () => {
       sound: "unlock",
       pulse: true,
       logText: `Membeli ${name} di Toko (-${price} koin).`,
-      toastText: `Terbuka: ${name}`,
       careAction: "shop",
       coinDelta: -price,
-      failToast: "Koin belum cukup",
     });
 
   const handleSellCrystal = (id: CrystalId, name: string, qty: number) => {
@@ -196,10 +176,8 @@ export const ShopPage: React.FC = () => {
       sound: "cash",
       pulse: true,
       logText: `Menjual ${qty}× ${name} (+${earned} koin).`,
-      toastText: `+${earned} Koin`,
       careAction: "shop",
       coinDelta: earned,
-      failToast: "",
     });
   };
 
@@ -211,10 +189,8 @@ export const ShopPage: React.FC = () => {
       sound: "cash",
       pulse: true,
       logText: `Menjual seluruh kristal (+${earned} koin).`,
-      toastText: `Terjual semua (+${earned} Koin)`,
       careAction: "shop",
       coinDelta: earned,
-      failToast: "",
     });
   };
 
@@ -224,17 +200,15 @@ export const ShopPage: React.FC = () => {
       sound: "unlock",
       pulse: true,
       logText: `Upgrade beliung ke ${tierName} (-${price} koin).`,
-      toastText: `Upgrade: ${tierName}`,
       careAction: "shop",
       coinDelta: -price,
-      failToast: "Koin belum cukup",
     });
 
   return (
     <section className="w-full px-3.5 sm:px-6 py-4 sm:py-5 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
       <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 flex items-center justify-between gap-2.5">
-        <h1 className="font-pixel text-sm sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <Store size={18} strokeWidth={2.2} className="text-juro-orange" />
+        <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
+          <RpgShopIcon size={19} />
           <span>Toko</span>
         </h1>
 
@@ -245,12 +219,12 @@ export const ShopPage: React.FC = () => {
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
-              <Coins size={14} strokeWidth={2.2} className="text-amber-500" />
+              <RpgCoinIcon size={15} />
               <span>{coins}</span>
             </span>
             <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#232328]" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
-              <Gem size={14} strokeWidth={2.2} className="text-sky-500" />
+              <RpgGemIcon size={15} />
               <span>{totalCrystals}</span>
             </span>
           </div>
@@ -265,7 +239,7 @@ export const ShopPage: React.FC = () => {
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
-            <X size={16} strokeWidth={2.4} />
+            <RpgCloseIcon size={15} />
           </button>
         </div>
       </div>
@@ -278,22 +252,18 @@ export const ShopPage: React.FC = () => {
           value={activeTab}
           onChange={setActiveTab}
           options={[
-            { value: "food", label: "Makanan", icon: Utensils },
-            { value: "toy", label: "Mainan", icon: Gamepad2 },
-            { value: "skins", label: "Aksesoris", icon: Palette },
+            { value: "food", label: "Makanan", icon: RpgFoodIcon },
+            { value: "toy", label: "Mainan", icon: RpgToyIcon },
+            { value: "skins", label: "Aksesoris", icon: RpgPaletteIcon },
             {
               value: "sell",
               label: "Kristal",
-              icon: Gem,
+              icon: RpgGemIcon,
               badge: totalCrystals > 0 ? `${totalCrystals}` : undefined,
             },
-            { value: "tools", label: "Beliung", icon: Pickaxe },
+            { value: "tools", label: "Beliung", icon: RpgPickaxeIcon },
           ]}
         />
-
-        <span className="hidden md:inline-flex items-center px-3 rounded-[5px] bg-[#EFE9DC]/80 dark:bg-[#09090B] border-2 border-dashed border-charcoal/25 dark:border-[#232328] font-mono-hud text-xs font-bold text-charcoal/80 dark:text-neutral-300 shrink-0 whitespace-nowrap">
-          {tabSummaryLabel[activeTab]}
-        </span>
       </div>
 
       <div className="w-full min-h-[340px]">

@@ -11,6 +11,7 @@ import {
   JURO_TRAMPOLINE_POS,
   clampToCircularWorld,
   getTerrainHeightAt,
+  getWalkableSurfaceY,
   isWaterAt,
   resolveHorizontalCollisions,
 } from "../../../engine/world/mapTerrain";
@@ -260,7 +261,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     spring.position.x + dirX * probeDist,
     spring.position.z + dirZ * probeDist
   );
-  const aheadGroundY = getTerrainHeightAt(probeX, probeZ);
+  const aheadGroundY = getWalkableSurfaceY(probeX, probeZ);
   const aheadInWater = isWaterAt(probeX, probeZ);
 
   const isSleepingOrHeading = storeState === "sleep" || (isHeadingToBedRef?.current ?? false);
@@ -283,7 +284,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
       isSittingOrHeadingToBench,
       isBouncingOrHeadingToTrampoline
     );
-    const landSurfaceY = getTerrainHeightAt(safeLanding.x, safeLanding.z);
+    const landSurfaceY = getWalkableSurfaceY(safeLanding.x, safeLanding.z);
     j.active = true;
     j.elapsed = 0;
     soundEffects.playHop();
@@ -337,7 +338,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     finalZ = slid.z;
   }
 
-  const nextGroundY = getTerrainHeightAt(finalX, finalZ);
+  const nextGroundY = getWalkableSurfaceY(finalX, finalZ);
   const inWaterStep = isWaterAt(finalX, finalZ);
   const waterFloat = inWaterStep ? Math.sin(t * 3.2) * 0.055 * motionScale : 0;
   _targetVec.set(finalX, nextGroundY + currentBottomOffset + hopArc + waterFloat, finalZ);
@@ -628,7 +629,7 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
           crawlScaleX = 1 - wave * 0.12 * motionScale;
           crawlScaleY = 1 - wave * 0.10 * motionScale;
 
-          const nextGroundY = getTerrainHeightAt(resolved.x, resolved.z);
+          const nextGroundY = getWalkableSurfaceY(resolved.x, resolved.z);
           _targetVec.set(resolved.x, nextGroundY + currentBottomOffset, resolved.z);
           spring.setTarget(_targetVec);
         } else {

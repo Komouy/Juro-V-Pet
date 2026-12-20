@@ -243,7 +243,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 left-0.5 w-1.5 h-1.5 border-b-2 border-l-2 border-charcoal/60" />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b-2 border-r-2 border-charcoal/60" />
       </div>
-      <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-pixel text-[9px] font-bold text-charcoal bg-[#FDFBF7] border-2 border-charcoal px-1 rounded-[2px] leading-tight">
+      <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-sans text-[9px] font-bold text-charcoal bg-[#FDFBF7] border-2 border-charcoal px-1 rounded-[2px] leading-tight">
         U
       </span>
     </div>
