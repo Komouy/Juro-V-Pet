@@ -62,6 +62,7 @@ export interface BuiltWorld {
   kois: AnimatedKoi[];
   lanternLights: THREE.PointLight[];
   lanternBulbs: THREE.Mesh[];
+  lanternGlows: THREE.Object3D[];
   rain: RainSystem;
   landmarkHitboxes: THREE.Mesh[];
   dispose: () => void;
@@ -88,6 +89,7 @@ export interface WorldBuildContext {
   maxPointLights: number;
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T;
   trackMat: <T extends THREE.Material>(m: T) => T;
+  trackTex: <T extends THREE.Texture>(t: T) => T;
   disposeAll: () => void;
   woodMat: THREE.MeshStandardMaterial;
   stoneMat: THREE.MeshStandardMaterial;
@@ -96,6 +98,7 @@ export interface WorldBuildContext {
   curbMat: THREE.MeshStandardMaterial;
   lanternLights: THREE.PointLight[];
   lanternBulbs: THREE.Mesh[];
+  lanternGlows: THREE.Object3D[];
   lightCandidates: PointLightCandidate[];
   registerPointLight: (
     priority: number,
@@ -125,6 +128,10 @@ export function createWorldBuildContext(
   const trackMat = <T extends THREE.Material>(m: T): T => {
     disposables.push(m);
     return m;
+  };
+  const trackTex = <T extends THREE.Texture>(t: T): T => {
+    disposables.push(t);
+    return t;
   };
 
   const rootGroup = new THREE.Group();
@@ -169,6 +176,7 @@ export function createWorldBuildContext(
 
   const lanternLights: THREE.PointLight[] = [];
   const lanternBulbs: THREE.Mesh[] = [];
+  const lanternGlows: THREE.Object3D[] = [];
   const lightCandidates: PointLightCandidate[] = [];
 
   const registerPointLight = (
@@ -196,6 +204,7 @@ export function createWorldBuildContext(
     maxPointLights,
     trackGeo,
     trackMat,
+    trackTex,
     disposeAll: () => {
       for (const d of disposables) {
         d.dispose();
@@ -208,6 +217,7 @@ export function createWorldBuildContext(
     curbMat,
     lanternLights,
     lanternBulbs,
+    lanternGlows,
     lightCandidates,
     registerPointLight,
   };

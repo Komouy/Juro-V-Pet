@@ -117,6 +117,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     const gl = useThree((s) => s.gl);
     const worldRef = useRef<BuiltWorld | null>(null);
+    const updatedBulbMatsRef = useRef<Set<THREE.Material>>(new Set());
 
     const terrainSegments = graphicsProfile?.terrainSegments ?? 96;
     const shadowsEnabled = graphicsProfile?.shadowsEnabled ?? true;
@@ -277,7 +278,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       if (!worldRef.current) return;
       const dt = Math.min(delta, 0.1);
       const elapsed = state.clock.elapsedTime;
-      const { kois, rain, lanternLights, lanternBulbs } = worldRef.current;
+      const { kois, rain, lanternLights, lanternBulbs, lanternGlows } = worldRef.current;
 
       // Animate flowing river surface downstream & cascading waterfall streaks downward
       if (textures.waterPixel) {
@@ -378,45 +379,60 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       const isMorning = introAtmo ? false : weatherFlags.isMorning;
       const targetIntensity = isNight
         ? isRaining
-          ? 3.2
-          : 3.0
+          ? 5.2
+          : 4.8
         : isSunset
         ? isRaining
-          ? 2.2
-          : 1.9
+          ? 3.2
+          : 2.6
         : isMorning
         ? isRaining
-          ? 1.2
-          : 0.45
+          ? 1.5
+          : 0.6
         : isRaining
-        ? 1.5
+        ? 2.0
         : 0.0;
       const targetEmissive = isNight
-        ? 2.3
+        ? 3.2
         : isSunset
         ? isRaining
-          ? 1.8
-          : 1.6
+          ? 2.3
+          : 2.0
         : isMorning
         ? isRaining
-          ? 1.15
-          : 0.65
+          ? 1.3
+          : 0.75
         : isRaining
-        ? 1.3
-        : 0.35;
+        ? 1.6
+        : 0.25;
+      const targetGlowFactor = isNight
+        ? 1.0
+        : isSunset
+        ? isRaining
+          ? 0.75
+          : 0.65
+        : isMorning
+        ? isRaining
+          ? 0.45
+          : 0.22
+        : isRaining
+        ? 0.55
+        : 0.0;
       const needLights = isNight || isSunset || isRaining || isMorning;
 
-      // Adjust lantern light visibility & intensity to optimize mobile GPU shader passes
+      // Keep all valley street lamps, cafe window, and bed lamp lit warmly at night/sunset/rain
       if (lanternLights.length > 0) {
         for (let l = 0; l < lanternLights.length; l++) {
           const lt = lanternLights[l];
           const isBedLamp = Boolean(lt.userData?.isBedLamp);
-          // Saat malam hari, HANYA lampu di sofa/kasur yang menyala
-          const activeForThisLight = isNight ? isBedLamp : needLights;
-          if (lt.visible !== activeForThisLight) {
-            lt.visible = activeForThisLight;
+          if (lt.visible !== needLights) {
+            lt.visible = needLights;
           }
-          const currTargetIntensity = activeForThisLight ? targetIntensity : 0;
+          const currTargetIntensity = needLights
+            ? isBedLamp
+              ? targetIntensity * 0.78
+              : targetIntensity
+            : 0;
           if (Math.abs(lt.intensity - currTargetIntensity) > 0.01) {
             lt.intensity = THREE.MathUtils.lerp(
               lt.intensity,
@@ -425,19 +441,43 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             );
           }
         }
+      }
+      if (lanternBulbs.length > 0) {
+        const updatedMats = updatedBulbMatsRef.current;
+        updatedMats.clear();
         for (let b = 0; b < lanternBulbs.length; b++) {
           const bulb = lanternBulbs[b];
-          const isBedBulb = Boolean(bulb.userData?.isBedLamp);
           const mat = bulb.material as THREE.MeshStandardMaterial;
-          if (mat) {
-            // Saat malam hari, HANYA bohlam kasur yang menyala, bohlam lain padam (0)
-            const currTargetEmissive = isNight && !isBedBulb ? 0 : targetEmissive;
-            if (Math.abs(mat.emissiveIntensity - currTargetEmissive) > 0.01) {
+          if (mat && !updatedMats.has(mat)) {
+            updatedMats.add(mat);
+            if (Math.abs(mat.emissiveIntensity - targetEmissive) > 0.01) {
               mat.emissiveIntensity = THREE.MathUtils.lerp(
                 mat.emissiveIntensity,
-                currTargetEmissive,
+                targetEmissive,
                 dt * 3.0
               );
+            }
+          }
+        }
+      }
+      if (lanternGlows.length > 0) {
+        for (let g = 0; g < lanternGlows.length; g++) {
+          const glowObj = lanternGlows[g];
+          const baseOpacity =
+            typeof glowObj.userData?.baseOpacity === "number"
+              ? glowObj.userData.baseOpacity
+              : 0.4;
+          const mat = (glowObj as THREE.Mesh | THREE.Sprite).material as
+            | THREE.MeshBasicMaterial
+            | THREE.SpriteMaterial;
+          if (mat) {
+            const targetOp = baseOpacity * targetGlowFactor;
+            if (Math.abs(mat.opacity - targetOp) > 0.005) {
+              mat.opacity = THREE.MathUtils.lerp(mat.opacity, targetOp, dt * 3.0);
+            }
+            const shouldShow = mat.opacity > 0.015;
+            if (glowObj.visible !== shouldShow) {
+              glowObj.visible = shouldShow;
             }
           }
         }

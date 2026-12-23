@@ -41,6 +41,7 @@ export function buildRetroWorld(
     kois,
     lanternLights: ctx.lanternLights,
     lanternBulbs: ctx.lanternBulbs,
+    lanternGlows: ctx.lanternGlows,
     rain,
     landmarkHitboxes,
     dispose: ctx.disposeAll,
