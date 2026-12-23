@@ -115,18 +115,21 @@ export function buildNavGrid(trees: TreeSpec[], rocks: RockSpec[]): NavGrid {
     }
   };
 
-  // Block obstacles from navigation grid
-  for (const t of trees) blockRadius(t.x, t.z, 0.92 * t.scale);
-  for (const r of rocks) blockRadius(r.x, r.z, 0.85 * r.scale);
-  for (const s of STUMP_SPECS) blockRadius(s.x, s.z, 0.78 * s.scale);
-  for (const f of FENCE_SPECS) blockRadius(f.x, f.z, 1.35);
+  // Block obstacles from navigation grid with Juro body clearance so A* routes cleanly around objects
+  const J_PAD = 0.32;
+  for (const t of trees) blockRadius(t.x, t.z, 0.68 * t.scale + J_PAD);
+  for (const r of rocks) blockRadius(r.x, r.z, 0.72 * r.scale + 0.16);
+  for (const s of STUMP_SPECS) blockRadius(s.x, s.z, 0.66 * s.scale + J_PAD);
+  for (const f of FENCE_SPECS) blockRadius(f.x, f.z, 1.35 + 0.25);
 
   // Static key obstacles (excluding mattress, bench seat, trampoline top so Juro can approach them)
   for (const obs of MAP_OBSTACLES) {
     if (obs.tag === "bed-frame" || obs.tag === "bench" || obs.tag === "trampoline") {
       continue;
     }
-    blockRadius(obs.x, obs.z, obs.radius * 0.85);
+    // Leave generous corridor through the farm entrance gate while solidly blocking fence walls
+    const clearance = obs.tag === "farm-fence" ? 0.24 : J_PAD;
+    blockRadius(obs.x, obs.z, obs.radius + clearance);
   }
 
   return { size, walkable, cost, kind };

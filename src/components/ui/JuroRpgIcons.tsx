@@ -558,25 +558,6 @@ export const RpgLayersIcon: React.FC<JuroIconProps> = ({ size = 16, className = 
 );
 
 /**
- * Crisp check emblem.
- */
-export const RpgCheckIcon: React.FC<JuroIconProps> = ({ size = 15, className = "" }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
-    <path d="M5 12.5 L10 17.5 L19 6.5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-/**
- * Crisp encircled check emblem.
- */
-export const RpgCheckCircleIcon: React.FC<JuroIconProps> = ({ size = 15, className = "" }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
-    <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2" />
-    <path d="M8 12.2 L10.8 15 L16 9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-/**
  * Compact clock emblem.
  */
 export const RpgClockIcon: React.FC<JuroIconProps> = ({ size = 15, className = "" }) => (
@@ -962,5 +943,45 @@ export const RpgSwapIcon: React.FC<JuroIconProps> = ({ size = 15, className = ""
 export const RpgChevronDownIcon: React.FC<JuroIconProps> = ({ size = 15, className = "" }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
     <path d="M5.5 9 L12 15.5 L18.5 9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/**
+ * Compact question-mark hint icon.
+ */
+export const RpgHelpIcon: React.FC<JuroIconProps> = ({ size = 14, className = "" }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+    <path
+      d="M9.4 9.2 C9.4 7.7 10.6 6.8 12.1 6.8 C13.7 6.8 14.8 7.7 14.8 9.1 C14.8 10.2 14.1 10.8 13 11.4 C12.3 11.8 12 12.2 12 13.1 V13.6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    />
+    <circle cx="12" cy="17.1" r="1.25" fill="currentColor" />
+  </svg>
+);
+
+/**
+ * Hand-crafted RPG sprout / garden icon for seeds and farm crops.
+ */
+export const RpgSproutIcon: React.FC<JuroIconProps> = ({ size = 16, className = "" }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    <path d="M12 20 V11" stroke="#15803D" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M12 13 C7.2 13 4.5 9.8 5 5.5 C9.4 5.2 12 8.2 12 13 Z" fill="#4ADE80" stroke="#18181B" strokeWidth="1.6" strokeLinejoin="round" />
+    <path d="M12 11.5 C16.6 11.5 19.3 8.8 19 4.8 C14.8 4.6 12.2 7.2 12 11.5 Z" fill="#22C55E" stroke="#18181B" strokeWidth="1.6" strokeLinejoin="round" />
+    <path d="M6.5 20 H17.5" stroke="#78350F" strokeWidth="2.4" strokeLinecap="round" />
+  </svg>
+);
+
+/**
+ * Hand-crafted RPG potion flask icon.
+ */
+export const RpgPotionIcon: React.FC<JuroIconProps> = ({ size = 16, className = "" }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    <rect x="9.5" y="2.5" width="5" height="3" rx="1" fill="#D4A373" stroke="#18181B" strokeWidth="1.5" />
+    <path d="M10 5.5 V9 L5.2 17.5 C4.5 18.8 5.4 20.5 6.9 20.5 H17.1 C18.6 20.5 19.5 18.8 18.8 17.5 L14 9 V5.5 Z" fill="#FDFBF7" stroke="#18181B" strokeWidth="1.7" strokeLinejoin="round" />
+    <path d="M7.6 14 L5.7 17.4 C5.2 18.3 5.8 19.5 6.9 19.5 H17.1 C18.2 19.5 18.8 18.3 18.3 17.4 L16.4 14 Z" fill="#F43F5E" />
   </svg>
 );

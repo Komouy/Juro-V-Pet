@@ -13,6 +13,7 @@ import { OutdoorEnvironment } from "../OutdoorEnvironment";
 import { ResponsiveCamera, type CameraMode } from "./ResponsiveCamera";
 import { StorybookSky } from "../environment/StorybookSky";
 import { IntroCutsceneScene } from "../../../features/intro/IntroCutsceneScene";
+import { ValleyTourCameraDriver } from "./ValleyTourCameraDriver";
 import { evaluateTimeLapseAtmosphere } from "../../../features/intro/introTimeline";
 import { detectSoftwareWebGL, type GraphicsProfile } from "../../../engine/world/graphicsProfile";
 import { JURO_BED_SLOT_2 } from "../../../engine/world/mapTerrain";
@@ -78,11 +79,17 @@ interface SceneCanvasProps {
   onFishingPierArrival: () => void;
   isFishingOnPier?: boolean;
   onGroundClick?: (point: { x: number; z: number }) => void;
+  selectedFarmPlotId?: number | null;
+  onFarmPlotClick?: (plotId: number) => void;
+  onCloseFarmPlotMenu?: () => void;
+  onSeedNpcClick?: () => void;
   onDraggingPetChange: (dragging: boolean) => void;
   onPetClick: (screenPos?: { x: number; y: number }, tapCount?: number) => void;
   onPetPointerDown: () => void;
   isIntroPlaying?: boolean;
   onIntroComplete?: () => void;
+  isValleyTourActive?: boolean;
+  valleyTourStep?: number;
 }
 
 /**
@@ -216,11 +223,17 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onFishingPierArrival,
   isFishingOnPier = false,
   onGroundClick,
+  selectedFarmPlotId = null,
+  onFarmPlotClick,
+  onCloseFarmPlotMenu,
+  onSeedNpcClick,
   onDraggingPetChange,
   onPetClick,
   onPetPointerDown,
   isIntroPlaying = false,
   onIntroComplete,
+  isValleyTourActive = false,
+  valleyTourStep = 0,
 }) => {
   const introProgressRef = useRef(0);
   const bgColorRef = useRef<THREE.Color>(null);
@@ -356,11 +369,19 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           introProgressRef={introProgressRef}
         />
 
-        {!isIntroPlaying && (
+        {!isIntroPlaying && !isValleyTourActive && (
           <ResponsiveCamera
             controlsRef={controlsRef}
             targetPosRef={juroWorldPosRef}
             cameraMode={cameraMode}
+          />
+        )}
+
+        {!isIntroPlaying && isValleyTourActive && (
+          <ValleyTourCameraDriver
+            active={isValleyTourActive}
+            stepIndex={valleyTourStep}
+            controlsRef={controlsRef}
           />
         )}
 
@@ -425,6 +446,10 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           onStartFishing={onStartFishing}
           onClosePierMenu={onClosePierMenu}
           onGroundClick={isIntroPlaying || isFishingOnPier ? undefined : onGroundClick}
+          selectedFarmPlotId={isIntroPlaying ? null : selectedFarmPlotId}
+          onFarmPlotClick={isIntroPlaying ? undefined : onFarmPlotClick}
+          onCloseFarmPlotMenu={onCloseFarmPlotMenu}
+          onSeedNpcClick={isIntroPlaying ? undefined : onSeedNpcClick}
         />
 
         {isIntroPlaying ? (
@@ -495,7 +520,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
 
             <OrbitControls
               ref={controlsRef}
-              enabled={orbitEnabled}
+              enabled={orbitEnabled && !isValleyTourActive}
               enablePan={cameraMode === "free"}
               enableZoom={true}
               enableRotate={cameraMode !== "isometric"}

@@ -1,8 +1,10 @@
 import {
   clampToCircularWorld,
+  farmLocalToWorld,
   FENCE_SPECS,
   JURO_BED_POS,
   JURO_BENCH_POS,
+  JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
   TRAIL_POINTS,
   WALKABLE_RADIUS,
@@ -51,6 +53,32 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
 
   // Bouncy Mushroom Trampoline (North-West grassy clearing)
   { x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, radius: 1.25, topY: 3.0, tag: "trampoline" },
+
+  // Kios Bibi Flora (Seed NPC beside Farm)
+  { x: JURO_SEED_NPC_POS.x, z: JURO_SEED_NPC_POS.z, radius: 1.75, topY: 3.8 },
+
+  // Kebun Lembah Perimeter Fence (leaves front entrance gap x: -1.48 .. +1.48 open at z = +4.18)
+  ...[
+    // Back rail (z = -4.18)
+    ...[-4.1, -3.1, -2.1, -1.1, -0.1, 0.9, 1.9, 2.9, 4.1].map((lx) => ({ lx, lz: -4.18, r: 0.52 })),
+    // Left rail (x = -4.18)
+    ...[-3.2, -2.2, -1.2, -0.2, 0.8, 1.8, 2.8, 3.8].map((lz) => ({ lx: -4.18, lz, r: 0.52 })),
+    // Right rail (x = +4.18)
+    ...[-3.2, -2.2, -1.2, -0.2, 0.8, 1.8, 2.8, 3.8].map((lz) => ({ lx: 4.18, lz, r: 0.52 })),
+    // Front left wing (x: -4.18 .. -1.48)
+    ...[-3.6, -2.6, -1.7].map((lx) => ({ lx, lz: 4.18, r: 0.5 })),
+    // Front right wing (x: +1.48 .. +4.18)
+    ...[1.7, 2.6, 3.6].map((lx) => ({ lx, lz: 4.18, r: 0.5 })),
+  ].map(({ lx, lz, r }) => {
+    const wp = farmLocalToWorld(lx, lz);
+    return {
+      x: Number(wp.x.toFixed(2)),
+      z: Number(wp.z.toFixed(2)),
+      radius: r,
+      topY: 4.8,
+      tag: "farm-fence" as const,
+    };
+  }),
 
   // Lantern posts (moved clear of open canal bank and front bench view)
   { x: -7.9, z: 2.9, radius: 0.28, topY: 3.2 },
@@ -360,7 +388,7 @@ export function pickScenicWaypoint(
 
     if (
       Math.hypot(candidate.x, candidate.z) <= WALKABLE_RADIUS &&
-      !isInsideObstacle(candidate.x, candidate.z, 0.35)
+      !isInsideObstacle(candidate.x, candidate.z, 0.55)
     ) {
       return candidate;
     }

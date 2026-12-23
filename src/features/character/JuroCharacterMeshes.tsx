@@ -122,6 +122,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         {/* Invisible Comfortable Hitbox (Radius 1.85) — handles all pointer raycasting cleanly */}
         <mesh
           position={[0, 0.48, 0]}
+          raycast={isFishingOnPier ? NOOP_RAYCAST : undefined}
           onPointerOver={onPointerOver}
           onPointerOut={onPointerOut}
           onPointerDown={onPointerDown}
@@ -168,6 +169,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
             position={[0.24, 0.72, 0.02]}
             rotation={[0.22, 0.35, -0.2]}
             scale={[1.0, 0.72, 1.0]}
+            raycast={NOOP_RAYCAST}
           >
             <torusGeometry args={[0.3, 0.088, 12, 24, Math.PI * 0.85]} />
             <meshStandardMaterial
@@ -544,6 +546,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
             petName={caregiverNameplate.petName}
             caregiverName={caregiverNameplate.caregiverName}
             isOnline={caregiverNameplate.isOnline}
+            hatId={activeHat}
             hasHat={Boolean(activeHat && activeHat !== "hat-none")}
           />
         )}

@@ -6,7 +6,15 @@ export interface JuroCaregiverNameplateProps {
   caregiverName: string;
   isOnline?: boolean;
   hasHat?: boolean;
+  hatId?: string | null;
 }
+
+const getNameplateOffsetY = (hasHat: boolean, hatId?: string | null): number => {
+  if (!hasHat && (!hatId || hatId === "hat-none")) return 1.56;
+  if (hatId === "hat-crown") return 1.72;
+  if (hatId === "hat-party" || hatId === "hat-witch") return 2.02;
+  return 1.88;
+};
 
 /**
  * Translucent glassmorphism nameplate displayed above Juro during Pairing Mode.
@@ -17,14 +25,16 @@ export const JuroCaregiverNameplate: React.FC<JuroCaregiverNameplateProps> = ({
   caregiverName,
   isOnline = true,
   hasHat = false,
+  hatId,
 }) => {
   const cleanPet = petName.trim() || "Juro";
   const cleanOwner = caregiverName.trim();
   const label = cleanOwner ? `${cleanPet} · ${cleanOwner}` : cleanPet;
+  const offsetY = getNameplateOffsetY(hasHat, hatId);
 
   return (
     <Html
-      position={[0, hasHat ? 1.88 : 1.56, 0]}
+      position={[0, offsetY, 0]}
       center
       zIndexRange={[10, 0]}
       style={{ pointerEvents: "none" }}

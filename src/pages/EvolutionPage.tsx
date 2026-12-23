@@ -5,7 +5,6 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { usePetStore } from "../stores/petStore";
 import { useGameStore } from "../stores/gameStore";
 import {
-  RpgCheckCircleIcon,
   RpgCloseIcon,
   RpgEvolutionIcon,
   RpgGiftIcon,
@@ -189,9 +188,6 @@ export const EvolutionPage: React.FC = () => {
           <h2 className="font-sans text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white">
             {name} · Level {level}
           </h2>
-          <span className="font-mono-hud text-xs font-bold text-charcoal/75 dark:text-neutral-300">
-            {xp}/{xpToNextLevel} XP
-          </span>
         </div>
 
         <ProgressBar
@@ -239,17 +235,6 @@ export const EvolutionPage: React.FC = () => {
                         </h3>
                       </div>
                     </div>
-                    <span
-                      className={`font-sans text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border shrink-0 ${
-                        stage.completed
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
-                          : stage.current
-                          ? "bg-[#FFF1DF] text-juro-orange-deep border-juro-orange"
-                          : "bg-[#EFE9DC] text-neutral-500 border-charcoal/30 dark:bg-[#09090B] dark:text-neutral-400"
-                      }`}
-                    >
-                      {stage.completed ? "Selesai" : stage.current ? "Aktif" : "Terkunci"}
-                    </span>
                   </div>
 
                   {/* Physical perks list */}
@@ -260,13 +245,11 @@ export const EvolutionPage: React.FC = () => {
                           key={perk}
                           className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200"
                         >
-                          <RpgCheckCircleIcon
-                            size={13}
-                            className={
-                              isUnlocked
-                                ? "text-emerald-600 shrink-0"
-                                : "text-neutral-400 shrink-0"
-                            }
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              isUnlocked ? "bg-emerald-600" : "bg-neutral-400"
+                            }`}
+                            aria-hidden="true"
                           />
                           <span>{perk}</span>
                         </div>

@@ -83,8 +83,8 @@ export const RouteErrorBoundary: React.FC = () => {
   }, [isChunkError]);
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-dark-bg flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-md p-6 text-center space-y-4">
+    <div className="min-h-screen bg-[#F5F0E4] dark:bg-[#09090B] flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] rounded-[8px] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-6 text-center space-y-4">
         <div className="w-12 h-12 mx-auto rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-center">
           <RpgAlertIcon className="text-amber-600 dark:text-amber-400" size={24} />
         </div>

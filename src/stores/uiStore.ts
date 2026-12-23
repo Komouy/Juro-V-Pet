@@ -81,6 +81,17 @@ function persistAutoWeather(win: AutoWeatherWindow): void {
   }
 }
 
+import { VALLEY_TOUR_STEPS } from "../data/valleyTourSteps";
+
+const VALLEY_TOUR_SEEN_STORAGE_KEY = "juro_valley_tour_seen_v1";
+
+const getInitialHasSeenValleyTour = (): boolean => {
+  if (typeof window !== "undefined" && window.localStorage) {
+    return window.localStorage.getItem(VALLEY_TOUR_SEEN_STORAGE_KEY) === "true";
+  }
+  return false;
+};
+
 interface UIState {
   theme: ThemeMode;
   weather: WeatherMode;
@@ -88,6 +99,9 @@ interface UIState {
   autoWeatherNextChangeAt: number;
   soundEnabled: boolean;
   hasSeenIntro: boolean;
+  hasSeenValleyTour: boolean;
+  isValleyTourActive: boolean;
+  valleyTourStep: number;
   isMobileNavOpen: boolean;
   actionMenuStyle: ActionMenuStyle;
   graphicsQuality: GraphicsQualitySetting;
@@ -101,6 +115,10 @@ interface UIState {
   toggleSound: () => void;
   markIntroSeen: () => void;
   resetIntro: () => void;
+  startValleyTour: () => void;
+  nextValleyTourStep: () => void;
+  prevValleyTourStep: () => void;
+  finishValleyTour: () => void;
   setMobileNav: (open: boolean) => void;
   setActionMenuStyle: (style: ActionMenuStyle) => void;
   setGraphicsQuality: (quality: GraphicsQualitySetting) => void;
@@ -147,6 +165,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   autoWeatherNextChangeAt: initialAutoWeather.nextChangeAt,
   soundEnabled: true,
   hasSeenIntro: getInitialHasSeenIntro(),
+  hasSeenValleyTour: getInitialHasSeenValleyTour(),
+  isValleyTourActive: false,
+  valleyTourStep: 0,
   isMobileNavOpen: false,
   actionMenuStyle: getInitialActionMenuStyle(),
   graphicsQuality: getInitialGraphicsQuality(),
@@ -206,6 +227,26 @@ export const useUIStore = create<UIState>((set, get) => ({
       window.localStorage.removeItem(INTRO_SEEN_STORAGE_KEY);
     }
     set({ hasSeenIntro: false });
+  },
+  startValleyTour: () => {
+    set({ isValleyTourActive: true, valleyTourStep: 0 });
+  },
+  nextValleyTourStep: () => {
+    const { valleyTourStep } = get();
+    if (valleyTourStep + 1 >= VALLEY_TOUR_STEPS.length) {
+      get().finishValleyTour();
+    } else {
+      set({ valleyTourStep: valleyTourStep + 1 });
+    }
+  },
+  prevValleyTourStep: () => {
+    set((s) => ({ valleyTourStep: Math.max(0, s.valleyTourStep - 1) }));
+  },
+  finishValleyTour: () => {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(VALLEY_TOUR_SEEN_STORAGE_KEY, "true");
+    }
+    set({ hasSeenValleyTour: true, isValleyTourActive: false, valleyTourStep: 0 });
   },
   setMobileNav: (open) => set({ isMobileNavOpen: open }),
   setActionMenuStyle: (style) => {

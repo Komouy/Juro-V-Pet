@@ -7,27 +7,32 @@ import {
   RpgGemIcon,
   RpgPaletteIcon,
   RpgPickaxeIcon,
+  RpgPotionIcon,
   RpgShopIcon,
   RpgToyIcon,
 } from "../components/ui/JuroRpgIcons";
 import { PixelSegmented } from "../components/ui/PixelSegmented";
+import { CoinGainBadge, type CoinGainEvent } from "../components/ui/CoinGainBadge";
 import { ShopFoodTab } from "../components/shop/ShopFoodTab";
 import { ShopToyTab } from "../components/shop/ShopToyTab";
 import { ShopSkinsTab } from "../components/shop/ShopSkinsTab";
 import { ShopCrystalTab } from "../components/shop/ShopCrystalTab";
 import { ShopPickaxeTab } from "../components/shop/ShopPickaxeTab";
+import { ShopPotionTab } from "../components/shop/ShopPotionTab";
 import { useGameStore } from "../stores/gameStore";
+import { usePetStore } from "../stores/petStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import {
   CRYSTAL_CATALOG,
   type CrystalId,
+  type StatPotionItem,
 } from "../data/economyCatalog";
 import { soundEffects } from "../engine/audio/soundEffects";
 import type { CareActionType } from "../types/caregiver";
 
-type ShopTab = "food" | "toy" | "skins" | "sell" | "tools";
+type ShopTab = "food" | "toy" | "skins" | "potion" | "sell" | "tools";
 
-const VALID_TABS: ShopTab[] = ["food", "toy", "skins", "sell", "tools"];
+const VALID_TABS: ShopTab[] = ["food", "toy", "skins", "potion", "sell", "tools"];
 
 export const ShopPage: React.FC = () => {
   const navigate = useNavigate();
@@ -44,6 +49,7 @@ export const ShopPage: React.FC = () => {
     coins,
     crystals,
     foodInventory,
+    potionInventory,
     ownedToys,
     unlockedSkins,
     activeSkin,
@@ -51,6 +57,8 @@ export const ShopPage: React.FC = () => {
     activeHat,
     pickaxeLevel,
     buyFood,
+    buyPotion,
+    consumePotion,
     buyToy,
     unlockSkin,
     equipSkin,
@@ -63,11 +71,14 @@ export const ShopPage: React.FC = () => {
   } = useGameStore();
 
   const [walletPulse, setWalletPulse] = useState(false);
+  const [coinGain, setCoinGain] = useState<CoinGainEvent | null>(null);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+      if (gainTimerRef.current) clearTimeout(gainTimerRef.current);
     };
   }, []);
 
@@ -78,6 +89,16 @@ export const ShopPage: React.FC = () => {
       setWalletPulse(false);
       pulseTimerRef.current = null;
     }, 280);
+  };
+
+  const triggerCoinGain = (amount: number) => {
+    if (amount <= 0) return;
+    setCoinGain({ id: Date.now() + Math.random(), amount });
+    if (gainTimerRef.current) clearTimeout(gainTimerRef.current);
+    gainTimerRef.current = setTimeout(() => {
+      setCoinGain(null);
+      gainTimerRef.current = null;
+    }, 1150);
   };
 
   const commitTransaction = (opts: {
@@ -171,11 +192,12 @@ export const ShopPage: React.FC = () => {
   const handleSellCrystal = (id: CrystalId, name: string, qty: number) => {
     const earned = sellCrystal(id, qty);
     if (earned <= 0) return;
+    triggerCoinGain(earned);
     commitTransaction({
       ok: true,
       sound: "cash",
       pulse: true,
-      logText: `Menjual ${qty}× ${name} (+${earned} koin).`,
+      logText: `Menjual ${qty}× ${name} (${earned} koin).`,
       careAction: "shop",
       coinDelta: earned,
     });
@@ -184,11 +206,12 @@ export const ShopPage: React.FC = () => {
   const handleSellAll = () => {
     const earned = sellAllCrystals();
     if (earned <= 0) return;
+    triggerCoinGain(earned);
     commitTransaction({
       ok: true,
       sound: "cash",
       pulse: true,
-      logText: `Menjual seluruh kristal (+${earned} koin).`,
+      logText: `Menjual seluruh kristal (${earned} koin).`,
       careAction: "shop",
       coinDelta: earned,
     });
@@ -204,6 +227,38 @@ export const ShopPage: React.FC = () => {
       coinDelta: -price,
     });
 
+  const handleBuyPotion = (potion: StatPotionItem) =>
+    commitTransaction({
+      ok: buyPotion(potion.id),
+      sound: "cash",
+      pulse: true,
+      logText: `Membeli ${potion.name} di Toko (-${potion.price} koin).`,
+      careAction: "shop",
+      coinDelta: -potion.price,
+    });
+
+  const handleUsePotion = (potion: StatPotionItem) => {
+    const ok = consumePotion(potion.id);
+    if (!ok) {
+      soundEffects.playError();
+      return;
+    }
+    const { energy = 0, hunger = 0, affection = 0, happiness = 0 } = potion.effects;
+    usePetStore.setState((s) => ({
+      energy: energy > 0 ? Math.min(100, s.energy + energy) : s.energy,
+      hunger: hunger > 0 ? Math.min(100, s.hunger + hunger) : s.hunger,
+      affection: affection > 0 ? Math.min(100, s.affection + affection) : s.affection,
+      happiness: happiness > 0 ? Math.min(100, s.happiness + happiness) : s.happiness,
+    }));
+    commitTransaction({
+      ok: true,
+      sound: "unlock",
+      logText: `Memberikan ${potion.name} kepada Juro.`,
+      careAction: "interaction",
+    });
+    soundEffects.playLevelUp();
+  };
+
   return (
     <section className="w-full px-3.5 sm:px-6 py-4 sm:py-5 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
       <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 flex items-center justify-between gap-2.5">
@@ -214,7 +269,7 @@ export const ShopPage: React.FC = () => {
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
-            className={`inline-flex items-center gap-2.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs sm:text-sm font-bold transition-transform ${
+            className={`relative inline-flex items-center gap-2.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs sm:text-sm font-bold transition-transform ${
               walletPulse ? "animate-wallet-pop text-juro-orange" : "text-charcoal dark:text-white"
             }`}
           >
@@ -227,6 +282,7 @@ export const ShopPage: React.FC = () => {
               <RpgGemIcon size={15} />
               <span>{totalCrystals}</span>
             </span>
+            <CoinGainBadge event={coinGain} />
           </div>
 
           <button
@@ -254,6 +310,7 @@ export const ShopPage: React.FC = () => {
           options={[
             { value: "food", label: "Makanan", icon: RpgFoodIcon },
             { value: "toy", label: "Mainan", icon: RpgToyIcon },
+            { value: "potion", label: "Ramuan", icon: RpgPotionIcon },
             { value: "skins", label: "Aksesoris", icon: RpgPaletteIcon },
             {
               value: "sell",
@@ -272,6 +329,14 @@ export const ShopPage: React.FC = () => {
         )}
         {activeTab === "toy" && (
           <ShopToyTab coins={coins} ownedToys={ownedToys} onBuyToy={handleBuyToy} />
+        )}
+        {activeTab === "potion" && (
+          <ShopPotionTab
+            coins={coins}
+            potionInventory={potionInventory}
+            onBuyPotion={handleBuyPotion}
+            onUsePotion={handleUsePotion}
+          />
         )}
         {activeTab === "skins" && (
           <ShopSkinsTab

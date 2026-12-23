@@ -72,8 +72,8 @@ export const App: React.FC = () => {
 
   if (!isHydrated) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-dark-bg flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-dark-surface border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-sm px-6 py-4 flex items-center gap-3">
+      <div className="min-h-screen bg-[#F5F0E4] dark:bg-[#09090B] flex items-center justify-center p-4">
+        <div className="bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] rounded-[8px] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] px-6 py-4 flex items-center gap-3">
           <span className="w-4 h-4 rounded-full border-2 border-juro-orange border-t-transparent animate-spin" />
           <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
             Memuat dunia Juro...

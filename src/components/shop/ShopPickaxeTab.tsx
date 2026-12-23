@@ -1,5 +1,5 @@
 import React from "react";
-import { RpgCheckIcon, RpgLockIcon, RpgPickaxeIcon } from "../ui/JuroRpgIcons";
+import { RpgLockIcon, RpgPickaxeIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { PICKAXE_TIERS } from "../../data/economyCatalog";
@@ -61,9 +61,9 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
 
             <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] sm:pt-0 sm:border-t-0 flex items-center justify-end shrink-0 w-full sm:w-auto">
               {isActive ? (
-                <ShopStatusStamp label="Aktif" icon={RpgCheckIcon} tone="accent" className="w-full sm:w-auto" />
+                <ShopStatusStamp label="Aktif" tone="accent" className="w-full sm:w-auto" />
               ) : isOwned ? (
-                <ShopStatusStamp label="Dimiliki" icon={RpgCheckIcon} tone="good" className="w-full sm:w-auto" />
+                <ShopStatusStamp label="Dimiliki" tone="good" className="w-full sm:w-auto" />
               ) : isNext ? (
                 <PriceKeycapButton
                   label="Upgrade"

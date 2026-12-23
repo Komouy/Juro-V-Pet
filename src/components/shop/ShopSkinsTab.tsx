@@ -1,7 +1,6 @@
 import React from "react";
 import {
   RpgBagIcon,
-  RpgCheckIcon,
   RpgGemIcon,
   RpgPaletteIcon,
 } from "../ui/JuroRpgIcons";
@@ -96,7 +95,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
 
               <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex items-center justify-end">
                 {isSelected ? (
-                  <ShopStatusStamp label="Dipakai" icon={RpgCheckIcon} tone="accent" className="w-full" />
+                  <ShopStatusStamp label="Dipakai" tone="accent" className="w-full" />
                 ) : isUnlocked ? (
                   <EquipTogglePill
                     label="Pakai Topi"
@@ -200,7 +199,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
 
               <div className="shrink-0 lg:w-full lg:pt-2.5 lg:border-t-2 lg:border-dashed lg:border-charcoal/15 dark:lg:border-[#232328]">
                 {isSelected ? (
-                  <ShopStatusStamp label="Dipakai" icon={RpgCheckIcon} tone="accent" className="lg:w-full" />
+                  <ShopStatusStamp label="Dipakai" tone="accent" className="lg:w-full" />
                 ) : isUnlocked ? (
                   <EquipTogglePill
                     label="Pakai"

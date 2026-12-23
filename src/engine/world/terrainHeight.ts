@@ -1,7 +1,9 @@
 import {
   FENCE_SPECS,
   ISLAND_RADIUS,
+  JURO_FARM_POS,
   JURO_FISHING_PIER_POS,
+  JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
   LANDMARKS,
   RIVER_CONTROL_POINTS,
@@ -239,6 +241,15 @@ export function groundHeightAt(x: number, z: number): number {
   const cafeFlatten = smoothstep(5.8, 9.2, dCafePlaza);
   h = h * cafeFlatten + 0.06 * (1 - cafeFlatten);
 
+  // Flatten terrace around Kebun Lembah & Kios Bibi Flora so plots sit flush on ground
+  const dFarm = Math.hypot(x - JURO_FARM_POS.x, z - JURO_FARM_POS.z);
+  const farmFlatten = smoothstep(6.6, 9.8, dFarm);
+  h = h * farmFlatten + 0.08 * (1 - farmFlatten);
+
+  const dSeedNpc = Math.hypot(x - JURO_SEED_NPC_POS.x, z - JURO_SEED_NPC_POS.z);
+  const seedNpcFlatten = smoothstep(3.0, 5.4, dSeedNpc);
+  h = h * seedNpcFlatten + 0.08 * (1 - seedNpcFlatten);
+
   // Carve meandering river basin cleanly through terrain and cliff waterfall lip
   const { t: canalT } = distanceToCanalAxis(x, z);
   const innerWidth = canalT > 0.86 ? 2.15 : 1.9;
@@ -403,10 +414,21 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
   }
 
   return {
-    trees,
+    trees: trees.filter((t) => {
+      if (Math.hypot(t.x - JURO_FARM_POS.x, t.z - JURO_FARM_POS.z) < 7.2) return false;
+      if (Math.hypot(t.x - JURO_SEED_NPC_POS.x, t.z - JURO_SEED_NPC_POS.z) < 3.6) return false;
+      return true;
+    }),
     rocks: rocks.filter((r) => {
       // Clear fishing pier area
       if (Math.hypot(r.x - JURO_FISHING_PIER_POS.x, r.z - JURO_FISHING_PIER_POS.z) < 5.5) {
+        return false;
+      }
+      // Clear farm & Bibi Flora kiosk area beside the shop
+      if (Math.hypot(r.x - JURO_FARM_POS.x, r.z - JURO_FARM_POS.z) < 7.0) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_SEED_NPC_POS.x, r.z - JURO_SEED_NPC_POS.z) < 3.4) {
         return false;
       }
       // Remove the 3-rock cluster sitting in front of the sofa/bed hill (-4.88,4.91), (-4.0,2.47), (-2.44,3.73)

@@ -416,3 +416,61 @@ export function getCrystalById(id: CrystalId): CrystalInfo {
 export function getPickaxeTier(level: number): PickaxeTier {
   return PICKAXE_TIERS.find((p) => p.level === level) ?? PICKAXE_TIERS[0];
 }
+
+export interface StatPotionItem {
+  id: string;
+  name: string;
+  price: number;
+  liquidColor: string;
+  highlightColor: string;
+  shortEffect: string;
+  effects: {
+    energy?: number;
+    hunger?: number;
+    affection?: number;
+    happiness?: number;
+  };
+}
+
+/**
+ * Premium stat-restoring potions sold in the Shop (excludes cleanliness/bath).
+ */
+export const POTION_CATALOG: StatPotionItem[] = [
+  {
+    id: "potion-sleep",
+    name: "Ramuan Tidur",
+    price: 240,
+    liquidColor: "#6366F1",
+    highlightColor: "#A5B4FC",
+    shortEffect: "Energi +100",
+    effects: { energy: 100 },
+  },
+  {
+    id: "potion-hunger",
+    name: "Ramuan Kenyang",
+    price: 220,
+    liquidColor: "#F97316",
+    highlightColor: "#FDBA74",
+    shortEffect: "Lapar +100",
+    effects: { hunger: 100 },
+  },
+  {
+    id: "potion-affection",
+    name: "Ramuan Kasih Sayang",
+    price: 320,
+    liquidColor: "#F43F5E",
+    highlightColor: "#FDA4AF",
+    shortEffect: "Sayang +50 · Bahagia +35",
+    effects: { affection: 50, happiness: 35 },
+  },
+];
+
+export const DEFAULT_POTION_INVENTORY: Record<string, number> = {
+  "potion-sleep": 0,
+  "potion-hunger": 0,
+  "potion-affection": 0,
+};
+
+export function getPotionById(id: string): StatPotionItem | null {
+  return POTION_CATALOG.find((p) => p.id === id) ?? null;
+}

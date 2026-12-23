@@ -20,7 +20,7 @@ export interface ShopCrystalTabProps {
 export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
   crystals,
   totalCrystals,
-  totalCrystalValue,
+  totalCrystalValue: _totalCrystalValue,
   onSellCrystal,
   onSellAll,
   onGoToMine,
@@ -45,7 +45,6 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
       {totalCrystals > 0 ? (
         <PriceKeycapButton
           label="Jual Semua"
-          priceText={`+${totalCrystalValue}`}
           icon={RpgCoinIcon}
           onClick={onSellAll}
         />
@@ -57,7 +56,6 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {CRYSTAL_CATALOG.map((c) => {
         const count = crystals[c.id] ?? 0;
-        const totalVal = count * c.sellPrice;
 
         return (
           <Card key={c.id} shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
@@ -73,7 +71,7 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
                   </span>
                 </div>
                 <p className="font-mono-hud text-xs text-neutral-600 dark:text-neutral-300 mt-1">
-                  Stok: <strong className={count > 0 ? "text-juro-orange" : ""}>×{count}</strong>
+                  Stok: <strong className={count > 0 ? "text-juro-orange" : ""}>{count}</strong>
                 </p>
               </div>
             </div>
@@ -90,13 +88,11 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
                 <>
                   <NotchedActionKeycap
                     label="Jual 1"
-                    subText={`+${c.sellPrice}`}
                     onClick={() => onSellCrystal(c.id, c.name, 1)}
                     className="flex-1"
                   />
                   <PriceKeycapButton
                     label="Semua"
-                    priceText={`+${totalVal}`}
                     icon={RpgCoinIcon}
                     onClick={() => onSellCrystal(c.id, c.name, count)}
                     className="flex-1"

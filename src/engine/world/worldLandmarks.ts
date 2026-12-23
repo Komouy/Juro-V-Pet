@@ -13,7 +13,7 @@ export interface SolidObstacle {
   z: number;
   radius: number;
   topY: number;
-  tag?: "bed-frame" | "bench" | "trampoline" | "rock";
+  tag?: "bed-frame" | "bench" | "trampoline" | "rock" | "farm-fence";
 }
 
 export interface Landmark {
@@ -136,7 +136,6 @@ export const STUMP_SPECS: StumpSpec[] = [
 
 export const FENCE_SPECS: FenceSpec[] = [
   { x: -2.5, z: 16.2, rotation: -0.35, panels: 2 },
-  { x: 4.2, z: -16.8, rotation: -0.55, panels: 2 },
 ];
 
 export const TRAIL_POINTS: Array<[number, number]> = [
@@ -247,6 +246,57 @@ export const JURO_SHOP_POS = {
   z: -0.6,
   label: "WARUNG & Kios Jamur",
 } as const;
+
+export const JURO_FARM_POS = {
+  x: 8.8,
+  z: -15.6,
+  label: "Kebun Lembah",
+} as const;
+
+/** Unified Y rotation facing directly toward the river (South-West, parallel with WARUNG). */
+export const FARM_ROT_Y = -Math.PI / 4;
+
+/** Local offset of Bibi Flora's seed stall along the right flank of the farm terrace. */
+export const SEED_NPC_LOCAL_OFFSET = { x: 6.1, z: -0.6 } as const;
+
+export function farmLocalToWorld(lx: number, lz: number): { x: number; z: number } {
+  const cosR = Math.cos(FARM_ROT_Y);
+  const sinR = Math.sin(FARM_ROT_Y);
+  return {
+    x: JURO_FARM_POS.x + lx * cosR + lz * sinR,
+    z: JURO_FARM_POS.z - lx * sinR + lz * cosR,
+  };
+}
+
+const seedNpcWorld = farmLocalToWorld(SEED_NPC_LOCAL_OFFSET.x, SEED_NPC_LOCAL_OFFSET.z);
+
+export const JURO_SEED_NPC_POS = {
+  x: Number(seedNpcWorld.x.toFixed(2)),
+  z: Number(seedNpcWorld.z.toFixed(2)),
+  label: "Kios Bibi Flora",
+} as const;
+
+export const FARM_PLOT_SPACING = 2.65;
+
+export const FARM_PLOT_OFFSETS: ReadonlyArray<{ x: number; z: number }> = [
+  // Row 0 (front, facing river/south-west)
+  { x: -FARM_PLOT_SPACING, z: FARM_PLOT_SPACING },
+  { x: 0, z: FARM_PLOT_SPACING },
+  { x: FARM_PLOT_SPACING, z: FARM_PLOT_SPACING },
+  // Row 1 (middle)
+  { x: -FARM_PLOT_SPACING, z: 0 },
+  { x: 0, z: 0 },
+  { x: FARM_PLOT_SPACING, z: 0 },
+  // Row 2 (back, unlocked via expansion)
+  { x: -FARM_PLOT_SPACING, z: -FARM_PLOT_SPACING },
+  { x: 0, z: -FARM_PLOT_SPACING },
+  { x: FARM_PLOT_SPACING, z: -FARM_PLOT_SPACING },
+];
+
+export function getFarmPlotWorldPos(plotId: number): { x: number; z: number } {
+  const offset = FARM_PLOT_OFFSETS[plotId] ?? { x: 0, z: 0 };
+  return farmLocalToWorld(offset.x, offset.z);
+}
 
 export const JURO_MINE_POS = {
   x: -10.5,

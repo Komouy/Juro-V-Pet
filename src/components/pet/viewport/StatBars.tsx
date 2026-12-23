@@ -208,7 +208,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                 <Icon
                   size={12}
                   strokeWidth={2.3}
-                  className={`${isLow ? "text-rose-600 animate-pulse" : stat.iconColor} shrink-0`}
+                  className={`${isLow ? "text-rose-600" : stat.iconColor} shrink-0`}
                 />
                 <div className="w-5 sm:w-7 h-2.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/50 dark:border-[#232328] p-[1px] grid grid-cols-4 gap-[1px]">
                   {Array.from({ length: MINI_SEGMENTS }, (_, idx) => (

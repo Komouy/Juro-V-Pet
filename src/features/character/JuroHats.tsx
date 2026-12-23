@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { disableRaycast } from "../../components/pet/environment/worldBuilderTypes";
 
 interface JuroHeadwearProps {
   activeHat: string | null | undefined;
@@ -11,8 +12,16 @@ interface JuroHeadwearProps {
 
 export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
   ({ activeHat, level: _level, leafUmbrellaRef, crownRef, propellerRef }) => {
+    const headwearRootRef = useRef<THREE.Group>(null);
+
+    useEffect(() => {
+      if (headwearRootRef.current) {
+        disableRaycast(headwearRootRef.current);
+      }
+    }, [activeHat]);
+
     return (
-      <>
+      <group ref={headwearRootRef}>
         {/* === 3D COZY LEAF PARASOL / UMBRELLA (Worn during Pixel Rain) === */}
         <group
           ref={leafUmbrellaRef}
@@ -287,7 +296,7 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
             </mesh>
           </group>
         )}
-      </>
+      </group>
     );
   }
 );

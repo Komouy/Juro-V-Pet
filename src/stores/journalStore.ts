@@ -10,6 +10,7 @@ import { registerCoinListener, useGameStore } from "./gameStore";
 import { usePetStore } from "./petStore";
 import { useCaregiverStore } from "./caregiverStore";
 import { useFloatingFeedbackStore } from "./floatingFeedbackStore";
+import { useMilestoneStore } from "./milestoneStore";
 import { soundEffects } from "../engine/audio/soundEffects";
 
 const DAILY_STORAGE_KEY = "juro_daily_quests_v1";
@@ -130,6 +131,7 @@ export const useJournalStore = create<JournalState>((set, get) => ({
 
   recordProgress: (targetType, amount = 1, subType) => {
     get().checkAndRefreshDailyQuests();
+    useMilestoneStore.getState().recordActivity(targetType, amount);
     const { dailyQuests, currentDate, isAllClearClaimed } = get();
 
     // Pemetaan tipe target kompatibilitas lama

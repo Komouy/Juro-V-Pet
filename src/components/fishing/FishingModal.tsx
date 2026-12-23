@@ -435,11 +435,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               stage === "bite" ? "scale-110 translate-y-2 border-[#FACC15]" : ""
             }`}
           >
-            <div
-              className={`w-6 h-6 rounded-full border-2 border-charcoal shadow-[0_2px_0_#18181B] bg-gradient-to-b from-rose-500 via-rose-500 to-white ${
-                stage === "waiting" ? "animate-pulse" : ""
-              }`}
-            />
+            <div className="w-6 h-6 rounded-full border-2 border-charcoal shadow-[0_2px_0_#18181B] bg-gradient-to-b from-rose-500 via-rose-500 to-white" />
           </div>
         </div>
       )}

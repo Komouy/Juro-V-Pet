@@ -37,9 +37,9 @@ export class SceneErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="w-full h-full flex items-center justify-center p-6 bg-amber-50 dark:bg-neutral-900">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-neutral-900 border-2 border-neutral-800 dark:border-neutral-700 shadow-lg p-6 text-center space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-orange-50 dark:bg-neutral-800 border-2 border-neutral-800 dark:border-neutral-700 flex items-center justify-center">
+        <div className="w-full h-full flex items-center justify-center p-6 bg-[#F5F0E4] dark:bg-[#09090B]">
+          <div className="w-full max-w-sm rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-6 text-center space-y-4">
+            <div className="w-16 h-16 mx-auto rounded-[8px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center">
               <svg width="40" height="40" viewBox="0 0 16 16" shapeRendering="crispEdges">
                 <rect x="4" y="4" width="8" height="8" fill="#F97316" />
                 <rect x="3" y="6" width="10" height="5" fill="#F97316" />

@@ -12,6 +12,7 @@ import {
   RpgPaletteIcon,
   RpgPickaxeIcon,
   RpgShopIcon,
+  RpgSproutIcon,
   RpgToyIcon,
 } from "../ui/JuroRpgIcons";
 import {
@@ -26,12 +27,17 @@ import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useGameStore } from "../../stores/gameStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
+import { useFarmStore } from "../../stores/farmStore";
+import { CropIllustration } from "../farm/CropIllustration";
+import { MUTATION_CATALOG, SEED_CATALOG, getSeedById } from "../../data/farmCatalog";
+import { calculateCropSellPrice } from "../../domain/farm/farmRules";
 import type { FoodItem, ToyItem } from "../../types/pet";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { FishIllustration } from "../fishing/FishIllustration";
 import { RarityStars } from "../ui/RarityStars";
+import { CoinGainBadge, type CoinGainEvent } from "../ui/CoinGainBadge";
 
-export type BackpackTab = "hats" | "skins" | "food" | "toys" | "fish" | "crystals";
+export type BackpackTab = "hats" | "skins" | "food" | "toys" | "fish" | "crystals" | "farm";
 
 export interface BackpackModalProps {
   isOpen: boolean;
@@ -56,6 +62,17 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<BackpackTab>("hats");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [walletPulse, setWalletPulse] = useState(false);
+  const [coinGain, setCoinGain] = useState<CoinGainEvent | null>(null);
+  const coinGainTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const walletPulseTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (coinGainTimerRef.current) clearTimeout(coinGainTimerRef.current);
+      if (walletPulseTimerRef.current) clearTimeout(walletPulseTimerRef.current);
+    };
+  }, []);
 
   const {
     coins,
@@ -113,6 +130,40 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     [crystals]
   );
 
+  const seedInventory = useFarmStore((s) => s.seedInventory);
+  const cropInventory = useFarmStore((s) => s.cropInventory);
+  const sellCrop = useFarmStore((s) => s.sellCrop);
+  const sellAllCrops = useFarmStore((s) => s.sellAllCrops);
+  const feedCropToJuro = useFarmStore((s) => s.feedCropToJuro);
+
+  const ownedFarmItems = useMemo(() => {
+    const seeds = SEED_CATALOG.filter((s) => (seedInventory[s.id] ?? 0) > 0).map((s) => ({
+      id: `seed::${s.id}`,
+      kind: "seed" as const,
+      seedId: s.id,
+      name: s.name,
+      qty: seedInventory[s.id] ?? 0,
+      color: s.cropColor,
+    }));
+    const crops = Object.values(cropInventory)
+      .filter((c) => c.count > 0)
+      .map((c) => {
+        const spec = getSeedById(c.seedId);
+        const mut = MUTATION_CATALOG[c.mutation];
+        return {
+          id: `crop::${c.key}`,
+          kind: "crop" as const,
+          cropKey: c.key,
+          seedId: c.seedId,
+          mutation: c.mutation,
+          name: spec ? spec.cropName : c.seedId,
+          qty: c.count,
+          color: c.mutation === "normal" ? (spec?.cropColor ?? "#22c55e") : mut.tintColor,
+        };
+      });
+    return [...seeds, ...crops];
+  }, [seedInventory, cropInventory]);
+
   // Auto-select first item when switching pockets or when current selection disappears
   useEffect(() => {
     if (!isOpen) return;
@@ -127,7 +178,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         ? ownedToyList.map((x) => x.id)
         : activeTab === "fish"
         ? ownedFishList.map((x) => x.id)
-        : ownedCrystalList.map((x) => x.id);
+        : activeTab === "crystals"
+        ? ownedCrystalList.map((x) => x.id)
+        : ownedFarmItems.map((x) => x.id);
 
     if (ids.length === 0) {
       setSelectedId(null);
@@ -144,6 +197,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     ownedToyList,
     ownedFishList,
     ownedCrystalList,
+    ownedFarmItems,
   ]);
 
   if (!isOpen) return null;
@@ -186,6 +240,22 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     syncIfPaired("skin", `Mengganti warna Juro ke ${name}.`);
   };
 
+  const triggerSaleFeedback = (amount: number) => {
+    if (amount <= 0) return;
+    setWalletPulse(true);
+    setCoinGain({ id: Date.now() + Math.random(), amount });
+    if (walletPulseTimerRef.current) clearTimeout(walletPulseTimerRef.current);
+    if (coinGainTimerRef.current) clearTimeout(coinGainTimerRef.current);
+    walletPulseTimerRef.current = setTimeout(() => {
+      setWalletPulse(false);
+      walletPulseTimerRef.current = null;
+    }, 280);
+    coinGainTimerRef.current = setTimeout(() => {
+      setCoinGain(null);
+      coinGainTimerRef.current = null;
+    }, 1150);
+  };
+
   const handleSellOneFish = (fish: FishSpecies) => {
     const earned = sellFish(fish.id, 1);
     if (earned <= 0) {
@@ -193,7 +263,8 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playCash();
-    syncIfPaired("shop", `Menjual 1x ${fish.name} (+${earned} koin).`, earned);
+    triggerSaleFeedback(earned);
+    syncIfPaired("shop", `Menjual 1x ${fish.name} (${earned} koin).`, earned);
   };
 
   const handleSellAllFish = () => {
@@ -203,7 +274,8 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playCash();
-    syncIfPaired("shop", `Menjual seluruh ikan hasil pancingan (+${earned} koin).`, earned);
+    triggerSaleFeedback(earned);
+    syncIfPaired("shop", `Menjual seluruh ikan hasil pancingan (${earned} koin).`, earned);
   };
 
   const handleSellOneCrystal = (crystalId: CrystalId, name: string) => {
@@ -213,7 +285,8 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playCash();
-    syncIfPaired("shop", `Menjual 1x ${name} (+${earned} koin).`, earned);
+    triggerSaleFeedback(earned);
+    syncIfPaired("shop", `Menjual 1x ${name} (${earned} koin).`, earned);
   };
 
   const handleSellAllCrystals = () => {
@@ -223,7 +296,8 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return;
     }
     soundEffects.playCash();
-    syncIfPaired("shop", `Menjual seluruh kristal tambang (+${earned} koin).`, earned);
+    triggerSaleFeedback(earned);
+    syncIfPaired("shop", `Menjual seluruh kristal tambang (${earned} koin).`, earned);
   };
 
   const totalFishValue = ownedFishList.reduce(
@@ -262,6 +336,12 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       count: ownedCrystalList.reduce((s, c) => s + (crystals[c.id] ?? 0), 0),
       icon: <RpgGemIcon size={16} />,
     },
+    {
+      id: "farm",
+      label: "Kebun",
+      count: ownedFarmItems.reduce((s, item) => s + item.qty, 0),
+      icon: <RpgSproutIcon size={16} />,
+    },
   ];
 
   // Build normalized slot cards for active pocket
@@ -276,7 +356,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       ? ownedToyList.length
       : activeTab === "fish"
       ? ownedFishList.length
-      : ownedCrystalList.length;
+      : activeTab === "crystals"
+      ? ownedCrystalList.length
+      : ownedFarmItems.length;
 
   const emptySlotCount = Math.max(0, MIN_BAG_SLOTS - activeCount);
 
@@ -304,6 +386,18 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     }
     if (activeTab === "fish") {
       return <FishIllustration fishId={id} size={40} />;
+    }
+    if (activeTab === "farm") {
+      const farmItem = ownedFarmItems.find((f) => f.id === id);
+      if (!farmItem) return null;
+      return (
+        <CropIllustration
+          seedId={farmItem.seedId}
+          variant={farmItem.kind}
+          mutation={farmItem.kind === "crop" ? farmItem.mutation : "normal"}
+          size={36}
+        />
+      );
     }
     const crystal = ownedCrystalList.find((c) => c.id === id);
     return crystal ? <ItemIllustration id={crystal.illustrationId} size={38} /> : null;
@@ -515,16 +609,104 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
               className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
             >
               <RpgCoinIcon size={14} />
-              <span>+{fish.sellPrice}</span>
+              <span>Jual</span>
             </button>
             {totalFishValue > fish.sellPrice && (
               <button
                 type="button"
                 onClick={handleSellAllFish}
                 className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
-                title={`Jual semua ikan (+${totalFishValue})`}
+                title="Jual semua ikan"
               >
                 <span>Semua</span>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "farm") {
+      const farmItem = ownedFarmItems.find((item) => item.id === selectedId);
+      if (!farmItem) return null;
+      const spec = getSeedById(farmItem.seedId);
+      if (!spec) return null;
+
+      if (farmItem.kind === "seed") {
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+                <CropIllustration seedId={spec.id} variant="seed" size={32} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                  {spec.name}
+                </div>
+                <div className="font-mono-hud text-[11px] font-bold text-[#6B4423] dark:text-neutral-400">
+                  Ketuk petak di Kebun Lembah untuk menanam
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      const mut = MUTATION_CATALOG[farmItem.mutation];
+      const unitPrice = calculateCropSellPrice(spec, farmItem.mutation);
+      const totalCropCount = Object.values(cropInventory).reduce((s, c) => s + c.count, 0);
+
+      return (
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+              <CropIllustration
+                seedId={spec.id}
+                variant="crop"
+                mutation={farmItem.mutation}
+                size={32}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                {spec.cropName}
+                {farmItem.mutation !== "normal" ? ` · ${mut.label}` : ""}
+              </div>
+              <div className="font-mono-hud text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                {unitPrice} koin / unit
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => feedCropToJuro(farmItem.cropKey)}
+              className="rpg-slot px-2.5 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            >
+              Makan
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const earned = sellCrop(farmItem.cropKey, 1);
+                triggerSaleFeedback(earned);
+              }}
+              className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            >
+              <RpgCoinIcon size={14} />
+              <span>Jual</span>
+            </button>
+            {totalCropCount > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const earned = sellAllCrops();
+                  triggerSaleFeedback(earned);
+                }}
+                className="rpg-slot px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+                title="Jual semua panen"
+              >
+                Semua
               </button>
             )}
           </div>
@@ -559,14 +741,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
             className="rpg-slot inline-flex items-center gap-1 px-3 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
           >
             <RpgCoinIcon size={14} />
-            <span>+{crystal.sellPrice}</span>
+            <span>Jual</span>
           </button>
           {totalCrystalValue > crystal.sellPrice && (
             <button
               type="button"
               onClick={handleSellAllCrystals}
               className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
-              title={`Jual semua kristal (+${totalCrystalValue})`}
+              title="Jual semua kristal"
             >
               <span>Semua</span>
             </button>
@@ -587,7 +769,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       ? ownedToyList.map((t) => ({ id: t.id, name: t.name }))
       : activeTab === "fish"
       ? ownedFishList.map((f) => ({ id: f.id, qty: caughtFish[f.id]?.count ?? 0, name: f.name }))
-      : ownedCrystalList.map((c) => ({ id: c.id, qty: crystals[c.id] ?? 0, name: c.name }));
+      : activeTab === "crystals"
+      ? ownedCrystalList.map((c) => ({ id: c.id, qty: crystals[c.id] ?? 0, name: c.name }))
+      : ownedFarmItems.map((item) => ({ id: item.id, qty: item.qty, name: item.name }));
 
   const modalContent = (
     <div
@@ -623,9 +807,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
             <div className="flex items-center gap-2">
               {/* Coin Pouch */}
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] font-mono-hud text-xs font-bold text-[#FEF3C7]">
+              <div
+                className={`relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] font-mono-hud text-xs font-bold text-[#FEF3C7] transition-transform ${
+                  walletPulse ? "animate-wallet-pop" : ""
+                }`}
+              >
                 <RpgCoinIcon size={15} />
                 <span>{coins}</span>
+                <CoinGainBadge event={coinGain} />
               </div>
               <button
                 type="button"
@@ -655,7 +844,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         {/* Inner Stitched Cloth Compartment */}
         <div className="flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-dashed border-[#8B5A2B]/55 dark:border-[#3A2B20] overflow-hidden">
           {/* Equal-width Stitched Pocket Tabs (no scroll, no clipping, no count badges) */}
-          <div className="grid grid-cols-6 gap-1.5 px-2.5 pt-2.5 pb-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
+          <div className="grid grid-cols-7 gap-1 px-2 pt-2.5 pb-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
             {pockets.map((pocket) => {
               const active = activeTab === pocket.id;
               return (
@@ -712,7 +901,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                       />
                     )}
                     {item.qty !== undefined && item.qty > 0 && (
-                      <span className="font-mono-hud absolute bottom-1 right-1 px-1 py-0.5 rounded-[4px] bg-[#3E2411] dark:bg-juro-orange text-[#FFFBEB] text-[9px] font-bold leading-none">
+                      <span className="font-mono-hud absolute bottom-1 right-1 px-1 py-0.5 rounded-[4px] bg-[#3E2411] dark:bg-juro-orange text-[#FFFBEB] text-[10px] font-bold leading-none">
                         ×{item.qty}
                       </span>
                     )}

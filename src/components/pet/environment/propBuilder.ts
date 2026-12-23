@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import {
   ISLAND_RADIUS,
+  JURO_FARM_POS,
+  JURO_SEED_NPC_POS,
   RIVER_SAMPLES,
   TREE_RING_MAX_RADIUS,
   distanceToTrail,
@@ -195,6 +197,8 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
     if (isInCanalOrPond(x, z)) continue;
+    if (Math.hypot(x - JURO_FARM_POS.x, z - JURO_FARM_POS.z) < 6.6) continue;
+    if (Math.hypot(x - JURO_SEED_NPC_POS.x, z - JURO_SEED_NPC_POS.z) < 3.2) continue;
     const td = distanceToTrail(x, z);
     if (td < 1.5) continue;
 

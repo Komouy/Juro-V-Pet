@@ -44,7 +44,7 @@ export const RpgSlot: React.FC<RpgSlotProps> = ({
         />
       )}
       {badge !== undefined && badge !== "" && !active && (
-        <span className="font-mono-hud absolute -bottom-1 -right-1 px-1 py-0.5 rounded-[3px] bg-charcoal text-[#FDFBF7] dark:bg-juro-orange dark:text-white text-[9px] font-bold leading-none border border-[#FDFBF7]/30">
+        <span className="font-mono-hud absolute -bottom-1 -right-1 px-1 py-0.5 rounded-[3px] bg-charcoal text-[#FDFBF7] dark:bg-juro-orange dark:text-white text-[10px] font-bold leading-none border border-[#FDFBF7]/30">
           {badge}
         </span>
       )}

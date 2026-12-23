@@ -47,7 +47,10 @@ import { SceneCanvas } from "./viewport/SceneCanvas";
 import { SceneErrorBoundary } from "./viewport/SceneErrorBoundary";
 import { FishingModal } from "../fishing/FishingModal";
 import { BackpackModal } from "../inventory/BackpackModal";
+import { SeedShopModal } from "../farm/SeedShopModal";
+import { getFarmPlotWorldPos } from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
+import { ValleyTourHUD } from "./viewport/ValleyTourHUD";
 import { usePetSpeech } from "./viewport/usePetSpeech";
 import { usePetItemDrag } from "./viewport/usePetItemDrag";
 import { useLandmarkInteractions } from "./viewport/useLandmarkInteractions";
@@ -134,6 +137,13 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const cameraResetNonce = useUIStore((s) => s.cameraResetNonce);
   const hasSeenIntro = useUIStore((s) => s.hasSeenIntro);
   const markIntroSeen = useUIStore((s) => s.markIntroSeen);
+  const hasSeenValleyTour = useUIStore((s) => s.hasSeenValleyTour);
+  const isValleyTourActive = useUIStore((s) => s.isValleyTourActive);
+  const valleyTourStep = useUIStore((s) => s.valleyTourStep);
+  const startValleyTour = useUIStore((s) => s.startValleyTour);
+  const nextValleyTourStep = useUIStore((s) => s.nextValleyTourStep);
+  const prevValleyTourStep = useUIStore((s) => s.prevValleyTourStep);
+  const finishValleyTour = useUIStore((s) => s.finishValleyTour);
   const hasRegisteredName = useCaregiverStore((s) => s.hasRegisteredName);
   const partnerPet = useCaregiverStore((s) => s.partnerPet);
   const openJournal = useJournalStore((s) => s.openJournal);
@@ -141,6 +151,20 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     s.dailyQuests.reduce((acc, q) => acc + (q.isClaimed ? 0 : 1), 0)
   );
   const isIntroActive = !hasSeenIntro;
+
+  const handleFinishIntro = useCallback(() => {
+    markIntroSeen();
+    if (!hasSeenValleyTour) {
+      startValleyTour();
+    }
+  }, [markIntroSeen, hasSeenValleyTour, startValleyTour]);
+
+  // Also show the new Valley Tour once to returning players who already finished the intro
+  useEffect(() => {
+    if (hasSeenIntro && !hasSeenValleyTour && !isValleyTourActive) {
+      startValleyTour();
+    }
+  }, [hasSeenIntro, hasSeenValleyTour, isValleyTourActive, startValleyTour]);
 
   const juroWorldPosRef = useRef<THREE.Vector3>(null!);
   if (juroWorldPosRef.current === null) {
@@ -164,6 +188,72 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [showStatDetails, setShowStatDetails] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isBackpackOpen, setIsBackpackOpen] = useState(false);
+  const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
+  const [selectedFarmPlotId, setSelectedFarmPlotId] = useState<number | null>(null);
+  const farmArrivalTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (farmArrivalTimerRef.current !== null) {
+        window.clearInterval(farmArrivalTimerRef.current);
+      }
+    };
+  }, []);
+
+  const cancelPendingFarmWalk = useCallback(() => {
+    if (farmArrivalTimerRef.current !== null) {
+      window.clearInterval(farmArrivalTimerRef.current);
+      farmArrivalTimerRef.current = null;
+    }
+    setSelectedFarmPlotId(null);
+  }, []);
+
+  const handleCloseFarmPlotMenu = useCallback(() => {
+    cancelPendingFarmWalk();
+  }, [cancelPendingFarmWalk]);
+
+  const handleFarmPlotClick = useCallback(
+    (plotId: number) => {
+      if (isFishingOpenRef.current) return;
+      const plotPos = getFarmPlotWorldPos(plotId);
+      setActiveTray("none");
+      setIsChatOpen(false);
+      setJuroMenu((prev) => ({ ...prev, open: false }));
+      setSelectedFarmPlotId(null);
+
+      // Walk Juro over to the selected farm plot first before opening the plot menu
+      setWalkCommand({ x: plotPos.x, z: plotPos.z, nonce: Date.now() });
+      soundEffects.playClick();
+
+      if (farmArrivalTimerRef.current !== null) {
+        window.clearInterval(farmArrivalTimerRef.current);
+      }
+      const startedAt = Date.now();
+      farmArrivalTimerRef.current = window.setInterval(() => {
+        const cur = juroWorldPosRef.current;
+        const dist = Math.hypot(cur.x - plotPos.x, cur.z - plotPos.z);
+        if (dist <= 2.1 || Date.now() - startedAt > 2400) {
+          if (farmArrivalTimerRef.current !== null) {
+            window.clearInterval(farmArrivalTimerRef.current);
+            farmArrivalTimerRef.current = null;
+          }
+          setSelectedFarmPlotId(plotId);
+          soundEffects.playPop();
+        }
+      }, 120);
+    },
+    []
+  );
+
+  const handleSeedNpcClick = useCallback(() => {
+    if (isFishingOpenRef.current) return;
+    setActiveTray("none");
+    setIsChatOpen(false);
+    setJuroMenu((prev) => ({ ...prev, open: false }));
+    setSelectedFarmPlotId(null);
+    setIsSeedShopOpen(true);
+    soundEffects.playPop();
+  }, []);
   const [juroMenu, setJuroMenu] = useState<{
     open: boolean;
     x: number;
@@ -201,6 +291,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       if (isCameraDraggingRef.current || Date.now() - cameraDragEndTimeRef.current < 160) {
         return;
       }
+      cancelPendingFarmWalk();
 
       isHeadingToBedRef.current = false;
       isHeadingToBenchRef.current = false;
@@ -265,7 +356,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         soundEffects.playPop();
       }
     },
-    [actionMenuStyle, juroMenu.open, closeJuroMenu]
+    [actionMenuStyle, juroMenu.open, closeJuroMenu, cancelPendingFarmWalk]
   );
 
   const landmarks = useLandmarkInteractions({
@@ -751,7 +842,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         isDraggingPet ? "cursor-grabbing" : "cursor-default"
       }`}
     >
-      {!isIntroActive && (
+      {!isIntroActive && !isValleyTourActive && (
         <>
           <StatBars
             name={name}
@@ -789,7 +880,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
                 Misi
               </span>
               {pendingQuestsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-[2px] bg-juro-orange text-white font-mono-hud text-[9px] font-bold">
+                <span className="px-1.5 py-0.5 rounded-[2px] bg-juro-orange text-white font-mono-hud text-[10px] font-bold leading-none">
                   {pendingQuestsCount}
                 </span>
               )}
@@ -816,7 +907,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           graphicsProfile={graphicsProfile}
           isPaused={isScenePaused}
           isIntroPlaying={isIntroActive}
-          onIntroComplete={markIntroSeen}
+          onIntroComplete={handleFinishIntro}
+          isValleyTourActive={isValleyTourActive}
+          valleyTourStep={valleyTourStep}
           onAdaptiveDowngrade={graphicsQuality === "auto" ? handleAdaptiveDowngrade : undefined}
           setIsSoftwareGl={setIsSoftwareGl}
           activePalette={activePalette}
@@ -866,7 +959,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onClosePierMenu={handleClosePierMenu}
           onFishingPierArrival={landmarks.handleFishingPierArrival}
           isFishingOnPier={landmarks.isFishingOpen}
-          onGroundClick={landmarks.handleGroundClick}
+          onGroundClick={(pt) => {
+            cancelPendingFarmWalk();
+            landmarks.handleGroundClick(pt);
+          }}
+          selectedFarmPlotId={selectedFarmPlotId}
+          onFarmPlotClick={handleFarmPlotClick}
+          onCloseFarmPlotMenu={handleCloseFarmPlotMenu}
+          onSeedNpcClick={handleSeedNpcClick}
           onDraggingPetChange={handleDraggingPetChange}
           onPetClick={handlePetClick}
           onPetPointerDown={handlePetPointerDown}
@@ -874,7 +974,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       </SceneErrorBoundary>
 
       {isIntroActive ? (
-        <IntroOverlayHUD onSkip={markIntroSeen} />
+        <IntroOverlayHUD onSkip={handleFinishIntro} />
+      ) : isValleyTourActive ? (
+        <ValleyTourHUD
+          stepIndex={valleyTourStep}
+          onPrev={prevValleyTourStep}
+          onNext={nextValleyTourStep}
+          onSkip={finishValleyTour}
+        />
       ) : (
         <>
           {dragSystem.dragVisual && dragSystem.dragVisual.moved && (
@@ -951,9 +1058,15 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             isDockMode={actionMenuStyle === "dock"}
           />
 
+          {/* Bibi Flora Rotating Seed Shop Modal */}
+          <SeedShopModal
+            isOpen={isSeedShopOpen}
+            onClose={() => setIsSeedShopOpen(false)}
+          />
+
           {/* Live Pairing Chat Feed (Transparan Glassmorphism Kiri Bawah) */}
           <PairingChatOverlay
-            visible={!isChatOpen && !landmarks.isFishingOpen && !isBackpackOpen}
+            visible={!isChatOpen && !landmarks.isFishingOpen && !isBackpackOpen && activeTray === "none"}
             isDockMode={actionMenuStyle === "dock"}
           />
 

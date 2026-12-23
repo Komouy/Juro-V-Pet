@@ -25,6 +25,9 @@ import {
 } from "../../types/ui";
 import type { GraphicsProfile } from "../../engine/world/graphicsProfile";
 import { evaluateTimeLapseAtmosphere } from "../../features/intro/introTimeline";
+import { Farm3DGroup } from "./environment/Farm3DGroup";
+import { FarmPlotMenu } from "../farm/FarmPlotMenu";
+import { useFarmStore } from "../../stores/farmStore";
 
 interface OutdoorEnvironmentProps {
   theme: TimeThemeConfig;
@@ -53,6 +56,10 @@ interface OutdoorEnvironmentProps {
   onStartFishing?: () => void;
   onClosePierMenu?: () => void;
   onGroundClick?: (point: { x: number; z: number }) => void;
+  selectedFarmPlotId?: number | null;
+  onFarmPlotClick?: (plotId: number) => void;
+  onCloseFarmPlotMenu?: () => void;
+  onSeedNpcClick?: () => void;
 }
 
 export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
@@ -81,9 +88,29 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     onStartFishing,
     onClosePierMenu,
     onGroundClick,
+    selectedFarmPlotId = null,
+    onFarmPlotClick,
+    onCloseFarmPlotMenu,
+    onSeedNpcClick,
     introActive = false,
     introProgressRef,
   }) => {
+    const [farmNowMs, setFarmNowMs] = useState(() => Date.now());
+    const waterAllPlotsForRain = useFarmStore((s) => s.waterAllPlotsForRain);
+
+    useEffect(() => {
+      if (introActive) return;
+      const timer = window.setInterval(() => {
+        setFarmNowMs(Date.now());
+      }, 1000);
+      return () => window.clearInterval(timer);
+    }, [introActive]);
+
+    useEffect(() => {
+      if (isRainingProp || isRainingWeather(weather)) {
+        waterAllPlotsForRain();
+      }
+    }, [isRainingProp, weather, waterAllPlotsForRain]);
     const [hoveredLandmark, setHoveredLandmark] = useState<
       "none" | "bed" | "bench" | "trampoline" | "fishing_pier"
     >("none");
@@ -419,7 +446,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     return (
       <group>
-        {/* The 3D Storybook World Mesh Hierarchy */}
+        {/* 3D Storybook World Mesh Hierarchy */}
         <primitive
           object={group}
           onClick={handleClick}
@@ -427,6 +454,28 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           onPointerOver={handlePointerOver}
           onPointerOut={handlePointerOut}
         />
+
+        {/* 3D Farm "Kebun Lembah" + Bibi Flora Seed NPC */}
+        {!introActive && (
+          <Farm3DGroup
+            nowMs={farmNowMs}
+            selectedPlotId={selectedFarmPlotId}
+            onPlotClick={(plotId) => onFarmPlotClick?.(plotId)}
+            onSeedNpcClick={() => onSeedNpcClick?.()}
+            shadowsEnabled={shadowsEnabled}
+          />
+        )}
+
+        {!introActive && selectedFarmPlotId !== null && (
+          <FarmPlotMenu
+            plotId={selectedFarmPlotId}
+            nowMs={farmNowMs}
+            isRaining={weatherFlags.isRaining}
+            isNight={weatherFlags.isNight}
+            onClose={() => onCloseFarmPlotMenu?.()}
+            onOpenSeedShop={() => onSeedNpcClick?.()}
+          />
+        )}
 
         {/* 3D Contextual Hover Badges for Landmarks */}
         {hoveredLandmark === "trampoline" && (

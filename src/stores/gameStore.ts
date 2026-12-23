@@ -4,6 +4,7 @@ import {
   DEFAULT_CRYSTALS,
   DEFAULT_FOOD_INVENTORY,
   DEFAULT_OWNED_TOYS,
+  DEFAULT_POTION_INVENTORY,
   DEFAULT_UNLOCKED_HATS,
   DEFAULT_UNLOCKED_SKINS,
   HAT_CATALOG,
@@ -13,6 +14,7 @@ import {
   SKIN_CATALOG,
   getCrystalById,
   getPickaxeTier,
+  getPotionById,
   type CrystalId,
 } from "../data/economyCatalog";
 import {
@@ -94,6 +96,7 @@ interface GameState {
   crystals: Record<CrystalId, number>;
   caughtFish: Record<string, CaughtFishRecord>;
   foodInventory: Record<string, number>;
+  potionInventory: Record<string, number>;
   ownedToys: string[];
   unlockedSkins: string[];
   activeSkin: string;
@@ -133,6 +136,8 @@ interface GameState {
   // Shop & Inventory actions
   buyFood: (foodId: string, quantity?: number) => boolean;
   consumeFood: (foodId: string) => boolean;
+  buyPotion: (potionId: string) => boolean;
+  consumePotion: (potionId: string) => boolean;
   buyToy: (toyId: string) => boolean;
   upgradePickaxe: () => boolean;
 
@@ -160,6 +165,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   crystals: { ...DEFAULT_CRYSTALS },
   caughtFish: {},
   foodInventory: { ...DEFAULT_FOOD_INVENTORY },
+  potionInventory: { ...DEFAULT_POTION_INVENTORY },
   ownedToys: [...DEFAULT_OWNED_TOYS],
   unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],
   activeSkin: "classic-orange",
@@ -485,6 +491,38 @@ export const useGameStore = create<GameState>((set, get) => ({
     set((s) => ({
       coins: s.coins - nextTier.price,
       pickaxeLevel: nextTier.level,
+    }));
+    return true;
+  },
+
+  buyPotion: (potionId) => {
+    const potion = getPotionById(potionId);
+    if (!potion) return false;
+    const state = get();
+    if (!canAfford(state.coins, potion.price)) return false;
+
+    set((s) => ({
+      coins: s.coins - potion.price,
+      potionInventory: {
+        ...s.potionInventory,
+        [potionId]: (s.potionInventory[potionId] ?? 0) + 1,
+      },
+    }));
+    return true;
+  },
+
+  consumePotion: (potionId) => {
+    const potion = getPotionById(potionId);
+    if (!potion) return false;
+    const state = get();
+    const qty = state.potionInventory[potionId] ?? 0;
+    if (qty <= 0) return false;
+
+    set((s) => ({
+      potionInventory: {
+        ...s.potionInventory,
+        [potionId]: Math.max(0, (s.potionInventory[potionId] ?? 0) - 1),
+      },
     }));
     return true;
   },

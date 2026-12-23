@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 import {
   RpgAlertIcon,
-  RpgCheckCircleIcon,
   RpgCloseIcon,
   type RpgIconComponent,
 } from "./JuroRpgIcons";
@@ -135,9 +134,6 @@ export const PixelInput: React.FC<PixelInputProps> = ({
               >
                 <RpgCloseIcon size={13} />
               </button>
-            )}
-            {isSuccess && !error && (
-              <RpgCheckCircleIcon size={15} className="text-emerald-600 dark:text-emerald-400" />
             )}
             {error && (
               <RpgAlertIcon size={15} className="text-rose-600 dark:text-rose-400" />

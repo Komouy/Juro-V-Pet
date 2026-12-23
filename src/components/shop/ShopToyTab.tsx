@@ -1,5 +1,5 @@
 import React from "react";
-import { RpgBagIcon, RpgCheckIcon } from "../ui/JuroRpgIcons";
+import { RpgBagIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { SHOP_TOYS } from "../../data/economyCatalog";
@@ -44,7 +44,7 @@ export const ShopToyTab: React.FC<ShopToyTabProps> = ({ coins, ownedToys, onBuyT
             </span>
 
             {isOwned ? (
-              <ShopStatusStamp label="Dimiliki" icon={RpgCheckIcon} tone="good" />
+              <ShopStatusStamp label="Dimiliki" tone="good" />
             ) : (
               <PriceKeycapButton
                 label="Beli"

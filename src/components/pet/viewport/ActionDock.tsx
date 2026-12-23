@@ -111,8 +111,8 @@ export const ActionDock: React.FC<ActionDockProps> = ({
       <RpgSlot
         active={isChatOpen}
         onClick={onToggleChat}
-        aria-label="Bicara dengan Juro"
-        title="Bicara"
+        aria-label="Chat Perawat"
+        title="Chat"
       >
         <RpgChatIcon size={30} />
       </RpgSlot>

@@ -47,6 +47,7 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
     let lastX = -9999;
     let lastY = -9999;
     let lastTailX = -9999;
+    let lastPlacedAbove = true;
 
     const topSafe = 58;
     const bottomSafe = isDockMode ? 78 : 18;
@@ -93,7 +94,10 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
         const spaceAbove = crownY - topSafe;
         const placeAbove = spaceAbove >= bubbleH + 10;
 
-        setIsPlacedAbove((prev) => (prev !== placeAbove ? placeAbove : prev));
+        if (placeAbove !== lastPlacedAbove) {
+          lastPlacedAbove = placeAbove;
+          setIsPlacedAbove(placeAbove);
+        }
 
         let clampedY: number;
         if (placeAbove) {

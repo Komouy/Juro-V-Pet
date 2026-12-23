@@ -4,7 +4,6 @@ import {
   RpgBagIcon,
   RpgBathIcon,
   RpgBookIcon,
-  RpgCheckIcon,
   RpgCloseIcon,
   RpgCopyIcon,
   RpgFishIcon,
@@ -101,7 +100,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
       case "connecting":
       case "reconnecting":
         return {
-          dotClass: "bg-amber-400 animate-pulse",
+          dotClass: "bg-amber-400",
           textClass: "text-amber-700 dark:text-amber-300",
           label: connectionState === "connecting" ? "Menyambungkan..." : "Menyambung kembali...",
         };
@@ -275,7 +274,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                 <Button
                   type="button"
                   onClick={handleCopyCode}
-                  icon={copiedCode ? RpgCheckIcon : RpgCopyIcon}
+                  icon={RpgCopyIcon}
                   label={copiedCode ? "Tersalin" : "Salin"}
                   size="sm"
                   variant="secondary"

@@ -13,9 +13,7 @@ import { notificationService } from "../services/notificationService";
 import {
   RpgBellIcon,
   RpgChatIcon,
-  RpgCheckIcon,
   RpgCloseIcon,
-  RpgCopyIcon,
   RpgDatabaseIcon,
   RpgDockIcon,
   RpgDownloadIcon,
@@ -91,11 +89,6 @@ export const SettingsPage: React.FC = () => {
   const handleDownloadApk = () => {
     soundEffects.playClick();
     window.open(APK_DOWNLOAD_URL, "_blank");
-  };
-
-  const handleCopyApkLink = () => {
-    soundEffects.playPop();
-    navigator.clipboard.writeText(APK_DOWNLOAD_URL);
   };
 
   const handleShareApk = async () => {
@@ -227,7 +220,6 @@ export const SettingsPage: React.FC = () => {
               </div>
               <Button
                 label={savedSuccess ? "Tersimpan" : "Simpan"}
-                icon={savedSuccess ? RpgCheckIcon : undefined}
                 size="md"
                 variant="primary"
                 type="submit"
@@ -354,10 +346,7 @@ export const SettingsPage: React.FC = () => {
               </h2>
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Pasang aplikasi Android untuk akses cepat dan notifikasi langsung.
-              </p>
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]">
               <div className="font-mono-hud flex items-center gap-2 text-xs text-neutral-500">
                 <span>Juro-Virtual-Pet.apk</span>
                 <span>·</span>
@@ -380,13 +369,6 @@ export const SettingsPage: React.FC = () => {
               size="sm"
               variant="primary"
               onClick={handleDownloadApk}
-            />
-            <Button
-              label="Salin Link"
-              icon={RpgCopyIcon}
-              size="sm"
-              variant="secondary"
-              onClick={handleCopyApkLink}
             />
             <Button
               label="Bagikan"
@@ -435,13 +417,26 @@ export const SettingsPage: React.FC = () => {
               <RpgPlayIcon size={15} />
               <span>Animasi Pembuka</span>
             </span>
-            <Button
-              label="Putar Ulang Intro"
-              icon={RpgPlayIcon}
-              size="sm"
-              variant="secondary"
-              onClick={handleReplayIntro}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                label="Ulangi Panduan"
+                icon={RpgPlayIcon}
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  useUIStore.getState().markIntroSeen();
+                  useUIStore.getState().startValleyTour();
+                  navigate("/");
+                }}
+              />
+              <Button
+                label="Putar Ulang Intro"
+                icon={RpgPlayIcon}
+                size="sm"
+                variant="secondary"
+                onClick={handleReplayIntro}
+              />
+            </div>
           </div>
 
           <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center justify-between gap-3">

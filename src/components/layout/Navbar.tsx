@@ -199,7 +199,7 @@ export const Navbar: React.FC = () => {
                   className={`font-sans text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border ${
                     soundEnabled
                       ? "bg-emerald-50 text-emerald-700 border-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
-                      : "bg-neutral-200 text-neutral-600 border-neutral-400 dark:bg-neutral-800 dark:text-neutral-400"
+                      : "bg-neutral-200 text-neutral-600 border-neutral-400 dark:bg-[#09090B] dark:text-neutral-400 dark:border-[#232328]"
                   }`}
                 >
                   {soundEnabled ? "ON" : "OFF"}

@@ -3,6 +3,7 @@ import type * as THREE from "three";
 import {
   HALF_WORLD,
   ISLAND_RADIUS,
+  JURO_FARM_POS,
   JURO_TRAMPOLINE_POS,
   LANDMARKS,
   WORLD_SIZE,
@@ -136,6 +137,18 @@ export const MiniMap: React.FC<MiniMapProps> = ({
     ctx.arc(tx, tz, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
+    // Kebun Lembah (3D Farm) Marker
+    const fx = Math.round(toPx(JURO_FARM_POS.x));
+    const fz = Math.round(toPx(JURO_FARM_POS.z));
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(fx, fz, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath();
+    ctx.arc(fx, fz, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
     baseTerrainRef.current = baked;
   }, []);
 
@@ -243,7 +256,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 left-0.5 w-1.5 h-1.5 border-b-2 border-l-2 border-charcoal/60" />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b-2 border-r-2 border-charcoal/60" />
       </div>
-      <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-sans text-[9px] font-bold text-charcoal bg-[#FDFBF7] border-2 border-charcoal px-1 rounded-[2px] leading-tight">
+      <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-sans text-[10px] font-bold text-charcoal bg-[#FDFBF7] border-2 border-charcoal px-1 rounded-[2px] leading-none">
         U
       </span>
     </div>

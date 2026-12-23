@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   RpgArrowDownIcon,
-  RpgCheckIcon,
   RpgChevronRightIcon,
   RpgClockIcon,
   RpgCloseIcon,
@@ -336,10 +335,6 @@ export const MiningPage: React.FC = () => {
     });
   };
 
-  const totalCrystals = CRYSTAL_CATALOG.reduce(
-    (acc, c) => acc + (crystals[c.id] ?? 0),
-    0
-  );
   const estimatedValue = CRYSTAL_CATALOG.reduce(
     (acc, c) => acc + (crystals[c.id] ?? 0) * c.sellPrice,
     0
@@ -381,12 +376,12 @@ export const MiningPage: React.FC = () => {
         </h1>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white">
+          <span className="h-[38px] inline-flex items-center justify-center gap-1.5 px-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white leading-none">
             <RpgCoinIcon size={15} />
             <span>{coins}</span>
           </span>
-          <Link to="/shop?tab=sell">
-            <Button label="Jual" icon={RpgShopIcon} size="sm" variant="primary" />
+          <Link to="/shop?tab=sell" className="inline-flex">
+            <Button label="Jual" icon={RpgShopIcon} size="sm" variant="primary" className="h-[38px]" />
           </Link>
           <button
             type="button"
@@ -394,7 +389,7 @@ export const MiningPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+            className="console-btn-bevel w-[38px] h-[38px] rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
@@ -581,7 +576,7 @@ export const MiningPage: React.FC = () => {
                         {tile.dug && tile.reward.kind === "ladder" && (
                           <div className="flex flex-col items-center justify-center">
                             <ItemIllustration id="mine-ladder" size={32} />
-                            <span className="rounded-[2px] font-sans text-[9px] font-bold uppercase text-amber-200 bg-neutral-900/95 px-1.5 py-0.5 border border-amber-400 -mt-1">
+                            <span className="rounded-[2px] font-sans text-[10px] font-bold uppercase leading-none text-amber-200 bg-neutral-900/95 px-1.5 py-0.5 border border-amber-400 -mt-1">
                               Turun
                             </span>
                           </div>
@@ -596,9 +591,10 @@ export const MiningPage: React.FC = () => {
                                 size={26}
                               />
                             </div>
-                            <span className="absolute inline-flex items-center justify-center w-5 h-5 rounded-[3px] bg-emerald-500 text-white border border-charcoal">
-                              <RpgCheckIcon size={11} />
-                            </span>
+                            <span
+                              className="absolute w-3 h-3 rounded-full bg-emerald-500 border border-charcoal"
+                              aria-hidden="true"
+                            />
                           </div>
                         )}
                       </button>
@@ -667,9 +663,6 @@ export const MiningPage: React.FC = () => {
 
             {/* Bottom Controls inside Mine Box */}
             <div className="mt-4 pt-3.5 border-t border-neutral-800 flex flex-wrap items-center justify-between gap-2.5">
-              <span className="text-xs text-neutral-400 tabular-nums">
-                {activePickaxe.name} (Daya {activePickaxe.power}) · Digali {dugCount}/25
-              </span>
               <div className="flex flex-wrap items-center gap-2">
                 {deepestFloor > mineFloor && (
                   <Button
@@ -722,11 +715,8 @@ export const MiningPage: React.FC = () => {
             <div className="flex items-center justify-between pb-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#3F424E]">
               <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
                 <RpgGemIcon size={16} />
-                <span>Kantong Kristal {totalCrystals}</span>
+                <span>Kantong Kristal</span>
               </h2>
-              <span className="font-mono-hud text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                ~{estimatedValue} Koin
-              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -750,11 +740,8 @@ export const MiningPage: React.FC = () => {
                       <p className="text-xs font-semibold text-charcoal dark:text-white truncate">
                         {c.name.replace("Kristal ", "")}
                       </p>
-                      <p className="font-mono-hud text-sm font-bold text-juro-orange leading-tight mt-0.5">
-                        ×{count}
-                      </p>
                       <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400">
-                        {c.sellPrice} koin · Lt.{c.minFloor}+
+                        {c.sellPrice} koin
                       </p>
                     </div>
                   </div>
@@ -767,7 +754,7 @@ export const MiningPage: React.FC = () => {
                 <Button
                   label={
                     estimatedValue > 0
-                      ? `Jual Kristal di Toko (+${estimatedValue} Koin)`
+                      ? `Jual Kristal di Toko`
                       : "Buka Pasar Kristal di Toko"
                   }
                   icon={RpgShopIcon}
