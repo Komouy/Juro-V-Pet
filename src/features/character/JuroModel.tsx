@@ -520,7 +520,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       bedtimeCacheRef.current.lastCheckedAt = nowWallMs;
     }
     const isNightSleepy = bedtimeCacheRef.current.value;
-    const isSleepy = isNightSleepy || liveAttributes.energy < 45;
+    // Ekspresi mengantuk hanya aktif saat bar energi menurun (< 45), bukan semata-mata karena malam.
+    const isSleepy = liveAttributes.energy < 45;
 
     if (dizzyRef.current.timer > 0) {
       dizzyRef.current.timer = Math.max(0, dizzyRef.current.timer - delta);

@@ -86,13 +86,13 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   const isEating = currentState === "eating";
   const isPlayingToy = currentState === "play" && Boolean(currentToyBeingPlayed);
   const isDirty = liveAttributes.cleanliness < 45;
-  const isNightSleepy = isNightSleepyParam ?? isBedtimeHour();
+  const _ignoreNightSleepy = isNightSleepyParam ?? isBedtimeHour();
+  void _ignoreNightSleepy;
 
   type NeedExpression = "hungry" | "tired" | "angry" | "bored" | "normal";
   let expression: NeedExpression = "normal";
-  if (isNightSleepy) {
-    expression = "tired";
-  } else {
+  {
+    // Ekspresi mengantuk mengikuti bar stat energi (< 45), bukan paksaan jam malam.
     let minVal = 45;
     if (liveAttributes.hunger < minVal) {
       minVal = liveAttributes.hunger;
