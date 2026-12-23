@@ -52,7 +52,7 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
     <div
       role="dialog"
       aria-label={`Panduan Lembah: ${step.title}`}
-      className="animate-tray-enter fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(420px,calc(100vw-1.5rem))] rounded-[10px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#000000] p-3.5 select-none"
+      className="animate-tray-enter absolute bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(420px,calc(100vw-1.5rem))] rounded-[10px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#000000] p-3 sm:p-3.5 select-none"
     >
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-[8px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">

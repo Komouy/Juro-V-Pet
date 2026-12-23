@@ -261,15 +261,15 @@ export const ShopPage: React.FC = () => {
 
   return (
     <section className="w-full px-3.5 sm:px-6 py-4 sm:py-5 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 flex items-center justify-between gap-2.5">
+      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 flex items-center justify-between gap-2">
         <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
           <RpgShopIcon size={19} />
           <span>Toko</span>
         </h1>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <div
-            className={`relative inline-flex items-center gap-2.5 px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs sm:text-sm font-bold transition-transform ${
+            className={`relative inline-flex items-center gap-2 sm:gap-2.5 px-2 sm:px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs sm:text-sm font-bold transition-transform ${
               walletPulse ? "animate-wallet-pop text-juro-orange" : "text-charcoal dark:text-white"
             }`}
           >

@@ -108,14 +108,14 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       role="dialog"
       aria-modal="true"
       aria-label="Kios Benih Bibi Flora"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-[2px] select-none animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-black/55 backdrop-blur-[2px] select-none animate-fade-in"
       onClick={() => {
         soundEffects.playDismiss();
         onClose();
       }}
     >
       <div
-        className="w-full max-w-md rounded-[12px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_8px_0_#18181B] dark:shadow-[0_8px_0_#000000] flex flex-col max-h-[86vh] overflow-hidden animate-scale-up"
+        className="w-full max-w-md rounded-[12px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_8px_0_#18181B] dark:shadow-[0_8px_0_#000000] flex flex-col max-h-[min(86dvh,calc(100dvh-2rem))] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="px-4 py-3 border-b-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] flex items-center justify-between gap-2 shrink-0">
