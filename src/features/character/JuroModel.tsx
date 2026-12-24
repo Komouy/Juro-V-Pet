@@ -251,8 +251,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     }))
   );
   const activeSkin = customSkin ?? storeSkin;
-  const activeHat = customHat !== undefined ? customHat : storeHat;
+  const rawActiveHat = customHat !== undefined ? customHat : storeHat;
   const skinPalette = getSkinById(activeSkin);
+  const activeHat = skinPalette.hidesHat ? "hat-none" : rawActiveHat;
 
   const myBedSlot = isPartner ? (initialPosition || JURO_BED_SLOT_2) : JURO_BED_SLOT_1;
   const myBenchSlot = isPartner ? JURO_BENCH_SLOT_2 : JURO_BENCH_SLOT_1;
@@ -448,11 +449,13 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
         hasHat,
         widthSegments: sphereWidthSegs,
         heightSegments: sphereHeightSegs,
+        modelVariant: skinPalette.modelVariant,
       }),
     [
       skinPalette.centerColor,
       skinPalette.midColor,
       skinPalette.edgeColor,
+      skinPalette.modelVariant,
       hasHat,
       sphereWidthSegs,
       sphereHeightSegs,

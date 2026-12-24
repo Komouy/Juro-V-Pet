@@ -6,6 +6,7 @@ import type { JuroSkin } from "../../data/economyCatalog";
 import { FoodProp3D, HeartPop3D } from "./FoodProp3D";
 import { ToyProp3D, MusicalNote3D, PlayBubble3D } from "./ToyProp3D";
 import { JuroHeadwear } from "./JuroHats";
+import { CatCreamCakeAccessory } from "./CatCreamCakeAccessory";
 import { JuroFishingRod } from "./JuroFishingRod";
 import { JuroCaregiverNameplate } from "./JuroCaregiverNameplate";
 import type { JuroMouthShapes } from "./juroMouthShapes";
@@ -120,7 +121,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         {/* Invisible Comfortable Hitbox (Radius 1.85) — handles all pointer raycasting cleanly */}
         <mesh
           position={[0, 0.48, 0]}
-          raycast={isFishingOnPier ? NOOP_RAYCAST : undefined}
+          raycast={isFishingOnPier ? NOOP_RAYCAST : THREE.Mesh.prototype.raycast}
           onPointerOver={onPointerOver}
           onPointerOut={onPointerOut}
           onPointerDown={onPointerDown}
@@ -161,27 +162,31 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           )}
         </mesh>
 
-        {/* Left & Right Tiny Round Dumpling Arms */}
-        <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
-          <sphereGeometry args={[0.175, 16, 14]} />
-          <meshStandardMaterial
-            color={skinPalette.limbColor}
-            roughness={0.66}
-            metalness={0.0}
-            emissive={skinPalette.emissiveColor}
-            emissiveIntensity={0.04}
-          />
-        </mesh>
-        <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
-          <sphereGeometry args={[0.175, 16, 14]} />
-          <meshStandardMaterial
-            color={skinPalette.limbColor}
-            roughness={0.66}
-            metalness={0.0}
-            emissive={skinPalette.emissiveColor}
-            emissiveIntensity={0.04}
-          />
-        </mesh>
+        {/* Left & Right Tiny Round Dumpling Arms (hidden inside cat-cream-cake sandwich) */}
+        {skinPalette.modelVariant !== "cat-cream-cake" && (
+          <>
+            <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+              <sphereGeometry args={[0.175, 16, 14]} />
+              <meshStandardMaterial
+                color={skinPalette.limbColor}
+                roughness={0.66}
+                metalness={0.0}
+                emissive={skinPalette.emissiveColor}
+                emissiveIntensity={0.04}
+              />
+            </mesh>
+            <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+              <sphereGeometry args={[0.175, 16, 14]} />
+              <meshStandardMaterial
+                color={skinPalette.limbColor}
+                roughness={0.66}
+                metalness={0.0}
+                emissive={skinPalette.emissiveColor}
+                emissiveIntensity={0.04}
+              />
+            </mesh>
+          </>
+        )}
 
         {/* === AWAKE EYES === */}
         <group ref={refs.leftEyeRef} position={[-0.39, 0.01, 1.005]} rotation={[0, -0.32, -0.02]}>
@@ -496,13 +501,19 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
             ))}
         </group>
 
-        <JuroHeadwear
-          activeHat={activeHat}
-          level={level}
-          leafUmbrellaRef={refs.leafUmbrellaRef}
-          crownRef={refs.crownRef}
-          propellerRef={refs.propellerRef}
-        />
+        {skinPalette.modelVariant === "cat-cream-cake" && (
+          <CatCreamCakeAccessory shadowsEnabled={shadowsEnabled} />
+        )}
+
+        {!skinPalette.hidesHat && (
+          <JuroHeadwear
+            activeHat={activeHat}
+            level={level}
+            leafUmbrellaRef={refs.leafUmbrellaRef}
+            crownRef={refs.crownRef}
+            propellerRef={refs.propellerRef}
+          />
+        )}
 
         {caregiverNameplate && (
           <JuroCaregiverNameplate

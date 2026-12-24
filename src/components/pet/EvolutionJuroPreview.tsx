@@ -6,6 +6,7 @@ import { SKIN_CATALOG } from "../../data/economyCatalog";
 import { buildJuroBodyGeometry } from "../../features/character/juroBodyGeometry";
 import { createMouthShapes } from "../../features/character/juroMouthShapes";
 import { JuroHeadwear } from "../../features/character/JuroHats";
+import { CatCreamCakeAccessory } from "../../features/character/CatCreamCakeAccessory";
 
 export interface EvolutionJuroPreviewProps {
   level: number;
@@ -23,12 +24,13 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
   const crownRef = useRef<THREE.Group>(null);
   const propellerRef = useRef<THREE.Group>(null);
 
-  const hasHat = Boolean(activeHat && activeHat !== "hat-none");
-
   const skinPalette = useMemo(
     () => SKIN_CATALOG.find((s) => s.id === activeSkin) ?? SKIN_CATALOG[0],
     [activeSkin]
   );
+
+  const effectiveHat = skinPalette.hidesHat ? "hat-none" : activeHat;
+  const hasHat = Boolean(effectiveHat && effectiveHat !== "hat-none");
 
   const bodyGeometry = useMemo(
     () =>
@@ -39,11 +41,13 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
         hasHat,
         widthSegments: 40,
         heightSegments: 30,
+        modelVariant: skinPalette.modelVariant,
       }),
     [
       skinPalette.centerColor,
       skinPalette.midColor,
       skinPalette.edgeColor,
+      skinPalette.modelVariant,
       hasHat,
     ]
   );
@@ -88,27 +92,31 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
         />
       </mesh>
 
-      {/* Left & Right Tiny Round Dumpling Arms */}
-      <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
-        <sphereGeometry args={[0.175, 16, 14]} />
-        <meshStandardMaterial
-          color={skinPalette.limbColor}
-          roughness={0.66}
-          metalness={0.0}
-          emissive={skinPalette.emissiveColor}
-          emissiveIntensity={0.04}
-        />
-      </mesh>
-      <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
-        <sphereGeometry args={[0.175, 16, 14]} />
-        <meshStandardMaterial
-          color={skinPalette.limbColor}
-          roughness={0.66}
-          metalness={0.0}
-          emissive={skinPalette.emissiveColor}
-          emissiveIntensity={0.04}
-        />
-      </mesh>
+      {/* Left & Right Tiny Round Dumpling Arms (hidden inside cat-cream-cake sandwich) */}
+      {skinPalette.modelVariant !== "cat-cream-cake" && (
+        <>
+          <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
+            <sphereGeometry args={[0.175, 16, 14]} />
+            <meshStandardMaterial
+              color={skinPalette.limbColor}
+              roughness={0.66}
+              metalness={0.0}
+              emissive={skinPalette.emissiveColor}
+              emissiveIntensity={0.04}
+            />
+          </mesh>
+          <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
+            <sphereGeometry args={[0.175, 16, 14]} />
+            <meshStandardMaterial
+              color={skinPalette.limbColor}
+              roughness={0.66}
+              metalness={0.0}
+              emissive={skinPalette.emissiveColor}
+              emissiveIntensity={0.04}
+            />
+          </mesh>
+        </>
+      )}
 
       {/* Exact Awake Eyes with Dual Catchlights */}
       <group position={[-0.39, 0.01, 1.005]} rotation={[0, -0.32, -0.02]}>
@@ -163,14 +171,19 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
         </mesh>
       </group>
 
-      {/* Exact Reusable 3D Hat */}
-      <JuroHeadwear
-        activeHat={activeHat}
-        level={level}
-        leafUmbrellaRef={leafUmbrellaRef}
-        crownRef={crownRef}
-        propellerRef={propellerRef}
-      />
+      {/* Custom Full-Model Costume Accessory */}
+      {skinPalette.modelVariant === "cat-cream-cake" && <CatCreamCakeAccessory />}
+
+      {/* Exact Reusable 3D Hat (hidden for full-head skins like Cat Cream Cake) */}
+      {!skinPalette.hidesHat && (
+        <JuroHeadwear
+          activeHat={effectiveHat}
+          level={level}
+          leafUmbrellaRef={leafUmbrellaRef}
+          crownRef={crownRef}
+          propellerRef={propellerRef}
+        />
+      )}
     </group>
   );
 };

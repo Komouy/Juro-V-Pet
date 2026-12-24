@@ -534,8 +534,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     if (state.unlockedSkins.includes(skinId)) return false;
 
-    // Evolution reward skins must be unlocked via claimEvolutionReward()
-    if (skin.isEvolutionReward && !skin.crystalCost) return false;
+    // Evolution / fishing reward skins must be unlocked via their dedicated flow
+    if ((skin.isEvolutionReward || skin.isFishingReward) && !skin.crystalCost) return false;
 
     if (skin.crystalCost) {
       const { crystalId, amount } = skin.crystalCost;
@@ -563,7 +563,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   equipSkin: (skinId) => {
     const state = get();
     if (!state.unlockedSkins.includes(skinId)) return false;
-    set({ activeSkin: skinId });
+    const skin = SKIN_CATALOG.find((s) => s.id === skinId);
+    set({
+      activeSkin: skinId,
+      ...(skin?.hidesHat ? { activeHat: "hat-none" } : {}),
+    });
     return true;
   },
 
@@ -667,6 +671,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!fish || !Number.isFinite(weightKg) || weightKg <= 0) return false;
 
     const cleanWeight = Math.round(weightKg * 10) / 10;
+    const firstFishingSkinId = "cat-cream-cake";
+    const shouldGrantSkin = !get().unlockedSkins.includes(firstFishingSkinId);
+
     set((s) => {
       const prev = s.caughtFish[fishId];
       return {
@@ -677,6 +684,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             bestWeight: Math.max(prev?.bestWeight ?? 0, cleanWeight),
           },
         },
+        ...(shouldGrantSkin && !s.unlockedSkins.includes(firstFishingSkinId)
+          ? { unlockedSkins: [...s.unlockedSkins, firstFishingSkinId] }
+          : {}),
       };
     });
     return true;

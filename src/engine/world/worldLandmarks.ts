@@ -128,8 +128,8 @@ export const LANDMARKS: Landmark[] = [
     name: "Api Unggun",
     subtitle: "Dapur Hangat (Masak)",
     category: "lounge",
-    position: { x: -4.5, z: 12.0 },
-    entryPoint: { x: -4.5, z: 14.2 },
+    position: { x: -5.5, z: 15.0 },
+    entryPoint: { x: -3.2, z: 15.0 },
     color: "#f97316",
     description: "Lingkaran api unggun dan bangku kayu untuk memasak hasil kebun dan ikan tangkapan.",
   },
@@ -144,9 +144,7 @@ export const STUMP_SPECS: StumpSpec[] = [
   { x: 10.6, z: -21.2, scale: 1.0, rotation: 0.8 },
 ];
 
-export const FENCE_SPECS: FenceSpec[] = [
-  { x: -2.5, z: 16.2, rotation: -0.35, panels: 2 },
-];
+export const FENCE_SPECS: FenceSpec[] = [];
 
 export const TRAIL_POINTS: Array<[number, number]> = [
   [8.6, 25.2],
@@ -315,8 +313,9 @@ export const JURO_MINE_POS = {
 } as const;
 
 export const JURO_CAMPFIRE_POS = {
-  x: -4.5,
-  z: 12.0,
+  x: -5.5,
+  z: 15.0,
+  rotationY: Math.PI / 2,
   label: "Api Unggun",
 } as const;
 

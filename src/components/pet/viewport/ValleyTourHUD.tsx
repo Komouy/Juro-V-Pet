@@ -1,4 +1,5 @@
 import React from "react";
+import { Flame } from "lucide-react";
 import {
   VALLEY_TOUR_STEPS,
   type ValleyTourIconName,
@@ -20,12 +21,18 @@ export interface ValleyTourHUDProps {
   onSkip: () => void;
 }
 
+const CampfireTourIcon: React.FC<{ size?: number; className?: string }> = ({
+  size = 20,
+  className = "",
+}) => <Flame size={size} className={`text-juro-orange ${className}`} />;
+
 const TOUR_ICONS: Record<
   ValleyTourIconName,
   React.FC<{ size?: number; className?: string }>
 > = {
   bed: RpgMoonIcon,
   trampoline: RpgArrowUpIcon,
+  campfire: CampfireTourIcon,
   farm: RpgSproutIcon,
   shop: RpgShopIcon,
   fishing: RpgFishIcon,
@@ -33,7 +40,7 @@ const TOUR_ICONS: Record<
 };
 
 /**
- * Compact bottom-center retro console bar for the 6-stop 3D Valley Tour.
+ * Compact bottom-center retro console bar for the 7-stop 3D Valley Tour.
  */
 export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
   stepIndex,

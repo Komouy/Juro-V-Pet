@@ -18,9 +18,11 @@ import {
 import {
   CRYSTAL_CATALOG,
   HAT_CATALOG,
+  SKIN_CATALOG,
   SHOP_FOODS,
   SHOP_TOYS,
   type CrystalId,
+  type JuroSkin,
 } from "../../data/economyCatalog";
 import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
@@ -48,6 +50,39 @@ export interface BackpackModalProps {
 
 const MIN_BAG_SLOTS = 8;
 
+const SkinThumbnail: React.FC<{ skin: JuroSkin; size?: number }> = ({ skin, size = 40 }) => {
+  if (skin.modelVariant === "cat-cream-cake") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 38 38" aria-hidden="true">
+        <ellipse cx="19" cy="29" rx="13" ry="4" fill="#EAA450" stroke="#18181B" strokeWidth="1.8" />
+        <ellipse cx="19" cy="22" rx="12" ry="7" fill="#FFF9EE" stroke="#18181B" strokeWidth="1.8" />
+        <circle cx="9.5" cy="23" r="3.4" fill="#DF2F2B" />
+        <circle cx="28.5" cy="23" r="3.4" fill="#DF2F2B" />
+        <path d="M7 20 C7 12, 13 9, 19 9 C25 9, 31 12, 31 20 Z" fill="#F2B463" stroke="#18181B" strokeWidth="1.8" />
+        <polygon points="9,12 11,5 15,10" fill="#F0AA56" stroke="#18181B" strokeWidth="1.6" />
+        <polygon points="29,12 27,5 23,10" fill="#F0AA56" stroke="#18181B" strokeWidth="1.6" />
+        <ellipse cx="19" cy="8.5" rx="4.5" ry="2.6" fill="#FFFDF7" stroke="#18181B" strokeWidth="1.3" />
+        <circle cx="19" cy="5" r="2.6" fill="#DF2F2B" stroke="#18181B" strokeWidth="1.2" />
+        <circle cx="16" cy="15.5" r="1" fill="#4A2B18" />
+        <circle cx="22" cy="15.5" r="1" fill="#4A2B18" />
+        <path d="M17 17.5 Q18 18.7 19 17.5 Q20 18.7 21 17.5" fill="none" stroke="#4A2B18" strokeWidth="1.1" strokeLinecap="round" />
+        <circle cx="15" cy="23.5" r="1.2" fill="#231814" />
+        <circle cx="23" cy="23.5" r="1.2" fill="#231814" />
+      </svg>
+    );
+  }
+  return (
+    <div
+      className="rounded-full border-2 border-charcoal"
+      style={{
+        width: Math.round(size * 0.8),
+        height: Math.round(size * 0.8),
+        background: `radial-gradient(circle at 38% 36%, ${skin.centerColor} 0%, ${skin.midColor} 58%, ${skin.edgeColor} 100%)`,
+      }}
+    />
+  );
+};
+
 /**
  * Stitched leather satchel / adventurer bag RPG inventory UI.
  * Displays 6 pocket tabs, a tactile square item grid, and a docked action footer.
@@ -60,6 +95,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   onFeedFish,
 }) => {
   const [activeTab, setActiveTab] = useState<BackpackTab>("hats");
+  const [styleSubTab, setStyleSubTab] = useState<"hats" | "skins">("skins");
   const [rawSelectedId, setSelectedId] = useState<string | null>(null);
   const [walletPulse, setWalletPulse] = useState(false);
   const [coinGain, setCoinGain] = useState<CoinGainEvent | null>(null);
@@ -75,12 +111,15 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
   const {
     coins,
+    unlockedSkins,
+    activeSkin,
     unlockedHats,
     activeHat,
     foodInventory,
     ownedToys,
     caughtFish,
     crystals,
+    equipSkin,
     equipHat,
     sellFish,
     sellAllFish,
@@ -101,6 +140,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
+  const ownedSkinList = useMemo(
+    () => SKIN_CATALOG.filter((s) => unlockedSkins.includes(s.id)),
+    [unlockedSkins]
+  );
   const ownedHatList = useMemo(
     () => HAT_CATALOG.filter((h) => unlockedHats.includes(h.id)),
     [unlockedHats]
@@ -157,7 +200,11 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   }, [seedInventory, cropInventory]);
 
   const activePocketIds = useMemo(() => {
-    if (activeTab === "hats") return ownedHatList.map((x) => x.id);
+    if (activeTab === "hats") {
+      return styleSubTab === "skins"
+        ? ownedSkinList.map((x) => `skin::${x.id}`)
+        : ownedHatList.map((x) => x.id);
+    }
     if (activeTab === "food") return ownedFoodList.map((x) => x.id);
     if (activeTab === "toys") return ownedToyList.map((x) => x.id);
     if (activeTab === "fish") return ownedFishList.map((x) => x.id);
@@ -165,6 +212,8 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     return ownedFarmItems.map((x) => x.id);
   }, [
     activeTab,
+    styleSubTab,
+    ownedSkinList,
     ownedHatList,
     ownedFoodList,
     ownedToyList,
@@ -195,6 +244,15 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     if (cg.activeRoomCode) {
       cg.syncCurrentState();
     }
+  };
+
+  const handleEquipSkin = (skinId: string, name: string) => {
+    if (!equipSkin(skinId)) {
+      soundEffects.playError();
+      return;
+    }
+    soundEffects.playEquip();
+    syncIfPaired("skin", `Mengganti skin Juro menjadi ${name}.`);
   };
 
   const handleEquipHat = (hatId: string, name: string) => {
@@ -285,7 +343,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     count: number;
     icon: React.ReactNode;
   }> = [
-    { id: "hats", label: "Topi", count: ownedHatList.length, icon: <RpgCrownIcon size={16} /> },
+    { id: "hats", label: "Gaya", count: ownedHatList.length + ownedSkinList.length, icon: <RpgCrownIcon size={16} /> },
     {
       id: "food",
       label: "Makan",
@@ -316,7 +374,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   // Build normalized slot cards for active pocket
   const activeCount =
     activeTab === "hats"
-      ? ownedHatList.length
+      ? styleSubTab === "skins"
+        ? ownedSkinList.length
+        : ownedHatList.length
       : activeTab === "food"
       ? ownedFoodList.length
       : activeTab === "toys"
@@ -331,6 +391,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
   const renderSlotVisual = (id: string) => {
     if (activeTab === "hats") {
+      if (styleSubTab === "skins") {
+        const skin = ownedSkinList.find((s) => `skin::${s.id}` === id);
+        return skin ? <SkinThumbnail skin={skin} size={40} /> : null;
+      }
       const hat = ownedHatList.find((h) => h.id === id);
       return hat ? <ItemIllustration id={hat.illustrationId} size={40} /> : null;
     }
@@ -403,6 +467,41 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     }
 
     if (activeTab === "hats") {
+      if (styleSubTab === "skins") {
+        const skin = ownedSkinList.find((s) => `skin::${s.id}` === selectedId);
+        if (!skin) return null;
+        const isEquipped = activeSkin === skin.id;
+        return (
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-[#7A5230]/50 flex items-center justify-center">
+                <SkinThumbnail skin={skin} size={34} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#2D1A0E] truncate">{skin.name}</div>
+                {skin.hidesHat && (
+                  <div className="font-mono-hud text-[10px] font-bold text-[#6B4B32]">
+                    Melepas topi saat dipakai
+                  </div>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={isEquipped}
+              onClick={() => handleEquipSkin(skin.id, skin.name)}
+              className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold ${
+                isEquipped
+                  ? "bg-amber-400 text-charcoal cursor-default"
+                  : "bg-juro-orange text-white cursor-pointer"
+              }`}
+            >
+              {isEquipped ? "Aktif" : "Pakai"}
+            </button>
+          </div>
+        );
+      }
+
       const hat = ownedHatList.find((h) => h.id === selectedId);
       if (!hat) return null;
       const isEquipped = activeHat === hat.id;
@@ -683,7 +782,13 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
   const slotItems: Array<{ id: string; qty?: number; equipped?: boolean; name: string }> =
     activeTab === "hats"
-      ? ownedHatList.map((h) => ({ id: h.id, equipped: activeHat === h.id, name: h.name }))
+      ? styleSubTab === "skins"
+        ? ownedSkinList.map((s) => ({
+            id: `skin::${s.id}`,
+            equipped: activeSkin === s.id,
+            name: s.name,
+          }))
+        : ownedHatList.map((h) => ({ id: h.id, equipped: activeHat === h.id, name: h.name }))
       : activeTab === "food"
       ? ownedFoodList.map((f) => ({ id: f.id, qty: foodInventory[f.id] ?? 0, name: f.name }))
       : activeTab === "toys"
@@ -805,6 +910,38 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
           {/* Square RPG Bag Slot Grid */}
           <div className="flex-1 min-h-0 overflow-y-auto p-3">
+            {activeTab === "hats" && (
+              <div className="grid grid-cols-2 gap-1.5 mb-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEffects.playClick();
+                    setStyleSubTab("skins");
+                  }}
+                  className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${
+                    styleSubTab === "skins"
+                      ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]"
+                      : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
+                  }`}
+                >
+                  Skin ({ownedSkinList.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEffects.playClick();
+                    setStyleSubTab("hats");
+                  }}
+                  className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${
+                    styleSubTab === "hats"
+                      ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]"
+                      : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
+                  }`}
+                >
+                  Topi ({ownedHatList.length})
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-4 sm:grid-cols-4 gap-2.5">
               {slotItems.map((item) => {
                 const isSelected = selectedId === item.id;

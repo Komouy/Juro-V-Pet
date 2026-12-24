@@ -55,6 +55,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
   const [stage, setStage] = useState<FishingStage>("ready");
   const [activeFish, setActiveFish] = useState<FishSpecies>(() => rollRandomFish());
   const [caughtWeight, setCaughtWeight] = useState<number>(1.0);
+  const [unlockedRewardSkinName, setUnlockedRewardSkinName] = useState<string | null>(null);
   const [missReason, setMissReason] = useState<"early" | "late" | "escaped">("escaped");
   const [reelAngleDeg, setReelAngleDeg] = useState<number>(0);
   const [simView, setSimView] = useState<FishingSimulationState>(() =>
@@ -153,7 +154,17 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
     const weight = rollFishWeight(fish);
     setCaughtWeight(weight);
 
+    const hadCatCakeSkin = useGameStore.getState().unlockedSkins.includes("cat-cream-cake");
     useGameStore.getState().addCaughtFish(fish.id, weight);
+    const unlockedNow =
+      !hadCatCakeSkin && useGameStore.getState().unlockedSkins.includes("cat-cream-cake");
+    setUnlockedRewardSkinName(unlockedNow ? "Kue Krim Kucing" : null);
+    if (unlockedNow) {
+      useGameStore
+        .getState()
+        .addLog("interaction", "Mendapatkan skin baru: Kue Krim Kucing dari tangkapan ikan pertama!");
+    }
+
     useJournalStore.getState().recordProgress("fishing", 1, fish.id);
     const totalXp = fish.xpReward + (isPerfect ? 8 : 0);
     usePetStore.getState().addXP(totalXp);
@@ -558,6 +569,14 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 </span>
               </div>
             </div>
+
+            {unlockedRewardSkinName && (
+              <div className="w-full rounded-[4px] bg-[#FFF4DE] border-2 border-juro-orange px-2.5 py-1.5 text-center">
+                <p className="font-sans text-[11px] font-bold text-charcoal">
+                  Skin Baru Terbuka: {unlockedRewardSkinName}
+                </p>
+              </div>
+            )}
 
             <div className="w-full grid grid-cols-2 gap-2 pt-1">
               <button

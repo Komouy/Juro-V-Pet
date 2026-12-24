@@ -1,5 +1,6 @@
 import {
   JURO_BED_POS,
+  JURO_CAMPFIRE_POS,
   JURO_FARM_POS,
   JURO_FISHING_PIER_POS,
   JURO_MINE_POS,
@@ -10,6 +11,7 @@ import {
 export type ValleyTourIconName =
   | "bed"
   | "trampoline"
+  | "campfire"
   | "farm"
   | "shop"
   | "fishing"
@@ -25,7 +27,7 @@ export interface ValleyTourStep {
 }
 
 /**
- * 6-stop guided 3D camera tour shown once after the first-time intro animation.
+ * 7-stop guided 3D camera tour shown once after the first-time intro animation.
  */
 export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
@@ -43,6 +45,14 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
     iconName: "trampoline",
     targetPos: [JURO_TRAMPOLINE_POS.x, 1.1, JURO_TRAMPOLINE_POS.z],
     cameraOffset: [6.5, 5.8, 7.2],
+  },
+  {
+    id: "campfire",
+    title: "Api Unggun",
+    hint: "Masak hasil kebun dan ikan menjadi hidangan bernutrisi tinggi.",
+    iconName: "campfire",
+    targetPos: [JURO_CAMPFIRE_POS.x, 0.9, JURO_CAMPFIRE_POS.z],
+    cameraOffset: [6.8, 5.4, -6.2],
   },
   {
     id: "farm",

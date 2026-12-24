@@ -22,6 +22,7 @@ export function buildJuroBodyGeometry({
   hasHat,
   widthSegments,
   heightSegments,
+  modelVariant,
 }: JuroBodyGeometryOptions): THREE.SphereGeometry {
   // Ensure enough radial segments so dumpling pleats render smoothly on all tiers
   const safeW = Math.max(widthSegments, 36);
@@ -38,6 +39,7 @@ export function buildJuroBodyGeometry({
   const cCrease = new THREE.Color(edgeColor).multiplyScalar(0.84);
   const tempColor = new THREE.Color();
 
+  const isCatCreamCake = modelVariant === "cat-cream-cake";
   const pleatCount = 11;
 
   for (let i = 0; i < pos.count; i++) {
@@ -45,13 +47,20 @@ export function buildJuroBodyGeometry({
 
     const angle = Math.atan2(v.z, v.x);
 
-    // 1. Plump dumpling belly proportions
-    v.x *= 1.12;
-    v.y *= 0.90;
-    v.z *= 1.06;
+    // 1. Plump dumpling belly proportions (wider soft cream cushion for cat-cream-cake)
+    if (isCatCreamCake) {
+      v.x *= 1.18;
+      v.y *= 0.66;
+      v.z *= 1.055;
+      v.y -= 0.06;
+    } else {
+      v.x *= 1.12;
+      v.y *= 0.90;
+      v.z *= 1.06;
+    }
 
-    // 2. Smoothly flatten bottom base so Juro rests snugly on the ground
-    if (v.y < -0.45) {
+    // 2. Smoothly flatten bottom base so Juro rests snugly on the ground / cake base
+    if (!isCatCreamCake && v.y < -0.45) {
       const flat = (-v.y - 0.45) / 0.45;
       v.y += flat * 0.14;
       v.x *= 1 + flat * 0.04;
@@ -60,8 +69,8 @@ export function buildJuroBodyGeometry({
 
     let creaseShade = 0;
 
-    // 3. Soft pinched crown & radial pleats (flattened cleanly when wearing hats)
-    if (!hasHat && v.y > 0.16) {
+    // 3. Soft pinched crown & radial pleats (skipped for cat-cream-cake, flattened for hats)
+    if (!isCatCreamCake && !hasHat && v.y > 0.16) {
       const upperT = THREE.MathUtils.clamp((v.y - 0.16) / 0.74, 0, 1);
       const pinchT = Math.pow(upperT, 1.55);
 
@@ -89,7 +98,7 @@ export function buildJuroBodyGeometry({
       if (pleatWave < 0) {
         creaseShade = (-pleatWave) * pleatEnv * 0.52;
       }
-    } else if (hasHat && v.y > 0.52) {
+    } else if (!isCatCreamCake && hasHat && v.y > 0.52) {
       // Gently flatten upper dome so hats sit flush without clipping
       const topH = (v.y - 0.52) / 0.38;
       v.y -= topH * topH * 0.12;

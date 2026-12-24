@@ -55,10 +55,10 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
   // Bouncy Mushroom Trampoline (North-West grassy clearing)
   { x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, radius: 1.25, topY: 3.0, tag: "trampoline" },
 
-  // Api Unggun (stone firepit + flanking wooden log seats, midpoint between Telescope & Bed)
+  // Api Unggun (stone firepit + flanking wooden log seats rotated 90 deg)
   { x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z, radius: 0.95, topY: 2.2 },
-  { x: JURO_CAMPFIRE_POS.x - 1.75, z: JURO_CAMPFIRE_POS.z, radius: 0.72, topY: 1.8 },
-  { x: JURO_CAMPFIRE_POS.x + 1.75, z: JURO_CAMPFIRE_POS.z, radius: 0.72, topY: 1.8 },
+  { x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z - 1.75, radius: 0.72, topY: 1.8 },
+  { x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z + 1.75, radius: 0.72, topY: 1.8 },
 
   // Kios Bibi Flora (Seed NPC beside Farm)
   { x: JURO_SEED_NPC_POS.x, z: JURO_SEED_NPC_POS.z, radius: 1.75, topY: 3.8 },

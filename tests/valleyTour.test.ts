@@ -12,9 +12,9 @@ describe("Valley Guided Tour", () => {
     });
   });
 
-  it("covers all 6 core landmarks inside the playable island radius", () => {
+  it("covers all 7 core landmarks inside the playable island radius", () => {
     const ids = VALLEY_TOUR_STEPS.map((s) => s.id);
-    expect(ids).toEqual(["bed", "trampoline", "farm", "shop", "fishing", "mine"]);
+    expect(ids).toEqual(["bed", "trampoline", "campfire", "farm", "shop", "fishing", "mine"]);
 
     for (const step of VALLEY_TOUR_STEPS) {
       const dist = Math.hypot(step.targetPos[0], step.targetPos[2]);

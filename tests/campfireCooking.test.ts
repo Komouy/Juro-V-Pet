@@ -22,13 +22,24 @@ describe("Campfire Landmark & Cooking System (Pilar 2)", () => {
     usePetStore.setState({ hunger: 30, happiness: 30, xp: 0 });
   });
 
-  it("places Api Unggun right at the midpoint between Telescope Bench and Sofa Bed with solid obstacles", () => {
-    expect(JURO_CAMPFIRE_POS.x).toBe(-4.5);
-    expect(JURO_CAMPFIRE_POS.z).toBe(12.0);
+  it("places Api Unggun behind the clearing rotated 90 degrees with solid obstacles", () => {
+    expect(JURO_CAMPFIRE_POS.x).toBe(-5.5);
+    expect(JURO_CAMPFIRE_POS.z).toBe(15.0);
+    expect(JURO_CAMPFIRE_POS.rotationY).toBeCloseTo(Math.PI / 2);
     expect(LANDMARKS.some((l) => l.id === "campfire")).toBe(true);
     expect(
       MAP_OBSTACLES.some(
         (o) => Math.hypot(o.x - JURO_CAMPFIRE_POS.x, o.z - JURO_CAMPFIRE_POS.z) < 0.1
+      )
+    ).toBe(true);
+    expect(
+      MAP_OBSTACLES.some(
+        (o) => Math.hypot(o.x - JURO_CAMPFIRE_POS.x, o.z - (JURO_CAMPFIRE_POS.z - 1.75)) < 0.1
+      )
+    ).toBe(true);
+    expect(
+      MAP_OBSTACLES.some(
+        (o) => Math.hypot(o.x - JURO_CAMPFIRE_POS.x, o.z - (JURO_CAMPFIRE_POS.z + 1.75)) < 0.1
       )
     ).toBe(true);
     const col = resolveHorizontalCollisions(JURO_CAMPFIRE_POS.x, JURO_CAMPFIRE_POS.z, BASE_GROUND_Y, 0.4);

@@ -15,7 +15,7 @@ export interface ShopSkinsTabProps {
 
 /**
  * Accessories customization tab (hat collection).
- * Full-model character skins with custom shapes & accessories will be added here later.
+ * Full-model character skins are managed from the Backpack.
  */
 export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
   coins,

@@ -42,9 +42,11 @@ export interface JuroSkin {
     amount: number;
   } | null;
   isEvolutionReward?: boolean;
+  isFishingReward?: boolean;
+  hidesHat?: boolean;
   requiredLevel?: number;
   // 3D model variant hook for future full-model skins (different geometry & accessories)
-  modelVariant?: "dumpling" | string;
+  modelVariant?: "dumpling" | "cat-cream-cake" | string;
   // 3D material palette
   centerColor: string;
   midColor: string;
@@ -128,6 +130,21 @@ export const SKIN_CATALOG: JuroSkin[] = [
     edgeColor: "#E11D48",
     limbColor: "#F43F5E",
     emissiveColor: "#BE123C",
+  },
+  {
+    id: "cat-cream-cake",
+    name: "Kue Krim Kucing",
+    colorA: "#F2B463",
+    colorB: "#FFF8EC",
+    crystalCost: null,
+    isFishingReward: true,
+    hidesHat: true,
+    modelVariant: "cat-cream-cake",
+    centerColor: "#FFF9EE",
+    midColor: "#FCECD2",
+    edgeColor: "#EAA450",
+    limbColor: "#F2B463",
+    emissiveColor: "#D98A36",
   },
 ];
 

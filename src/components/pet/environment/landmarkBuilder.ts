@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   FENCE_SPECS,
+  JURO_CAMPFIRE_POS,
   JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
   LANDMARKS,
@@ -795,11 +796,12 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
   // --- H. API UNGGUN & TEMPAT DUDUK (Midpoint between Telescope Bench & Sofa Bed) ---
   {
-    const cfX = -4.5;
-    const cfZ = 12.0;
+    const cfX = JURO_CAMPFIRE_POS.x;
+    const cfZ = JURO_CAMPFIRE_POS.z;
     const cfY = groundHeightAt(cfX, cfZ);
     const campfire = new THREE.Group();
     campfire.position.set(cfX, cfY, cfZ);
+    campfire.rotation.y = JURO_CAMPFIRE_POS.rotationY;
 
     // Ring of 8 cozy rounded river stones
     const stoneRingGeo = trackGeo(new THREE.DodecahedronGeometry(0.2, 0));
@@ -850,6 +852,79 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     );
     innerFlame.position.y = 0.4;
     campfire.add(innerFlame);
+
+    // Rustic wooden A-frame/crossbar support stand over the campfire
+    const postGeo = trackGeo(new THREE.CylinderGeometry(0.055, 0.068, 1.72, 6));
+    for (const px of [-0.95, 0.95]) {
+      const postA = new THREE.Mesh(postGeo, woodMat);
+      postA.position.set(px, 0.78, -0.26);
+      postA.rotation.x = 0.22;
+      postA.castShadow = shadowsEnabled;
+      campfire.add(postA);
+
+      const postB = new THREE.Mesh(postGeo, woodMat);
+      postB.position.set(px, 0.78, 0.26);
+      postB.rotation.x = -0.22;
+      postB.castShadow = shadowsEnabled;
+      campfire.add(postB);
+    }
+
+    const crossbar = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.058, 0.058, 2.15, 7)),
+      woodMat
+    );
+    crossbar.position.set(0, 1.54, 0);
+    crossbar.rotation.z = Math.PI / 2;
+    crossbar.castShadow = shadowsEnabled;
+    campfire.add(crossbar);
+
+    // Iron hook rod hanging down from the crossbar
+    const hookRod = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 6)),
+      darkIronMat
+    );
+    hookRod.position.set(0, 1.32, 0);
+    campfire.add(hookRod);
+
+    // Hanging cast-iron cooking cauldron pot
+    const potGroup = new THREE.Group();
+    potGroup.position.set(0, 0.92, 0);
+
+    const potBody = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.38, 14, 10, 0, Math.PI * 2, Math.PI * 0.28, Math.PI * 0.72)),
+      darkIronMat
+    );
+    potBody.scale.set(1.0, 0.88, 1.0);
+    potBody.castShadow = shadowsEnabled;
+    potGroup.add(potBody);
+
+    const potRim = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(0.31, 0.042, 8, 16)),
+      darkIronMat
+    );
+    potRim.position.y = 0.21;
+    potRim.rotation.x = Math.PI / 2;
+    potGroup.add(potRim);
+
+    const stewMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: "#fb923c" })
+    );
+    const stewSurface = new THREE.Mesh(
+      trackGeo(new THREE.CircleGeometry(0.285, 14)),
+      stewMat
+    );
+    stewSurface.position.y = 0.19;
+    stewSurface.rotation.x = -Math.PI / 2;
+    potGroup.add(stewSurface);
+
+    const bailHandle = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(0.34, 0.024, 6, 16, Math.PI)),
+      darkIronMat
+    );
+    bailHandle.position.y = 0.21;
+    potGroup.add(bailHandle);
+
+    campfire.add(potGroup);
 
     // Two flanking rustic log benches facing the fire
     const seatGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.26, 1.7, 8));
