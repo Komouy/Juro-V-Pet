@@ -610,9 +610,9 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     const crateMat = trackMat(new THREE.MeshStandardMaterial({ color: "#b57d47", roughness: 0.8 }));
     const bambooMat = trackMat(new THREE.MeshStandardMaterial({ color: "#caa24e", roughness: 0.58 }));
 
-    // 4 Support pilings anchored into riverbed/shore
+    // 6 Support pilings anchored into riverbed/shore (widened 3.8m deck for dual-Juro fishing)
     const pilingGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.13, 1.85, 8));
-    for (const px of [-0.88, 0.88]) {
+    for (const px of [-1.78, 0, 1.78]) {
       for (const pz of [-0.95, 0.95]) {
         const piling = new THREE.Mesh(pilingGeo, woodMat);
         piling.position.set(px, -0.38, pz);
@@ -622,8 +622,8 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       }
     }
 
-    // Wooden plank deck (length 2.4m along local Z pointing out over river, width 2.1m)
-    const plankGeo = trackGeo(new THREE.BoxGeometry(2.05, 0.12, 0.34));
+    // Wooden plank deck (length 2.4m along local Z pointing out over river, width 3.85m)
+    const plankGeo = trackGeo(new THREE.BoxGeometry(3.85, 0.12, 0.34));
     for (let i = 0; i < 6; i++) {
       const plank = new THREE.Mesh(plankGeo, plankMat);
       plank.position.set(0, JURO_FISHING_PIER_POS.deckY - 0.04, -0.95 + i * 0.38);
@@ -633,9 +633,9 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       pierGroup.add(plank);
     }
 
-    // Stringer beams under deck
+    // Stringer beams under widened deck
     const beamGeo = trackGeo(new THREE.BoxGeometry(0.14, 0.14, 2.35));
-    for (const bx of [-0.78, 0.78]) {
+    for (const bx of [-1.62, 0, 1.62]) {
       const beam = new THREE.Mesh(beamGeo, woodMat);
       beam.position.set(bx, JURO_FISHING_PIER_POS.deckY - 0.14, 0);
       pierGroup.add(beam);
@@ -643,7 +643,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     // Mooring bollards on tip corners + side safety rope post
     const bollardGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.12, 0.62, 8));
-    for (const bx of [-0.88, 0.88]) {
+    for (const bx of [-1.78, 1.78]) {
       const bollard = new THREE.Mesh(bollardGeo, woodMat);
       bollard.position.set(bx, JURO_FISHING_PIER_POS.deckY + 0.25, 0.96);
       bollard.castShadow = shadowsEnabled;
@@ -653,25 +653,25 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     // Side rope railing on left edge
     const sidePost = new THREE.Mesh(bollardGeo, woodMat);
-    sidePost.position.set(-0.88, JURO_FISHING_PIER_POS.deckY + 0.25, -0.95);
+    sidePost.position.set(-1.78, JURO_FISHING_PIER_POS.deckY + 0.25, -0.95);
     sidePost.castShadow = shadowsEnabled;
     pierGroup.add(sidePost);
 
     const railRope = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.035, 0.035, 1.92, 6)), ropeMat);
     railRope.rotation.x = Math.PI / 2;
-    railRope.position.set(-0.88, JURO_FISHING_PIER_POS.deckY + 0.45, 0);
+    railRope.position.set(-1.78, JURO_FISHING_PIER_POS.deckY + 0.45, 0);
     pierGroup.add(railRope);
 
     // Tackle crate + bamboo fishing rod propped on right front corner
     const crate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.3, 0.34)), crateMat);
-    crate.position.set(0.68, JURO_FISHING_PIER_POS.deckY + 0.15, 0.42);
+    crate.position.set(1.52, JURO_FISHING_PIER_POS.deckY + 0.15, 0.42);
     crate.rotation.y = 0.3;
     crate.castShadow = shadowsEnabled;
     crate.userData.landmarkId = "fishing_pier";
     pierGroup.add(crate);
 
     const rodGroup = new THREE.Group();
-    rodGroup.position.set(0.84, JURO_FISHING_PIER_POS.deckY + 0.38, 0.92);
+    rodGroup.position.set(1.72, JURO_FISHING_PIER_POS.deckY + 0.38, 0.92);
     rodGroup.rotation.set(0.45, 0.12, -0.14);
     const rodPole = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.014, 0.032, 1.65, 6)), bambooMat);
     rodPole.position.y = 0.62;
@@ -793,14 +793,99 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     rootGroup.add(fenceRailInst);
   }
 
-  // --- H. INTERACTIVE HITBOXES ---
+  // --- H. API UNGGUN & TEMPAT DUDUK (Midpoint between Telescope Bench & Sofa Bed) ---
+  {
+    const cfX = -4.5;
+    const cfZ = 12.0;
+    const cfY = groundHeightAt(cfX, cfZ);
+    const campfire = new THREE.Group();
+    campfire.position.set(cfX, cfY, cfZ);
+
+    // Ring of 8 cozy rounded river stones
+    const stoneRingGeo = trackGeo(new THREE.DodecahedronGeometry(0.2, 0));
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      const stone = new THREE.Mesh(stoneRingGeo, stoneMat);
+      stone.position.set(Math.cos(angle) * 0.68, 0.1, Math.sin(angle) * 0.68);
+      stone.scale.set(1.15, 0.72, 1.0);
+      stone.castShadow = shadowsEnabled;
+      campfire.add(stone);
+    }
+
+    // Dark ash base pad
+    const ashMesh = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.62, 0.66, 0.05, 10)),
+      darkIronMat
+    );
+    ashMesh.position.y = 0.025;
+    campfire.add(ashMesh);
+
+    // Crossed firewood logs
+    const logGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.09, 0.92, 6));
+    const logA = new THREE.Mesh(logGeo, woodMat);
+    logA.position.y = 0.16;
+    logA.rotation.set(0.22, 0.3, Math.PI / 2);
+    campfire.add(logA);
+    const logB = new THREE.Mesh(logGeo, woodMat);
+    logB.position.y = 0.18;
+    logB.rotation.set(-0.22, -0.9, Math.PI / 2);
+    campfire.add(logB);
+
+    // Stylized glowing low-poly flame cones (zero extra shadow maps)
+    const outerFlameMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: "#f97316" })
+    );
+    const innerFlameMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: "#fde047" })
+    );
+    const outerFlame = new THREE.Mesh(
+      trackGeo(new THREE.ConeGeometry(0.32, 0.72, 7)),
+      outerFlameMat
+    );
+    outerFlame.position.y = 0.48;
+    campfire.add(outerFlame);
+    const innerFlame = new THREE.Mesh(
+      trackGeo(new THREE.ConeGeometry(0.18, 0.48, 6)),
+      innerFlameMat
+    );
+    innerFlame.position.y = 0.4;
+    campfire.add(innerFlame);
+
+    // Two flanking rustic log benches facing the fire
+    const seatGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.26, 1.7, 8));
+    for (const sx of [-1.75, 1.75]) {
+      const seat = new THREE.Mesh(seatGeo, woodMat);
+      seat.position.set(sx, 0.24, 0);
+      seat.rotation.x = Math.PI / 2;
+      seat.castShadow = shadowsEnabled;
+      seat.receiveShadow = shadowsEnabled;
+      campfire.add(seat);
+    }
+
+    registerPointLight(4, campfire, "#ff9d42", 1.5, 14, 1.4, 0, 0.9, 0);
+    createGroundLightPool(campfire, 0, 0.05, 2.2, 0.35, true);
+    disableRaycast(campfire);
+    rootGroup.add(campfire);
+  }
+
+  // --- I. INTERACTIVE HITBOXES ---
   const landmarkHitboxes: THREE.Mesh[] = [];
   const hitboxMat = trackMat(new THREE.MeshBasicMaterial({ visible: false }));
   for (const lm of LANDMARKS) {
-    if (lm.id === "cafe" || lm.id === "tunnel") {
+    if (lm.id === "cafe" || lm.id === "tunnel" || lm.id === "campfire") {
       const gy = walkableHeightAt(lm.position.x, lm.position.z);
-      const hb = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(2.6, 2.6, 4.2, 8)), hitboxMat);
-      hb.position.set(lm.position.x, gy + 2.0, lm.position.z);
+      const hb = new THREE.Mesh(
+        trackGeo(
+          new THREE.CylinderGeometry(
+            lm.id === "campfire" ? 2.2 : 2.6,
+            lm.id === "campfire" ? 2.2 : 2.6,
+            lm.id === "campfire" ? 2.4 : 4.2,
+            8
+          )
+        ),
+        hitboxMat
+      );
+      hb.position.set(lm.position.x, gy + (lm.id === "campfire" ? 1.1 : 2.0), lm.position.z);
       hb.userData.landmarkId = lm.id;
       rootGroup.add(hb);
       landmarkHitboxes.push(hb);
@@ -829,7 +914,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
   landmarkHitboxes.push(trampHb);
 
   const pierHb = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(2.5, 1.5, 2.7)),
+    trackGeo(new THREE.BoxGeometry(4.2, 1.5, 2.7)),
     hitboxMat
   );
   pierHb.position.set(

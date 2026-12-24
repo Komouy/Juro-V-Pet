@@ -27,11 +27,16 @@ export function buildRetroWorld(
   const maxPointLights = Math.max(0, opts.maxPointLights ?? (shadowsEnabled ? 5 : 1));
   const rainCount = Math.max(40, opts.rainCount ?? 260);
   const terrainSegments = opts.terrainSegments ?? 96;
+  const isSnowWorld = Boolean(opts.isSnowWorld);
 
   const ctx = createWorldBuildContext(scene, textures, shadowsEnabled, maxPointLights);
-  const { terrainMesh, waterMesh, waterfall, kois } = buildTerrainAndWater(ctx, terrainSegments);
+  const { terrainMesh, waterMesh, waterfall, kois } = buildTerrainAndWater(
+    ctx,
+    terrainSegments,
+    isSnowWorld
+  );
   const landmarkHitboxes = buildLandmarks(ctx);
-  const rain = buildPropsAndRain(ctx, rainCount);
+  const rain = buildPropsAndRain(ctx, rainCount, isSnowWorld);
 
   return {
     rootGroup: ctx.rootGroup,

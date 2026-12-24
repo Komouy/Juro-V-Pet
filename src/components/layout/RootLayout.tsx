@@ -1,11 +1,15 @@
-import React, { useEffect } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Navbar } from "./Navbar";
-import { MobileNav } from "./MobileNav";
 import { PixelToast } from "../ui/PixelToast";
-import { CaregiverHubModal } from "../caregiver/CaregiverHubModal";
-import { CaregiverJournalModal } from "../journal/CaregiverJournalModal";
 import { HomePage } from "../../pages/HomePage";
+
+const CaregiverHubModal = lazy(() =>
+  import("../caregiver/CaregiverHubModal").then((m) => ({ default: m.CaregiverHubModal }))
+);
+const CaregiverJournalModal = lazy(() =>
+  import("../journal/CaregiverJournalModal").then((m) => ({ default: m.CaregiverJournalModal }))
+);
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { useJournalStore } from "../../stores/journalStore";
 import { useUIStore } from "../../stores/uiStore";
@@ -60,14 +64,18 @@ export const RootLayout: React.FC = () => {
     <div className="h-dvh overflow-hidden flex flex-col bg-[#F4EFE6] text-charcoal dark:bg-[#09090B] dark:text-[#F4F4F5] transition-colors duration-150">
       {!isFullscreenGuide && <Navbar />}
       <PixelToast />
-      <CaregiverHubModal isOpen={isHubModalOpen} onClose={closeHubModal} />
-      <CaregiverJournalModal isOpen={isJournalOpen} onClose={closeJournal} />
+      {isHubModalOpen && (
+        <Suspense fallback={null}>
+          <CaregiverHubModal isOpen={isHubModalOpen} onClose={closeHubModal} />
+        </Suspense>
+      )}
+      {isJournalOpen && (
+        <Suspense fallback={null}>
+          <CaregiverJournalModal isOpen={isJournalOpen} onClose={closeJournal} />
+        </Suspense>
+      )}
 
-      <div
-        className={`relative flex-1 min-h-0 w-full flex flex-col ${
-          isFullscreenGuide ? "" : "pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0"
-        }`}
-      >
+      <div className="relative flex-1 min-h-0 w-full flex flex-col">
         {/* Persistent Live 3D Juro Viewport (pauses WebGL loop while overlay or modal covers screen) */}
         <HomePage isPaused={isOverlayOpen || isHubModalOpen || isJournalOpen} />
 
@@ -78,7 +86,7 @@ export const RootLayout: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="absolute inset-0 z-40 flex items-center justify-center p-2.5 pb-[calc(4.25rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6 bg-charcoal/55 animate-fade-in"
+            className="absolute inset-0 z-40 flex items-center justify-center p-2.5 sm:p-5 md:p-6 bg-charcoal/55 animate-fade-in"
             role="dialog"
             aria-modal="true"
           >
@@ -95,8 +103,6 @@ export const RootLayout: React.FC = () => {
           </div>
         )}
       </div>
-
-      {!isFullscreenGuide && <MobileNav />}
     </div>
   );
 };

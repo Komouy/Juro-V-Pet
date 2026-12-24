@@ -74,6 +74,7 @@ export interface WorldBuildOptions {
   shadowsEnabled?: boolean;
   maxPointLights?: number;
   rainCount?: number;
+  isSnowWorld?: boolean;
 }
 
 export interface PointLightCandidate {

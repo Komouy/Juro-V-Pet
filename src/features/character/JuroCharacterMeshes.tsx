@@ -255,7 +255,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         </group>
 
         {/* === MOUTHS (positioned flush in front of dumpling surface z ~= 1.057) === */}
-        <group ref={refs.mouthGroupRef} position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]}>
+        <group ref={refs.mouthGroupRef} position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]}>
           <mesh>
             <shapeGeometry args={[mouthShapes.mouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
@@ -266,28 +266,28 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           </mesh>
         </group>
 
-        <group ref={refs.hungryMouthGroupRef} position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]} visible={false}>
+        <group ref={refs.hungryMouthGroupRef} position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.hungryMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.poutMouthGroupRef} position={[0, -0.04, 1.074]} rotation={[0.06, 0, 0]} visible={false}>
+        <group ref={refs.poutMouthGroupRef} position={[0, -0.04, 1.078]} rotation={[0.06, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.poutMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.flatMouthGroupRef} position={[0, -0.045, 1.074]} rotation={[0.06, 0, 0]} visible={false}>
+        <group ref={refs.flatMouthGroupRef} position={[0, -0.045, 1.078]} rotation={[0.06, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.flatMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.sleepyMouthGroupRef} position={[0, -0.055, 1.072]} rotation={[0.08, 0, 0]} visible={false}>
+        <group ref={refs.sleepyMouthGroupRef} position={[0, -0.055, 1.078]} rotation={[0.08, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.sleepyMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />

@@ -6,6 +6,8 @@ import {
   getDayTimeWeather,
   isNightWeather,
   isRainingWeather,
+  isSnowSeasonDate,
+  isSnowingWeather,
   normalizeWeather,
 } from "../src/types/ui";
 import { getTimePhaseFromDate } from "../src/utils/timeOfDay";
@@ -42,9 +44,10 @@ describe("Dynamic Weather & Ambience System", () => {
     });
     useUIStore.getState().syncAutoWeather(now, () => 0.05);
     expect(useUIStore.getState().autoRaining).toBe(true);
-    expect(isRainingWeather(useUIStore.getState().weather, useUIStore.getState().autoRaining)).toBe(
-      true
-    );
+    const midYear = new Date(2026, 6, 15, 12, 0, 0);
+    expect(
+      isRainingWeather(useUIStore.getState().weather, useUIStore.getState().autoRaining, midYear)
+    ).toBe(true);
   });
 
   it("aligns rainy atmosphere lighting and night flag with the active time-of-day", () => {
@@ -93,6 +96,23 @@ describe("Dynamic Weather & Ambience System", () => {
     expect(isWaterAt(-3.2, -3.2)).toBe(true); // Open canal crossing (bridge removed)
     expect(isWaterAt(0, 0)).toBe(true); // Center of diagonal canal
     expect(isWaterAt(9.5, 9.5)).toBe(true); // Lotus & duck pond
+  });
+
+  it("enables year-end snow season automatically from December 24 through December 31", () => {
+    const dec23 = new Date(2026, 11, 23, 12, 0, 0);
+    const dec24 = new Date(2026, 11, 24, 12, 0, 0);
+    const dec31 = new Date(2026, 11, 31, 23, 59, 0);
+    const jan1 = new Date(2027, 0, 1, 0, 0, 0);
+
+    expect(isSnowSeasonDate(dec23)).toBe(false);
+    expect(isSnowSeasonDate(dec24)).toBe(true);
+    expect(isSnowSeasonDate(dec31)).toBe(true);
+    expect(isSnowSeasonDate(jan1)).toBe(false);
+
+    expect(isSnowingWeather("auto", dec24)).toBe(true);
+    expect(isRainingWeather("auto", true, dec24)).toBe(false);
+    expect(isSnowingWeather("auto", jan1)).toBe(false);
+    expect(isRainingWeather("auto", true, jan1)).toBe(true);
   });
 
   it("only shows green leaf parasol in the rain when Juro is not wearing any hat", () => {

@@ -123,6 +123,16 @@ export const LANDMARKS: Landmark[] = [
     color: "#73bd48",
     description: "Puncak tebing selatan dengan bangku kayu, papan arah, dan teleskop pemandangan.",
   },
+  {
+    id: "campfire",
+    name: "Api Unggun",
+    subtitle: "Dapur Hangat (Masak)",
+    category: "lounge",
+    position: { x: -4.5, z: 12.0 },
+    entryPoint: { x: -4.5, z: 14.2 },
+    color: "#f97316",
+    description: "Lingkaran api unggun dan bangku kayu untuk memasak hasil kebun dan ikan tangkapan.",
+  },
 ];
 
 export const STEPPING_STONES: SteppingStone[] = [];
@@ -304,6 +314,12 @@ export const JURO_MINE_POS = {
   label: "Gerbang Tambang",
 } as const;
 
+export const JURO_CAMPFIRE_POS = {
+  x: -4.5,
+  z: 12.0,
+  label: "Api Unggun",
+} as const;
+
 export const JURO_FISHING_PIER_POS = {
   x: 14.1,
   z: 17.15,
@@ -314,6 +330,23 @@ export const JURO_FISHING_PIER_POS = {
   deckY: 0.24,
   rotY: Math.atan2(0.7, -0.714),
   label: "Dermaga Sungai",
+} as const;
+
+const pierCos = Math.cos(JURO_FISHING_PIER_POS.rotY);
+const pierSin = Math.sin(JURO_FISHING_PIER_POS.rotY);
+
+export const JURO_FISHING_PIER_SLOT_1 = {
+  x: Number((JURO_FISHING_PIER_POS.x + -0.95 * pierCos).toFixed(2)),
+  z: Number((JURO_FISHING_PIER_POS.z - -0.95 * pierSin).toFixed(2)),
+  deckY: JURO_FISHING_PIER_POS.deckY,
+  label: "Slot Mancing Pet 1 (Kiri)",
+} as const;
+
+export const JURO_FISHING_PIER_SLOT_2 = {
+  x: Number((JURO_FISHING_PIER_POS.x + 0.95 * pierCos).toFixed(2)),
+  z: Number((JURO_FISHING_PIER_POS.z - 0.95 * pierSin).toFixed(2)),
+  deckY: JURO_FISHING_PIER_POS.deckY,
+  label: "Slot Mancing Pet 2 (Kanan)",
 } as const;
 
 export const RIVER_CONTROL_POINTS: ReadonlyArray<readonly [number, number]> = [

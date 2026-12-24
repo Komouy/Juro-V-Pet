@@ -21,6 +21,7 @@ import { buildRetroWorld, type BuiltWorld } from "./environment/mapWorldBuilder"
 import {
   type WeatherMode,
   isRainingWeather,
+  isSnowSeasonDate,
   normalizeWeather,
 } from "../../types/ui";
 import type { GraphicsProfile } from "../../engine/world/graphicsProfile";
@@ -38,6 +39,7 @@ interface OutdoorEnvironmentProps {
   introProgressRef?: React.RefObject<number>;
   onOpenShop?: () => void;
   onOpenMine?: () => void;
+  onOpenCampfire?: () => void;
   onBedClick?: () => void;
   isBenchMenuOpen?: boolean;
   onBenchClick?: () => void;
@@ -70,6 +72,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     graphicsProfile,
     onOpenShop,
     onOpenMine,
+    onOpenCampfire,
     onBedClick,
     isBenchMenuOpen = false,
     onBenchClick,
@@ -124,6 +127,8 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     const maxPointLights = graphicsProfile?.maxPointLights ?? 3;
     const rainCount = graphicsProfile?.rainCount ?? 200;
     const anisotropyTarget = graphicsProfile?.anisotropy ?? 4;
+    const isSnowWorld =
+      weather === "salju" || (isSnowSeasonDate() && weather !== "hujan");
 
     // Build the complete 3D Storybook world with pixel-art canvas textures scaled to graphics profile
     const { group, textures, built } = useMemo(() => {
@@ -134,9 +139,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         shadowsEnabled,
         maxPointLights,
         rainCount,
+        isSnowWorld,
       });
       return { group: g, textures: tex, built: b };
-    }, [terrainSegments, shadowsEnabled, maxPointLights, rainCount]);
+    }, [terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld]);
 
     useEffect(() => {
       const maxSupported =
@@ -203,7 +209,8 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           landmarkId === "bed" ||
           landmarkId === "overlook" ||
           landmarkId === "trampoline" ||
-          landmarkId === "fishing_pier";
+          landmarkId === "fishing_pier" ||
+          landmarkId === "campfire";
 
         if (isInteractive) {
           e.stopPropagation();
@@ -213,6 +220,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           }
           if (landmarkId === "tunnel") {
             onOpenMine?.();
+            return;
+          }
+          if (landmarkId === "campfire") {
+            onOpenCampfire?.();
             return;
           }
           if (landmarkId === "bed") {
@@ -242,6 +253,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       [
         onOpenShop,
         onOpenMine,
+        onOpenCampfire,
         onBedClick,
         onBenchClick,
         onTrampolineClick,

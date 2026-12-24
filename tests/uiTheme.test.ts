@@ -20,18 +20,9 @@ describe("UI Store & Theme Mode", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
-  it("toggles theme to dark and adds .dark class to documentElement", () => {
+  it("keeps light theme locked even if toggleTheme is invoked", () => {
     useUIStore.getState().toggleTheme();
 
-    expect(useUIStore.getState().theme).toBe("dark");
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-  });
-
-  it("toggles back to light and removes .dark class", () => {
-    useUIStore.getState().toggleTheme(); // to dark
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-
-    useUIStore.getState().toggleTheme(); // back to light
     expect(useUIStore.getState().theme).toBe("light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });

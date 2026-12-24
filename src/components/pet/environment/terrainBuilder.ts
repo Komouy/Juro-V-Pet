@@ -29,7 +29,8 @@ export interface TerrainAndWaterResult {
  */
 export function buildTerrainAndWater(
   ctx: WorldBuildContext,
-  terrainSegments: number
+  terrainSegments: number,
+  isSnowWorld = false
 ): TerrainAndWaterResult {
   const { rootGroup, textures, shadowsEnabled, trackGeo, trackMat } = ctx;
 
@@ -106,14 +107,14 @@ export function buildTerrainAndWater(
   const normAttr = terrainGeo.attributes.normal as THREE.BufferAttribute;
   const colorArray = new Float32Array(posAttr.count * 3);
 
-  const cMeadowBase = new THREE.Color("#7ec254");
-  const cGrassPatch = new THREE.Color("#64ab3f");
-  const cGrassHillTop = new THREE.Color("#95d462");
-  const cWoodlandRim = new THREE.Color("#5ca33b");
-  const cTrailCore = new THREE.Color("#dfb263");
-  const cTrailEdge = new THREE.Color("#bd8a3f");
-  const cCliffEarth = new THREE.Color("#a67543");
-  const cSandBank = new THREE.Color("#bfa473");
+  const cMeadowBase = new THREE.Color(isSnowWorld ? "#eef4fa" : "#7ec254");
+  const cGrassPatch = new THREE.Color(isSnowWorld ? "#dbe6f2" : "#64ab3f");
+  const cGrassHillTop = new THREE.Color(isSnowWorld ? "#f8fafc" : "#95d462");
+  const cWoodlandRim = new THREE.Color(isSnowWorld ? "#cbd8e6" : "#5ca33b");
+  const cTrailCore = new THREE.Color(isSnowWorld ? "#c9b89f" : "#dfb263");
+  const cTrailEdge = new THREE.Color(isSnowWorld ? "#b3a592" : "#bd8a3f");
+  const cCliffEarth = new THREE.Color(isSnowWorld ? "#94a3b8" : "#a67543");
+  const cSandBank = new THREE.Color(isSnowWorld ? "#cbd5e1" : "#bfa473");
   const cDeepBed = new THREE.Color("#3b799c");
   const cTemp = new THREE.Color();
 
@@ -167,9 +168,9 @@ export function buildTerrainAndWater(
 
   const terrainMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: textures.grass,
+      map: isSnowWorld ? null : textures.grass,
       vertexColors: true,
-      roughness: 0.94,
+      roughness: isSnowWorld ? 0.88 : 0.94,
       metalness: 0.0,
     })
   );

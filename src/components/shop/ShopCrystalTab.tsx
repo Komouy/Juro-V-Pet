@@ -88,11 +88,12 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
                 <>
                   <NotchedActionKeycap
                     label="Jual 1"
+                    icon={RpgCoinIcon}
                     onClick={() => onSellCrystal(c.id, c.name, 1)}
                     className="flex-1"
                   />
                   <PriceKeycapButton
-                    label="Semua"
+                    label="Jual Semua"
                     icon={RpgCoinIcon}
                     onClick={() => onSellCrystal(c.id, c.name, count)}
                     className="flex-1"

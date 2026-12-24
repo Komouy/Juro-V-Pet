@@ -50,6 +50,17 @@ export const WEATHER_PALETTES: Record<NormalizedWeather, WeatherPalette> = {
     fillIntensity: 0.18,
     isNight: false,
   },
+  salju: {
+    sky: "#c9daec",
+    fogDensity: 0.0085,
+    sunColor: "#f0f6ff",
+    sunIntensity: 1.15,
+    hemiSky: "#e6f0fa",
+    hemiGround: "#9cb0bf",
+    hemiIntensity: 0.78,
+    fillIntensity: 0.28,
+    isNight: false,
+  },
   senja: {
     sky: "#e89e76",
     fogDensity: 0.0085,

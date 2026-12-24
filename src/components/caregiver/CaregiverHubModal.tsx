@@ -72,6 +72,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
   const [copiedCode, setCopiedCode] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
+  const avatarInputRef = React.useRef<HTMLInputElement>(null);
 
   const {
     myProfile,
@@ -82,10 +83,41 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
     errorMessage,
     activityLogs,
     setProfile,
+    setAvatarDataUrl,
     createRoom,
     joinRoom,
     disconnectRoom,
   } = useCaregiverStore();
+
+  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      if (!result) return;
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        setAvatarDataUrl(dataUrl);
+        soundEffects.playSuccess();
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const isPaired = activeRoomCode !== null;
 
@@ -183,7 +215,6 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
             {
               value: "logs",
               label: "Buku Harian",
-              badge: `${activityLogs.length}`,
             },
           ]}
         />
@@ -204,6 +235,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                     <div className="flex-1 min-w-0">
                       <PixelInput
                         compact
+                        hideCounter
                         type="text"
                         value={editNameValue}
                         onChange={(e) => setEditNameValue(e.target.value)}
@@ -214,7 +246,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                     <Button type="submit" label="Simpan" size="sm" variant="accent" />
                   </form>
                 ) : (
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <h3 className="font-bold text-charcoal dark:text-white text-sm truncate">
                       {myProfile?.name || "Perawat"}
                     </h3>
@@ -228,12 +260,46 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                     >
                       Ubah
                     </button>
+                    {myProfile?.avatarDataUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAvatarDataUrl(null);
+                          soundEffects.playDismiss();
+                        }}
+                        className="font-sans text-[10px] font-bold uppercase text-neutral-500 hover:text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Hapus Foto
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
-              <div className="w-9 h-9 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal flex items-center justify-center font-sans font-bold text-sm shrink-0">
-                {myProfile?.name?.charAt(0).toUpperCase() || "P"}
-              </div>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarFileChange}
+                className="hidden"
+                aria-label="Unggah foto profil"
+              />
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                title="Klik untuk unggah foto profil"
+                aria-label="Unggah foto profil"
+                className="w-11 h-11 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal flex items-center justify-center font-sans font-bold text-sm shrink-0 overflow-hidden cursor-pointer hover:ring-2 hover:ring-juro-orange/50 transition-shadow"
+              >
+                {myProfile?.avatarDataUrl ? (
+                  <img
+                    src={myProfile.avatarDataUrl}
+                    alt={myProfile.name || "Foto profil"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{myProfile?.name?.charAt(0).toUpperCase() || "P"}</span>
+                )}
+              </button>
             </div>
           </div>
 

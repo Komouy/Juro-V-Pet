@@ -37,7 +37,9 @@ import { StatBars } from "./viewport/StatBars";
 import { MiniMap } from "./viewport/MiniMap";
 import { ActionTray } from "./viewport/ActionTray";
 import { ActionDock } from "./viewport/ActionDock";
-import { JuroChatModal } from "./viewport/JuroChatModal";
+const JuroChatModal = lazy(() =>
+  import("./viewport/JuroChatModal").then((m) => ({ default: m.JuroChatModal }))
+);
 import { PairingChatOverlay } from "./viewport/PairingChatOverlay";
 import { JuroContextMenu } from "./viewport/JuroContextMenu";
 import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
@@ -53,6 +55,11 @@ const BackpackModal = lazy(() =>
 );
 const SeedShopModal = lazy(() =>
   import("../farm/SeedShopModal").then((m) => ({ default: m.SeedShopModal }))
+);
+const CampfireCookingModal = lazy(() =>
+  import("../cooking/CampfireCookingModal").then((m) => ({
+    default: m.CampfireCookingModal,
+  }))
 );
 import { getFarmPlotWorldPos } from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
@@ -195,6 +202,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isBackpackOpen, setIsBackpackOpen] = useState(false);
   const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
+  const [isCampfireOpen, setIsCampfireOpen] = useState(false);
   const [selectedFarmPlotId, setSelectedFarmPlotId] = useState<number | null>(null);
   const farmArrivalTimerRef = useRef<number | null>(null);
 
@@ -942,6 +950,10 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           partnerPet={partnerPet}
           onOpenShop={landmarks.handleOpenShopFromMap}
           onOpenMine={landmarks.handleOpenMineFromMap}
+          onOpenCampfire={() => {
+            soundEffects.playPop();
+            setIsCampfireOpen(true);
+          }}
           onBedClick={landmarks.handleBedClick}
           onBedArrival={landmarks.handleBedArrival}
           isBenchMenuOpen={landmarks.isBenchMenuOpen}
@@ -1056,12 +1068,16 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             />
           )}
 
-          {/* JuroChatModal (Chat Perawat Mode Pairing) */}
-          <JuroChatModal
-            isOpen={isChatOpen}
-            onClose={() => setIsChatOpen(false)}
-            isDockMode={actionMenuStyle === "dock"}
-          />
+          {/* JuroChatModal (Chat Solo & Pairing Dual-Juro) */}
+          {isChatOpen && (
+            <Suspense fallback={null}>
+              <JuroChatModal
+                isOpen={isChatOpen}
+                onClose={() => setIsChatOpen(false)}
+                isDockMode={actionMenuStyle === "dock"}
+              />
+            </Suspense>
+          )}
 
           {/* Bibi Flora Rotating Seed Shop Modal */}
           {isSeedShopOpen && (
@@ -1069,6 +1085,16 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               <SeedShopModal
                 isOpen={isSeedShopOpen}
                 onClose={() => setIsSeedShopOpen(false)}
+              />
+            </Suspense>
+          )}
+
+          {/* Campfire Cooking Modal (Api Unggun) */}
+          {isCampfireOpen && (
+            <Suspense fallback={null}>
+              <CampfireCookingModal
+                isOpen={isCampfireOpen}
+                onClose={() => setIsCampfireOpen(false)}
               />
             </Suspense>
           )}

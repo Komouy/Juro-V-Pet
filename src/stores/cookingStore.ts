@@ -1,0 +1,233 @@
+import { create } from "zustand";
+import { RECIPE_CATALOG, getRecipeById, type RecipeId } from "../data/recipeCatalog";
+import { useFarmStore } from "./farmStore";
+import { useGameStore } from "./gameStore";
+import {
+  earnCoins,
+  emitFeedback,
+  farmAudio,
+  recordActivityProgress,
+  recordUnifiedCareAction,
+  restorePetFromFood,
+} from "../application/useCases/careUseCases";
+
+const COOKING_STORAGE_KEY = "juro_cooked_dishes_v1";
+
+type CookedMap = Record<RecipeId, number>;
+
+function createEmptyCooked(): CookedMap {
+  const map = {} as CookedMap;
+  for (const r of RECIPE_CATALOG) {
+    map[r.id] = 0;
+  }
+  return map;
+}
+
+function loadCooked(): CookedMap {
+  const fallback = createEmptyCooked();
+  if (typeof window === "undefined" || typeof localStorage === "undefined") {
+    return fallback;
+  }
+  try {
+    const raw = localStorage.getItem(COOKING_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    for (const r of RECIPE_CATALOG) {
+      const val = parsed[r.id];
+      if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+        fallback[r.id] = Math.floor(val);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return fallback;
+}
+
+function saveCooked(data: CookedMap): void {
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(COOKING_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function countAvailableCrop(seedId: string): number {
+  const inv = useFarmStore.getState().cropInventory;
+  let total = 0;
+  for (const entry of Object.values(inv)) {
+    if (entry.seedId === seedId) total += entry.count;
+  }
+  return total;
+}
+
+export function countAvailableFish(): number {
+  const fish = useGameStore.getState().caughtFish;
+  let total = 0;
+  for (const entry of Object.values(fish)) {
+    total += entry.count;
+  }
+  return total;
+}
+
+function consumeCrop(seedId: string, qty: number): boolean {
+  const farm = useFarmStore.getState();
+  if (countAvailableCrop(seedId) < qty) return false;
+  let remaining = qty;
+  const nextInv = { ...farm.cropInventory };
+  for (const [key, entry] of Object.entries(nextInv)) {
+    if (remaining <= 0) break;
+    if (entry.seedId !== seedId) continue;
+    const take = Math.min(entry.count, remaining);
+    remaining -= take;
+    if (entry.count - take <= 0) {
+      delete nextInv[key];
+    } else {
+      nextInv[key] = { ...entry, count: entry.count - take };
+    }
+  }
+  useFarmStore.setState({ cropInventory: nextInv });
+  return true;
+}
+
+function consumeAnyFish(qty: number): boolean {
+  const game = useGameStore.getState();
+  if (countAvailableFish() < qty) return false;
+  let remaining = qty;
+  const nextFish = { ...game.caughtFish };
+  for (const [id, entry] of Object.entries(nextFish)) {
+    if (remaining <= 0) break;
+    const take = Math.min(entry.count, remaining);
+    remaining -= take;
+    if (entry.count - take <= 0) {
+      delete nextFish[id];
+    } else {
+      nextFish[id] = { ...entry, count: entry.count - take };
+    }
+  }
+  useGameStore.setState({ caughtFish: nextFish });
+  return true;
+}
+
+export interface CookingState {
+  cookedInventory: CookedMap;
+  canCook: (recipeId: RecipeId) => boolean;
+  cookRecipe: (recipeId: RecipeId) => boolean;
+  feedDishToJuro: (recipeId: RecipeId) => boolean;
+  sellDish: (recipeId: RecipeId, qty?: number) => number;
+  resetCooking: () => void;
+}
+
+export const useCookingStore = create<CookingState>((set, get) => ({
+  cookedInventory: loadCooked(),
+
+  canCook: (recipeId) => {
+    const recipe = getRecipeById(recipeId);
+    if (!recipe) return false;
+    return recipe.ingredients.every((ing) =>
+      ing.kind === "any_fish"
+        ? countAvailableFish() >= ing.qty
+        : ing.seedId
+        ? countAvailableCrop(ing.seedId) >= ing.qty
+        : false
+    );
+  },
+
+  cookRecipe: (recipeId) => {
+    const recipe = getRecipeById(recipeId);
+    if (!recipe || !get().canCook(recipeId)) return false;
+
+    for (const ing of recipe.ingredients) {
+      if (ing.kind === "any_fish") {
+        if (!consumeAnyFish(ing.qty)) return false;
+      } else if (ing.seedId) {
+        if (!consumeCrop(ing.seedId, ing.qty)) return false;
+      }
+    }
+
+    const next = {
+      ...get().cookedInventory,
+      [recipeId]: (get().cookedInventory[recipeId] ?? 0) + 1,
+    };
+    saveCooked(next);
+    set({ cookedInventory: next });
+
+    recordUnifiedCareAction({
+      actionType: "interaction",
+      fallbackLogType: "interaction",
+      description: `Memasak ${recipe.name} di Api Unggun.`,
+    });
+    emitFeedback({
+      text: `${recipe.name}`,
+      type: "affection",
+      colorClass: "bg-amber-50 text-amber-800",
+      iconType: "food",
+    });
+    farmAudio.levelUp();
+    return true;
+  },
+
+  feedDishToJuro: (recipeId) => {
+    const recipe = getRecipeById(recipeId);
+    if (!recipe || (get().cookedInventory[recipeId] ?? 0) < 1) return false;
+
+    const next = {
+      ...get().cookedInventory,
+      [recipeId]: get().cookedInventory[recipeId] - 1,
+    };
+    saveCooked(next);
+    set({ cookedInventory: next });
+
+    restorePetFromFood(recipe.hungerRestore, recipe.happinessRestore, recipe.xpReward);
+    recordActivityProgress("feed", 1, undefined, true);
+    recordUnifiedCareAction({
+      actionType: "feed",
+      fallbackLogType: "feed",
+      description: `Memberikan ${recipe.name} hangat kepada Juro.`,
+      statChanges: {
+        hunger: recipe.hungerRestore,
+        happiness: recipe.happinessRestore,
+      },
+    });
+    emitFeedback({
+      text: `+${recipe.hungerRestore} Kenyang`,
+      type: "hunger",
+      colorClass: "bg-[#FFF7ED] text-juro-orange",
+      iconType: "food",
+    });
+    farmAudio.pop();
+    return true;
+  },
+
+  sellDish: (recipeId, qty = 1) => {
+    const recipe = getRecipeById(recipeId);
+    const safeQty = Math.floor(qty);
+    const owned = get().cookedInventory[recipeId] ?? 0;
+    if (!recipe || safeQty <= 0 || owned < safeQty) return 0;
+
+    const earned = recipe.sellPrice * safeQty;
+    const next = {
+      ...get().cookedInventory,
+      [recipeId]: owned - safeQty,
+    };
+    saveCooked(next);
+    set({ cookedInventory: next });
+
+    earnCoins(earned, `sell_dish:${recipeId}`);
+    recordUnifiedCareAction({
+      actionType: "shop",
+      fallbackLogType: "interaction",
+      description: `Menjual ${safeQty}x ${recipe.name} (${earned} koin).`,
+      statChanges: { coins: earned },
+    });
+    farmAudio.cash();
+    return earned;
+  },
+
+  resetCooking: () => {
+    const empty = createEmptyCooked();
+    saveCooked(empty);
+    set({ cookedInventory: empty });
+  },
+}));

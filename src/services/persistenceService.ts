@@ -251,18 +251,16 @@ class PersistenceService {
         useGameStore.getState().syncMiningStamina(now);
       }
 
-      // 3. Load Preferences
+      // 3. Load Preferences (app is permanently locked to Light mode)
       const savedPrefs = await db.preferences.get("current");
       if (savedPrefs) {
         useUIStore.setState({
-          theme: savedPrefs.theme,
+          theme: "light",
           soundEnabled: savedPrefs.soundEnabled,
         });
-        if (savedPrefs.theme === "dark") {
-          document.documentElement.classList.add("dark");
-        } else {
-          document.documentElement.classList.remove("dark");
-        }
+      }
+      if (typeof document !== "undefined") {
+        document.documentElement.classList.remove("dark");
       }
 
       // 4. Load Farm State (Dexie v2 with one-time legacy localStorage migration)
@@ -642,7 +640,7 @@ class PersistenceService {
       }
 
       if (data.preferences && typeof data.preferences === "object") {
-        const safeTheme = data.preferences.theme === "dark" ? "dark" : "light";
+        const safeTheme = "light" as const;
         const safeSound =
           typeof data.preferences.soundEnabled === "boolean"
             ? data.preferences.soundEnabled
@@ -658,11 +656,7 @@ class PersistenceService {
           soundEnabled: safeSound,
         });
         if (typeof document !== "undefined") {
-          if (safeTheme === "dark") {
-            document.documentElement.classList.add("dark");
-          } else {
-            document.documentElement.classList.remove("dark");
-          }
+          document.documentElement.classList.remove("dark");
         }
       }
 

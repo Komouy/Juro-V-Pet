@@ -19,7 +19,11 @@ import { disableRaycast, type RainSystem, type WorldBuildContext } from "./world
  * Builds instanced pine trees, round trees, rocks, grass tufts, wildflowers,
  * and rain particles + pond water ripples.
  */
-export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): RainSystem {
+export function buildPropsAndRain(
+  ctx: WorldBuildContext,
+  rainCount: number,
+  isSnowWorld = false
+): RainSystem {
   const { rootGroup, textures, shadowsEnabled, trackGeo, trackMat } = ctx;
 
   // 1. Trees & Rocks
@@ -28,16 +32,35 @@ export function buildPropsAndRain(ctx: WorldBuildContext, rainCount: number): Ra
   const roundTrees = trees.filter((t: TreeSpec) => t.kind === "round");
 
   const trunkMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.bark, roughness: 0.88 }));
-  const pineMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.foliagePine, roughness: 0.82 }));
-  const roundMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.foliageRound, roughness: 0.8 }));
+  const pineMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: isSnowWorld ? null : textures.foliagePine,
+      color: isSnowWorld ? "#dce8f2" : "#ffffff",
+      roughness: 0.82,
+    })
+  );
+  const roundMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: isSnowWorld ? null : textures.foliageRound,
+      color: isSnowWorld ? "#e6eff7" : "#ffffff",
+      roughness: 0.8,
+    })
+  );
 
   const dummy = new THREE.Object3D();
-  const foliagePalette = [
-    new THREE.Color("#ffffff"),
-    new THREE.Color("#eaf6dd"),
-    new THREE.Color("#f4f9d9"),
-    new THREE.Color("#ddf1de"),
-  ];
+  const foliagePalette = isSnowWorld
+    ? [
+        new THREE.Color("#f1f5f9"),
+        new THREE.Color("#e2ecf5"),
+        new THREE.Color("#d0e0ee"),
+        new THREE.Color("#f8fafc"),
+      ]
+    : [
+        new THREE.Color("#ffffff"),
+        new THREE.Color("#eaf6dd"),
+        new THREE.Color("#f4f9d9"),
+        new THREE.Color("#ddf1de"),
+      ];
 
   if (pineTrees.length > 0) {
     const pTrunk = new THREE.InstancedMesh(

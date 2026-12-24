@@ -73,7 +73,7 @@ export const JuroCaregiverNameplate: React.FC<JuroCaregiverNameplateProps> = ({
     >
       <div className="flex flex-col items-center gap-1.5 select-none">
         {showBubble && latestReply && (
-          <div className="max-w-[180px] px-2.5 py-1 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B] text-[10px] leading-snug font-sans font-medium text-charcoal dark:text-neutral-100 text-center break-words">
+          <div className="animate-scale-up max-w-[180px] px-2.5 py-1 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B] text-[10px] leading-snug font-sans font-medium text-charcoal dark:text-neutral-100 text-center break-words">
             {latestReply.description}
           </div>
         )}

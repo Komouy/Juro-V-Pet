@@ -14,6 +14,7 @@ export interface CaregiverProfile {
   name: string; // Nama panggilan (misal: "Dhavi", "Partner", "Papi", "Mami")
   roleTitle: string; // Judul peran (misal: "Perawat 1", "Perawat 2", "Papi Juro", "Mami Juro")
   avatarColor?: string; // Warna aksen badge profil perawat
+  avatarDataUrl?: string | null; // Foto profil kustom terkompresi (data URL JPEG 160x160)
   joinedAt: number;
 }
 

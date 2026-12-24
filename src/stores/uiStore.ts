@@ -20,6 +20,7 @@ const ATMOSPHERE_CYCLE: WeatherMode[] = [
   "senja",
   "malam",
   "hujan",
+  "salju",
 ];
 
 const AUTO_RAIN_PROBABILITY = 0.24;
@@ -173,16 +174,12 @@ export const useUIStore = create<UIState>((set, get) => ({
   graphicsQuality: getInitialGraphicsQuality(),
   toast: null,
   cameraResetNonce: 0,
-  toggleTheme: () =>
-    set((s) => {
-      const next = s.theme === "light" ? "dark" : "light";
-      if (next === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-      return { theme: next };
-    }),
+  toggleTheme: () => {
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.remove("dark");
+    }
+    set({ theme: "light" });
+  },
   toggleWeather: () =>
     set((s) => {
       if (s.weather === "clear") {

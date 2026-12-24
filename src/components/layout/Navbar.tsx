@@ -6,11 +6,9 @@ import {
   RpgCoinIcon,
   RpgGearIcon,
   RpgMenuIcon,
-  RpgMoonIcon,
   RpgResetIcon,
   RpgSoundOffIcon,
   RpgSoundOnIcon,
-  RpgSunWakeIcon,
 } from "../ui/JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useUIStore } from "../../stores/uiStore";
@@ -27,9 +25,7 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const {
-    theme,
     soundEnabled,
-    toggleTheme,
     toggleSound,
     triggerCameraReset,
   } = useUIStore();
@@ -75,11 +71,6 @@ export const Navbar: React.FC = () => {
       soundEffects.playToggle(false);
       toggleSound();
     }
-  };
-
-  const handleToggleTheme = () => {
-    soundEffects.playToggle(theme === "dark");
-    toggleTheme();
   };
 
   return (
@@ -204,24 +195,6 @@ export const Navbar: React.FC = () => {
                 >
                   {soundEnabled ? "ON" : "OFF"}
                 </span>
-              </button>
-
-              {/* Tema */}
-              <button
-                type="button"
-                onClick={handleToggleTheme}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-left hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {theme === "dark" ? (
-                    <RpgMoonIcon size={15} className="text-indigo-400 shrink-0" />
-                  ) : (
-                    <RpgSunWakeIcon size={16} className="text-amber-500 shrink-0" />
-                  )}
-                  <span className="text-xs sm:text-sm font-semibold text-charcoal dark:text-neutral-100 truncate">
-                    Tema
-                  </span>
-                </div>
               </button>
 
               <div className="border-t-2 border-dashed border-charcoal/20 dark:border-[#232328] my-1" />

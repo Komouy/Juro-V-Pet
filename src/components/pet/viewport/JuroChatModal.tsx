@@ -216,6 +216,10 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
           `${myProfile?.name || "Pengasuh"} berkata: "${trimmed}". Balas singkat dan lucu (4-7 kata)!`
         );
         if (useCaregiverStore.getState().activeRoomCode !== roomAtSend) return;
+        const curState = usePetStore.getState().currentState;
+        if (curState === "idle" || curState === "wander") {
+          usePetStore.getState().setBehaviorState("happy");
+        }
         await recordAction(
           "message",
           reply,

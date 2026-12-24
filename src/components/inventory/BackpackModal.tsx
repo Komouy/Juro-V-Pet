@@ -6,6 +6,7 @@ import {
   RpgCloseIcon,
   RpgCoinIcon,
   RpgCrownIcon,
+  RpgEvolutionIcon,
   RpgFishIcon,
   RpgFoodIcon,
   RpgGemIcon,
@@ -725,7 +726,19 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <Link
+                to="/evolution"
+                onClick={() => {
+                  soundEffects.playClick();
+                  onClose();
+                }}
+                className="rpg-slot inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] font-sans text-[11px] font-bold uppercase text-[#3E2411] hover:text-juro-orange cursor-pointer"
+                title="Buka halaman Evolusi"
+              >
+                <RpgEvolutionIcon size={14} />
+                <span>Evolusi</span>
+              </Link>
               {/* Coin Pouch */}
               <div
                 className={`relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] font-mono-hud text-xs font-bold text-[#FEF3C7] transition-transform ${

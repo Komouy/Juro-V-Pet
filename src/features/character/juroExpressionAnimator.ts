@@ -190,6 +190,9 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       } else if (isDraggingFood) {
         targetLookX = pointer.x * 0.08;
         targetLookY = pointer.y * 0.06 + 0.045;
+      } else if (isFishingOnPier) {
+        targetLookX = 0.015;
+        targetLookY = -0.032;
       } else if (isEating) {
         targetLookX = 0;
         targetLookY = -0.05;
@@ -216,8 +219,8 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       refs.rightEyeRef.current.position.y = 0.01 + lookY;
 
       if (expression === "tired") {
-        refs.leftEyeRef.current.scale.set(1.10, 0.20 * blinkScaleY, 0.48);
-        refs.rightEyeRef.current.scale.set(1.10, 0.20 * blinkScaleY, 0.48);
+        refs.leftEyeRef.current.scale.set(1.06, 0.38 * blinkScaleY, 0.50);
+        refs.rightEyeRef.current.scale.set(1.06, 0.38 * blinkScaleY, 0.50);
         refs.leftEyeRef.current.rotation.z = 0;
         refs.rightEyeRef.current.rotation.z = 0;
       } else if (expression === "angry") {
@@ -240,8 +243,8 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
           refs.rightCatchlightRef.current.scale.setScalar(0.85);
         }
       } else if (expression === "bored") {
-        refs.leftEyeRef.current.scale.set(1.24, 0.22 * blinkScaleY, 0.52);
-        refs.rightEyeRef.current.scale.set(1.24, 0.22 * blinkScaleY, 0.52);
+        refs.leftEyeRef.current.scale.set(1.12, 0.42 * blinkScaleY, 0.52);
+        refs.rightEyeRef.current.scale.set(1.12, 0.42 * blinkScaleY, 0.52);
         refs.leftEyeRef.current.rotation.z = 0;
         refs.rightEyeRef.current.rotation.z = 0;
       } else {
@@ -320,16 +323,16 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
         } else {
           refs.mouthGroupRef.current.scale.set(1.2, 1.15, 1);
         }
-        refs.mouthGroupRef.current.position.set(0, -0.06, 1.072);
+        refs.mouthGroupRef.current.position.set(0, -0.06, 1.078);
       } else if (isDraggingFood) {
         refs.mouthGroupRef.current.scale.set(1.22, 1.35, 1);
-        refs.mouthGroupRef.current.position.set(0, -0.065, 1.072);
+        refs.mouthGroupRef.current.position.set(0, -0.065, 1.078);
       } else if (isHappyFace || isBlowingBubbles || isPlayingBubbles) {
         refs.mouthGroupRef.current.scale.set(1.18 + Math.sin(t * 8) * 0.08, 1.16, 1);
-        refs.mouthGroupRef.current.position.set(0, -0.06, 1.072);
+        refs.mouthGroupRef.current.position.set(0, -0.06, 1.078);
       } else {
         refs.mouthGroupRef.current.scale.set(1, 1, 1);
-        refs.mouthGroupRef.current.position.set(0, -0.06, 1.072);
+        refs.mouthGroupRef.current.position.set(0, -0.06, 1.078);
       }
     }
   }
@@ -341,10 +344,10 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       if (yawnCycle < 1.4) {
         const yawnPhase = Math.sin((yawnCycle / 1.4) * Math.PI);
         refs.sleepyMouthGroupRef.current.scale.set(1.0 + yawnPhase * 0.35, 1.0 + yawnPhase * 1.6, 1);
-        refs.sleepyMouthGroupRef.current.position.set(0, -0.055 - yawnPhase * 0.012, 1.072);
+        refs.sleepyMouthGroupRef.current.position.set(0, -0.055 - yawnPhase * 0.012, 1.078);
       } else {
         refs.sleepyMouthGroupRef.current.scale.set(1, 1, 1);
-        refs.sleepyMouthGroupRef.current.position.set(0, -0.055, 1.072);
+        refs.sleepyMouthGroupRef.current.position.set(0, -0.055, 1.078);
       }
     }
   }
@@ -354,7 +357,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     if (isHungryMouth) {
       const quiver = 1 + Math.sin(t * 12) * 0.08;
       refs.hungryMouthGroupRef.current.scale.set(quiver, quiver, 1);
-      refs.hungryMouthGroupRef.current.position.set(0, -0.06, 1.072);
+      refs.hungryMouthGroupRef.current.position.set(0, -0.06, 1.078);
     }
   }
 
@@ -363,7 +366,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     if (isAngryMouth) {
       const huff = 1 + Math.sin(t * 8) * 0.05;
       refs.poutMouthGroupRef.current.scale.set(huff, 1, 1);
-      refs.poutMouthGroupRef.current.position.set(0, -0.04, 1.074);
+      refs.poutMouthGroupRef.current.position.set(0, -0.04, 1.078);
     }
   }
 
@@ -371,7 +374,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     refs.flatMouthGroupRef.current.visible = isBoredMouth;
     if (isBoredMouth) {
       refs.flatMouthGroupRef.current.scale.set(1, 1, 1);
-      refs.flatMouthGroupRef.current.position.set(0, -0.045, 1.074);
+      refs.flatMouthGroupRef.current.position.set(0, -0.045, 1.078);
     }
   }
 
@@ -595,12 +598,6 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
         const bobberDip = isNibble ? Math.abs(Math.sin(t * 16)) * 0.075 : 0;
         refs.fishingBobberRef.current.position.y = FISHING_BOBBER_BASE_Y + bobberWave - bobberDip;
         refs.fishingBobberRef.current.rotation.z = Math.sin(t * 4.2) * 0.08;
-      }
-
-      // Looking downward forward at the bobber in water
-      if (currentLookRef.current) {
-        currentLookRef.current.x = THREE.MathUtils.lerp(currentLookRef.current.x, 0.18, 0.1);
-        currentLookRef.current.y = THREE.MathUtils.lerp(currentLookRef.current.y, -0.58, 0.1);
       }
     }
   }

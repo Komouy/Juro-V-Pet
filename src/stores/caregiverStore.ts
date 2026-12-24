@@ -105,6 +105,7 @@ interface CaregiverState {
   openHubModal: () => void;
   closeHubModal: () => void;
   setProfile: (name: string, roleTitle?: string) => void;
+  setAvatarDataUrl: (avatarDataUrl: string | null) => void;
   resetProfile: () => void;
   createRoom: () => Promise<{ ok: boolean; roomCode?: string; error?: string }>;
   joinRoom: (roomCode: string) => Promise<{ ok: boolean; error?: string }>;
@@ -158,11 +159,23 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         name: cleanName,
         roleTitle: cleanRole,
         avatarColor: "#F97316",
+        avatarDataUrl: get().myProfile?.avatarDataUrl ?? null,
         joinedAt: get().myProfile?.joinedAt || Date.now(),
       };
 
       safeSetLocalStorage(PROFILE_STORAGE_KEY, JSON.stringify(profile));
       set({ myProfile: profile, hasRegisteredName: true });
+    },
+
+    setAvatarDataUrl: (avatarDataUrl: string | null) => {
+      const current = get().myProfile;
+      if (!current) return;
+      const updated: CaregiverProfile = {
+        ...current,
+        avatarDataUrl: avatarDataUrl ?? null,
+      };
+      safeSetLocalStorage(PROFILE_STORAGE_KEY, JSON.stringify(updated));
+      set({ myProfile: updated });
     },
 
     resetProfile: () => {

@@ -4,8 +4,6 @@ import { Card } from "../components/ui/Card";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { usePetStore } from "../stores/petStore";
 import { useGameStore } from "../stores/gameStore";
-import { usePersonalityStore } from "../stores/personalityStore";
-import { evaluatePersonalityState } from "../domain/cognition/personalityEngine";
 import {
   RpgCloseIcon,
   RpgEvolutionIcon,
@@ -14,6 +12,7 @@ import {
 } from "../components/ui/JuroRpgIcons";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { ItemIllustration } from "../components/items/ItemIllustration";
+import { EvolutionJuroPreview } from "../components/pet/EvolutionJuroPreview";
 
 const StageEmblem: React.FC<{ stage: 1 | 2 | 3; unlocked: boolean }> = ({
   stage,
@@ -81,27 +80,8 @@ export const EvolutionPage: React.FC = () => {
     level,
     xp,
     xpToNextLevel,
-    hunger,
-    energy,
-    cleanliness,
-    happiness,
-    affection,
-    currentState,
   } = usePetStore();
-  const { claimedEvolutionRewards, claimEvolutionReward } = useGameStore();
-  const butterflyActiveUntil = usePersonalityStore((s) => s.butterflyActiveUntil);
-  const [nowMs, setNowMs] = React.useState(() => Date.now());
-  React.useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 2000);
-    return () => window.clearInterval(id);
-  }, []);
-  const personalityEval = evaluatePersonalityState(
-    { hunger, energy, cleanliness, happiness, affection },
-    {
-      butterflyActive: butterflyActiveUntil > nowMs,
-      isSleeping: currentState === "sleep",
-    }
-  );
+  const { claimedEvolutionRewards, claimEvolutionReward, activeSkin, activeHat } = useGameStore();
 
   const xpPercent = Math.min(100, Math.round((xp / xpToNextLevel) * 100));
 
@@ -208,47 +188,27 @@ export const EvolutionPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Progress Level Card */}
-      <Card shadowOffset="sm" variant="warm" className="p-4">
-        <div className="flex items-center justify-between gap-3 mb-2.5">
-          <h2 className="font-sans text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white">
-            {name} · Level {level}
-          </h2>
-        </div>
-
-        <ProgressBar
-          label={`Menuju Level ${level + 1}`}
-          value={xpPercent}
-          icon={RpgEvolutionIcon}
-          color="bg-juro-orange"
+      {/* Live 3D Juro Preview & Progress Level Card */}
+      <Card shadowOffset="sm" variant="warm" className="p-4 space-y-3.5">
+        <EvolutionJuroPreview
+          level={level}
+          activeSkin={activeSkin}
+          activeHat={activeHat}
         />
-      </Card>
+        <div>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <h2 className="font-sans text-sm sm:text-base font-bold uppercase text-charcoal">
+              {name} · Level {level}
+            </h2>
+          </div>
 
-      {/* Compact Mood / Personality Card */}
-      <Card shadowOffset="sm" className="p-3.5 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <span className="font-sans text-[11px] font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400 block">
-            Suasana Hati
-          </span>
-          <p className="text-xs sm:text-sm font-semibold text-charcoal dark:text-white truncate mt-0.5">
-            {personalityEval.reason}
-          </p>
+          <ProgressBar
+            label={`Menuju Level ${level + 1}`}
+            value={xpPercent}
+            icon={RpgEvolutionIcon}
+            color="bg-juro-orange"
+          />
         </div>
-        <span
-          className={`shrink-0 px-2.5 py-1 rounded-[4px] border-2 border-charcoal dark:border-[#232328] font-sans text-[11px] font-bold uppercase ${
-            personalityEval.mood === "angry"
-              ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-              : personalityEval.mood === "sad"
-              ? "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
-              : personalityEval.mood === "sleepy"
-              ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
-              : personalityEval.mood === "butterfly_joy" || personalityEval.mood === "happy"
-              ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-              : "bg-[#EFE9DC] text-charcoal dark:bg-[#09090B] dark:text-neutral-200"
-          }`}
-        >
-          {personalityEval.label}
-        </span>
       </Card>
 
       {/* Section: Wujud Fisik */}

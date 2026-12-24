@@ -12,6 +12,8 @@ import {
   JURO_BED_SLOT_1,
   JURO_BENCH_SLOT_1,
   JURO_FISHING_PIER_POS,
+  JURO_FISHING_PIER_SLOT_1,
+  JURO_FISHING_PIER_SLOT_2,
   JURO_TRAMPOLINE_POS,
   clampToCircularWorld,
 } from "../../../engine/world/mapTerrain";
@@ -338,6 +340,7 @@ export function useLandmarkInteractions({
   const handleFishingPierArrival = useCallback(() => {
     isHeadingToPierRef.current = false;
     closeJuroMenu();
+    setIsPierMenuOpen(false);
     setIsChatOpen(false);
     soundEffects.playPop();
     setIsFishingOpen(true);
@@ -362,12 +365,24 @@ export function useLandmarkInteractions({
       isHeadingToBedRef.current = false;
     }
 
+    const caregiverState = useCaregiverStore.getState();
+    const isPaired = Boolean(
+      caregiverState.activeRoomCode &&
+        caregiverState.myProfile &&
+        caregiverState.partnerProfile
+    );
+    const pierTarget = isPaired
+      ? caregiverState.myProfile!.id > caregiverState.partnerProfile!.id
+        ? JURO_FISHING_PIER_SLOT_2
+        : JURO_FISHING_PIER_SLOT_1
+      : JURO_FISHING_PIER_POS;
+
     if (juroWorldPosRef.current) {
       const dist = Math.hypot(
-        juroWorldPosRef.current.x - JURO_FISHING_PIER_POS.x,
-        juroWorldPosRef.current.z - JURO_FISHING_PIER_POS.z
+        juroWorldPosRef.current.x - pierTarget.x,
+        juroWorldPosRef.current.z - pierTarget.z
       );
-      if (dist < 1.15) {
+      if (dist < 0.85) {
         isHeadingToPierRef.current = false;
         closeJuroMenu();
         setIsChatOpen(false);
@@ -377,7 +392,7 @@ export function useLandmarkInteractions({
     }
 
     isHeadingToPierRef.current = true;
-    setWalkCommand({ x: JURO_FISHING_PIER_POS.x, z: JURO_FISHING_PIER_POS.z, nonce: Date.now() });
+    setWalkCommand({ x: pierTarget.x, z: pierTarget.z, nonce: Date.now() });
     addLog("interaction", "Juro berjalan menuju Dermaga Sungai untuk memancing.");
   }, [
     addLog,

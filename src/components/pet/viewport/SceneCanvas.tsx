@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useRef } from "react";
+import React, { Suspense, lazy, useEffect, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -18,12 +18,17 @@ import { usePetStore } from "../../../stores/petStore";
 import { OutdoorEnvironment } from "../OutdoorEnvironment";
 import { ResponsiveCamera, type CameraMode } from "./ResponsiveCamera";
 import { StorybookSky } from "../environment/StorybookSky";
-import { IntroCutsceneScene } from "../../../features/intro/IntroCutsceneScene";
+import { ValleyAmbienceFX } from "../environment/ValleyAmbienceFX";
+const IntroCutsceneScene = lazy(() =>
+  import("../../../features/intro/IntroCutsceneScene").then((m) => ({
+    default: m.IntroCutsceneScene,
+  }))
+);
 import { ValleyTourCameraDriver } from "./ValleyTourCameraDriver";
 import { evaluateTimeLapseAtmosphere } from "../../../features/intro/introTimeline";
 import { detectSoftwareWebGL, type GraphicsProfile } from "../../../engine/world/graphicsProfile";
 import { JURO_BED_SLOT_2 } from "../../../engine/world/mapTerrain";
-import { type NormalizedWeather } from "../../../types/ui";
+import { isSnowSeasonDate, type NormalizedWeather } from "../../../types/ui";
 import type { TimeThemeConfig } from "../../../utils/timeOfDay";
 import type { PetBehaviorState } from "../../../types/pet";
 import type { PartnerPetState } from "../../../types/caregiver";
@@ -62,6 +67,7 @@ interface SceneCanvasProps {
   partnerPet: PartnerPetState | null;
   onOpenShop: () => void;
   onOpenMine: () => void;
+  onOpenCampfire?: () => void;
   onBedClick: () => void;
   onBedArrival: () => void;
   isBenchMenuOpen: boolean;
@@ -274,6 +280,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   partnerPet,
   onOpenShop,
   onOpenMine,
+  onOpenCampfire,
   onBedClick,
   onBedArrival,
   isBenchMenuOpen,
@@ -447,6 +454,19 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           introProgressRef={introProgressRef}
         />
 
+        {!isIntroPlaying && (
+          <ValleyAmbienceFX
+            tier={graphicsProfile.tier}
+            isSnowing={
+              normalizedWeather === "salju" ||
+              (isSnowSeasonDate() && normalizedWeather !== "hujan")
+            }
+            isNight={activePalette.isNight}
+            isRaining={isRaining}
+            isPaused={isPaused}
+          />
+        )}
+
         {!isIntroPlaying && !isValleyTourActive && (
           <ResponsiveCamera
             controlsRef={controlsRef}
@@ -506,6 +526,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           introProgressRef={introProgressRef}
           onOpenShop={isIntroPlaying ? undefined : onOpenShop}
           onOpenMine={isIntroPlaying ? undefined : onOpenMine}
+          onOpenCampfire={isIntroPlaying ? undefined : onOpenCampfire}
           onBedClick={isIntroPlaying ? undefined : onBedClick}
           isBenchMenuOpen={!isIntroPlaying && isBenchMenuOpen}
           onBenchClick={isIntroPlaying ? undefined : onBenchClick}
@@ -519,7 +540,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           onStopBounce={onStopBounce}
           onCloseTrampolineMenu={onCloseTrampolineMenu}
           isBouncingOnTrampoline={isBouncingOnTrampoline}
-          isPierMenuOpen={!isIntroPlaying && isPierMenuOpen}
+          isPierMenuOpen={!isIntroPlaying && isPierMenuOpen && !isFishingOnPier}
           onFishingPierClick={isIntroPlaying ? undefined : onFishingPierClick}
           onStartFishing={onStartFishing}
           onClosePierMenu={onClosePierMenu}

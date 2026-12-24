@@ -63,6 +63,7 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
 export interface NotchedActionKeycapProps {
   label: string;
   subText?: string;
+  icon?: RpgIconComponent;
   disabled?: boolean;
   onClick: () => void;
   className?: string;
@@ -74,6 +75,7 @@ export interface NotchedActionKeycapProps {
 export const NotchedActionKeycap: React.FC<NotchedActionKeycapProps> = ({
   label,
   subText,
+  icon: Icon,
   disabled = false,
   onClick,
   className = "",
@@ -89,6 +91,7 @@ export const NotchedActionKeycap: React.FC<NotchedActionKeycapProps> = ({
       }}
       className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] dark:hover:bg-[#1A1C23] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0 transition-colors ${className}`}
     >
+      {Icon && <Icon size={13} strokeWidth={2.3} className="shrink-0" />}
       <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
         {label}
       </span>

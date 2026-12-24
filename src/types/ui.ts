@@ -5,12 +5,13 @@ export type WeatherMode =
   | "pagi"
   | "cerah"
   | "hujan"
+  | "salju"
   | "senja"
   | "malam"
   | "clear"
   | "rain";
 
-export type NormalizedWeather = "pagi" | "cerah" | "hujan" | "senja" | "malam";
+export type NormalizedWeather = "pagi" | "cerah" | "hujan" | "salju" | "senja" | "malam";
 
 export function getDayTimeWeather(date: Date = new Date()): DayTimeWeather {
   const h = date.getHours();
@@ -32,14 +33,40 @@ export function normalizeWeather(
   return w;
 }
 
-export function isRainingWeather(w: WeatherMode, autoRaining = false): boolean {
-  if (w === "auto") return autoRaining;
+/**
+ * Returns true during the year-end snow season (December 24 through December 31 inclusive).
+ */
+export function isSnowSeasonDate(date: Date = new Date()): boolean {
+  return date.getMonth() === 11 && date.getDate() >= 24 && date.getDate() <= 31;
+}
+
+export function isRainingWeather(
+  w: WeatherMode,
+  autoRaining = false,
+  date: Date = new Date()
+): boolean {
+  if (w === "auto") {
+    if (isSnowSeasonDate(date)) return false;
+    return autoRaining;
+  }
   return w === "hujan" || w === "rain";
+}
+
+export function isSnowingWeather(
+  w: WeatherMode,
+  date: Date = new Date()
+): boolean {
+  if (w === "salju") return true;
+  if (w === "auto") return isSnowSeasonDate(date);
+  return false;
 }
 
 export function isNightWeather(w: WeatherMode, date: Date = new Date()): boolean {
   if (w === "hujan" || w === "rain") {
     return getDayTimeWeather(date) === "malam";
+  }
+  if (w === "salju") {
+    return false;
   }
   return normalizeWeather(w, date) === "malam";
 }

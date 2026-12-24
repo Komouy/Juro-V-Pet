@@ -241,6 +241,11 @@ export function groundHeightAt(x: number, z: number): number {
   const cafeFlatten = smoothstep(5.8, 9.2, dCafePlaza);
   h = h * cafeFlatten + 0.06 * (1 - cafeFlatten);
 
+  // Flatten clearing around Api Unggun (midpoint between Telescope Bench & Sofa Bed)
+  const dCampfire = Math.hypot(x - -4.5, z - 12.0);
+  const campfireFlatten = smoothstep(2.8, 5.2, dCampfire);
+  h = h * campfireFlatten + 0.06 * (1 - campfireFlatten);
+
   // Flatten terrace around Kebun Lembah & Kios Bibi Flora so plots sit flush on ground
   const dFarm = Math.hypot(x - JURO_FARM_POS.x, z - JURO_FARM_POS.z);
   const farmFlatten = smoothstep(6.6, 9.8, dFarm);

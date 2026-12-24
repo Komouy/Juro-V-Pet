@@ -44,18 +44,18 @@ export function createMouthShapes(): JuroMouthShapes {
 
   const flatMouthShape = new THREE.Shape();
   const fw = 0.085;
-  flatMouthShape.moveTo(-fw, -0.05);
-  flatMouthShape.lineTo(fw, -0.05);
-  flatMouthShape.lineTo(fw, -0.065);
-  flatMouthShape.lineTo(-fw, -0.065);
+  flatMouthShape.moveTo(-fw, -0.048);
+  flatMouthShape.lineTo(fw, -0.048);
+  flatMouthShape.lineTo(fw, -0.07);
+  flatMouthShape.lineTo(-fw, -0.07);
 
   const sleepyMouthShape = new THREE.Shape();
-  const sw = 0.052;
-  const sh = 0.012;
-  sleepyMouthShape.moveTo(-sw, -0.055);
-  sleepyMouthShape.quadraticCurveTo(0, -0.058, sw, -0.055);
-  sleepyMouthShape.quadraticCurveTo(sw * 0.9, -0.055 - sh, 0, -0.055 - sh * 0.85);
-  sleepyMouthShape.quadraticCurveTo(-sw * 0.9, -0.055 - sh, -sw, -0.055);
+  const sw = 0.056;
+  const sh = 0.02;
+  sleepyMouthShape.moveTo(-sw, -0.052);
+  sleepyMouthShape.quadraticCurveTo(0, -0.056, sw, -0.052);
+  sleepyMouthShape.quadraticCurveTo(sw * 0.9, -0.052 - sh, 0, -0.052 - sh * 0.85);
+  sleepyMouthShape.quadraticCurveTo(-sw * 0.9, -0.052 - sh, -sw, -0.052);
 
   return {
     mouthShape,

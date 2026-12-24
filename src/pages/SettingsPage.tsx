@@ -31,10 +31,8 @@ export const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
   const { name } = usePetStore();
   const {
-    theme,
     soundEnabled,
     actionMenuStyle,
-    toggleTheme,
     toggleSound,
     setActionMenuStyle,
   } = useUIStore();
@@ -200,11 +198,63 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
-        {/* Column 1: Nama Juro + Profil & Perawat */}
+        {/* Column 1: Profil & Perawat + Aplikasi Android */}
+        <div className="space-y-3.5">
+          {/* Profil & Perawat (2P Pairing & Buku Harian) */}
+          <Card shadowOffset="sm" className="p-4">
+            <CaregiverHubPanel />
+          </Card>
+
+          {/* Android App (.apk) */}
+          <Card shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
+                  <RpgPhoneIcon size={17} />
+                  <span>Aplikasi Android</span>
+                </h2>
+              </div>
+
+              <div className="pt-3 border-t-2 border-dashed border-charcoal/15">
+                <div className="font-mono-hud flex items-center gap-2 text-xs text-neutral-500">
+                  <span>Juro-Virtual-Pet.apk</span>
+                  <span>·</span>
+                  <a
+                    href={RELEASES_PAGE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:text-juro-orange"
+                  >
+                    Rilis GitHub
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 flex flex-wrap items-center gap-2">
+              <Button
+                label="Unduh APK"
+                icon={RpgDownloadIcon}
+                size="sm"
+                variant="primary"
+                onClick={handleDownloadApk}
+              />
+              <Button
+                label="Bagikan"
+                icon={RpgShareIcon}
+                size="sm"
+                variant="secondary"
+                onClick={handleShareApk}
+              />
+            </div>
+          </Card>
+        </div>
+
+        {/* Column 2: Nama Juro + Suara + Gaya Menu Interaksi + Notifikasi + Cadangan Data */}
         <div className="space-y-3.5">
           {/* Pet Name */}
           <Card shadowOffset="sm" className="p-4">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white mb-3 flex items-center gap-2">
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal mb-3 flex items-center gap-2">
               <RpgUserIcon size={17} />
               <span>Nama Juro</span>
             </h2>
@@ -228,28 +278,14 @@ export const SettingsPage: React.FC = () => {
             </form>
           </Card>
 
-          {/* Profil & Perawat (2P Pairing & Buku Harian) */}
-          <Card shadowOffset="sm" className="p-4">
-            <CaregiverHubPanel />
-          </Card>
-        </div>
-
-        {/* Column 2: Tampilan & Suara + Gaya Menu Interaksi + Notifikasi */}
-        <div className="space-y-3.5">
           {/* Preferences */}
           <Card shadowOffset="sm" className="p-4">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white mb-3.5 flex items-center gap-2">
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal mb-3.5 flex items-center gap-2">
               <RpgSlidersIcon size={17} />
-              <span>Tampilan &amp; Suara</span>
+              <span>Suara</span>
             </h2>
 
             <div className="space-y-4">
-              <PixelSwitch
-                label="Mode Gelap"
-                checked={theme === "dark"}
-                onChange={toggleTheme}
-              />
-              <div className="border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]" />
               <PixelSwitch
                 label="Efek Suara"
                 checked={soundEnabled}
@@ -260,7 +296,7 @@ export const SettingsPage: React.FC = () => {
 
           {/* Interaction Style */}
           <Card shadowOffset="sm" className="p-4 space-y-3">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
               <RpgGearIcon size={17} />
               <span>Gaya Menu Interaksi</span>
             </h2>
@@ -275,12 +311,12 @@ export const SettingsPage: React.FC = () => {
                 }}
                 className={`console-btn-bevel p-3 rounded-[4px] text-left border-2 cursor-pointer ${
                   actionMenuStyle === "floating"
-                    ? "bg-[#FFF6EB] dark:bg-orange-500/15 border-juro-orange shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] dark:bg-[#09090B] border-charcoal/70 dark:border-[#232328] hover:border-juro-orange"
+                    ? "bg-[#FFF6EB] border-juro-orange shadow-[0_2px_0_#18181B]"
+                    : "bg-[#EFE9DC] border-charcoal/70 hover:border-juro-orange"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
+                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal flex items-center gap-1.5">
                     <RpgChatIcon size={16} />
                     <span>Melayang</span>
                   </span>
@@ -296,12 +332,12 @@ export const SettingsPage: React.FC = () => {
                 }}
                 className={`console-btn-bevel p-3 rounded-[4px] text-left border-2 cursor-pointer ${
                   actionMenuStyle === "dock"
-                    ? "bg-[#FFF6EB] dark:bg-orange-500/15 border-juro-orange shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] dark:bg-[#09090B] border-charcoal/70 dark:border-[#232328] hover:border-juro-orange"
+                    ? "bg-[#FFF6EB] border-juro-orange shadow-[0_2px_0_#18181B]"
+                    : "bg-[#EFE9DC] border-charcoal/70 hover:border-juro-orange"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
+                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal flex items-center gap-1.5">
                     <RpgDockIcon size={16} />
                     <span>Bilah Bawah</span>
                   </span>
@@ -313,7 +349,7 @@ export const SettingsPage: React.FC = () => {
           {/* Notifications & Reminders */}
           <Card shadowOffset="sm" className="p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
                 <RpgBellIcon size={17} />
                 <span>Notifikasi</span>
               </h2>
@@ -326,7 +362,7 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 space-y-1.5">
               <PixelSwitch
                 label="Pengingat"
                 checked={notifEnabled}
@@ -334,142 +370,98 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
           </Card>
-        </div>
 
-        {/* Android App (.apk) */}
-        <Card shadowOffset="sm" className="p-4 h-full flex flex-col justify-between gap-3">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
-                <RpgPhoneIcon size={17} />
-                <span>Aplikasi Android</span>
+          {/* Backup & Reset */}
+          <Card shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
+                <RpgDatabaseIcon size={17} />
+                <span>Cadangan Data</span>
               </h2>
-            </div>
-
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]">
-              <div className="font-mono-hud flex items-center gap-2 text-xs text-neutral-500">
-                <span>Juro-Virtual-Pet.apk</span>
-                <span>·</span>
-                <a
-                  href={RELEASES_PAGE_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline hover:text-juro-orange"
-                >
-                  Rilis GitHub
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center gap-2">
-            <Button
-              label="Unduh APK"
-              icon={RpgDownloadIcon}
-              size="sm"
-              variant="primary"
-              onClick={handleDownloadApk}
-            />
-            <Button
-              label="Bagikan"
-              icon={RpgShareIcon}
-              size="sm"
-              variant="secondary"
-              onClick={handleShareApk}
-            />
-          </div>
-        </Card>
-
-        {/* Backup & Reset */}
-        <Card shadowOffset="sm" className="p-4 h-full flex flex-col justify-between gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
-              <RpgDatabaseIcon size={17} />
-              <span>Cadangan Data</span>
-            </h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                label="Ekspor JSON"
-                icon={RpgDownloadIcon}
-                size="sm"
-                variant="secondary"
-                onClick={handleExportBackup}
-              />
-              <Button
-                label="Impor JSON"
-                icon={RpgUploadIcon}
-                size="sm"
-                variant="secondary"
-                onClick={() => fileInputRef.current?.click()}
-              />
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleImportFile}
-                accept=".json"
-                className="hidden"
-              />
-            </div>
-          </div>
-
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-charcoal dark:text-neutral-200 flex items-center gap-1.5">
-              <RpgPlayIcon size={15} />
-              <span>Animasi Pembuka</span>
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                label="Ulangi Panduan"
-                icon={RpgPlayIcon}
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  useUIStore.getState().markIntroSeen();
-                  useUIStore.getState().startValleyTour();
-                  navigate("/");
-                }}
-              />
-              <Button
-                label="Putar Ulang Intro"
-                icon={RpgPlayIcon}
-                size="sm"
-                variant="secondary"
-                onClick={handleReplayIntro}
-              />
-            </div>
-          </div>
-
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
-              <RpgResetIcon size={14} />
-              <span>Reset Progres</span>
-            </span>
-
-            {confirmingReset ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
-                  label="Yakin Reset"
-                  size="sm"
-                  variant="danger"
-                  onClick={handleConfirmReset}
-                />
-                <Button
-                  label="Batal"
+                  label="Ekspor JSON"
+                  icon={RpgDownloadIcon}
                   size="sm"
                   variant="secondary"
-                  onClick={() => setConfirmingReset(false)}
+                  onClick={handleExportBackup}
+                />
+                <Button
+                  label="Impor JSON"
+                  icon={RpgUploadIcon}
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => fileInputRef.current?.click()}
+                />
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImportFile}
+                  accept=".json"
+                  className="hidden"
                 />
               </div>
-            ) : (
-              <Button
-                label="Reset Data"
-                size="sm"
-                variant="danger"
-                onClick={() => setConfirmingReset(true)}
-              />
-            )}
-          </div>
-        </Card>
+            </div>
+
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-charcoal flex items-center gap-1.5">
+                <RpgPlayIcon size={15} />
+                <span>Animasi Pembuka</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  label="Ulangi Panduan"
+                  icon={RpgPlayIcon}
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    useUIStore.getState().markIntroSeen();
+                    useUIStore.getState().startValleyTour();
+                    navigate("/");
+                  }}
+                />
+                <Button
+                  label="Putar Ulang Intro"
+                  icon={RpgPlayIcon}
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleReplayIntro}
+                />
+              </div>
+            </div>
+
+            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+                <RpgResetIcon size={14} />
+                <span>Reset Progres</span>
+              </span>
+
+              {confirmingReset ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    label="Yakin Reset"
+                    size="sm"
+                    variant="danger"
+                    onClick={handleConfirmReset}
+                  />
+                  <Button
+                    label="Batal"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setConfirmingReset(false)}
+                  />
+                </div>
+              ) : (
+                <Button
+                  label="Reset Data"
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setConfirmingReset(true)}
+                />
+              )}
+            </div>
+          </Card>
+        </div>
       </div>
     </section>
   );
