@@ -203,9 +203,12 @@ class PersistenceService {
             ? savedGame.activeSkin
             : "classic-orange";
 
+        const activeSkinObj = SKIN_CATALOG.find((s) => s.id === activeSkin);
         const unlockedHats = sanitizeUnlockedHats(savedGame.unlockedHats);
         const activeHat =
-          savedGame.activeHat && unlockedHats.includes(savedGame.activeHat)
+          !activeSkinObj?.hidesHat &&
+          savedGame.activeHat &&
+          unlockedHats.includes(savedGame.activeHat)
             ? savedGame.activeHat
             : "hat-none";
 
@@ -564,9 +567,12 @@ class PersistenceService {
             ? data.game.activeSkin
             : "classic-orange";
 
+        const activeSkinObj = SKIN_CATALOG.find((s) => s.id === activeSkin);
         const unlockedHats = sanitizeUnlockedHats(data.game.unlockedHats);
         const activeHat =
-          typeof data.game.activeHat === "string" && unlockedHats.includes(data.game.activeHat)
+          !activeSkinObj?.hidesHat &&
+          typeof data.game.activeHat === "string" &&
+          unlockedHats.includes(data.game.activeHat)
             ? data.game.activeHat
             : "hat-none";
 

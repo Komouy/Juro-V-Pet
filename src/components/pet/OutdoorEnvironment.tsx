@@ -34,6 +34,7 @@ interface OutdoorEnvironmentProps {
   theme: TimeThemeConfig;
   weather?: WeatherMode;
   isRaining?: boolean;
+  isPaused?: boolean;
   graphicsProfile?: GraphicsProfile;
   introActive?: boolean;
   introProgressRef?: React.RefObject<number>;
@@ -69,6 +70,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     theme,
     weather = "clear",
     isRaining: isRainingProp,
+    isPaused = false,
     graphicsProfile,
     onOpenShop,
     onOpenMine,
@@ -98,16 +100,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     introActive = false,
     introProgressRef,
   }) => {
-    const [farmNowMs, setFarmNowMs] = useState(() => Date.now());
     const waterAllPlotsForRain = useFarmStore((s) => s.waterAllPlotsForRain);
-
-    useEffect(() => {
-      if (introActive) return;
-      const timer = window.setInterval(() => {
-        setFarmNowMs(Date.now());
-      }, 1000);
-      return () => window.clearInterval(timer);
-    }, [introActive]);
 
     useEffect(() => {
       if (isRainingProp || isRainingWeather(weather)) {
@@ -130,19 +123,27 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     const isSnowWorld =
       weather === "salju" || (isSnowSeasonDate() && weather !== "hujan");
 
+    // Keep procedural pixel textures alive across world tier/weather rebuilds to avoid re-allocating 18 canvases
+    const textures = useMemo(() => createPixelTextureSet(), []);
+
+    useEffect(() => {
+      return () => {
+        textures.dispose();
+      };
+    }, [textures]);
+
     // Build the complete 3D Storybook world with pixel-art canvas textures scaled to graphics profile
-    const { group, textures, built } = useMemo(() => {
+    const { group, built } = useMemo(() => {
       const g = new THREE.Group();
-      const tex = createPixelTextureSet();
-      const b = buildRetroWorld(g, tex, {
+      const b = buildRetroWorld(g, textures, {
         terrainSegments,
         shadowsEnabled,
         maxPointLights,
         rainCount,
         isSnowWorld,
       });
-      return { group: g, textures: tex, built: b };
-    }, [terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld]);
+      return { group: g, built: b };
+    }, [textures, terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld]);
 
     useEffect(() => {
       const maxSupported =
@@ -156,10 +157,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       worldRef.current = built;
       return () => {
         built.dispose();
-        textures.dispose();
         worldRef.current = null;
       };
-    }, [built, textures]);
+    }, [built]);
 
     // Manage mouse cursor on landmark hover
     useEffect(() => {
@@ -287,7 +287,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     // 60fps frame loop for ambient animations (koi, ducks, ripples, rain, lanterns, water caustics)
     useFrame((state, delta) => {
-      if (!worldRef.current) return;
+      if (isPaused || !worldRef.current) return;
       const dt = Math.min(delta, 0.1);
       const elapsed = state.clock.elapsedTime;
       const { kois, rain, lanternLights, lanternBulbs, lanternGlows } = worldRef.current;
@@ -510,7 +510,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         {/* 3D Farm "Kebun Lembah" + Bibi Flora Seed NPC */}
         {!introActive && (
           <Farm3DGroup
-            nowMs={farmNowMs}
+            isPaused={isPaused}
             selectedPlotId={selectedFarmPlotId}
             onPlotClick={(plotId) => onFarmPlotClick?.(plotId)}
             onSeedNpcClick={() => onSeedNpcClick?.()}
@@ -521,7 +521,6 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         {!introActive && selectedFarmPlotId !== null && (
           <FarmPlotMenu
             plotId={selectedFarmPlotId}
-            nowMs={farmNowMs}
             isRaining={weatherFlags.isRaining}
             isNight={weatherFlags.isNight}
             onClose={() => onCloseFarmPlotMenu?.()}

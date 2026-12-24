@@ -985,3 +985,41 @@ export const RpgPotionIcon: React.FC<JuroIconProps> = ({ size = 16, className = 
     <path d="M7.6 14 L5.7 17.4 C5.2 18.3 5.8 19.5 6.9 19.5 H17.1 C18.2 19.5 18.8 18.3 18.3 17.4 L16.4 14 Z" fill="#F43F5E" />
   </svg>
 );
+
+/**
+ * Hand-shaded faceted diamond crystal icon (Kristal Berlian).
+ */
+export const RpgDiamondIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    <defs>
+      <linearGradient id="juro-diamond-body" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#ECFEFF" />
+        <stop offset="45%" stopColor="#67E8F9" />
+        <stop offset="80%" stopColor="#06B6D4" />
+        <stop offset="100%" stopColor="#0284C7" />
+      </linearGradient>
+    </defs>
+    {/* Diamond outer silhouette */}
+    <polygon
+      points="7.5,5.5 20.5,5.5 25.5,11.5 14,24 2.5,11.5"
+      fill="url(#juro-diamond-body)"
+      stroke={INK}
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+    />
+    {/* Bright top table facet */}
+    <polygon points="9.5,6.3 18.5,6.3 20.2,11.2 7.8,11.2" fill="#FFFFFF" opacity="0.72" />
+    {/* Deep right shadow facet */}
+    <polygon points="18.2,11.5 24.4,11.5 14,22.8" fill="#0369A1" opacity="0.45" />
+    {/* Crisp internal facet lines */}
+    <path
+      d="M2.8 11.5 H25.2 M7.5 5.5 L9.8 11.5 L14 23.5 L18.2 11.5 L20.5 5.5"
+      fill="none"
+      stroke="#FFFFFF"
+      strokeWidth="1.1"
+      opacity="0.82"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+

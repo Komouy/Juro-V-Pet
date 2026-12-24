@@ -10,6 +10,7 @@ export interface StorybookSkyProps {
   weather: NormalizedWeather;
   isNight: boolean;
   isRaining?: boolean;
+  isPaused?: boolean;
   cloudSegments?: [number, number];
   introActive?: boolean;
   introProgressRef?: React.RefObject<number>;
@@ -203,6 +204,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     weather,
     isNight,
     isRaining = false,
+    isPaused = false,
     cloudSegments: _cloudSegments = [10, 8],
     introActive = false,
     introProgressRef,
@@ -225,42 +227,63 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     const sunRaysSpriteRef = useRef<THREE.Sprite>(null);
     const moonGlowSpriteRef = useRef<THREE.Sprite>(null);
 
-    const starPositionsA = useMemo(() => generateStarPositions(240, 42, 46, 58), []);
-    const starPositionsB = useMemo(() => generateStarPositions(95, 1337, 44, 54), []);
+    const raining = isRaining || weather === "hujan";
+    const needNightSky = introActive || (isNight && !raining);
+    const needSunSky = introActive || (!isNight && !raining);
 
-    const sunGlowTex = useMemo(() => createRadialGlowTexture(128), []);
-    const sunRayTex = useMemo(() => createSunRayTexture(256), []);
-    const starTex = useMemo(() => createStarSpriteTexture(64), []);
+    const sunGlowTex = useMemo(
+      () => (needSunSky || needNightSky ? createRadialGlowTexture(96) : null),
+      [needSunSky, needNightSky]
+    );
+    const sunRayTex = useMemo(
+      () => (needSunSky ? createSunRayTexture(128) : null),
+      [needSunSky]
+    );
+    const starTex = useMemo(
+      () => (needNightSky ? createStarSpriteTexture(48) : null),
+      [needNightSky]
+    );
     const cloudTextures = useMemo(() => createCloudSpriteTextures(), []);
 
     useEffect(() => {
       return () => {
         sunGlowTex?.dispose();
+      };
+    }, [sunGlowTex]);
+
+    useEffect(() => {
+      return () => {
         sunRayTex?.dispose();
+      };
+    }, [sunRayTex]);
+
+    useEffect(() => {
+      return () => {
         starTex?.dispose();
+      };
+    }, [starTex]);
+
+    useEffect(() => {
+      return () => {
         cloudTextures.forEach((tex) => tex.dispose());
       };
-    }, [sunGlowTex, sunRayTex, starTex, cloudTextures]);
+    }, [cloudTextures]);
 
-  const starGeoA = useMemo(() => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(starPositionsA, 3));
-    return geo;
-  }, [starPositionsA]);
-  const starGeoB = useMemo(() => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(starPositionsB, 3));
-    return geo;
-  }, [starPositionsB]);
+    const starGeos = useMemo(() => {
+      if (!needNightSky) return null;
+      const geoA = new THREE.BufferGeometry();
+      geoA.setAttribute("position", new THREE.BufferAttribute(generateStarPositions(180, 42, 46, 58), 3));
+      const geoB = new THREE.BufferGeometry();
+      geoB.setAttribute("position", new THREE.BufferAttribute(generateStarPositions(72, 1337, 44, 54), 3));
+      return { geoA, geoB };
+    }, [needNightSky]);
 
-  useEffect(() => {
-    return () => {
-      starGeoA.dispose();
-      starGeoB.dispose();
-    };
-  }, [starGeoA, starGeoB]);
-
-  const raining = isRaining || weather === "hujan";
+    useEffect(() => {
+      return () => {
+        starGeos?.geoA.dispose();
+        starGeos?.geoB.dispose();
+      };
+    }, [starGeos]);
 
   // Cloud sprite tint & opacity per weather/time phase (rain follows current time-of-day)
   const { cloudColor, cloudOpacity } = useMemo(() => {
@@ -353,6 +376,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     }, [introActive, cloudColor, cloudOpacity, raining, sunConfig.position]);
 
     useFrame((state, delta) => {
+      if (isPaused) return;
       const dt = Math.min(delta, 0.1);
       const t = state.clock.elapsedTime;
       const introAtmo =
@@ -557,9 +581,9 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       )}
 
       {/* --- 3. TWINKLING STARFIELD (Malam) --- */}
-      {(introActive || (isNight && !raining)) && (
+      {needNightSky && starGeos && (
         <group ref={starsGroupRef}>
-          <points ref={starsLayerARef} geometry={starGeoA}>
+          <points ref={starsLayerARef} geometry={starGeos.geoA}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.25}
@@ -573,7 +597,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
             />
           </points>
 
-          <points ref={starsLayerBRef} geometry={starGeoB}>
+          <points ref={starsLayerBRef} geometry={starGeos.geoB}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.8}

@@ -93,7 +93,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                       onClick={() => onDirectUse?.({ kind: "food", food })}
                       className="console-btn-bevel relative group shrink-0 w-24 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:bg-[#FFF6EB] dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none"
                     >
-                      <span className="font-mono-hud absolute top-1 right-1 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
+                      <span className="font-mono-hud absolute top-1 right-1.5 text-[10px] font-bold text-charcoal/75 dark:text-neutral-300 leading-none">
                         ×{stock}
                       </span>
                       <ItemIllustration id={food.id} size={34} />

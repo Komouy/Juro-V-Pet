@@ -10,13 +10,15 @@ import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
 export interface ValleyVisitor3DProps {
   now?: Date;
+  isPaused?: boolean;
   onSelectVisitor: (visitor: VisitorSpec) => void;
 }
 
 const SingleVisitorMesh: React.FC<{
   visitor: VisitorSpec;
+  isPaused?: boolean;
   onSelectVisitor: (visitor: VisitorSpec) => void;
-}> = React.memo(({ visitor, onSelectVisitor }) => {
+}> = React.memo(({ visitor, isPaused = false, onSelectVisitor }) => {
   const groupRef = useRef<THREE.Group>(null);
   const lanternRef = useRef<THREE.Group>(null);
 
@@ -26,6 +28,7 @@ const SingleVisitorMesh: React.FC<{
   );
 
   useFrame((state) => {
+    if (isPaused) return;
     const t = state.clock.elapsedTime;
     const phase = visitor.id === "lantern-fox" ? 0 : 1.7;
     if (groupRef.current) {
@@ -370,12 +373,17 @@ SingleVisitorMesh.displayName = "SingleVisitorMesh";
  * and Pengelana Musim simultaneously during the 2026 year-end event).
  */
 export const ValleyVisitor3D: React.FC<ValleyVisitor3DProps> = React.memo(
-  ({ now, onSelectVisitor }) => {
+  ({ now, isPaused = false, onSelectVisitor }) => {
     const visitors = useMemo(() => getActiveVisitorsForDate(now ?? new Date()), [now]);
     return (
       <>
         {visitors.map((v) => (
-          <SingleVisitorMesh key={v.id} visitor={v} onSelectVisitor={onSelectVisitor} />
+          <SingleVisitorMesh
+            key={v.id}
+            visitor={v}
+            isPaused={isPaused}
+            onSelectVisitor={onSelectVisitor}
+          />
         ))}
       </>
     );

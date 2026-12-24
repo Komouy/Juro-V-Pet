@@ -1,109 +1,260 @@
 import React from "react";
-import { RpgBagIcon } from "../ui/JuroRpgIcons";
+import {
+  RpgBagIcon,
+  RpgCoinIcon,
+  RpgDiamondIcon,
+  RpgPaletteIcon,
+} from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
-import { HAT_CATALOG } from "../../data/economyCatalog";
-import { EquipTogglePill, PriceKeycapButton, ShopStatusStamp } from "./ShopPrimitives";
+import { SkinIllustration } from "../items/SkinIllustration";
+import { HAT_CATALOG, SKIN_CATALOG } from "../../data/economyCatalog";
+import { soundEffects } from "../../engine/audio/soundEffects";
 
 export interface ShopSkinsTabProps {
   coins: number;
+  diamonds: number;
+  unlockedSkins: string[];
+  activeSkin: string;
   unlockedHats: string[];
   activeHat?: string;
+  onUnlockSkin: (skinId: string, name: string, diamondCost: number) => void;
+  onEquipSkin: (skinId: string, name: string) => void;
   onEquipHat: (hatId: string, name: string) => void;
   onUnlockHat: (hatId: string, name: string, price: number) => void;
 }
 
+const DIAMOND_BUNDLE_SKINS = SKIN_CATALOG.filter(
+  (skin) => skin.crystalCost?.crystalId === "diamond"
+);
+
+const SHOP_HATS = HAT_CATALOG.filter((hat) => hat.id !== "hat-none");
+
 /**
- * Accessories customization tab (hat collection).
- * Full-model character skins are managed from the Backpack.
+ * Shop customization tab featuring bundled full-model 3D costume skins (priced in
+ * Kristal Berlian) alongside the classic headwear collection.
+ * Strictly SVG-first, minimal copy, zero circular dots, zero filled text-label backgrounds.
  */
 export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
   coins,
+  diamonds,
+  unlockedSkins,
+  activeSkin,
   unlockedHats,
   activeHat,
+  onUnlockSkin,
+  onEquipSkin,
   onEquipHat,
   onUnlockHat,
-}) => (
-  <div className="space-y-6">
-    <div className="space-y-3">
-      <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2">
-        <div className="flex items-center gap-2">
-          <RpgBagIcon size={16} className="text-juro-orange" />
-          <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
-            Koleksi Topi
-          </h2>
+}) => {
+  const unlockedBundleCount = DIAMOND_BUNDLE_SKINS.filter((s) =>
+    unlockedSkins.includes(s.id)
+  ).length;
+  const unlockedHatCount = SHOP_HATS.filter((h) => unlockedHats.includes(h.id)).length;
+
+  return (
+    <div className="space-y-6">
+      {/* === BUNDLED 3D SKIN & ACCESSORY SETS (KRISTAL BERLIAN) === */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2">
+          <div className="flex items-center gap-2">
+            <RpgDiamondIcon size={17} />
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
+              Paket Skin
+            </h2>
+          </div>
+          <div className="flex items-center gap-3 font-mono-hud text-xs font-bold">
+            <span className="inline-flex items-center gap-1 text-cyan-700 dark:text-cyan-300">
+              <RpgDiamondIcon size={14} />
+              <span>{diamonds}</span>
+            </span>
+            <span className="text-neutral-600 dark:text-neutral-400">
+              {unlockedBundleCount}/{DIAMOND_BUNDLE_SKINS.length}
+            </span>
+          </div>
         </div>
-        <span className="font-mono-hud text-xs font-bold text-neutral-600 dark:text-neutral-400">
-          {unlockedHats.filter((id) => id !== "hat-none").length}/
-          {HAT_CATALOG.filter((h) => h.id !== "hat-none").length}
-        </span>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {DIAMOND_BUNDLE_SKINS.map((skin) => {
+            const cost = skin.crystalCost?.amount ?? 0;
+            const isUnlocked = unlockedSkins.includes(skin.id);
+            const isActive = activeSkin === skin.id;
+            const canAfford = diamonds >= cost;
+
+            return (
+              <Card
+                key={skin.id}
+                shadowOffset="sm"
+                variant={isActive ? "warm" : "default"}
+                className={`p-3.5 flex flex-col justify-between gap-3 transition-colors ${
+                  isActive ? "border-juro-orange" : ""
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
+                    <SkinIllustration skin={skin} size={46} />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">
+                      {skin.name}
+                    </h3>
+                    {!isUnlocked && (
+                      <div className="inline-flex items-center gap-1 mt-1 font-mono-hud text-xs font-bold text-cyan-700 dark:text-cyan-300">
+                        <RpgDiamondIcon size={14} />
+                        <span>{cost}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]">
+                  {isActive ? (
+                    <div className="w-full min-h-[38px] inline-flex items-center justify-center border-2 border-dashed border-juro-orange rounded-[4px] font-sans text-[11px] font-bold uppercase text-juro-orange select-none">
+                      Aktif
+                    </div>
+                  ) : isUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEffects.playClick();
+                        onEquipSkin(skin.id, skin.name);
+                      }}
+                      className="console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] hover:border-juro-orange hover:text-juro-orange inline-flex items-center justify-center gap-1.5 font-sans text-[11px] font-bold uppercase cursor-pointer select-none"
+                    >
+                      <RpgPaletteIcon size={14} />
+                      <span>Pakai</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!canAfford}
+                      onClick={() => {
+                        if (!canAfford) return;
+                        soundEffects.playClick();
+                        onUnlockSkin(skin.id, skin.name, cost);
+                      }}
+                      className={`console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 inline-flex items-center justify-center gap-2 font-sans text-[11px] font-bold uppercase select-none ${
+                        canAfford
+                          ? "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
+                          : "bg-transparent text-neutral-500 border-charcoal/35 dark:border-[#232328] opacity-55 cursor-not-allowed"
+                      }`}
+                    >
+                      <span>Beli</span>
+                      <span className="inline-flex items-center gap-1 font-mono-hud">
+                        <RpgDiamondIcon size={13} />
+                        <span>{cost}</span>
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {HAT_CATALOG.filter((hat) => hat.id !== "hat-none").map((hat) => {
-          const isUnlocked = unlockedHats.includes(hat.id);
-          const isSelected = (activeHat ?? "hat-none") === hat.id;
-          const canBuy = coins >= hat.price;
+      {/* === CLASSIC HAT COLLECTION === */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2">
+          <div className="flex items-center gap-2">
+            <RpgBagIcon size={16} />
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
+              Koleksi Topi
+            </h2>
+          </div>
+          <span className="font-mono-hud text-xs font-bold text-neutral-600 dark:text-neutral-400">
+            {unlockedHatCount}/{SHOP_HATS.length}
+          </span>
+        </div>
 
-          return (
-            <Card
-              key={hat.id}
-              shadowOffset="sm"
-              variant={isSelected ? "warm" : "default"}
-              className={`p-3.5 flex flex-col justify-between gap-3 transition-colors ${
-                isSelected ? "border-juro-orange" : ""
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="relative w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
-                  <ItemIllustration id={hat.illustrationId} size={34} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {SHOP_HATS.map((hat) => {
+            const isUnlocked = unlockedHats.includes(hat.id);
+            const isSelected = (activeHat ?? "hat-none") === hat.id;
+            const canBuy = coins >= hat.price;
+
+            return (
+              <Card
+                key={hat.id}
+                shadowOffset="sm"
+                variant={isSelected ? "warm" : "default"}
+                className={`p-3.5 flex flex-col justify-between gap-3 transition-colors ${
+                  isSelected ? "border-juro-orange" : ""
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
+                    <ItemIllustration id={hat.illustrationId} size={34} />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">
+                      {hat.name}
+                    </h3>
+                    {!isUnlocked && !hat.isEvolutionReward && hat.price > 0 && (
+                      <div className="inline-flex items-center gap-1 mt-1 font-mono-hud text-xs font-bold text-amber-700 dark:text-amber-300">
+                        <RpgCoinIcon size={13} />
+                        <span>{hat.price}</span>
+                      </div>
+                    )}
+                    {!isUnlocked && hat.isEvolutionReward && (
+                      <div className="mt-1 font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
+                        Lv.{hat.requiredLevel ?? 10}+
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">{hat.name}</h3>
-                  <p className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    {isSelected
-                      ? "Sedang dipakai"
-                      : isUnlocked
-                      ? "Sudah dimiliki"
-                      : hat.isEvolutionReward
-                      ? `Hadiah Evolusi Lv. ${hat.requiredLevel ?? 10}+`
-                      : hat.price > 0
-                      ? `${hat.price} Koin`
-                      : "Gratis"}
-                  </p>
+                <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328]">
+                  {isSelected ? (
+                    <div className="w-full min-h-[38px] inline-flex items-center justify-center border-2 border-dashed border-juro-orange rounded-[4px] font-sans text-[11px] font-bold uppercase text-juro-orange select-none">
+                      Aktif
+                    </div>
+                  ) : isUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEffects.playClick();
+                        onEquipHat(hat.id, hat.name);
+                      }}
+                      className="console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] hover:border-juro-orange hover:text-juro-orange inline-flex items-center justify-center gap-1.5 font-sans text-[11px] font-bold uppercase cursor-pointer select-none"
+                    >
+                      <RpgBagIcon size={13} />
+                      <span>Pakai</span>
+                    </button>
+                  ) : hat.isEvolutionReward ? (
+                    <div className="w-full min-h-[38px] inline-flex items-center justify-center border-2 border-dashed border-charcoal/30 dark:border-[#232328] rounded-[4px] font-sans text-[10px] font-bold uppercase text-neutral-500 select-none">
+                      Evolusi Lv.{hat.requiredLevel ?? 10}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!canBuy}
+                      onClick={() => {
+                        if (!canBuy) return;
+                        soundEffects.playClick();
+                        onUnlockHat(hat.id, hat.name, hat.price);
+                      }}
+                      className={`console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 inline-flex items-center justify-center gap-2 font-sans text-[11px] font-bold uppercase select-none ${
+                        canBuy
+                          ? "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
+                          : "bg-transparent text-neutral-500 border-charcoal/35 dark:border-[#232328] opacity-55 cursor-not-allowed"
+                      }`}
+                    >
+                      <span>Beli</span>
+                      <span className="inline-flex items-center gap-1 font-mono-hud">
+                        <RpgCoinIcon size={13} />
+                        <span>{hat.price}</span>
+                      </span>
+                    </button>
+                  )}
                 </div>
-              </div>
-
-              <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex items-center justify-end">
-                {isSelected ? (
-                  <ShopStatusStamp label="Dipakai" tone="accent" className="w-full" />
-                ) : isUnlocked ? (
-                  <EquipTogglePill
-                    label="Pakai Topi"
-                    icon={RpgBagIcon}
-                    onClick={() => onEquipHat(hat.id, hat.name)}
-                    className="w-full"
-                  />
-                ) : hat.isEvolutionReward ? (
-                  <span className="w-full text-center font-sans text-[10px] font-bold uppercase py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/30 text-neutral-500 select-none">
-                    Lv {hat.requiredLevel}+ · Klaim di Evolusi
-                  </span>
-                ) : (
-                  <PriceKeycapButton
-                    label="Beli"
-                    priceText={`${hat.price}`}
-                    icon={RpgBagIcon}
-                    disabled={!canBuy}
-                    onClick={() => onUnlockHat(hat.id, hat.name, hat.price)}
-                    className="w-full"
-                  />
-                )}
-              </div>
-            </Card>
-          );
-        })}
+              </Card>
+            );
+          })}
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};

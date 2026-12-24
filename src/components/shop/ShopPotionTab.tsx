@@ -32,19 +32,21 @@ export const ShopPotionTab: React.FC<ShopPotionTabProps> = ({
           className="p-4 flex flex-col justify-between gap-3.5"
         >
           <div className="flex flex-col items-center text-center gap-2.5">
-            <div className="relative w-16 h-16 rounded-[8px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center">
+            <div className="w-16 h-16 rounded-[8px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center">
               <PotionIllustration potion={potion} size={46} />
-              {owned > 0 && (
-                <span className="font-mono-hud absolute -top-2 -right-2 px-1.5 py-0.5 rounded-[4px] bg-charcoal text-white dark:bg-juro-orange text-[10px] font-bold leading-none border border-[#FDFBF7]/40">
-                  ×{owned}
-                </span>
-              )}
             </div>
 
             <div>
-              <h3 className="text-sm font-bold text-charcoal dark:text-white leading-tight">
-                {potion.name}
-              </h3>
+              <div className="flex items-baseline justify-center gap-1.5">
+                <h3 className="text-sm font-bold text-charcoal dark:text-white leading-tight">
+                  {potion.name}
+                </h3>
+                {owned > 0 && (
+                  <span className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
+                    ×{owned}
+                  </span>
+                )}
+              </div>
               <p className="font-mono-hud text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 mt-1">
                 {potion.shortEffect}
               </p>

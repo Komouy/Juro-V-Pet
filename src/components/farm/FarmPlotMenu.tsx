@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Html } from "@react-three/drei";
 import {
   EXTRA_PLOT_UNLOCK_COST,
@@ -20,7 +20,7 @@ import { CropIllustration } from "./CropIllustration";
 
 export interface FarmPlotMenuProps {
   plotId: number | null;
-  nowMs: number;
+  nowMs?: number;
   isRaining: boolean;
   isNight: boolean;
   onClose: () => void;
@@ -39,7 +39,7 @@ function formatShortTime(ms: number): string {
  */
 export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
   plotId,
-  nowMs,
+  nowMs: nowMsProp,
   isRaining,
   isNight,
   onClose,
@@ -53,16 +53,29 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
   const harvestPlot = useFarmStore((s) => s.harvestPlot);
   const unlockExtraPlot = useFarmStore((s) => s.unlockExtraPlot);
   const coins = useGameStore((s) => s.coins);
+  const [localNowMs, setLocalNowMs] = useState(() => nowMsProp ?? Date.now());
 
-  if (plotId === null) return null;
-  const plot = plots[plotId];
-  if (!plot) return null;
+  const plot = plotId !== null ? plots[plotId] : undefined;
+  const seed = plot?.seedId ? getSeedById(plot.seedId) : null;
+  const nowMs = nowMsProp ?? localNowMs;
+  const stage = plot ? computePlotStage(plot, seed, nowMs) : "empty";
+  const isActivelyGrowing =
+    nowMsProp === undefined &&
+    plot !== undefined &&
+    seed !== null &&
+    (stage === "sprout" || stage === "growing");
+
+  useEffect(() => {
+    if (!isActivelyGrowing) return;
+    const timer = window.setInterval(() => setLocalNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [isActivelyGrowing]);
+
+  if (plotId === null || !plot) return null;
 
   const worldPos = getFarmPlotWorldPos(plotId);
   const baseY = groundHeightAt(worldPos.x, worldPos.z);
   const isUnlocked = plotId < unlockedPlotCount;
-  const seed = plot.seedId ? getSeedById(plot.seedId) : null;
-  const stage = computePlotStage(plot, seed, nowMs);
   const progressPct = Math.round(computeGrowthProgress(plot, seed, nowMs) * 100);
   const remainingMs = computeRemainingMs(plot, seed, nowMs);
   const ownedSeeds = SEED_CATALOG.filter((s) => (seedInventory[s.id] ?? 0) > 0);

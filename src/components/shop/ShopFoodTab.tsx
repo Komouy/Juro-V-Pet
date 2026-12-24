@@ -27,16 +27,20 @@ export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({ coins, foodInventory, 
             className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F4EFE6]/45 dark:hover:bg-[#121216] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="relative w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
                 <ItemIllustration id={food.id} size={34} />
-                <span className="font-mono-hud absolute -top-1.5 -right-1.5 px-1 rounded-[3px] bg-charcoal text-white text-[10px] font-bold leading-tight">
-                  ×{stock}
-                </span>
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">
-                  {food.name}
-                </h3>
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">
+                    {food.name}
+                  </h3>
+                  {stock > 0 && (
+                    <span className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
+                      ×{stock}
+                    </span>
+                  )}
+                </div>
                 <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 mt-1 truncate">
                   +{food.hungerRestore} Lapar · +{food.happinessGain} Senang · +{food.xpReward} XP
                 </p>

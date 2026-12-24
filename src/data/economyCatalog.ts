@@ -1,12 +1,12 @@
 import type { FoodItem, ToyItem } from "../types/pet";
 
-export type CrystalId = "quartz" | "amber" | "emerald" | "amethyst";
+export type CrystalId = "quartz" | "amber" | "emerald" | "amethyst" | "diamond";
 
 export interface CrystalInfo {
   id: CrystalId;
   illustrationId: string;
   name: string;
-  rarity: "Umum" | "Langka" | "Sangat Langka" | "Epik";
+  rarity: "Umum" | "Langka" | "Sangat Langka" | "Epik" | "Legendaris";
   rarityVariant: "default" | "orange" | "good" | "charcoal";
   sellPrice: number;
   minFloor: number;
@@ -146,6 +146,76 @@ export const SKIN_CATALOG: JuroSkin[] = [
     limbColor: "#F2B463",
     emissiveColor: "#D98A36",
   },
+  {
+    id: "honey-bee",
+    name: "Lebah Madu",
+    colorA: "#FDE047",
+    colorB: "#EA580C",
+    crystalCost: { crystalId: "diamond", amount: 0 },
+    hidesHat: true,
+    modelVariant: "honey-bee",
+    centerColor: "#FEFCE8",
+    midColor: "#FEF08A",
+    edgeColor: "#FACC15",
+    limbColor: "#FEF3C7",
+    emissiveColor: "#EAB308",
+  },
+  {
+    id: "ninja-bao",
+    name: "Ninja Bao",
+    colorA: "#F5F0E8",
+    colorB: "#18181B",
+    crystalCost: { crystalId: "diamond", amount: 0 },
+    hidesHat: true,
+    modelVariant: "ninja-bao",
+    centerColor: "#FFFFFF",
+    midColor: "#F5F0E8",
+    edgeColor: "#DDD2C2",
+    limbColor: "#F5F0E8",
+    emissiveColor: "#D6CBB8",
+  },
+  {
+    id: "pirate-captain",
+    name: "Bajak Laut",
+    colorA: "#18181B",
+    colorB: "#DC2626",
+    crystalCost: { crystalId: "diamond", amount: 0 },
+    hidesHat: true,
+    modelVariant: "pirate-captain",
+    centerColor: "#FFF5E6",
+    midColor: "#FDE4C8",
+    edgeColor: "#F1C49A",
+    limbColor: "#FDE4C8",
+    emissiveColor: "#D99B66",
+  },
+  {
+    id: "swim-duck",
+    name: "Bebek Renang",
+    colorA: "#FDE047",
+    colorB: "#0284C7",
+    crystalCost: { crystalId: "diamond", amount: 0 },
+    hidesHat: true,
+    modelVariant: "swim-duck",
+    centerColor: "#FEF9C3",
+    midColor: "#FDE047",
+    edgeColor: "#EAB308",
+    limbColor: "#FACC15",
+    emissiveColor: "#CA8A04",
+  },
+  {
+    id: "frog-hoodie",
+    name: "Hoodie Katak",
+    colorA: "#22C55E",
+    colorB: "#F9A8D4",
+    crystalCost: { crystalId: "diamond", amount: 0 },
+    hidesHat: true,
+    modelVariant: "frog-hoodie",
+    centerColor: "#FFD6E7",
+    midColor: "#FFA8CB",
+    edgeColor: "#F472B6",
+    limbColor: "#22D44E",
+    emissiveColor: "#F472B6",
+  },
 ];
 
 export const DEFAULT_UNLOCKED_SKINS: string[] = [
@@ -275,6 +345,17 @@ export const CRYSTAL_CATALOG: CrystalInfo[] = [
     minFloor: 3,
     desc: "Kristal ungu langka bernilai tinggi dari kedalaman gua bawah tanah.",
     accentColor: "#A855F7",
+  },
+  {
+    id: "diamond",
+    illustrationId: "crystal-diamond",
+    name: "Kristal Berlian",
+    rarity: "Legendaris",
+    rarityVariant: "orange",
+    sellPrice: 280,
+    minFloor: 3,
+    desc: "Permata berlian bening sangat langka untuk menukar paket skin eksklusif di Toko.",
+    accentColor: "#06B6D4",
   },
 ];
 
@@ -425,6 +506,7 @@ export const DEFAULT_CRYSTALS: Record<CrystalId, number> = {
   amber: 0,
   emerald: 0,
   amethyst: 0,
+  diamond: 0,
 };
 
 export const DEFAULT_OWNED_TOYS: string[] = ["bounce-ball"];

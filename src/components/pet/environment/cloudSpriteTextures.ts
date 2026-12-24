@@ -36,8 +36,8 @@ const CLOUD_VARIANTS: readonly CloudPuffSpec[][] = [
 
 function drawSingleCloudTexture(
   puffs: readonly CloudPuffSpec[],
-  width = 256,
-  height = 128
+  width = 128,
+  height = 64
 ): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");

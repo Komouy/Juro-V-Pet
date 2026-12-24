@@ -549,6 +549,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         },
         unlockedSkins: [...s.unlockedSkins, skinId],
         activeSkin: skinId,
+        activeHat: "hat-none",
       }));
       return true;
     }
@@ -556,6 +557,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set((s) => ({
       unlockedSkins: [...s.unlockedSkins, skinId],
       activeSkin: skinId,
+      activeHat: "hat-none",
     }));
     return true;
   },
@@ -563,10 +565,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   equipSkin: (skinId) => {
     const state = get();
     if (!state.unlockedSkins.includes(skinId)) return false;
-    const skin = SKIN_CATALOG.find((s) => s.id === skinId);
     set({
       activeSkin: skinId,
-      ...(skin?.hidesHat ? { activeHat: "hat-none" } : {}),
+      activeHat: "hat-none",
     });
     return true;
   },
@@ -579,6 +580,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (state.unlockedHats.includes(hatId)) return false;
 
     if (state.coins < hat.price) return false;
+
+    const activeSkinInfo = SKIN_CATALOG.find((s) => s.id === state.activeSkin);
+    const shouldResetCostumeSkin = hatId !== "hat-none" && Boolean(activeSkinInfo?.hidesHat);
 
     if (hat.crystalCost) {
       const { crystalId, amount } = hat.crystalCost;
@@ -593,6 +597,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         },
         unlockedHats: [...s.unlockedHats, hatId],
         activeHat: hatId,
+        ...(shouldResetCostumeSkin ? { activeSkin: "classic-orange" } : {}),
       }));
       return true;
     }
@@ -601,6 +606,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       coins: s.coins - hat.price,
       unlockedHats: [...s.unlockedHats, hatId],
       activeHat: hatId,
+      ...(shouldResetCostumeSkin ? { activeSkin: "classic-orange" } : {}),
     }));
     return true;
   },
@@ -608,7 +614,12 @@ export const useGameStore = create<GameState>((set, get) => ({
   equipHat: (hatId) => {
     const state = get();
     if (!state.unlockedHats.includes(hatId)) return false;
-    set({ activeHat: hatId });
+    const activeSkinInfo = SKIN_CATALOG.find((s) => s.id === state.activeSkin);
+    const shouldResetCostumeSkin = hatId !== "hat-none" && Boolean(activeSkinInfo?.hidesHat);
+    set({
+      activeHat: hatId,
+      ...(shouldResetCostumeSkin ? { activeSkin: "classic-orange" } : {}),
+    });
     return true;
   },
 

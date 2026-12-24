@@ -84,7 +84,6 @@ export function buildPropsAndRain(
       pineTrees.length
     );
 
-    pTrunk.castShadow = shadowsEnabled;
     pTrunk.receiveShadow = shadowsEnabled;
     pCone1.castShadow = shadowsEnabled;
     pCone1.receiveShadow = shadowsEnabled;
@@ -145,7 +144,6 @@ export function buildPropsAndRain(
       roundTrees.length
     );
 
-    rTrunk.castShadow = shadowsEnabled;
     rTrunk.receiveShadow = shadowsEnabled;
     rCrownMain.castShadow = shadowsEnabled;
     rCrownMain.receiveShadow = shadowsEnabled;
@@ -193,7 +191,6 @@ export function buildPropsAndRain(
       new THREE.MeshStandardMaterial({ color: "#a5adb8", roughness: 0.88, flatShading: true })
     );
     const rockInst = new THREE.InstancedMesh(rockGeo, rockMatInst, rocks.length);
-    rockInst.castShadow = shadowsEnabled;
     rockInst.receiveShadow = shadowsEnabled;
     rocks.forEach((r: RockSpec, idx: number) => {
       const gy = groundHeightAt(r.x, r.z);
@@ -305,7 +302,7 @@ export function buildPropsAndRain(
   mesh.instanceMatrix.needsUpdate = true;
   rootGroup.add(mesh);
 
-  const rippleCount = 8;
+  const rippleCount = 5;
   const ripples: THREE.Mesh[] = [];
   const ripplePhases = new Float32Array(rippleCount);
   const rippleGeo = trackGeo(new THREE.RingGeometry(0.3, 0.42, 10));

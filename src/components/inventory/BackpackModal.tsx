@@ -22,7 +22,6 @@ import {
   SHOP_FOODS,
   SHOP_TOYS,
   type CrystalId,
-  type JuroSkin,
 } from "../../data/economyCatalog";
 import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
@@ -34,6 +33,7 @@ import { MUTATION_CATALOG, SEED_CATALOG, getSeedById } from "../../data/farmCata
 import { calculateCropSellPrice } from "../../domain/farm/farmRules";
 import type { FoodItem, ToyItem } from "../../types/pet";
 import { ItemIllustration } from "../items/ItemIllustration";
+import { SkinIllustration } from "../items/SkinIllustration";
 import { FishIllustration } from "../fishing/FishIllustration";
 import { RarityStars } from "../ui/RarityStars";
 import { CoinGainBadge, type CoinGainEvent } from "../ui/CoinGainBadge";
@@ -49,39 +49,6 @@ export interface BackpackModalProps {
 }
 
 const MIN_BAG_SLOTS = 8;
-
-const SkinThumbnail: React.FC<{ skin: JuroSkin; size?: number }> = ({ skin, size = 40 }) => {
-  if (skin.modelVariant === "cat-cream-cake") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 38 38" aria-hidden="true">
-        <ellipse cx="19" cy="29" rx="13" ry="4" fill="#EAA450" stroke="#18181B" strokeWidth="1.8" />
-        <ellipse cx="19" cy="22" rx="12" ry="7" fill="#FFF9EE" stroke="#18181B" strokeWidth="1.8" />
-        <circle cx="9.5" cy="23" r="3.4" fill="#DF2F2B" />
-        <circle cx="28.5" cy="23" r="3.4" fill="#DF2F2B" />
-        <path d="M7 20 C7 12, 13 9, 19 9 C25 9, 31 12, 31 20 Z" fill="#F2B463" stroke="#18181B" strokeWidth="1.8" />
-        <polygon points="9,12 11,5 15,10" fill="#F0AA56" stroke="#18181B" strokeWidth="1.6" />
-        <polygon points="29,12 27,5 23,10" fill="#F0AA56" stroke="#18181B" strokeWidth="1.6" />
-        <ellipse cx="19" cy="8.5" rx="4.5" ry="2.6" fill="#FFFDF7" stroke="#18181B" strokeWidth="1.3" />
-        <circle cx="19" cy="5" r="2.6" fill="#DF2F2B" stroke="#18181B" strokeWidth="1.2" />
-        <circle cx="16" cy="15.5" r="1" fill="#4A2B18" />
-        <circle cx="22" cy="15.5" r="1" fill="#4A2B18" />
-        <path d="M17 17.5 Q18 18.7 19 17.5 Q20 18.7 21 17.5" fill="none" stroke="#4A2B18" strokeWidth="1.1" strokeLinecap="round" />
-        <circle cx="15" cy="23.5" r="1.2" fill="#231814" />
-        <circle cx="23" cy="23.5" r="1.2" fill="#231814" />
-      </svg>
-    );
-  }
-  return (
-    <div
-      className="rounded-full border-2 border-charcoal"
-      style={{
-        width: Math.round(size * 0.8),
-        height: Math.round(size * 0.8),
-        background: `radial-gradient(circle at 38% 36%, ${skin.centerColor} 0%, ${skin.midColor} 58%, ${skin.edgeColor} 100%)`,
-      }}
-    />
-  );
-};
 
 /**
  * Stitched leather satchel / adventurer bag RPG inventory UI.
@@ -393,7 +360,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     if (activeTab === "hats") {
       if (styleSubTab === "skins") {
         const skin = ownedSkinList.find((s) => `skin::${s.id}` === id);
-        return skin ? <SkinThumbnail skin={skin} size={40} /> : null;
+        return skin ? <SkinIllustration skin={skin} size={42} /> : null;
       }
       const hat = ownedHatList.find((h) => h.id === id);
       return hat ? <ItemIllustration id={hat.illustrationId} size={40} /> : null;
@@ -475,7 +442,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-[#7A5230]/50 flex items-center justify-center">
-                <SkinThumbnail skin={skin} size={34} />
+                <SkinIllustration skin={skin} size={36} />
               </div>
               <div className="min-w-0">
                 <div
@@ -966,14 +933,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                     </span>
                     {item.equipped && (
                       <span
-                        className="absolute top-1 left-1 px-1 py-0.2 rounded-[3px] bg-charcoal text-[#FFFBEB] font-sans text-[8px] font-bold uppercase leading-tight"
+                        className="absolute top-1 left-1.5 font-sans text-[9px] font-bold uppercase text-juro-orange leading-none"
                         title="Aktif"
                       >
                         On
                       </span>
                     )}
                     {item.qty !== undefined && item.qty > 0 && (
-                      <span className="font-mono-hud absolute bottom-1 right-1 px-1 py-0.5 rounded-[4px] bg-[#3E2411] dark:bg-juro-orange text-[#FFFBEB] text-[10px] font-bold leading-none">
+                      <span className="font-mono-hud absolute bottom-1 right-1.5 text-[10px] font-bold text-[#3E2411] dark:text-[#FDFBF7] leading-none">
                         ×{item.qty}
                       </span>
                     )}

@@ -354,18 +354,18 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
                       key={recipe.id}
                       className="p-2.5 rounded-[8px] bg-[#F5EFE2] border-2 border-charcoal/80 flex items-center gap-2.5"
                     >
-                      <div className="relative w-11 h-11 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
                         <DishIllustration id={recipe.id} size={32} />
-                        {qty > 1 && (
-                          <span className="font-mono-hud absolute -bottom-1 -right-1 px-1 rounded-[3px] bg-charcoal text-white text-[9px] font-bold leading-tight">
-                            ×{qty}
-                          </span>
-                        )}
                       </div>
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 flex items-baseline gap-1.5">
                         <h3 className="text-sm font-bold text-charcoal truncate">
                           {recipe.name}
                         </h3>
+                        {qty > 1 && (
+                          <span className="font-mono-hud text-[11px] font-bold text-neutral-500 shrink-0">
+                            ×{qty}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button

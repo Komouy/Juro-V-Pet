@@ -6,7 +6,11 @@ import { SKIN_CATALOG } from "../../data/economyCatalog";
 import { buildJuroBodyGeometry } from "../../features/character/juroBodyGeometry";
 import { createMouthShapes } from "../../features/character/juroMouthShapes";
 import { JuroHeadwear } from "../../features/character/JuroHats";
-import { CatCreamCakeAccessory } from "../../features/character/CatCreamCakeAccessory";
+import {
+  JuroCostumeAccessory,
+  costumeHidesDefaultMouth,
+  costumeReplacesDefaultArms,
+} from "../../features/character/JuroCostumeAccessory";
 
 export interface EvolutionJuroPreviewProps {
   level: number;
@@ -39,8 +43,8 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
         midColor: skinPalette.midColor,
         edgeColor: skinPalette.edgeColor,
         hasHat,
-        widthSegments: 40,
-        heightSegments: 30,
+        widthSegments: 28,
+        heightSegments: 22,
         modelVariant: skinPalette.modelVariant,
       }),
     [
@@ -92,8 +96,8 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
         />
       </mesh>
 
-      {/* Left & Right Tiny Round Dumpling Arms (hidden inside cat-cream-cake sandwich) */}
-      {skinPalette.modelVariant !== "cat-cream-cake" && (
+      {/* Left & Right Tiny Round Dumpling Arms (hidden when costume provides custom wings/paws) */}
+      {!costumeReplacesDefaultArms(skinPalette.modelVariant) && (
         <>
           <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
             <sphereGeometry args={[0.175, 16, 14]} />
@@ -149,13 +153,15 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
         </mesh>
       </group>
 
-      {/* Exact Cute Dumpling "w" Mouth */}
-      <group position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]}>
-        <mesh>
-          <shapeGeometry args={[mouthShapes.mouthShape]} />
-          <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
-        </mesh>
-      </group>
+      {/* Exact Cute Dumpling "w" Mouth (hidden when costume provides a 3D beak) */}
+      {!costumeHidesDefaultMouth(skinPalette.modelVariant) && (
+        <group position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]}>
+          <mesh>
+            <shapeGeometry args={[mouthShapes.mouthShape]} />
+            <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+      )}
 
       {/* Exact Soft Rosy Dumpling Cheek Blush */}
       <group position={[-0.53, -0.1, 0.928]} rotation={[0.14, -0.49, 0]}>
@@ -172,7 +178,7 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
       </group>
 
       {/* Custom Full-Model Costume Accessory */}
-      {skinPalette.modelVariant === "cat-cream-cake" && <CatCreamCakeAccessory />}
+      <JuroCostumeAccessory modelVariant={skinPalette.modelVariant} />
 
       {/* Exact Reusable 3D Hat (hidden for full-head skins like Cat Cream Cake) */}
       {!skinPalette.hidesHat && (
@@ -203,10 +209,10 @@ export const EvolutionJuroPreview: React.FC<EvolutionJuroPreviewProps> = ({
       aria-label="Pratinjau model 3D Juro"
     >
       <Canvas
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         shadows={false}
         camera={{ position: [0, 0.42, 3.25], fov: 38 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
+        gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "low-power" }}
       >
         <hemisphereLight args={["#ffffff", "#d8ccb8", 1.1]} />
         <directionalLight position={[3, 4, 4]} intensity={1.05} color="#fff7ed" />

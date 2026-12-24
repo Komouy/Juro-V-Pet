@@ -211,7 +211,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                           {shortName}
                         </span>
                         {owned > 0 && (
-                          <span className="font-mono-hud text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] bg-orange-100 dark:bg-orange-950/60 text-juro-orange border border-juro-orange/40 leading-none shrink-0">
+                          <span className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
                             ×{owned}
                           </span>
                         )}

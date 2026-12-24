@@ -2,10 +2,12 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { useGameStore } from "../src/stores/gameStore";
 import { usePetStore } from "../src/stores/petStore";
 import {
+  CRYSTAL_CATALOG,
   DEFAULT_CRYSTALS,
   DEFAULT_FOOD_INVENTORY,
   DEFAULT_OWNED_TOYS,
   DEFAULT_UNLOCKED_SKINS,
+  SKIN_CATALOG,
 } from "../src/data/economyCatalog";
 import {
   BASE_GROUND_Y,
@@ -18,8 +20,11 @@ import {
   MINE_RESET_COST,
   STAMINA_REGEN_MS,
   generateMineFloor,
+  isValidMineBoard,
+  rollCrystalForFloor,
   type MineTile,
 } from "../src/engine/mining/mineGenerator";
+import { buildJuroBodyGeometry } from "../src/features/character/juroBodyGeometry";
 
 describe("Economy, Mining & Shop System", () => {
   beforeEach(() => {
@@ -297,4 +302,90 @@ describe("Economy, Mining & Shop System", () => {
     expect(useGameStore.getState().equipHat("hat-propeller")).toBe(true);
     expect(useGameStore.getState().activeHat).toBe("hat-propeller");
   });
+
+  it("supports Kristal Berlian (diamond) currency, rare deep-floor drops, and bundled costume skins", () => {
+    const diamondInfo = CRYSTAL_CATALOG.find((c) => c.id === "diamond");
+    expect(diamondInfo).toBeDefined();
+    expect(diamondInfo?.rarity).toBe("Legendaris");
+    expect(DEFAULT_CRYSTALS.diamond).toBe(0);
+
+    // Diamond never drops on Floor 1-2, and drops rarely starting on Floor 3+
+    expect(rollCrystalForFloor(1, () => 0.001)).not.toBe("diamond");
+    expect(rollCrystalForFloor(2, () => 0.001)).not.toBe("diamond");
+    expect(rollCrystalForFloor(3, () => 0.01)).toBe("diamond");
+    expect(rollCrystalForFloor(4, () => 0.04)).toBe("diamond");
+    expect(rollCrystalForFloor(5, () => 0.07)).toBe("diamond");
+
+    // Mine board containing a diamond tile passes validation
+    const diamondBoard = generateMineFloor(4);
+    diamondBoard[0] = { ...diamondBoard[0], reward: { kind: "crystal", crystalId: "diamond" } };
+    expect(isValidMineBoard(diamondBoard)).toBe(true);
+
+    // Selling diamond grants coins cleanly
+    useGameStore.getState().addCrystal("diamond", 2);
+    expect(useGameStore.getState().crystals.diamond).toBe(2);
+    const earned = useGameStore.getState().sellCrystal("diamond", 1);
+    expect(earned).toBe(diamondInfo?.sellPrice);
+    expect(useGameStore.getState().crystals.diamond).toBe(1);
+
+    // All 5 bundled costume skins exist, cost diamond, hide hats, and build clean 3D geometry
+    const expectedBundleIds = [
+      "honey-bee",
+      "ninja-bao",
+      "pirate-captain",
+      "swim-duck",
+      "frog-hoodie",
+    ];
+    for (const id of expectedBundleIds) {
+      const skin = SKIN_CATALOG.find((s) => s.id === id);
+      expect(skin).toBeDefined();
+      expect(skin?.crystalCost?.crystalId).toBe("diamond");
+      expect(skin?.hidesHat).toBe(true);
+
+      const geo = buildJuroBodyGeometry({
+        centerColor: skin!.centerColor,
+        midColor: skin!.midColor,
+        edgeColor: skin!.edgeColor,
+        hasHat: false,
+        widthSegments: 36,
+        heightSegments: 28,
+        modelVariant: skin!.modelVariant,
+      });
+      expect(geo.attributes.position.count).toBeGreaterThan(100);
+      geo.dispose();
+    }
+
+    const honeyBeeCost = SKIN_CATALOG.find((s) => s.id === "honey-bee")?.crystalCost?.amount ?? 0;
+    useGameStore.setState({
+      coins: 99,
+      crystals: { ...DEFAULT_CRYSTALS, diamond: 5 },
+      unlockedHats: ["hat-none", "hat-party"],
+      activeHat: "hat-party",
+    });
+
+    if (honeyBeeCost > 0) {
+      useGameStore.setState({ crystals: { ...DEFAULT_CRYSTALS, diamond: honeyBeeCost - 1 } });
+      expect(useGameStore.getState().unlockSkin("honey-bee")).toBe(false);
+      expect(useGameStore.getState().crystals.diamond).toBe(honeyBeeCost - 1);
+      useGameStore.setState({ crystals: { ...DEFAULT_CRYSTALS, diamond: honeyBeeCost + 2 } });
+    }
+
+    const startDiamonds = useGameStore.getState().crystals.diamond;
+    expect(useGameStore.getState().unlockSkin("honey-bee")).toBe(true);
+    expect(useGameStore.getState().crystals.diamond).toBe(startDiamonds - honeyBeeCost);
+    expect(useGameStore.getState().coins).toBe(99);
+    expect(useGameStore.getState().activeSkin).toBe("honey-bee");
+    expect(useGameStore.getState().activeHat).toBe("hat-none");
+
+    // Equipping a hat while wearing a full-costume skin reverts skin to classic-orange
+    expect(useGameStore.getState().equipHat("hat-party")).toBe(true);
+    expect(useGameStore.getState().activeHat).toBe("hat-party");
+    expect(useGameStore.getState().activeSkin).toBe("classic-orange");
+
+    // Equipping ANY skin (even a color skin) automatically unequips the active hat
+    expect(useGameStore.getState().equipSkin("charcoal-night")).toBe(true);
+    expect(useGameStore.getState().activeSkin).toBe("charcoal-night");
+    expect(useGameStore.getState().activeHat).toBe("hat-none");
+  });
 });
+

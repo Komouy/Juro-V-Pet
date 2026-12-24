@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   RpgCloseIcon,
   RpgCoinIcon,
+  RpgDiamondIcon,
   RpgFoodIcon,
   RpgGemIcon,
   RpgPaletteIcon,
@@ -51,6 +52,8 @@ export const ShopPage: React.FC = () => {
     foodInventory,
     potionInventory,
     ownedToys,
+    unlockedSkins,
+    activeSkin,
     unlockedHats,
     activeHat,
     pickaxeLevel,
@@ -58,6 +61,8 @@ export const ShopPage: React.FC = () => {
     buyPotion,
     consumePotion,
     buyToy,
+    unlockSkin,
+    equipSkin,
     unlockHat,
     equipHat,
     sellCrystal,
@@ -168,6 +173,23 @@ export const ShopPage: React.FC = () => {
       coinDelta: -price,
     });
 
+  const handleUnlockSkin = (skinId: string, name: string, diamondCost: number) =>
+    commitTransaction({
+      ok: unlockSkin(skinId),
+      sound: "unlock",
+      pulse: true,
+      logText: `Membeli paket skin ${name} di Toko (-${diamondCost} Kristal Berlian).`,
+      careAction: "shop",
+    });
+
+  const handleEquipSkin = (skinId: string, name: string) =>
+    commitTransaction({
+      ok: equipSkin(skinId),
+      sound: "equip",
+      logText: `Mengganti skin Juro menjadi ${name}.`,
+      careAction: "skin",
+    });
+
   const handleSellCrystal = (id: CrystalId, name: string, qty: number) => {
     const earned = sellCrystal(id, qty);
     if (earned <= 0) return;
@@ -252,12 +274,17 @@ export const ShopPage: React.FC = () => {
               walletPulse ? "animate-wallet-pop text-juro-orange" : "text-charcoal dark:text-white"
             }`}
           >
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5" title="Koin">
               <RpgCoinIcon size={15} />
               <span>{coins}</span>
             </span>
             <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#232328]" aria-hidden="true" />
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5" title="Kristal Berlian">
+              <RpgDiamondIcon size={15} />
+              <span>{crystals.diamond ?? 0}</span>
+            </span>
+            <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#232328]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5" title="Total Kristal">
               <RpgGemIcon size={15} />
               <span>{totalCrystals}</span>
             </span>
@@ -320,8 +347,13 @@ export const ShopPage: React.FC = () => {
         {activeTab === "skins" && (
           <ShopSkinsTab
             coins={coins}
+            diamonds={crystals.diamond ?? 0}
+            unlockedSkins={unlockedSkins}
+            activeSkin={activeSkin}
             unlockedHats={unlockedHats}
             activeHat={activeHat}
+            onUnlockSkin={handleUnlockSkin}
+            onEquipSkin={handleEquipSkin}
             onEquipHat={handleEquipHat}
             onUnlockHat={handleUnlockHat}
           />

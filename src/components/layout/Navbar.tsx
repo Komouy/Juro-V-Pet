@@ -4,6 +4,7 @@ import {
   RpgChevronRightIcon,
   RpgCloseIcon,
   RpgCoinIcon,
+  RpgDiamondIcon,
   RpgGearIcon,
   RpgMenuIcon,
   RpgResetIcon,
@@ -30,6 +31,7 @@ export const Navbar: React.FC = () => {
     triggerCameraReset,
   } = useUIStore();
   const coins = useGameStore((s) => s.coins);
+  const diamonds = useGameStore((s) => s.crystals.diamond ?? 0);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -117,17 +119,26 @@ export const Navbar: React.FC = () => {
 
         {/* Right Action Cluster (Console Hardware Readouts & Controls) */}
         <div className="flex items-center gap-1.5 relative shrink-0" ref={menuRef}>
-          {/* Coin Wallet Readout */}
+          {/* Coin & Diamond Wallet Readout */}
           <Link
-            to="/shop"
+            to="/shop?tab=skins"
             onClick={() => soundEffects.playClick()}
-            className="console-btn-bevel inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            className="console-btn-bevel inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors whitespace-nowrap shrink-0"
             title="Buka Toko & Dompet"
-            aria-label={`Saldo: ${coins} Koin`}
+            aria-label={`Saldo: ${coins} Koin dan ${diamonds} Berlian`}
           >
-            <RpgCoinIcon size={16} />
-            <span className="font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white">
-              {coins}
+            <span className="inline-flex items-center gap-1">
+              <RpgCoinIcon size={16} />
+              <span className="font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white">
+                {coins}
+              </span>
+            </span>
+            <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#232328]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1">
+              <RpgDiamondIcon size={15} />
+              <span className="font-mono-hud text-xs sm:text-sm font-bold text-cyan-700 dark:text-cyan-300">
+                {diamonds}
+              </span>
             </span>
           </Link>
 

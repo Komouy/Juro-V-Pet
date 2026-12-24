@@ -217,22 +217,33 @@ const ButterflyMomentDriver: React.FC<{
  */
 const PerformanceWatchdog: React.FC<{
   enabled: boolean;
+  tier: GraphicsProfile["tier"];
   onDowngrade?: () => void;
-}> = ({ enabled, onDowngrade }) => {
+}> = ({ enabled, tier, onDowngrade }) => {
   const accumTimeRef = useRef(0);
   const frameCountRef = useRef(0);
-  const triggeredRef = useRef(false);
+  const cooldownRef = useRef(0);
+
+  useEffect(() => {
+    accumTimeRef.current = 0;
+    frameCountRef.current = 0;
+    cooldownRef.current = 3.0;
+  }, [tier, enabled]);
 
   useFrame((_, delta) => {
-    if (!enabled || triggeredRef.current || !onDowngrade) return;
+    if (!enabled || !onDowngrade) return;
     const clampedDelta = Math.min(delta, 0.25);
+    if (cooldownRef.current > 0) {
+      cooldownRef.current -= clampedDelta;
+      return;
+    }
     accumTimeRef.current += clampedDelta;
     frameCountRef.current += 1;
 
     if (accumTimeRef.current >= 2.6) {
       const avgDelta = accumTimeRef.current / Math.max(1, frameCountRef.current);
       if (avgDelta > 0.044) {
-        triggeredRef.current = true;
+        cooldownRef.current = 3.5;
         onDowngrade();
       }
       accumTimeRef.current = 0;
@@ -249,7 +260,6 @@ const PerformanceWatchdog: React.FC<{
  */
 const SUN_DEFAULT_POS: [number, number, number] = [22, 30, 14];
 const FILL_LIGHT_POS: [number, number, number] = [-20, 14, -18];
-const RIM_LIGHT_POS: [number, number, number] = [-2.5, 2.0, 3.5];
 const CAMERA_CONFIG = { position: [11.5, 13.5, 13.5] as [number, number, number], fov: 42, near: 0.5, far: 180 };
 const SHADOWS_PCF = { type: THREE.PCFShadowMap } as const;
 
@@ -364,13 +374,13 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
     () => ({
       antialias: graphicsProfile.antialias,
       alpha: false,
-      powerPreference: "high-performance" as const,
+      powerPreference: (graphicsProfile.tier === "high" ? "default" : "low-power") as WebGLPowerPreference,
       toneMapping: THREE.ACESFilmicToneMapping,
       toneMappingExposure: 0.88,
       stencil: false,
       depth: true,
     }),
-    [graphicsProfile.antialias]
+    [graphicsProfile.antialias, graphicsProfile.tier]
   );
 
   const mouseButtons = React.useMemo(
@@ -435,6 +445,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
 
         <PerformanceWatchdog
           enabled={!isPaused && graphicsProfile.tier !== "low"}
+          tier={graphicsProfile.tier}
           onDowngrade={onAdaptiveDowngrade}
         />
 
@@ -453,6 +464,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           weather={normalizedWeather}
           isNight={activePalette.isNight}
           isRaining={isRaining}
+          isPaused={isPaused}
           cloudSegments={graphicsProfile.cloudSegments}
           introActive={isIntroPlaying}
           introProgressRef={introProgressRef}
@@ -513,18 +525,12 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           color="#9ec8ff"
           intensity={activePalette.fillIntensity}
         />
-        {graphicsProfile.tier === "high" && (
-          <directionalLight
-            position={RIM_LIGHT_POS}
-            intensity={activePalette.isNight ? 0.35 : 0.45}
-            color="#FFF5EA"
-          />
-        )}
 
         <OutdoorEnvironment
           theme={activeTheme}
           weather={normalizedWeather}
           isRaining={isRaining}
+          isPaused={isPaused}
           graphicsProfile={graphicsProfile}
           introActive={isIntroPlaying}
           introProgressRef={introProgressRef}
@@ -556,7 +562,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         />
 
         {!isIntroPlaying && onSelectVisitor && (
-          <ValleyVisitor3D onSelectVisitor={onSelectVisitor} />
+          <ValleyVisitor3D isPaused={isPaused} onSelectVisitor={onSelectVisitor} />
         )}
 
         {isIntroPlaying ? (

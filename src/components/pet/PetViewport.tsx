@@ -31,6 +31,8 @@ import {
 import {
   readGraphicsEnvironment,
   resolveGraphicsProfile,
+  stepDownGraphicsTier,
+  type GraphicsTier,
 } from "../../engine/world/graphicsProfile";
 import { type CameraMode } from "./viewport/ResponsiveCamera";
 import { StatBars } from "./viewport/StatBars";
@@ -308,7 +310,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     });
   }, [walkJuroThenOpen]);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
-  const [adaptiveDowngrade, setAdaptiveDowngrade] = useState(false);
+  const [adaptiveTierCap, setAdaptiveTierCap] = useState<GraphicsTier | null>(null);
   const [isTabHidden, setIsTabHidden] = useState(() =>
     typeof document !== "undefined" ? document.visibilityState === "hidden" : false
   );
@@ -495,9 +497,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
 
   const effectiveGraphicsSetting =
     graphicsQuality === "auto"
-      ? adaptiveDowngrade
-        ? "low"
-        : "auto"
+      ? adaptiveTierCap ?? "auto"
       : graphicsQuality;
 
   const graphicsProfile = useMemo(
@@ -510,8 +510,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   );
 
   const handleAdaptiveDowngrade = useCallback(() => {
-    setAdaptiveDowngrade(true);
-  }, []);
+    setAdaptiveTierCap((prev) => stepDownGraphicsTier(prev ?? graphicsProfile.tier));
+  }, [graphicsProfile.tier]);
 
   // Dismiss open popups on Escape
   useEffect(() => {
@@ -874,7 +874,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   );
   const totalFoodStock = SHOP_FOODS.reduce((acc, f) => acc + (foodInventory[f.id] ?? 0), 0);
   const orbitEnabled = !isIntroActive && !isDraggingPet && !dragSystem.isDraggingTool;
-  const isScenePaused = isPaused || isTabHidden || isBackpackOpen;
+  const isScenePaused =
+    isPaused ||
+    isTabHidden ||
+    isBackpackOpen ||
+    isSeedShopOpen ||
+    isCampfireOpen ||
+    isChatOpen ||
+    activeVisitor !== null;
 
   return (
     <div
