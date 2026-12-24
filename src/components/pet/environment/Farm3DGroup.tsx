@@ -662,8 +662,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             zIndexRange={[10, 0]}
             style={{ pointerEvents: "none" }}
           >
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap select-none">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0" aria-hidden="true" />
+            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap select-none">
               <span className="font-sans text-[11px] font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] tracking-tight leading-none">
                 Bibi Flora
               </span>

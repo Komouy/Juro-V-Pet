@@ -1,6 +1,6 @@
 import type { CrystalId } from "./economyCatalog";
 
-export type MilestoneCategoryId = "care" | "fish" | "crystal" | "coins";
+export type MilestoneCategoryId = "care" | "fish" | "crystal" | "cook" | "coins";
 
 export type MilestoneTierRank = 1 | 2 | 3;
 
@@ -25,7 +25,7 @@ export interface MilestoneTrackSpec {
   id: MilestoneCategoryId;
   title: string;
   hint: string;
-  iconName: "heart" | "fish" | "pickaxe" | "coins";
+  iconName: "heart" | "fish" | "pickaxe" | "flame" | "coins";
   unitLabel: string;
   tiers: MilestoneTierSpec[];
 }
@@ -122,6 +122,36 @@ export const VALLEY_MILESTONE_TRACKS: MilestoneTrackSpec[] = [
         rank: 3,
         target: 80,
         reward: { coins: 500, crystal: { id: "amethyst", amount: 2 } },
+      },
+    ],
+  },
+  {
+    id: "cook",
+    title: "Dapur Lembah",
+    hint: "Masak hidangan di Api Unggun dari hasil kebun atau ikan.",
+    iconName: "flame",
+    unitLabel: "masakan",
+    tiers: [
+      {
+        id: "cook_1",
+        trackId: "cook",
+        rank: 1,
+        target: 3,
+        reward: { coins: 85, affection: 15 },
+      },
+      {
+        id: "cook_2",
+        trackId: "cook",
+        rank: 2,
+        target: 10,
+        reward: { coins: 200, crystal: { id: "amber", amount: 1 } },
+      },
+      {
+        id: "cook_3",
+        trackId: "cook",
+        rank: 3,
+        target: 25,
+        reward: { coins: 420, crystal: { id: "emerald", amount: 2 } },
       },
     ],
   },

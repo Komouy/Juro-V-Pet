@@ -61,7 +61,17 @@ const CampfireCookingModal = lazy(() =>
     default: m.CampfireCookingModal,
   }))
 );
-import { getFarmPlotWorldPos } from "../../engine/world/mapTerrain";
+const VisitorTradeModal = lazy(() =>
+  import("../visitors/VisitorTradeModal").then((m) => ({
+    default: m.VisitorTradeModal,
+  }))
+);
+import type { VisitorSpec } from "../../data/visitorCatalog";
+import {
+  JURO_CAMPFIRE_POS,
+  JURO_SEED_NPC_POS,
+  getFarmPlotWorldPos,
+} from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
 import { ValleyTourHUD } from "./viewport/ValleyTourHUD";
 import { usePetSpeech } from "./viewport/usePetSpeech";
@@ -203,6 +213,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [isBackpackOpen, setIsBackpackOpen] = useState(false);
   const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
+  const [activeVisitor, setActiveVisitor] = useState<VisitorSpec | null>(null);
   const [selectedFarmPlotId, setSelectedFarmPlotId] = useState<number | null>(null);
   const farmArrivalTimerRef = useRef<number | null>(null);
 
@@ -236,32 +247,44 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     cancelPendingFarmWalk();
   }, [cancelPendingFarmWalk]);
 
-  const handleFarmPlotClick = useCallback(
-    (plotId: number) => {
+  const walkJuroThenOpen = useCallback(
+    (
+      targetX: number,
+      targetZ: number,
+      arriveRadius: number,
+      onArrive: () => void
+    ) => {
       if (isFishingOpenRef.current) return;
-      const plotPos = getFarmPlotWorldPos(plotId);
       setActiveTray("none");
       setIsChatOpen(false);
       setJuroMenu((prev) => ({ ...prev, open: false }));
       setSelectedFarmPlotId(null);
 
-      // Walk Juro over to the selected farm plot first before opening the plot menu
-      setWalkCommand({ x: plotPos.x, z: plotPos.z, nonce: Date.now() });
-      soundEffects.playClick();
-
       if (farmArrivalTimerRef.current !== null) {
         window.clearInterval(farmArrivalTimerRef.current);
+        farmArrivalTimerRef.current = null;
       }
+
+      const curNow = juroWorldPosRef.current;
+      if (Math.hypot(curNow.x - targetX, curNow.z - targetZ) <= arriveRadius) {
+        onArrive();
+        soundEffects.playPop();
+        return;
+      }
+
+      setWalkCommand({ x: targetX, z: targetZ, nonce: Date.now() });
+      soundEffects.playClick();
+
       const startedAt = Date.now();
       farmArrivalTimerRef.current = window.setInterval(() => {
         const cur = juroWorldPosRef.current;
-        const dist = Math.hypot(cur.x - plotPos.x, cur.z - plotPos.z);
-        if (dist <= 2.1 || Date.now() - startedAt > 2400) {
+        const dist = Math.hypot(cur.x - targetX, cur.z - targetZ);
+        if (dist <= arriveRadius || Date.now() - startedAt > 2800) {
           if (farmArrivalTimerRef.current !== null) {
             window.clearInterval(farmArrivalTimerRef.current);
             farmArrivalTimerRef.current = null;
           }
-          setSelectedFarmPlotId(plotId);
+          onArrive();
           soundEffects.playPop();
         }
       }, 120);
@@ -269,15 +292,21 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     []
   );
 
+  const handleFarmPlotClick = useCallback(
+    (plotId: number) => {
+      const plotPos = getFarmPlotWorldPos(plotId);
+      walkJuroThenOpen(plotPos.x, plotPos.z, 2.1, () => {
+        setSelectedFarmPlotId(plotId);
+      });
+    },
+    [walkJuroThenOpen]
+  );
+
   const handleSeedNpcClick = useCallback(() => {
-    if (isFishingOpenRef.current) return;
-    setActiveTray("none");
-    setIsChatOpen(false);
-    setJuroMenu((prev) => ({ ...prev, open: false }));
-    setSelectedFarmPlotId(null);
-    setIsSeedShopOpen(true);
-    soundEffects.playPop();
-  }, []);
+    walkJuroThenOpen(JURO_SEED_NPC_POS.x + 1.8, JURO_SEED_NPC_POS.z + 1.6, 2.4, () => {
+      setIsSeedShopOpen(true);
+    });
+  }, [walkJuroThenOpen]);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [adaptiveDowngrade, setAdaptiveDowngrade] = useState(false);
   const [isTabHidden, setIsTabHidden] = useState(() =>
@@ -951,8 +980,17 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onOpenShop={landmarks.handleOpenShopFromMap}
           onOpenMine={landmarks.handleOpenMineFromMap}
           onOpenCampfire={() => {
-            soundEffects.playPop();
-            setIsCampfireOpen(true);
+            walkJuroThenOpen(
+              JURO_CAMPFIRE_POS.x + 2.2,
+              JURO_CAMPFIRE_POS.z,
+              2.1,
+              () => setIsCampfireOpen(true)
+            );
+          }}
+          onSelectVisitor={(visitor) => {
+            const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
+            const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
+            walkJuroThenOpen(standX, standZ, 2.0, () => setActiveVisitor(visitor));
           }}
           onBedClick={landmarks.handleBedClick}
           onBedArrival={landmarks.handleBedArrival}
@@ -1095,6 +1133,16 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               <CampfireCookingModal
                 isOpen={isCampfireOpen}
                 onClose={() => setIsCampfireOpen(false)}
+              />
+            </Suspense>
+          )}
+
+          {/* Mysterious Valley Visitor Barter Modal */}
+          {activeVisitor && (
+            <Suspense fallback={null}>
+              <VisitorTradeModal
+                visitor={activeVisitor}
+                onClose={() => setActiveVisitor(null)}
               />
             </Suspense>
           )}

@@ -100,7 +100,6 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
   const activeRoomCode = useCaregiverStore((s) => s.activeRoomCode);
   const myProfile = useCaregiverStore((s) => s.myProfile);
   const partnerProfile = useCaregiverStore((s) => s.partnerProfile);
-  const connectionState = useCaregiverStore((s) => s.connectionState);
   const activityLogs = useCaregiverStore((s) => s.activityLogs);
   const openHubModal = useCaregiverStore((s) => s.openHubModal);
   const recordAction = useCaregiverStore((s) => s.recordAction);
@@ -108,7 +107,6 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
   const partnerPet = usePartnerPetStore((s) => s.partnerPet);
 
   const isPaired = Boolean(activeRoomCode);
-  const isOnline = connectionState === "connected";
 
   const roomMessages = useMemo<DisplayChatMessage[]>(
     () =>
@@ -282,14 +280,6 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
           <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white truncate">
             {isPaired ? `Chat · ${activeRoomCode}` : `Chat · ${myPetName}`}
           </span>
-          {isPaired && (
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                isOnline ? "bg-emerald-500" : "bg-amber-400"
-              }`}
-              title={isOnline ? "Terhubung" : "Menyambung"}
-            />
-          )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {!isPaired && (

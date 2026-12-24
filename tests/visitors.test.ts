@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach } from "vitest";
+import {
+  VISITOR_CATALOG,
+  getActiveVisitorForDate,
+  getActiveVisitorsForDate,
+  getVisitorDateKey,
+  isDualVisitorYearEndEvent,
+} from "../src/data/visitorCatalog";
+import { useVisitorStore } from "../src/stores/visitorStore";
+import { useGameStore } from "../src/stores/gameStore";
+import { useCookingStore } from "../src/stores/cookingStore";
+import { MAP_OBSTACLES, ISLAND_RADIUS } from "../src/engine/world/mapTerrain";
+
+describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useVisitorStore.getState().resetVisitorTrades();
+    useGameStore.setState({ coins: 50, caughtFish: {}, crystals: { quartz: 0, amber: 0, emerald: 0, amethyst: 0 } });
+    useCookingStore.getState().resetCooking();
+  });
+
+  it("includes only Rubah Lentera and Pengelana Musim with safe world coordinates", () => {
+    expect(VISITOR_CATALOG.map((v) => v.id)).toEqual(["lantern-fox", "season-traveler"]);
+    for (const v of VISITOR_CATALOG) {
+      expect(Math.hypot(v.position.x, v.position.z)).toBeLessThan(ISLAND_RADIUS);
+      const overlaps = MAP_OBSTACLES.some(
+        (o) => Math.hypot(o.x - v.position.x, o.z - v.position.z) < o.radius
+      );
+      expect(overlaps).toBe(false);
+    }
+  });
+
+  it("keeps both visitors active simultaneously through the end of 2026", () => {
+    const dec24 = new Date(2026, 11, 24);
+    const dec31 = new Date(2026, 11, 31);
+    const jan01 = new Date(2027, 0, 1);
+    expect(isDualVisitorYearEndEvent(dec24)).toBe(true);
+    expect(isDualVisitorYearEndEvent(dec31)).toBe(true);
+    expect(isDualVisitorYearEndEvent(jan01)).toBe(false);
+    expect(getActiveVisitorsForDate(dec24)).toHaveLength(2);
+    expect(getActiveVisitorsForDate(dec31)).toHaveLength(2);
+    expect(getActiveVisitorsForDate(jan01)).toHaveLength(1);
+  });
+
+  it("rotates visitors deterministically by date for Solo and Pairing parity", () => {
+    const d1 = new Date(2026, 11, 24);
+    const d2 = new Date(2026, 11, 25);
+    expect(getActiveVisitorForDate(d1).id).toBe(getActiveVisitorForDate(new Date(2026, 11, 24)).id);
+    expect(getActiveVisitorForDate(d1).id).not.toBe(getActiveVisitorForDate(d2).id);
+  });
+
+  it("allows trading only Epic or Legendary fish with Rubah Lentera once per day", () => {
+    const fox = VISITOR_CATALOG.find((v) => v.id === "lantern-fox")!;
+    const dateKey = getVisitorDateKey(new Date(2026, 11, 24));
+
+    // Common fish must be rejected
+    useGameStore.setState({
+      caughtFish: { "mas-lembah": { count: 2, bestWeight: 1.5 } },
+    });
+    expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(false);
+    expect(useGameStore.getState().caughtFish["mas-lembah"]?.count).toBe(2);
+
+    // Epic fish (koi-mistis) is accepted
+    useGameStore.setState({
+      caughtFish: {
+        "mas-lembah": { count: 2, bestWeight: 1.5 },
+        "koi-mistis": { count: 1, bestWeight: 4.0 },
+      },
+    });
+    expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(true);
+    expect(useGameStore.getState().coins).toBe(50 + fox.rewardCoins);
+    expect(useGameStore.getState().crystals.amethyst).toBe(1);
+    expect(useGameStore.getState().caughtFish["koi-mistis"]).toBeUndefined();
+    expect(useGameStore.getState().caughtFish["mas-lembah"]?.count).toBe(2);
+
+    // Cannot trade twice on the same day
+    useGameStore.setState({
+      caughtFish: { "iwak-tempe": { count: 1, bestWeight: 3.0 } },
+    });
+    expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(false);
+  });
+
+  it("allows trading 1 cooked dish with Pengelana Musim and awards coins + emerald crystal", () => {
+    const traveler = VISITOR_CATALOG.find((v) => v.id === "season-traveler")!;
+    const dateKey = getVisitorDateKey(new Date(2026, 11, 25));
+
+    useCookingStore.setState((s) => ({
+      cookedInventory: { ...s.cookedInventory, "strawberry-jam": 1 },
+    }));
+    expect(useVisitorStore.getState().tradeWithVisitor(traveler, dateKey)).toBe(true);
+    expect(useGameStore.getState().coins).toBe(50 + traveler.rewardCoins);
+    expect(useGameStore.getState().crystals.emerald).toBe(1);
+    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(0);
+  });
+});

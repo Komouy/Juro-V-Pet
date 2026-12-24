@@ -23,6 +23,7 @@ const EMPTY_COUNTERS: MilestoneCounters = {
   care: 0,
   fish: 0,
   crystal: 0,
+  cook: 0,
   coins: 0,
 };
 
@@ -31,6 +32,7 @@ function sanitizeCounters(input: Partial<MilestoneCounters> | undefined): Milest
     care: Math.max(0, Math.floor(Number(input?.care ?? 0) || 0)),
     fish: Math.max(0, Math.floor(Number(input?.fish ?? 0) || 0)),
     crystal: Math.max(0, Math.floor(Number(input?.crystal ?? 0) || 0)),
+    cook: Math.max(0, Math.floor(Number(input?.cook ?? 0) || 0)),
     coins: Math.max(0, Math.floor(Number(input?.coins ?? 0) || 0)),
   };
 }
@@ -92,6 +94,10 @@ export function mapActivityToMilestoneCategory(
     case "mining_crystal":
     case "crystal":
       return "crystal";
+    case "cook":
+    case "cooking":
+    case "campfire":
+      return "cook";
     case "earn_coins":
     case "coins":
       return "coins";
@@ -149,6 +155,7 @@ export const useMilestoneStore = create<MilestoneState>((set, get) => ({
       care: Math.max(partnerCounters.care, clean.care),
       fish: Math.max(partnerCounters.fish, clean.fish),
       crystal: Math.max(partnerCounters.crystal, clean.crystal),
+      cook: Math.max(partnerCounters.cook, clean.cook),
       coins: Math.max(partnerCounters.coins, clean.coins),
     };
 

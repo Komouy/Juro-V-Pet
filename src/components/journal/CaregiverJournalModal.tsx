@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Flame } from "lucide-react";
 import {
   RpgClockIcon,
   RpgCloseIcon,
@@ -35,6 +36,11 @@ export interface CaregiverJournalModalProps {
   onClose: () => void;
 }
 
+const FlameIcon: React.FC<{ size?: number; className?: string }> = ({
+  size = 20,
+  className = "",
+}) => <Flame size={size} className={`text-juro-orange ${className}`} />;
+
 const MILESTONE_ICONS: Record<
   MilestoneTrackSpec["iconName"],
   React.FC<{ size?: number; className?: string }>
@@ -42,6 +48,7 @@ const MILESTONE_ICONS: Record<
   heart: RpgHeartIcon,
   fish: RpgFishIcon,
   pickaxe: RpgPickaxeIcon,
+  flame: FlameIcon,
   coins: RpgCoinIcon,
 };
 
@@ -54,6 +61,7 @@ const QUEST_ICONS: Record<
   footprints: RpgFootprintsIcon,
   fish: RpgFishIcon,
   pickaxe: RpgPickaxeIcon,
+  flame: FlameIcon,
   coins: RpgCoinIcon,
 };
 
@@ -63,7 +71,6 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
 }) => {
   const dailyQuests = useJournalStore((s) => s.dailyQuests);
   const isAllClearClaimed = useJournalStore((s) => s.isAllClearClaimed);
-  const careStreakCount = useJournalStore((s) => s.careStreakCount);
   const claimDailyQuest = useJournalStore((s) => s.claimDailyQuest);
   const claimAllClearBonus = useJournalStore((s) => s.claimAllClearBonus);
   const checkAndRefreshDailyQuests = useJournalStore((s) => s.checkAndRefreshDailyQuests);
@@ -168,22 +175,15 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                 {activeTab === "daily" ? "Misi Harian" : "Tonggak Lembah"}
               </h2>
               {activeTab === "daily" && timeLeft && (
-                <div className="inline-flex items-center gap-2 font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
-                  <span className="inline-flex items-center gap-1">
-                    <RpgClockIcon size={12} />
-                    <span>{timeLeft}</span>
-                  </span>
-                  {careStreakCount > 0 && (
-                    <span className="text-juro-orange">
-                      Streak {careStreakCount}h
-                    </span>
-                  )}
+                <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
+                  <RpgClockIcon size={12} />
+                  <span>{timeLeft}</span>
                 </div>
               )}
               {activeTab === "milestones" && (
-                <div className="inline-flex items-center gap-1.5 font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
+                <div className="inline-flex items-center gap-1.5 font-sans text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
                   <RpgUsersIcon size={12} />
-                  <span>{isPaired ? "Mode Bersama" : "Solo"}</span>
+                  <span>{isPaired ? "Bersama" : "Solo"}</span>
                 </div>
               )}
             </div>
@@ -236,19 +236,20 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
           </button>
         </div>
 
-        {/* Visual Step Progress Track (Daily tab only) */}
+        {/* Visual Progress Track (Daily tab only) */}
         {activeTab === "daily" && (
           <div className="px-4 py-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] shrink-0">
-            <div className="flex items-center gap-2">
-              <div className="flex-1 h-3 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border-2 border-charcoal dark:border-[#232328] overflow-hidden p-0.5">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-juro-orange transition-all duration-500 ease-out"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-              <span className="font-mono-hud text-xs font-bold text-charcoal dark:text-white shrink-0">
-                {claimedCount}/{totalQuests}
-              </span>
+            <div
+              role="progressbar"
+              aria-valuenow={claimedCount}
+              aria-valuemin={0}
+              aria-valuemax={totalQuests}
+              className="w-full h-2.5 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border-2 border-charcoal dark:border-[#232328] overflow-hidden p-0.5"
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-juro-orange transition-all duration-500 ease-out"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
           </div>
         )}
@@ -320,22 +321,23 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                           </p>
                         )}
 
-                        <div className="mt-1.5 flex items-center gap-2">
-                          <div className="flex-1 h-2 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${
-                                isTierClaimed
-                                  ? "bg-emerald-500"
-                                  : isReadyToClaim
-                                  ? "bg-juro-orange"
-                                  : "bg-amber-400"
-                              }`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <span className="font-mono-hud text-[10px] font-bold text-neutral-600 dark:text-neutral-300 shrink-0">
-                            {Math.min(totalCount, activeTier.target)}/{activeTier.target}
-                          </span>
+                        <div
+                          role="progressbar"
+                          aria-valuenow={Math.min(totalCount, activeTier.target)}
+                          aria-valuemin={0}
+                          aria-valuemax={activeTier.target}
+                          className="mt-1.5 h-2 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden"
+                        >
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              isTierClaimed
+                                ? "bg-emerald-500"
+                                : isReadyToClaim
+                                ? "bg-juro-orange"
+                                : "bg-amber-400"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
                         </div>
 
                         <div className="mt-1.5 flex items-center gap-2 text-[10px] font-mono-hud font-bold">
@@ -456,22 +458,23 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                       )}
 
                       {/* Progress Bar */}
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <div className="flex-1 h-2 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              quest.isClaimed
-                                ? "bg-emerald-500"
-                                : quest.isCompleted
-                                ? "bg-juro-orange"
-                                : "bg-amber-400"
-                            }`}
-                            style={{ width: `${questPercent}%` }}
-                          />
-                        </div>
-                        <span className="font-mono-hud text-[10px] font-bold text-neutral-600 dark:text-neutral-300 shrink-0">
-                          {quest.currentCount}/{quest.targetCount}
-                        </span>
+                      <div
+                        role="progressbar"
+                        aria-valuenow={quest.currentCount}
+                        aria-valuemin={0}
+                        aria-valuemax={quest.targetCount}
+                        className="mt-1.5 h-2 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden"
+                      >
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            quest.isClaimed
+                              ? "bg-emerald-500"
+                              : quest.isCompleted
+                              ? "bg-juro-orange"
+                              : "bg-amber-400"
+                          }`}
+                          style={{ width: `${questPercent}%` }}
+                        />
                       </div>
 
                       {/* Reward Chips */}

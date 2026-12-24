@@ -1,0 +1,212 @@
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { ArrowRight, Check } from "lucide-react";
+import { getVisitorDateKey, type VisitorSpec } from "../../data/visitorCatalog";
+import { countVisitorOfferItems, useVisitorStore } from "../../stores/visitorStore";
+import { useGameStore } from "../../stores/gameStore";
+import { useCookingStore } from "../../stores/cookingStore";
+import { soundEffects } from "../../engine/audio/soundEffects";
+import {
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgFishIcon,
+  RpgFoodIcon,
+  RpgGemIcon,
+} from "../ui/JuroRpgIcons";
+
+export interface VisitorTradeModalProps {
+  visitor: VisitorSpec | null;
+  onClose: () => void;
+}
+
+const VisitorArt: React.FC<{ id: VisitorSpec["id"] }> = ({ id }) => {
+  if (id === "lantern-fox") {
+    return (
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="24" fill="#FFF7ED" stroke="#18181B" strokeWidth="2.2" />
+        <polygon points="14,25 16,10 26,20" fill="#F27D28" stroke="#18181B" strokeWidth="2" />
+        <polygon points="15.5,14 16,10 19.5,13.5" fill="#3B2314" />
+        <polygon points="42,25 40,10 30,20" fill="#F27D28" stroke="#18181B" strokeWidth="2" />
+        <polygon points="40.5,14 40,10 36.5,13.5" fill="#3B2314" />
+        <ellipse cx="28" cy="30" rx="14.5" ry="12" fill="#F27D28" stroke="#18181B" strokeWidth="2" />
+        <ellipse cx="20" cy="34" rx="6.5" ry="5.5" fill="#FFF7EC" />
+        <ellipse cx="36" cy="34" rx="6.5" ry="5.5" fill="#FFF7EC" />
+        <ellipse cx="28" cy="34.5" rx="7" ry="5.5" fill="#FFF7EC" />
+        <path d="M18 44 C20 39, 36 39, 38 44 Z" fill="#9F1239" stroke="#18181B" strokeWidth="1.6" />
+        <circle cx="22.5" cy="27.5" r="2.5" fill="#18181B" />
+        <circle cx="23.2" cy="26.7" r="0.9" fill="#FFFFFF" />
+        <circle cx="33.5" cy="27.5" r="2.5" fill="#18181B" />
+        <circle cx="34.2" cy="26.7" r="0.9" fill="#FFFFFF" />
+        <ellipse cx="28" cy="32.2" rx="2.6" ry="2" fill="#1C1917" />
+        <line x1="45" y1="22" x2="45" y2="33" stroke="#6B3F1D" strokeWidth="2" />
+        <circle cx="45" cy="36" r="4.8" fill="#FDE047" stroke="#18181B" strokeWidth="1.6" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#EFF6FF" stroke="#18181B" strokeWidth="2.2" />
+      <path d="M13 44 C15 31, 41 31, 43 44 Z" fill="#1E40AF" stroke="#18181B" strokeWidth="2" />
+      <rect x="17" y="31" width="22" height="5.5" rx="2.5" fill="#F59E0B" stroke="#18181B" strokeWidth="1.8" />
+      <circle cx="28" cy="25.5" r="9.5" fill="#FDEBD0" stroke="#18181B" strokeWidth="2" />
+      <ellipse cx="22.5" cy="27.5" rx="2.5" ry="1.4" fill="#F7A8B8" />
+      <ellipse cx="33.5" cy="27.5" rx="2.5" ry="1.4" fill="#F7A8B8" />
+      <ellipse cx="28" cy="20" rx="18" ry="3.6" fill="#1E3A8A" stroke="#18181B" strokeWidth="1.8" />
+      <polygon points="18,19 28,7 38,19" fill="#1E3A8A" stroke="#18181B" strokeWidth="1.8" />
+      <rect x="20" y="16.5" width="16" height="3" fill="#F59E0B" />
+      <circle cx="24.5" cy="25" r="2" fill="#18181B" />
+      <circle cx="25.1" cy="24.3" r="0.7" fill="#FFFFFF" />
+      <circle cx="31.5" cy="25" r="2" fill="#18181B" />
+      <circle cx="32.1" cy="24.3" r="0.7" fill="#FFFFFF" />
+      <line x1="45" y1="22" x2="45" y2="42" stroke="#6B3F1D" strokeWidth="2" />
+      <circle cx="45" cy="20" r="3.8" fill="#38BDF8" stroke="#18181B" strokeWidth="1.5" />
+    </svg>
+  );
+};
+
+/**
+ * Compact visual-first barter modal for the rotating valley visitor.
+ */
+export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
+  visitor,
+  onClose,
+}) => {
+  useGameStore((s) => s.caughtFish);
+  useCookingStore((s) => s.cookedInventory);
+  const tradedDates = useVisitorStore((s) => s.tradedDates);
+  const tradeWithVisitor = useVisitorStore((s) => s.tradeWithVisitor);
+
+  useEffect(() => {
+    if (!visitor) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        soundEffects.playDismiss();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visitor, onClose]);
+
+  if (!visitor) return null;
+
+  const dateKey = getVisitorDateKey();
+  const alreadyTraded = tradedDates.includes(`${dateKey}:${visitor.id}`);
+  const available = countVisitorOfferItems(visitor);
+  const canTrade = !alreadyTraded && available >= 1;
+
+  const handleTrade = () => {
+    if (!canTrade) return;
+    const ok = tradeWithVisitor(visitor, dateKey);
+    if (!ok) soundEffects.playError();
+  };
+
+  const content = (
+    <div
+      className="fixed inset-0 z-[125] flex items-center justify-center p-3 bg-black/55 backdrop-blur-[2px] select-none"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          soundEffects.playDismiss();
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={visitor.name}
+        className="w-full max-w-[310px] rounded-[12px] bg-[#FDFBF7] border-[3px] border-charcoal shadow-[0_8px_0_#18181B] overflow-hidden"
+      >
+        <div className="px-3.5 py-2.5 bg-[#EFE9DC] border-b-2 border-charcoal flex items-center justify-between gap-2">
+          <h2 className="font-sans text-xs font-bold uppercase tracking-wide text-charcoal truncate">
+            {visitor.name}
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              soundEffects.playDismiss();
+              onClose();
+            }}
+            className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal cursor-pointer"
+            aria-label="Tutup"
+          >
+            <RpgCloseIcon size={13} />
+          </button>
+        </div>
+
+        <div className="p-4 flex flex-col items-center gap-4">
+          <VisitorArt id={visitor.id} />
+
+          {/* Retro Inventory Barter Row: Offer Slot -> Reward Slot */}
+          <div className="w-full flex items-center justify-center gap-2">
+            <div className="flex-1 min-w-0 rounded-[6px] bg-[#EFE9DC] border-2 border-charcoal shadow-[inset_0_2px_0_rgba(24,24,27,0.08)] px-2.5 py-2 flex items-center gap-2">
+              <div className="shrink-0 flex items-center justify-center">
+                {visitor.requestKind === "epic_or_legendary_fish" ? (
+                  <RpgFishIcon size={18} />
+                ) : (
+                  <RpgFoodIcon size={18} />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div
+                  className={`font-sans text-[11px] font-bold leading-tight truncate ${
+                    available >= 1 ? "text-charcoal" : "text-neutral-500"
+                  }`}
+                >
+                  {visitor.requestKind === "epic_or_legendary_fish"
+                    ? "Ikan Epik/Legend"
+                    : "Hidangan"}
+                </div>
+                <div className="font-mono-hud text-[9px] font-bold uppercase text-neutral-500 flex items-center gap-1 mt-0.5">
+                  {available >= 1 ? (
+                    <>
+                      <Check size={10} className="text-emerald-700" />
+                      <span className="text-emerald-700"></span>
+                    </>
+                  ) : (
+                    <span></span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <ArrowRight size={15} className="text-charcoal shrink-0" />
+
+            <div className="shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal shadow-[inset_0_2px_0_rgba(24,24,27,0.06)] px-2.5 py-2 flex items-center justify-center gap-2">
+              <span className="inline-flex items-center gap-1 font-mono-hud text-xs font-bold text-charcoal">
+                <RpgCoinIcon size={13} />
+                {visitor.rewardCoins}
+              </span>
+              {visitor.rewardCrystal && (
+                <span className="inline-flex items-center gap-0.5 font-mono-hud text-xs font-bold text-charcoal">
+                  <RpgGemIcon size={13} />
+                  {visitor.rewardCrystal.amount}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={!canTrade}
+            onClick={handleTrade}
+            className={`rpg-slot w-full py-2.5 rounded-[8px] border-2 border-charcoal font-sans text-xs font-bold uppercase ${
+              alreadyTraded
+                ? "bg-emerald-100 text-emerald-800 border-emerald-700 cursor-default"
+                : canTrade
+                ? "bg-juro-orange text-white shadow-[0_3px_0_#18181B] cursor-pointer"
+                : "bg-neutral-200 text-neutral-500 cursor-not-allowed"
+            }`}
+          >
+            {alreadyTraded ? "Sudah Ditukar" : "Tukar"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : content;
+};

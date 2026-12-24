@@ -256,15 +256,11 @@ export const EvolutionPage: React.FC = () => {
                       {stage.perks.map((perk) => (
                         <div
                           key={perk}
-                          className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200"
+                          className={`text-xs ${
+                            isUnlocked ? "text-charcoal font-medium" : "text-neutral-500"
+                          }`}
                         >
-                          <span
-                            className={`w-2 h-2 rounded-full shrink-0 ${
-                              isUnlocked ? "bg-emerald-600" : "bg-neutral-400"
-                            }`}
-                            aria-hidden="true"
-                          />
-                          <span>{perk}</span>
+                          - {perk}
                         </div>
                       ))}
                     </div>

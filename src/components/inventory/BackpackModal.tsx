@@ -478,12 +478,12 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                 <SkinThumbnail skin={skin} size={34} />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#2D1A0E] truncate">{skin.name}</div>
-                {skin.hidesHat && (
-                  <div className="font-mono-hud text-[10px] font-bold text-[#6B4B32]">
-                    Melepas topi saat dipakai
-                  </div>
-                )}
+                <div
+                  className="text-sm font-bold text-[#2D1A0E] truncate"
+                  title={skin.hidesHat ? "Melepas topi saat dipakai" : undefined}
+                >
+                  {skin.name}
+                </div>
               </div>
             </div>
             <button
@@ -924,7 +924,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                       : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
                   }`}
                 >
-                  Skin ({ownedSkinList.length})
+                  Skin
                 </button>
                 <button
                   type="button"
@@ -938,7 +938,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                       : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
                   }`}
                 >
-                  Topi ({ownedHatList.length})
+                  Topi
                 </button>
               </div>
             )}
@@ -966,9 +966,11 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                     </span>
                     {item.equipped && (
                       <span
-                        className="absolute top-1 left-1 w-2.5 h-2.5 rounded-full bg-emerald-500 border border-[#3E2411]"
+                        className="absolute top-1 left-1 px-1 py-0.2 rounded-[3px] bg-charcoal text-[#FFFBEB] font-sans text-[8px] font-bold uppercase leading-tight"
                         title="Aktif"
-                      />
+                      >
+                        On
+                      </span>
                     )}
                     {item.qty !== undefined && item.qty > 0 && (
                       <span className="font-mono-hud absolute bottom-1 right-1 px-1 py-0.5 rounded-[4px] bg-[#3E2411] dark:bg-juro-orange text-[#FFFBEB] text-[10px] font-bold leading-none">

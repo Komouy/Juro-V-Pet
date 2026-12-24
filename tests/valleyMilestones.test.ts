@@ -16,12 +16,14 @@ describe("Valley Milestones (Solo & Co-op)", () => {
     store.recordActivity("feed", 3);
     store.recordActivity("fish", 2);
     store.recordActivity("mining_crystal", 4);
+    store.recordActivity("cook", 3);
     store.recordActivity("earn_coins", 50);
 
     const state = useMilestoneStore.getState();
     expect(state.localCounters.care).toBe(3);
     expect(state.localCounters.fish).toBe(2);
     expect(state.localCounters.crystal).toBe(4);
+    expect(state.localCounters.cook).toBe(3);
     expect(state.localCounters.coins).toBe(50);
   });
 

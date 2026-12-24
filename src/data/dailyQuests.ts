@@ -7,6 +7,7 @@ export type DailyQuestTargetType =
   | "earn_coins"
   | "trampoline"
   | "bench"
+  | "cook"
   | "feed"
   | "bath";
 
@@ -20,7 +21,7 @@ export interface DailyQuestTemplate {
   targetCount: number;
   rewardCoins: number;
   rewardAffection: number;
-  iconName: "pickaxe" | "fish" | "coins" | "footprints" | "utensils" | "droplets";
+  iconName: "pickaxe" | "fish" | "coins" | "footprints" | "utensils" | "droplets" | "flame";
 }
 
 export interface ActiveDailyQuest extends DailyQuestTemplate {
@@ -161,6 +162,17 @@ export const DAILY_QUEST_TEMPLATES: DailyQuestTemplate[] = [
     rewardCoins: 20,
     rewardAffection: 15,
     iconName: "footprints",
+  },
+  {
+    id: "template_cook_1",
+    category: "activity",
+    title: "Masak di Api Unggun",
+    description: "Masak 1 hidangan di Api Unggun.",
+    targetType: "cook",
+    targetCount: 1,
+    rewardCoins: 30,
+    rewardAffection: 20,
+    iconName: "flame",
   },
 
   // 5. Kategori Perawatan (Care)

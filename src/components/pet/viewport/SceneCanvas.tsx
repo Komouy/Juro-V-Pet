@@ -19,6 +19,8 @@ import { OutdoorEnvironment } from "../OutdoorEnvironment";
 import { ResponsiveCamera, type CameraMode } from "./ResponsiveCamera";
 import { StorybookSky } from "../environment/StorybookSky";
 import { ValleyAmbienceFX } from "../environment/ValleyAmbienceFX";
+import { ValleyVisitor3D } from "../environment/ValleyVisitor3D";
+import type { VisitorSpec } from "../../../data/visitorCatalog";
 const IntroCutsceneScene = lazy(() =>
   import("../../../features/intro/IntroCutsceneScene").then((m) => ({
     default: m.IntroCutsceneScene,
@@ -68,6 +70,7 @@ interface SceneCanvasProps {
   onOpenShop: () => void;
   onOpenMine: () => void;
   onOpenCampfire?: () => void;
+  onSelectVisitor?: (visitor: VisitorSpec) => void;
   onBedClick: () => void;
   onBedArrival: () => void;
   isBenchMenuOpen: boolean;
@@ -281,6 +284,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onOpenShop,
   onOpenMine,
   onOpenCampfire,
+  onSelectVisitor,
   onBedClick,
   onBedArrival,
   isBenchMenuOpen,
@@ -550,6 +554,10 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           onCloseFarmPlotMenu={onCloseFarmPlotMenu}
           onSeedNpcClick={isIntroPlaying ? undefined : onSeedNpcClick}
         />
+
+        {!isIntroPlaying && onSelectVisitor && (
+          <ValleyVisitor3D onSelectVisitor={onSelectVisitor} />
+        )}
 
         {isIntroPlaying ? (
           <IntroCutsceneScene

@@ -153,6 +153,8 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     saveCooked(next);
     set({ cookedInventory: next });
 
+    recordActivityProgress("cook", 1);
+    recordActivityProgress("cook", 1, undefined, true);
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",

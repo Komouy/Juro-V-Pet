@@ -209,8 +209,12 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
 
             {/* Heat Timing Gauge */}
             <div className="w-full space-y-1.5">
-              <div className="h-4 flex items-center justify-center">
-                
+              <div className="h-5 flex items-center justify-center">
+                {needlePos >= SWEET_MIN && needlePos <= SWEET_MAX && (
+                  <span className="px-2 py-0.5 rounded-[4px] bg-emerald-600 text-white border border-charcoal font-sans text-[10px] font-bold uppercase tracking-wide">
+                    PAS!
+                  </span>
+                )}
               </div>
               <div className="w-full relative h-7 rounded-[6px] bg-[#2D1A0E] border-2 border-charcoal overflow-hidden">
                 <div
@@ -295,11 +299,11 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
                       <div className="w-11 h-11 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
                         <DishIllustration id={recipe.id} size={32} />
                       </div>
-                      <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <h3 className="text-sm font-bold text-charcoal truncate">
                           {recipe.name}
                         </h3>
-                        <div className="flex flex-wrap gap-x-2 text-[11px] font-mono-hud">
+                        <div className="flex flex-wrap gap-x-2.5 gap-y-0.5">
                           {recipe.ingredients.map((ing) => {
                             const have =
                               ing.kind === "any_fish"
@@ -311,15 +315,14 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
                             return (
                               <span
                                 key={`${recipe.id}-${ing.label}`}
-                                className={ok ? "text-emerald-700 font-bold" : "text-rose-600"}
+                                className={`text-[11px] font-semibold ${
+                                  ok ? "text-charcoal" : "text-neutral-400 line-through decoration-neutral-400/70"
+                                }`}
                               >
-                                {ing.label} {have}/{ing.qty}
+                                {ing.label}
                               </span>
                             );
                           })}
-                        </div>
-                        <div className="text-[10px] font-mono-hud text-neutral-600">
-                          +{recipe.hungerRestore} / +{recipe.xpReward}XP / {recipe.sellPrice}K
                         </div>
                       </div>
 
@@ -351,16 +354,18 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
                       key={recipe.id}
                       className="p-2.5 rounded-[8px] bg-[#F5EFE2] border-2 border-charcoal/80 flex items-center gap-2.5"
                     >
-                      <div className="w-11 h-11 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
+                      <div className="relative w-11 h-11 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
                         <DishIllustration id={recipe.id} size={32} />
+                        {qty > 1 && (
+                          <span className="font-mono-hud absolute -bottom-1 -right-1 px-1 rounded-[3px] bg-charcoal text-white text-[9px] font-bold leading-tight">
+                            ×{qty}
+                          </span>
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <h3 className="text-sm font-bold text-charcoal truncate">
-                          {recipe.name} <span className="font-mono-hud text-xs text-juro-orange">x{qty}</span>
+                          {recipe.name}
                         </h3>
-                        <div className="text-[10px] font-mono-hud text-neutral-600 mt-0.5">
-                          +{recipe.hungerRestore} / +{recipe.xpReward}XP
-                        </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button

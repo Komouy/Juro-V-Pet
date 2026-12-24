@@ -157,6 +157,7 @@ export function sanitizeCounters(raw: unknown): MilestoneCounters {
     care: Math.round(safeNum(obj.care, 0, 0, 999_999)),
     fish: Math.round(safeNum(obj.fish, 0, 0, 999_999)),
     crystal: Math.round(safeNum(obj.crystal, 0, 0, 999_999)),
+    cook: Math.round(safeNum(obj.cook, 0, 0, 999_999)),
     coins: Math.round(safeNum(obj.coins, 0, 0, 999_999_999)),
   };
 }
