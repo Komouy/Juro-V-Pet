@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   buildJuroSystemPrompt,
   sanitizeJuroReply,
+  generateJuroMonologue,
   chatWithJuro,
   computePetExpression,
   computePetActivity,
@@ -41,8 +42,8 @@ describe("Gemini AI Chat Service", () => {
       expect(prompt).toContain("60/100");
       expect(prompt).toContain("idle");
       expect(prompt).toContain("Cuaca cerah");
-      expect(prompt).toContain("MAKSIMAL 1 SAMPAI 2 KALIMAT PENDEK");
-      expect(prompt).toContain("DILARANG KERAS menyisipkan emoji");
+      expect(prompt).toContain("1 kalimat lucu");
+      expect(prompt).toContain("Dilarang emoji");
     });
 
     it("handles rainy and night weather conditions in context", () => {
@@ -104,7 +105,8 @@ describe("Gemini AI Chat Service", () => {
         affection: 80,
         currentState: "idle",
       });
-      expect(prompt).toContain("KONDISI & EKSPRESI JURO SAAT INI");
+      expect(prompt).toContain("Aktivitas:");
+      expect(prompt).toContain("Ekspresi:");
       expect(prompt).toContain("lapar");
     });
   });
@@ -228,8 +230,30 @@ describe("Gemini AI Chat Service", () => {
     it("truncates excessively long text at sentence boundary or hard limit", () => {
       const longText = "Bloop! ".repeat(35); // over 200 chars
       const cleaned = sanitizeJuroReply(longText);
-      expect(cleaned.length).toBeLessThanOrEqual(160);
+      expect(cleaned.length).toBeLessThanOrEqual(66);
       expect(cleaned.endsWith("...") || cleaned.endsWith("!")).toBe(true);
+    });
+
+    it("generates cute spontaneous monologue without polluting chat history", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          text: "**Angin lembah** sejuk banget nih!",
+        }),
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const reply = await generateJuroMonologue({
+        name: "Juro",
+        hunger: 85,
+        energy: 80,
+        cleanliness: 90,
+        happiness: 95,
+        affection: 90,
+        currentState: "idle",
+      });
+      expect(reply).toBe("Angin lembah sejuk banget nih!");
+      expect(localStorage.getItem("juro_chat_history_v1")).toBeNull();
     });
   });
 

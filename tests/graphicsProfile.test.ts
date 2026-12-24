@@ -26,9 +26,9 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.dpr).toBe(1.5);
     expect(profile.shadowsEnabled).toBe(false);
     expect(profile.usePhysicalJuroBody).toBe(false);
-    expect(profile.terrainSegments).toBe(72);
+    expect(profile.terrainSegments).toBe(60);
     expect(profile.maxPointLights).toBe(1);
-    expect(profile.rainCount).toBe(75);
+    expect(profile.rainCount).toBe(60);
   });
 
   it("selects balanced crisp profile on typical mid/high mobile devices", () => {
@@ -45,7 +45,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.dpr).toBe(1.85);
     expect(profile.shadowsEnabled).toBe(true);
     expect(profile.shadowMapSize).toBe(512);
-    expect(profile.juroSphereSegs).toEqual([44, 32]);
+    expect(profile.juroSphereSegs).toEqual([36, 26]);
     expect(profile.anisotropy).toBe(4);
   });
 
@@ -84,8 +84,8 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(tier).toBe("high");
     expect(profile.dpr).toBe(1);
     expect(profile.shadowMapSize).toBe(1024);
-    expect(profile.terrainSegments).toBe(112);
-    expect(profile.maxPointLights).toBe(5);
+    expect(profile.terrainSegments).toBe(96);
+    expect(profile.maxPointLights).toBe(3);
   });
 
   it("persists graphicsQuality updates in uiStore", () => {

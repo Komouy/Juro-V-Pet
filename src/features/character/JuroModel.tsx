@@ -26,7 +26,9 @@ import {
   JURO_BED_SLOT_2,
   JURO_BENCH_SLOT_1,
   JURO_BENCH_SLOT_2,
+  clampToCircularWorld,
   getTerrainHeightAt,
+  resolveHorizontalCollisions,
 } from "../../engine/world/mapTerrain";
 import { isBedtimeHour } from "../../utils/timeOfDay";
 import { buildJuroBodyGeometry } from "./juroBodyGeometry";
@@ -40,6 +42,7 @@ import {
   BODY_BOTTOM_LOCAL,
   BODY_BOTTOM_OFFSET,
   JURO_BASE_SCALE,
+  JURO_COLLISION_RADIUS,
   type FetchBallState,
   type JuroModelProps,
   type JuroVisualRefs,
@@ -338,9 +341,21 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
 
     const savedPos = usePetStore.getState().lastPosition;
     if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.z)) {
-      const groundY = getTerrainHeightAt(savedPos.x, savedPos.z);
+      const clamped = clampToCircularWorld(savedPos.x, savedPos.z);
+      const safeGroundY = getTerrainHeightAt(clamped.x, clamped.z);
+      const safePos = resolveHorizontalCollisions(
+        clamped.x,
+        clamped.z,
+        safeGroundY,
+        JURO_COLLISION_RADIUS,
+        true,
+        false,
+        false,
+        false
+      );
+      const finalGroundY = getTerrainHeightAt(safePos.x, safePos.z);
       return new SpringOscillator3D(
-        new THREE.Vector3(savedPos.x, groundY + initBottom, savedPos.z),
+        new THREE.Vector3(safePos.x, finalGroundY + initBottom, safePos.z),
         springOpts
       );
     }

@@ -12,19 +12,80 @@ export const chatTurnSchema = z.object({
 });
 
 export const chatRequestSchema = z.object({
-  systemInstruction: z.string().max(12000).optional(),
+  systemInstruction: z.string().max(4000).optional(),
   contents: z.array(chatTurnSchema).min(1).max(30),
 });
 
 export type ChatRequestPayload = z.infer<typeof chatRequestSchema>;
 
 const ALLOWED_CORS_ORIGINS = new Set([
+  "https://jurovpet.vercel.app",
   "https://localhost",
   "capacitor://localhost",
   "http://localhost",
   "http://localhost:5173",
   "http://localhost:3000",
 ]);
+
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 20;
+const rateLimitBuckets = new Map<string, number[]>();
+
+export function resetGeminiRateLimiter(): void {
+  rateLimitBuckets.clear();
+}
+
+function getAllowedOrigins(): Set<string> {
+  const allowed = new Set(ALLOWED_CORS_ORIGINS);
+  const extra = process.env.ALLOWED_ORIGINS?.trim();
+  if (extra) {
+    for (const item of extra.split(",")) {
+      const cleaned = item.trim().replace(/\/+$/, "");
+      if (cleaned) allowed.add(cleaned);
+    }
+  }
+  return allowed;
+}
+
+function getClientIp(req: IncomingMessage): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  if (Array.isArray(forwarded) && forwarded.length > 0 && forwarded[0].trim()) {
+    return forwarded[0].split(",")[0].trim();
+  }
+  return req.socket?.remoteAddress || "unknown";
+}
+
+function checkRateLimit(clientKey: string, nowMs = Date.now()): { allowed: boolean; retryAfterSec: number } {
+  const windowStart = nowMs - RATE_LIMIT_WINDOW_MS;
+  const existing = (rateLimitBuckets.get(clientKey) ?? []).filter((ts) => ts > windowStart);
+
+  if (existing.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = existing[0] ?? nowMs;
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - nowMs) / 1000));
+    rateLimitBuckets.set(clientKey, existing);
+    return { allowed: false, retryAfterSec };
+  }
+
+  existing.push(nowMs);
+  rateLimitBuckets.set(clientKey, existing);
+
+  // Simple cleanup when map grows large
+  if (rateLimitBuckets.size > 2000) {
+    for (const [k, timestamps] of rateLimitBuckets.entries()) {
+      const fresh = timestamps.filter((ts) => ts > windowStart);
+      if (fresh.length === 0) {
+        rateLimitBuckets.delete(k);
+      } else {
+        rateLimitBuckets.set(k, fresh);
+      }
+    }
+  }
+
+  return { allowed: true, retryAfterSec: 0 };
+}
 
 function resolveGeminiModels(): string[] {
   return [process.env.GEMINI_MODEL?.trim(), "gemini-2.5-flash", "gemini-2.0-flash"].filter(
@@ -128,7 +189,7 @@ export async function executeGeminiChat(
 
 function applyCorsHeaders(req: IncomingMessage, res: ServerResponse): void {
   const origin = req.headers.origin;
-  if (typeof origin === "string" && (ALLOWED_CORS_ORIGINS.has(origin) || origin.endsWith(".vercel.app"))) {
+  if (typeof origin === "string" && getAllowedOrigins().has(origin.replace(/\/+$/, ""))) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
   }
@@ -183,6 +244,13 @@ export async function handleGeminiChatNode(
 
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "Method not allowed." });
+    return;
+  }
+
+  const rateCheck = checkRateLimit(getClientIp(req));
+  if (!rateCheck.allowed) {
+    res.setHeader("Retry-After", String(rateCheck.retryAfterSec));
+    sendJson(res, 429, { error: "Too many requests. Please wait a moment." });
     return;
   }
 

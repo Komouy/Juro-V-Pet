@@ -5,6 +5,8 @@ import type { SpringOscillator3D } from "../../engine/physics/SpringOscillator";
 import type { PetAttributes, PetBehaviorState, ToyItem } from "../../types/pet";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { isBedtimeHour } from "../../utils/timeOfDay";
+import { usePersonalityStore } from "../../stores/personalityStore";
+import { evaluatePersonalityState } from "../../domain/cognition/personalityEngine";
 import { shouldShowRainLeaf } from "./juroHelpers";
 import { FISHING_BOBBER_BASE_Y } from "./JuroFishingRod";
 import {
@@ -89,26 +91,24 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   const _ignoreNightSleepy = isNightSleepyParam ?? isBedtimeHour();
   void _ignoreNightSleepy;
 
-  type NeedExpression = "hungry" | "tired" | "angry" | "bored" | "normal";
+  type NeedExpression = "tired" | "angry" | "sad" | "bored" | "normal";
+  const butterflyActiveUntil = usePersonalityStore.getState().butterflyActiveUntil;
+  const isButterflyActive = butterflyActiveUntil > 0 && Date.now() < butterflyActiveUntil;
+  const personalityEval = evaluatePersonalityState(liveAttributes, {
+    butterflyActive: isButterflyActive,
+    isSleeping: currentState === "sleep",
+    isDizzy: currentState !== "sleep" && dizzyRef.current.timer > 0,
+  });
+
   let expression: NeedExpression = "normal";
-  {
-    // Ekspresi mengantuk mengikuti bar stat energi (< 45), bukan paksaan jam malam.
-    let minVal = 45;
-    if (liveAttributes.hunger < minVal) {
-      minVal = liveAttributes.hunger;
-      expression = "hungry";
-    }
-    if (liveAttributes.energy < minVal) {
-      minVal = liveAttributes.energy;
-      expression = "tired";
-    }
-    if (liveAttributes.affection < minVal) {
-      minVal = liveAttributes.affection;
-      expression = "angry";
-    }
-    if (liveAttributes.happiness < minVal) {
-      expression = "bored";
-    }
+  if (personalityEval.mood === "angry") {
+    expression = "angry";
+  } else if (personalityEval.mood === "sad") {
+    expression = "sad";
+  } else if (personalityEval.mood === "sleepy") {
+    expression = "tired";
+  } else if (liveAttributes.happiness < 45) {
+    expression = "bored";
   }
 
   // Blinking
@@ -152,7 +152,9 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   const isHappyFace =
     !isSleeping &&
     !isDizzy &&
-    (isInteractingHappy || (currentState === "happy" && expression === "normal"));
+    (isButterflyActive ||
+      isInteractingHappy ||
+      (currentState === "happy" && expression === "normal"));
 
   const blinkScaleY = isRinsingNow
     ? 0.16
@@ -191,9 +193,6 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       } else if (isEating) {
         targetLookX = 0;
         targetLookY = -0.05;
-      } else if (expression === "hungry") {
-        targetLookX = 0;
-        targetLookY = 0.045;
       } else if (expression === "tired") {
         targetLookX = 0;
         targetLookY = -0.025;
@@ -211,22 +210,12 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       const lookX = currentLookRef.current.x;
       const lookY = currentLookRef.current.y;
 
-      refs.leftEyeRef.current.position.x = -0.35 + lookX;
-      refs.leftEyeRef.current.position.y = 0.07 + lookY;
-      refs.rightEyeRef.current.position.x = 0.35 + lookX;
-      refs.rightEyeRef.current.position.y = 0.07 + lookY;
+      refs.leftEyeRef.current.position.x = -0.39 + lookX;
+      refs.leftEyeRef.current.position.y = 0.01 + lookY;
+      refs.rightEyeRef.current.position.x = 0.39 + lookX;
+      refs.rightEyeRef.current.position.y = 0.01 + lookY;
 
-      if (expression === "hungry") {
-        refs.leftEyeRef.current.scale.set(1.22, 1.35 * blinkScaleY, 0.52);
-        refs.rightEyeRef.current.scale.set(1.22, 1.35 * blinkScaleY, 0.52);
-        refs.leftEyeRef.current.rotation.z = 0.16;
-        refs.rightEyeRef.current.rotation.z = -0.16;
-        if (refs.leftCatchlightRef.current && refs.rightCatchlightRef.current) {
-          const catchPulse = 1.35 + Math.sin(t * 8) * 0.2;
-          refs.leftCatchlightRef.current.scale.setScalar(catchPulse);
-          refs.rightCatchlightRef.current.scale.setScalar(catchPulse);
-        }
-      } else if (expression === "tired") {
+      if (expression === "tired") {
         refs.leftEyeRef.current.scale.set(1.10, 0.20 * blinkScaleY, 0.48);
         refs.rightEyeRef.current.scale.set(1.10, 0.20 * blinkScaleY, 0.48);
         refs.leftEyeRef.current.rotation.z = 0;
@@ -240,16 +229,26 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
           refs.leftCatchlightRef.current.scale.setScalar(0.65);
           refs.rightCatchlightRef.current.scale.setScalar(0.65);
         }
+      } else if (expression === "sad") {
+        // Droopy downturned eyes when sad (unwashed or hungry)
+        refs.leftEyeRef.current.scale.set(1.06, 0.72 * blinkScaleY, 0.52);
+        refs.rightEyeRef.current.scale.set(1.06, 0.72 * blinkScaleY, 0.52);
+        refs.leftEyeRef.current.rotation.z = -0.26;
+        refs.rightEyeRef.current.rotation.z = 0.26;
+        if (refs.leftCatchlightRef.current && refs.rightCatchlightRef.current) {
+          refs.leftCatchlightRef.current.scale.setScalar(0.85);
+          refs.rightCatchlightRef.current.scale.setScalar(0.85);
+        }
       } else if (expression === "bored") {
         refs.leftEyeRef.current.scale.set(1.24, 0.22 * blinkScaleY, 0.52);
         refs.rightEyeRef.current.scale.set(1.24, 0.22 * blinkScaleY, 0.52);
         refs.leftEyeRef.current.rotation.z = 0;
         refs.rightEyeRef.current.rotation.z = 0;
       } else {
-        refs.leftEyeRef.current.scale.set(1.0, 1.24 * blinkScaleY, 0.52);
-        refs.rightEyeRef.current.scale.set(1.0, 1.24 * blinkScaleY, 0.52);
-        refs.leftEyeRef.current.rotation.z = -0.05;
-        refs.rightEyeRef.current.rotation.z = 0.05;
+        refs.leftEyeRef.current.scale.set(1.02, 1.08 * blinkScaleY, 0.56);
+        refs.rightEyeRef.current.scale.set(1.02, 1.08 * blinkScaleY, 0.56);
+        refs.leftEyeRef.current.rotation.z = -0.02;
+        refs.rightEyeRef.current.rotation.z = 0.02;
         if (refs.leftCatchlightRef.current && refs.rightCatchlightRef.current) {
           refs.leftCatchlightRef.current.scale.setScalar(1.0);
           refs.rightCatchlightRef.current.scale.setScalar(1.0);
@@ -302,7 +301,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
 
   // Mouths
   const isTiredMouth = !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "tired";
-  const isHungryMouth = !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "hungry";
+  const isHungryMouth = !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "sad";
   const isAngryMouth = !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "angry";
   const isBoredMouth = !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "bored";
   const isDefaultMouth =
@@ -321,16 +320,16 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
         } else {
           refs.mouthGroupRef.current.scale.set(1.2, 1.15, 1);
         }
-        refs.mouthGroupRef.current.position.set(0, -0.01, 1.035);
+        refs.mouthGroupRef.current.position.set(0, -0.06, 1.072);
       } else if (isDraggingFood) {
         refs.mouthGroupRef.current.scale.set(1.22, 1.35, 1);
-        refs.mouthGroupRef.current.position.set(0, -0.015, 1.035);
+        refs.mouthGroupRef.current.position.set(0, -0.065, 1.072);
       } else if (isHappyFace || isBlowingBubbles || isPlayingBubbles) {
         refs.mouthGroupRef.current.scale.set(1.18 + Math.sin(t * 8) * 0.08, 1.16, 1);
-        refs.mouthGroupRef.current.position.set(0, -0.01, 1.035);
+        refs.mouthGroupRef.current.position.set(0, -0.06, 1.072);
       } else {
         refs.mouthGroupRef.current.scale.set(1, 1, 1);
-        refs.mouthGroupRef.current.position.set(0, -0.01, 1.035);
+        refs.mouthGroupRef.current.position.set(0, -0.06, 1.072);
       }
     }
   }
@@ -342,10 +341,10 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       if (yawnCycle < 1.4) {
         const yawnPhase = Math.sin((yawnCycle / 1.4) * Math.PI);
         refs.sleepyMouthGroupRef.current.scale.set(1.0 + yawnPhase * 0.35, 1.0 + yawnPhase * 1.6, 1);
-        refs.sleepyMouthGroupRef.current.position.set(0, -0.035 - yawnPhase * 0.012, 1.035);
+        refs.sleepyMouthGroupRef.current.position.set(0, -0.055 - yawnPhase * 0.012, 1.072);
       } else {
         refs.sleepyMouthGroupRef.current.scale.set(1, 1, 1);
-        refs.sleepyMouthGroupRef.current.position.set(0, -0.035, 1.035);
+        refs.sleepyMouthGroupRef.current.position.set(0, -0.055, 1.072);
       }
     }
   }
@@ -355,7 +354,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     if (isHungryMouth) {
       const quiver = 1 + Math.sin(t * 12) * 0.08;
       refs.hungryMouthGroupRef.current.scale.set(quiver, quiver, 1);
-      refs.hungryMouthGroupRef.current.position.set(0, -0.035, 1.035);
+      refs.hungryMouthGroupRef.current.position.set(0, -0.06, 1.072);
     }
   }
 
@@ -364,7 +363,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     if (isAngryMouth) {
       const huff = 1 + Math.sin(t * 8) * 0.05;
       refs.poutMouthGroupRef.current.scale.set(huff, 1, 1);
-      refs.poutMouthGroupRef.current.position.set(0, -0.02, 1.035);
+      refs.poutMouthGroupRef.current.position.set(0, -0.04, 1.074);
     }
   }
 
@@ -372,22 +371,29 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     refs.flatMouthGroupRef.current.visible = isBoredMouth;
     if (isBoredMouth) {
       refs.flatMouthGroupRef.current.scale.set(1, 1, 1);
-      refs.flatMouthGroupRef.current.position.set(0, -0.02, 1.035);
+      refs.flatMouthGroupRef.current.position.set(0, -0.045, 1.074);
     }
   }
 
-  // Cheeks & Overlays
+  // Cheeks & Overlays (soft rosy dumpling blush)
   const isAngry = !isSleeping && expression === "angry";
   const cheekHex = isAngry
-    ? 0xdc2626
-    : isBlowingBubbles || isPlayingBubbles
-    ? 0xf43f5e
-    : 0xf97316;
-  if (refs.leftCheekMatRef.current && refs.leftCheekMatRef.current.color.getHex() !== cheekHex) {
-    refs.leftCheekMatRef.current.color.setHex(cheekHex);
+    ? 0xef4444
+    : isHappyFace || isBlowingBubbles || isPlayingBubbles
+    ? 0xf48fa6
+    : 0xf7a8b8;
+  const cheekOpacity = isAngry ? 0.62 : isHappyFace ? 0.58 : 0.44;
+  if (refs.leftCheekMatRef.current) {
+    if (refs.leftCheekMatRef.current.color.getHex() !== cheekHex) {
+      refs.leftCheekMatRef.current.color.setHex(cheekHex);
+    }
+    refs.leftCheekMatRef.current.opacity = cheekOpacity;
   }
-  if (refs.rightCheekMatRef.current && refs.rightCheekMatRef.current.color.getHex() !== cheekHex) {
-    refs.rightCheekMatRef.current.color.setHex(cheekHex);
+  if (refs.rightCheekMatRef.current) {
+    if (refs.rightCheekMatRef.current.color.getHex() !== cheekHex) {
+      refs.rightCheekMatRef.current.color.setHex(cheekHex);
+    }
+    refs.rightCheekMatRef.current.opacity = cheekOpacity;
   }
   if (refs.leftCheekGroupRef.current && refs.rightCheekGroupRef.current) {
     const cheekScale = isAngry ? 1.25 : 1.0;
@@ -396,7 +402,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   }
 
   if (refs.salivaDripRef.current) {
-    const showSaliva = !isSleeping && !isEating && !isPlayingToy && expression === "hungry";
+    const showSaliva = !isSleeping && !isEating && !isPlayingToy && liveAttributes.hunger < 40;
     refs.salivaDripRef.current.visible = showSaliva;
     if (showSaliva) {
       refs.salivaDripRef.current.scale.set(1, 0.85 + Math.sin(t * 5) * 0.22, 1);
@@ -452,9 +458,10 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       | THREE.MeshPhysicalMaterial;
     if (mat) {
       const cleanRatio = Math.max(0, Math.min(1, liveAttributes.cleanliness / 100));
-      mat.roughness = THREE.MathUtils.lerp(0.42, 0.12, cleanRatio);
+      // Keep soft matte-satin dumpling dough finish (do not overwrite back to glossy slime jelly)
+      mat.roughness = THREE.MathUtils.lerp(0.86, 0.64, cleanRatio);
       if ("clearcoat" in mat && typeof mat.clearcoat === "number") {
-        mat.clearcoat = THREE.MathUtils.lerp(0.22, 1.0, cleanRatio);
+        mat.clearcoat = THREE.MathUtils.lerp(0.0, 0.08, cleanRatio);
       }
     }
   }

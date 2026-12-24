@@ -337,10 +337,12 @@ export function useLandmarkInteractions({
 
   const handleFishingPierArrival = useCallback(() => {
     isHeadingToPierRef.current = false;
+    closeJuroMenu();
+    setIsChatOpen(false);
     soundEffects.playPop();
     setIsFishingOpen(true);
     addLog("interaction", "Juro tiba di Dermaga Sungai dan bersiap memancing.");
-  }, [addLog, isHeadingToPierRef]);
+  }, [addLog, isHeadingToPierRef, closeJuroMenu, setIsChatOpen]);
 
   const handleStartFishing = useCallback(() => {
     soundEffects.playClick();
@@ -367,6 +369,8 @@ export function useLandmarkInteractions({
       );
       if (dist < 1.15) {
         isHeadingToPierRef.current = false;
+        closeJuroMenu();
+        setIsChatOpen(false);
         setIsFishingOpen(true);
         return;
       }
@@ -383,6 +387,8 @@ export function useLandmarkInteractions({
     isHeadingToBenchRef,
     isHeadingToTrampolineRef,
     isHeadingToBedRef,
+    closeJuroMenu,
+    setIsChatOpen,
     isHeadingToPierRef,
     wakeCooldownUntilRef,
     juroWorldPosRef,

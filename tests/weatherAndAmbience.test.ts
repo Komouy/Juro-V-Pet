@@ -89,7 +89,7 @@ describe("Dynamic Weather & Ambience System", () => {
   });
 
   it("detects river and pond water boundaries accurately on mapTerrain", () => {
-    expect(isWaterAt(13.4, -0.6)).toBe(false); // Dry cafe plaza
+    expect(isWaterAt(11.1, 3.3)).toBe(false); // Dry cafe plaza (JURO_SHOP_POS)
     expect(isWaterAt(-3.2, -3.2)).toBe(true); // Open canal crossing (bridge removed)
     expect(isWaterAt(0, 0)).toBe(true); // Center of diagonal canal
     expect(isWaterAt(9.5, 9.5)).toBe(true); // Lotus & duck pond

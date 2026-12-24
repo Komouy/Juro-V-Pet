@@ -17,13 +17,13 @@ import {
 } from "./terrainHeight";
 
 export const MAP_OBSTACLES: SolidObstacle[] = [
-  // WARUNG Main Building + Plinth Corners + Front Service Counter
-  { x: 18.8, z: -3.2, radius: 3.25, topY: 6.0 },
-  { x: 17.56, z: -1.05, radius: 1.5, topY: 3.5 },
-  { x: 17.89, z: -6.03, radius: 1.35, topY: 6.0 },
-  { x: 21.71, z: -3.83, radius: 1.35, topY: 6.0 },
-  { x: 19.71, z: -0.37, radius: 1.35, topY: 6.0 },
-  { x: 15.89, z: -2.57, radius: 1.35, topY: 6.0 },
+  // WARUNG Main Building + Plinth Corners + Front Service Counter (rotY = -2*PI/3, facing mine)
+  { x: 16.5, z: 0.7, radius: 3.25, topY: 6.0 },
+  { x: 14.35, z: -0.54, radius: 1.5, topY: 3.5 },
+  { x: 19.88, z: -0.35, radius: 1.35, topY: 6.0 },
+  { x: 17.28, z: 4.15, radius: 1.35, topY: 6.0 },
+  { x: 13.12, z: 1.75, radius: 1.35, topY: 6.0 },
+  { x: 15.72, z: -2.75, radius: 1.35, topY: 6.0 },
 
   // Gerbang Tambang Stone Arch & Mountain Rocks
   { x: -14.2, z: -14.2, radius: 2.8, topY: 6.0 },
@@ -83,7 +83,7 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
   // Lantern posts (moved clear of open canal bank and front bench view)
   { x: -7.9, z: 2.9, radius: 0.28, topY: 3.2 },
   { x: 2.6, z: -7.8, radius: 0.28, topY: 3.2 },
-  { x: 15.3, z: -0.5, radius: 0.28, topY: 3.2 },
+  { x: 13.0, z: 3.4, radius: 0.28, topY: 3.2 },
   { x: 9.4, z: 20.2, radius: 0.28, topY: 3.2 },
 
   // Rustic Fences (3-circle span along each fence's actual rotation)
@@ -371,7 +371,7 @@ export function pickScenicWaypoint(
         z: JURO_TRAMPOLINE_POS.z + 0.45 + (Math.random() - 0.5) * 0.4,
       };
     } else if (bias === "food") {
-      candidate = { x: 13.4 + (Math.random() - 0.5) * 1.5, z: -0.6 + (Math.random() - 0.5) * 1.5 };
+      candidate = { x: 11.1 + (Math.random() - 0.5) * 1.5, z: 3.3 + (Math.random() - 0.5) * 1.5 };
     } else if (Math.random() < 0.4) {
       const idx = Math.floor(Math.random() * TRAIL_POINTS.length);
       const [tx, tz] = TRAIL_POINTS[idx];

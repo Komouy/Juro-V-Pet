@@ -2,7 +2,6 @@ import { create } from "zustand";
 import {
   EXTRA_PLOT_UNLOCK_COST,
   INITIAL_UNLOCKED_PLOTS,
-  MUTATION_CATALOG,
   SEED_CATALOG,
   TOTAL_FARM_PLOTS,
   getSeedById,
@@ -22,13 +21,21 @@ import {
   type FarmSnapshot,
   type HarvestedCropEntry,
 } from "../ports/farmSyncPort";
-import { useGameStore } from "./gameStore";
-import { usePetStore } from "./petStore";
-import { useCaregiverStore } from "./caregiverStore";
-import { useJournalStore } from "./journalStore";
-import { useMilestoneStore } from "./milestoneStore";
-import { useFloatingFeedbackStore } from "./floatingFeedbackStore";
-import { soundEffects } from "../engine/audio/soundEffects";
+import {
+  getActiveCaregiverId,
+  getCurrentCoins,
+  trySpendCoins,
+} from "../application/useCases/careUseCases";
+import {
+  onAllCropsSold,
+  onCropFedToJuro,
+  onCropSold,
+  onExtraPlotUnlocked,
+  onPlotHarvested,
+  onPlotWatered,
+  onSeedPlanted,
+  onSeedPurchased,
+} from "../application/useCases/farmUseCases";
 
 function createEmptySeedMap(): Record<SeedId, number> {
   const map = {} as Record<SeedId, number>;
@@ -148,10 +155,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     if (available < safeQty) return false;
 
     const cost = spec.seedPrice * safeQty;
-    const game = useGameStore.getState();
-    if (game.coins < cost) return false;
-
-    useGameStore.setState((s) => ({ coins: s.coins - cost }));
+    if (!trySpendCoins(cost, `buy_seed:${seedId}`)) return false;
 
     const nextSeedInv = {
       ...get().seedInventory,
@@ -172,14 +176,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
       purchasedThisWindow: nextPurchased,
     });
 
-    const logText = `Membeli ${safeQty}× ${spec.name} dari Bibi Flora (${cost} koin).`;
-    const cg = useCaregiverStore.getState();
-    if (cg.myProfile) {
-      void cg.recordAction("shop", logText, { coins: -cost });
-    } else {
-      useGameStore.getState().addLog("interaction", logText);
-    }
-    soundEffects.playCash();
+    onSeedPurchased(spec, safeQty, cost);
     return true;
   },
 
@@ -196,7 +193,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     const isRaining = Boolean(opts?.isRaining);
     const isNight = Boolean(opts?.isNight);
     const mutation = rollCropMutation({ isRaining, isNight });
-    const ownerId = useCaregiverStore.getState().myProfile?.id ?? null;
+    const ownerId = getActiveCaregiverId();
 
     const nextPlots = state.plots.map((p) =>
       p.id === plotId
@@ -221,11 +218,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     };
     persistFarmState(nextSnap);
     set({ plots: nextPlots, seedInventory: nextSeedInv });
-    const cg = useCaregiverStore.getState();
-    if (cg.myProfile) {
-      void cg.recordAction("interaction", `Menanam ${spec.name} di petak ${plotId + 1}.`);
-    }
-    soundEffects.playPop();
+    onSeedPlanted(spec, plotId);
     return true;
   },
 
@@ -240,11 +233,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     );
     persistFarmState({ ...snapshotOf(state), plots: nextPlots });
     set({ plots: nextPlots });
-    const cg = useCaregiverStore.getState();
-    if (cg.myProfile) {
-      void cg.recordAction("interaction", `Menyiram tanaman di petak ${plotId + 1}.`);
-    }
-    soundEffects.playSplash();
+    onPlotWatered(plotId);
     return true;
   },
 
@@ -298,22 +287,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     });
     set({ plots: nextPlots, cropInventory: nextCropInv });
 
-    const mutLabel = mutation === "normal" ? "" : ` (${MUTATION_CATALOG[mutation].label})`;
-    const logText = `Memanen ${spec.cropName}${mutLabel} dari Kebun Lembah.`;
-    const cg = useCaregiverStore.getState();
-    if (cg.myProfile) {
-      void cg.recordAction("interaction", logText);
-    } else {
-      useGameStore.getState().addLog("interaction", logText);
-    }
-    useMilestoneStore.getState().recordActivity("care", 1);
-    useFloatingFeedbackStore.getState().triggerFeedback({
-      text: `${spec.cropName}${mutLabel}`,
-      type: "affection",
-      colorClass: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300",
-      iconType: "food",
-    });
-    soundEffects.playLevelUp();
+    onPlotHarvested(spec, mutation);
     return { seedId: spec.id, mutation };
   },
 
@@ -335,15 +309,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
 
     persistFarmState({ ...snapshotOf(state), cropInventory: nextCropInv });
     set({ cropInventory: nextCropInv });
-    useGameStore.getState().addCoins(earned);
-    const logText = `Menjual ${safeQty}× ${spec.cropName} (${earned} koin).`;
-    const cg = useCaregiverStore.getState();
-    if (cg.myProfile) {
-      void cg.recordAction("shop", logText, { coins: earned });
-    } else {
-      useGameStore.getState().addLog("interaction", logText);
-    }
-    soundEffects.playCash();
+    onCropSold(spec, safeQty, earned);
     return earned;
   },
 
@@ -362,15 +328,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
 
     persistFarmState({ ...snapshotOf(state), cropInventory: {} });
     set({ cropInventory: {} });
-    useGameStore.getState().addCoins(total);
-    const logText = `Menjual seluruh hasil panen (${total} koin).`;
-    const cg = useCaregiverStore.getState();
-    if (cg.myProfile) {
-      void cg.recordAction("shop", logText, { coins: total });
-    } else {
-      useGameStore.getState().addLog("interaction", logText);
-    }
-    soundEffects.playCash();
+    onAllCropsSold(total);
     return total;
   },
 
@@ -391,42 +349,20 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     persistFarmState({ ...snapshotOf(state), cropInventory: nextCropInv });
     set({ cropInventory: nextCropInv });
 
-    usePetStore.setState((s) => ({
-      hunger: Math.min(100, s.hunger + spec.hungerRestore),
-      happiness: Math.min(100, s.happiness + spec.happinessRestore),
-    }));
-    usePetStore.getState().addXP(spec.xpReward);
-    useJournalStore.getState().recordProgress("feed", 1);
-    const logText = `Memberikan ${spec.cropName} segar hasil kebun kepada Juro.`;
-    const cg = useCaregiverStore.getState();
-    if (cg.myProfile) {
-      void cg.recordAction("feed", logText, {
-        hunger: spec.hungerRestore,
-        happiness: spec.happinessRestore,
-      });
-    } else {
-      useGameStore.getState().addLog("feed", logText);
-    }
-    useFloatingFeedbackStore.getState().triggerFeedback({
-      text: `+${spec.hungerRestore} Kenyang`,
-      type: "hunger",
-      colorClass: "bg-[#FFF7ED] text-juro-orange dark:bg-[#2A1708] dark:text-orange-300",
-      iconType: "food",
-    });
-    soundEffects.playPop();
+    onCropFedToJuro(spec);
     return true;
   },
 
   unlockExtraPlot: () => {
     const state = get();
     if (state.unlockedPlotCount >= TOTAL_FARM_PLOTS) return false;
-    if (useGameStore.getState().coins < EXTRA_PLOT_UNLOCK_COST) return false;
+    if (getCurrentCoins() < EXTRA_PLOT_UNLOCK_COST) return false;
+    if (!trySpendCoins(EXTRA_PLOT_UNLOCK_COST, "unlock_extra_plot")) return false;
 
-    useGameStore.setState((s) => ({ coins: s.coins - EXTRA_PLOT_UNLOCK_COST }));
     const nextCount = state.unlockedPlotCount + 1;
     persistFarmState({ ...snapshotOf(state), unlockedPlotCount: nextCount });
     set({ unlockedPlotCount: nextCount });
-    soundEffects.playUnlock();
+    onExtraPlotUnlocked();
     return true;
   },
 

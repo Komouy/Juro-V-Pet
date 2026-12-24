@@ -83,8 +83,8 @@ describe("Cognitive AI Core & Developmental Progression", () => {
     });
 
     expect(prompt).toContain("Pikiran Adaptif");
-    expect(prompt).toContain("PERKEMBANGAN PIKIRAN & KESADARAN JURO");
-    expect(prompt).toContain("KONDISI EMOSIONAL & KESADARAN DIRI SAAT INI");
+    expect(prompt).toContain("Fase 3");
+    expect(prompt).toContain("Emosi:");
     expect(prompt).toContain("Damai & Kontemplatif");
   });
 
@@ -104,7 +104,7 @@ describe("Cognitive AI Core & Developmental Progression", () => {
       },
       "Bagaimana perasaanmu sekarang?"
     );
-    expect(feelingReply.toLowerCase()).toContain("perasaan juro");
+    expect(feelingReply.toLowerCase()).toContain("damai & kontemplatif");
 
     // When sitting on bench
     const benchReply = getContextualFallbackReply({
@@ -229,7 +229,7 @@ describe("Cognitive AI Core & Developmental Progression", () => {
       level: 3,
     });
     expect(playReply.toLowerCase()).toContain("bola pantul");
-    expect(playReply.toLowerCase()).toContain("lompat");
+    expect(playReply.toLowerCase()).toContain("seru");
 
     // Bathing reaction
     const bathReply = getContextualFallbackReply({

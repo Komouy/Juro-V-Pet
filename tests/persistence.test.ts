@@ -3,12 +3,17 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach } from "vitest";
 import { usePetStore } from "../src/stores/petStore";
 import { useGameStore } from "../src/stores/gameStore";
+import { useFarmStore } from "../src/stores/farmStore";
+import { useJournalStore } from "../src/stores/journalStore";
+import { useMilestoneStore } from "../src/stores/milestoneStore";
+import { usePersonalityStore } from "../src/stores/personalityStore";
 import { persistenceService } from "../src/services/persistenceService";
 import { getPetMemories, addPetMemory } from "../src/services/petMemoryService";
 import {
   DEFAULT_UNLOCKED_HATS,
   DEFAULT_UNLOCKED_SKINS,
 } from "../src/data/economyCatalog";
+import { INITIAL_UNLOCKED_PLOTS, TOTAL_FARM_PLOTS } from "../src/data/farmCatalog";
 
 describe("PersistenceService", () => {
   beforeEach(() => {
@@ -43,11 +48,15 @@ describe("PersistenceService", () => {
     expect(jsonString).toBeDefined();
 
     const parsed = JSON.parse(jsonString);
-    expect(parsed.version).toBe(1);
+    expect(parsed.version).toBe(2);
     expect(parsed.pet).toBeDefined();
     expect(parsed.pet.name).toBe("Juro");
     expect(parsed.pet.level).toBe(3);
     expect(parsed.game.coins).toBe(150);
+    expect(parsed.farm).toBeDefined();
+    expect(parsed.journal).toBeDefined();
+    expect(parsed.milestones).toBeDefined();
+    expect(parsed.personality).toBeDefined();
   });
 
   it("imports valid save file and updates store state", async () => {
@@ -220,5 +229,90 @@ describe("PersistenceService", () => {
     expect(game.activeSkin).toBe("classic-orange");
     expect(pet.lastPosition).toBeUndefined();
     expect(getPetMemories()).toEqual([]);
+  });
+
+  it("persists and sanitizes potionInventory across export/import and shares initialize promise", async () => {
+    useGameStore.setState({
+      potionInventory: {
+        "potion-sleep": 3,
+        "potion-hunger": 2,
+        "potion-affection": 1,
+      },
+    });
+
+    const exported = await persistenceService.exportSaveFile();
+    const parsed = JSON.parse(exported);
+    expect(parsed.game.potionInventory).toEqual({
+      "potion-sleep": 3,
+      "potion-hunger": 2,
+      "potion-affection": 1,
+    });
+
+    // Simulate corrupted potion inventory on import
+    parsed.game.potionInventory = {
+      "potion-sleep": -4,
+      "potion-hunger": 5,
+      "unknown-potion": 99,
+    };
+    const imported = await persistenceService.importSaveFile(JSON.stringify(parsed));
+    expect(imported).toBe(true);
+    expect(useGameStore.getState().potionInventory).toEqual({
+      "potion-sleep": 0,
+      "potion-hunger": 5,
+      "potion-affection": 0,
+    });
+
+    // Concurrent initialize() calls share the same hydration promise
+    const p1 = persistenceService.initialize();
+    const p2 = persistenceService.initialize();
+    expect(p1).toBe(p2);
+    await Promise.all([p1, p2]);
+    expect(persistenceService.isReady()).toBe(true);
+  });
+
+  it("exports, imports, sanitizes, and resets farm, journal, milestones, personality, and evolution rewards", async () => {
+    useGameStore.setState({ claimedEvolutionRewards: [3, 6] });
+    useFarmStore.setState({
+      unlockedPlotCount: 5,
+      seedInventory: {
+        ...useFarmStore.getState().seedInventory,
+        carrot: 4,
+      },
+    });
+    useMilestoneStore.setState({
+      localCounters: { care: 12, fish: 3, crystal: 2, coins: 250 },
+      claimedTierIds: ["care-1"],
+    });
+    usePersonalityStore.getState().recordMoment("Memanen wortel segar bersama", "farm", 1700000100000);
+
+    const exported = await persistenceService.exportSaveFile();
+    const parsed = JSON.parse(exported);
+    expect(parsed.version).toBe(2);
+    expect(parsed.game.claimedEvolutionRewards).toEqual([3, 6]);
+    expect(parsed.farm.unlockedPlotCount).toBe(5);
+    expect(parsed.farm.seedInventory.carrot).toBe(4);
+    expect(parsed.milestones.localCounters.care).toBe(12);
+    expect(parsed.personality.episodicMemory[0].summary).toBe("Memanen wortel segar bersama");
+
+    await persistenceService.resetAll();
+    expect(useGameStore.getState().claimedEvolutionRewards).toEqual([]);
+    expect(useFarmStore.getState().unlockedPlotCount).toBe(INITIAL_UNLOCKED_PLOTS);
+    expect(useFarmStore.getState().seedInventory.carrot).toBe(0);
+    expect(useMilestoneStore.getState().localCounters.care).toBe(0);
+    expect(useMilestoneStore.getState().claimedTierIds).toEqual([]);
+    expect(usePersonalityStore.getState().episodicMemory).toEqual([]);
+    expect(useJournalStore.getState().isAllClearClaimed).toBe(false);
+
+    // Import back corrupted values to verify sanitization
+    parsed.farm.unlockedPlotCount = 999;
+    parsed.farm.seedInventory.carrot = -5;
+    parsed.milestones.localCounters.fish = -10;
+    const restored = await persistenceService.importSaveFile(JSON.stringify(parsed));
+    expect(restored).toBe(true);
+    expect(useGameStore.getState().claimedEvolutionRewards).toEqual([3, 6]);
+    expect(useFarmStore.getState().unlockedPlotCount).toBe(TOTAL_FARM_PLOTS);
+    expect(useFarmStore.getState().seedInventory.carrot).toBe(0);
+    expect(useMilestoneStore.getState().localCounters.fish).toBe(0);
+    expect(usePersonalityStore.getState().episodicMemory).toHaveLength(1);
   });
 });

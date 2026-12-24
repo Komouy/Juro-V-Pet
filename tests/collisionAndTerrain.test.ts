@@ -45,7 +45,7 @@ describe("Terrain & Object Collision Hull System", () => {
     expect(bench).toBeDefined();
 
     // Shop at WARUNG
-    const shop = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 18.8, o.z - -3.2) < 0.1);
+    const shop = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 16.5, o.z - 0.7) < 0.1);
     expect(shop).toBeDefined();
 
     // Mine at Gerbang Terowongan
@@ -307,8 +307,8 @@ describe("Terrain & Object Collision Hull System", () => {
     }
 
     // WARUNG front counter & corner
-    expect(resolveHorizontalCollisions(17.56, -1.05, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
-    expect(resolveHorizontalCollisions(15.89, -2.57, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
+    expect(resolveHorizontalCollisions(15.26, 2.85, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
+    expect(resolveHorizontalCollisions(13.59, 1.33, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
 
     // Moved riverside lanterns act as solid obstacles, while old bridge spot is clear open water
     expect(resolveHorizontalCollisions(-7.9, 2.9, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);

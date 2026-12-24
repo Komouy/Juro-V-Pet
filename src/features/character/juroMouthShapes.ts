@@ -13,21 +13,24 @@ export interface JuroMouthShapes {
  * Builds the 2D Three.js shapes for Juro's mouth expressions.
  */
 export function createMouthShapes(): JuroMouthShapes {
+  // Cute tiny dumpling "w" smile matching the reference illustration
   const mouthShape = new THREE.Shape();
-  const w = 0.145;
-  const h = 0.115;
-  mouthShape.moveTo(-w, 0.01);
-  mouthShape.quadraticCurveTo(0, -0.01, w, 0.01);
-  mouthShape.quadraticCurveTo(w * 0.9, -h * 1.45, 0, -h * 1.45);
-  mouthShape.quadraticCurveTo(-w * 0.9, -h * 1.45, -w, 0.01);
+  const w = 0.095;
+  const stroke = 0.018;
+  mouthShape.moveTo(-w, 0.012);
+  mouthShape.quadraticCurveTo(-w * 0.52, -0.052, 0, -0.008);
+  mouthShape.quadraticCurveTo(w * 0.52, -0.052, w, 0.012);
+  mouthShape.lineTo(w - 0.012, 0.012 - stroke * 0.65);
+  mouthShape.quadraticCurveTo(w * 0.52, -0.052 - stroke, 0, -0.008 - stroke * 0.9);
+  mouthShape.quadraticCurveTo(-w * 0.52, -0.052 - stroke, -w + 0.012, 0.012 - stroke * 0.65);
+  mouthShape.closePath();
 
   const tongueShape = new THREE.Shape();
-  const tw = 0.095;
-  const th = 0.075;
-  tongueShape.moveTo(-tw, -0.075);
-  tongueShape.quadraticCurveTo(0, -0.01, tw, -0.075);
-  tongueShape.quadraticCurveTo(tw * 0.65, -th * 2.0, 0, -th * 2.0);
-  tongueShape.quadraticCurveTo(-tw * 0.65, -th * 2.0, -tw, -0.075);
+  const tw = 0.001;
+  tongueShape.moveTo(-tw, 0);
+  tongueShape.lineTo(tw, 0);
+  tongueShape.lineTo(0, -tw);
+  tongueShape.closePath();
 
   const hungryMouthShape = new THREE.Shape();
   hungryMouthShape.absellipse(0, -0.04, 0.056, 0.072, 0, Math.PI * 2, false, 0);

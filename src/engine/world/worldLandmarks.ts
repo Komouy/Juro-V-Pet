@@ -98,8 +98,8 @@ export const LANDMARKS: Landmark[] = [
     name: "WARUNG & Kios Jamur",
     subtitle: "Alun-Alun Timur (Toko)",
     category: "cafe",
-    position: { x: 16.5, z: -2.2 },
-    entryPoint: { x: 13.4, z: -0.6 },
+    position: { x: 14.2, z: 1.7 },
+    entryPoint: { x: 11.1, z: 3.3 },
     color: "#e56b55",
     description: "Kafe beratap pastel terakota dengan kios payung jamur merah dan konter belanja makanan/mainan.",
   },
@@ -242,8 +242,8 @@ export const JURO_TRAMPOLINE_POS = {
 } as const;
 
 export const JURO_SHOP_POS = {
-  x: 13.4,
-  z: -0.6,
+  x: 11.1,
+  z: 3.3,
   label: "WARUNG & Kios Jamur",
 } as const;
 
@@ -359,8 +359,8 @@ export const MAP_PLATFORMS: ElevatedPlatform[] = [
   {
     id: "cafe-plaza",
     kind: "terrace",
-    x: 14.8,
-    z: -1.6,
+    x: 12.5,
+    z: 2.3,
     radius: 3.5,
     height: 0.12,
     label: "WARUNG & Kios Jamur",

@@ -35,6 +35,12 @@ jobs:
       - name: Install NPM Dependencies
         run: npm ci
 
+      - name: Run Linter
+        run: npm run lint
+
+      - name: Run Unit Tests
+        run: npm test
+
       - name: Build Web Application
         run: npm run build
         env:

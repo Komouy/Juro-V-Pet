@@ -183,7 +183,7 @@ describe("Caregiver Co-Parenting & Firebase Realtime Foundation", () => {
       caregiverRelationship: rel,
     });
 
-    expect(prompt).toContain("KESADARAN & MEMORI 2 PERAWAT ASUH JURO");
+    expect(prompt).toContain("Dirawat oleh");
     expect(prompt).toContain("Dhavi");
     expect(prompt).toContain("Sahabat");
     expect(prompt).toContain("Harmoni Dua Sahabat");

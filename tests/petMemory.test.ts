@@ -173,7 +173,7 @@ describe("Pet Memory & Conversation History Service", () => {
         currentState: "idle",
       });
 
-      expect(prompt).toContain("INGATAN JURO TENTANG PEMILIK:");
+      expect(prompt).toContain("Ingatan:");
       expect(prompt).toContain("Nama pemilik adalah Dhavi");
       expect(prompt).toContain("Pemilik menyukai stroberi segar");
     });

@@ -200,6 +200,16 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     };
   }, []);
 
+  const [juroMenu, setJuroMenu] = useState<{
+    open: boolean;
+    x: number;
+    y: number;
+    isNearTop: boolean;
+  }>({ open: false, x: 0, y: 0, isNearTop: false });
+  const juroMenuRef = useRef<HTMLDivElement>(null);
+  const tailRef = useRef<HTMLDivElement>(null);
+  const [walkCommand, setWalkCommand] = useState<WalkCommand | null>(null);
+
   const cancelPendingFarmWalk = useCallback(() => {
     if (farmArrivalTimerRef.current !== null) {
       window.clearInterval(farmArrivalTimerRef.current);
@@ -254,15 +264,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     setIsSeedShopOpen(true);
     soundEffects.playPop();
   }, []);
-  const [juroMenu, setJuroMenu] = useState<{
-    open: boolean;
-    x: number;
-    y: number;
-    isNearTop: boolean;
-  }>({ open: false, x: 0, y: 0, isNearTop: false });
-  const juroMenuRef = useRef<HTMLDivElement>(null);
-  const tailRef = useRef<HTMLDivElement>(null);
-  const [walkCommand, setWalkCommand] = useState<WalkCommand | null>(null);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [adaptiveDowngrade, setAdaptiveDowngrade] = useState(false);
   const [isTabHidden, setIsTabHidden] = useState(() =>
@@ -406,19 +407,17 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     onCloseChatAndMenu: handleCloseChatAndMenu,
     onDismissBenchMenu: handleDismissBenchMenu,
   });
-  hideSpeechRef.current = speech.hideSpeechBubble;
-  isFishingOpenRef.current = landmarks.isFishingOpen;
-
-  // Clear any existing speech bubble, menu, or chat when entering fishing or opening backpack
   useEffect(() => {
-    if (landmarks.isFishingOpen) {
-      closeJuroMenu();
-      setIsChatOpen(false);
-    }
+    hideSpeechRef.current = speech.hideSpeechBubble;
+    isFishingOpenRef.current = landmarks.isFishingOpen;
+  }, [speech.hideSpeechBubble, landmarks.isFishingOpen]);
+
+  // Clear any existing speech bubble when entering fishing or opening backpack
+  useEffect(() => {
     if (landmarks.isFishingOpen || isBackpackOpen) {
       speech.hideSpeechBubble();
     }
-  }, [landmarks.isFishingOpen, isBackpackOpen, speech, closeJuroMenu]);
+  }, [landmarks.isFishingOpen, isBackpackOpen, speech]);
 
   // Keep evolution alerts completely silent and non-intrusive
   useEffect(() => {
@@ -861,8 +860,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           {/* Top-Right HUD Instrument Column (MiniMap + Jurnal + Partner) */}
           <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 z-30 pointer-events-auto flex flex-col items-end gap-2">
             <MiniMap
-              playerX={juroWorldPosRef.current.x}
-              playerZ={juroWorldPosRef.current.z}
+              playerX={0}
+              playerZ={0}
               isPaused={isScenePaused}
               juroWorldPosRef={juroWorldPosRef}
               juroYawRef={juroYawRef}

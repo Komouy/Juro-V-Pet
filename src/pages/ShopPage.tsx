@@ -51,8 +51,6 @@ export const ShopPage: React.FC = () => {
     foodInventory,
     potionInventory,
     ownedToys,
-    unlockedSkins,
-    activeSkin,
     unlockedHats,
     activeHat,
     pickaxeLevel,
@@ -60,8 +58,6 @@ export const ShopPage: React.FC = () => {
     buyPotion,
     consumePotion,
     buyToy,
-    unlockSkin,
-    equipSkin,
     unlockHat,
     equipHat,
     sellCrystal,
@@ -150,23 +146,6 @@ export const ShopPage: React.FC = () => {
       logText: `Membeli mainan ${name} (-${price} koin).`,
       careAction: "shop",
       coinDelta: -price,
-    });
-
-  const handleEquipSkin = (skinId: string, name: string) =>
-    commitTransaction({
-      ok: equipSkin(skinId),
-      sound: "equip",
-      logText: `Mengganti tampilan warna Juro ke ${name}.`,
-      careAction: "skin",
-    });
-
-  const handleUnlockSkin = (skinId: string, name: string, costLabel: string) =>
-    commitTransaction({
-      ok: unlockSkin(skinId),
-      sound: "unlock",
-      pulse: true,
-      logText: `Membuka warna ${name} (-${costLabel}).`,
-      careAction: "skin",
     });
 
   const handleEquipHat = (hatId: string, name: string) => {
@@ -341,15 +320,10 @@ export const ShopPage: React.FC = () => {
         {activeTab === "skins" && (
           <ShopSkinsTab
             coins={coins}
-            crystals={crystals}
             unlockedHats={unlockedHats}
             activeHat={activeHat}
-            unlockedSkins={unlockedSkins}
-            activeSkin={activeSkin}
             onEquipHat={handleEquipHat}
             onUnlockHat={handleUnlockHat}
-            onEquipSkin={handleEquipSkin}
-            onUnlockSkin={handleUnlockSkin}
           />
         )}
         {activeTab === "sell" && (

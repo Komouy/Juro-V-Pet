@@ -43,7 +43,9 @@ export interface JuroSkin {
   } | null;
   isEvolutionReward?: boolean;
   requiredLevel?: number;
-  // 3D glossy jelly shader palette
+  // 3D model variant hook for future full-model skins (different geometry & accessories)
+  modelVariant?: "dumpling" | string;
+  // 3D material palette
   centerColor: string;
   midColor: string;
   edgeColor: string;
@@ -54,15 +56,16 @@ export interface JuroSkin {
 export const SKIN_CATALOG: JuroSkin[] = [
   {
     id: "classic-orange",
-    name: "Classic Juro",
-    colorA: "#F97316",
-    colorB: "#FED7AA",
+    name: "Dumpling Oranye",
+    colorA: "#F59342",
+    colorB: "#FFF1DE",
     crystalCost: null,
-    centerColor: "#FFF3E8",
-    midColor: "#FFBA75",
-    edgeColor: "#FF8819",
-    limbColor: "#FF9829",
-    emissiveColor: "#FF7A00",
+    modelVariant: "dumpling",
+    centerColor: "#FFF1DE",
+    midColor: "#F9B26B",
+    edgeColor: "#E97E2E",
+    limbColor: "#F49A4E",
+    emissiveColor: "#D96A1B",
   },
   {
     id: "charcoal-night",

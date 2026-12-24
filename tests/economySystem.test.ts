@@ -160,8 +160,8 @@ describe("Economy, Mining & Shop System", () => {
     expect(hitLantern.hitObstacle).toBe(true);
     expect(Math.hypot(hitLantern.x - -7.9, hitLantern.z - 2.9)).toBeGreaterThanOrEqual(0.55);
 
-    // Trying to walk into WARUNG building at (18.8, -3.2) blocks entry
-    const hitShop = resolveHorizontalCollisions(18.8, -3.2, BASE_GROUND_Y, 0.4, false);
+    // Trying to walk into WARUNG building at (16.5, 0.7) blocks entry
+    const hitShop = resolveHorizontalCollisions(16.5, 0.7, BASE_GROUND_Y, 0.4, false);
     expect(hitShop.hitObstacle).toBe(true);
 
     // When atop Bukit Santai, terrain height matches hill elevation

@@ -365,106 +365,106 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
         )}
       </instancedMesh>
 
-      {/* Coalescing Juro core */}
+      {/* Coalescing Juro dumpling core */}
       <group ref={coreGroupRef} visible={false}>
         <mesh geometry={juroBodyGeo} castShadow={shadowsEnabled} receiveShadow={shadowsEnabled}>
           {usePhysicalMaterial ? (
             <meshPhysicalMaterial
               vertexColors={true}
-              roughness={0.14}
-              metalness={0.02}
-              clearcoat={1.0}
-              clearcoatRoughness={0.06}
-              sheen={0.55}
+              roughness={0.64}
+              metalness={0.0}
+              clearcoat={0.08}
+              clearcoatRoughness={0.65}
+              sheen={0.72}
               sheenColor={skinPalette.centerColor}
               emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.08}
+              emissiveIntensity={0.04}
             />
           ) : (
             <meshStandardMaterial
               vertexColors={true}
-              roughness={0.14}
-              metalness={0.08}
+              roughness={0.68}
+              metalness={0.0}
               emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.1}
+              emissiveIntensity={0.05}
             />
           )}
         </mesh>
 
-        {/* Top swirl & droplet arms */}
+        {/* Left & Right tiny round dumpling arms */}
         <group ref={coreLimbsRef} visible={false}>
-          <mesh position={[0.24, 0.72, 0.02]} rotation={[0.22, 0.35, -0.2]} scale={[1.0, 0.72, 1.0]}>
-            <torusGeometry args={[0.3, 0.088, 12, 24, Math.PI * 0.85]} />
+          <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
+            <sphereGeometry args={[0.175, 16, 14]} />
             <meshStandardMaterial
               color={skinPalette.limbColor}
-              roughness={0.12}
-              metalness={0.06}
+              roughness={0.66}
+              metalness={0.0}
               emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.12}
+              emissiveIntensity={0.04}
             />
           </mesh>
-          <mesh position={[-1.16, -0.22, 0.04]} rotation={[0, 0, 0.35]} scale={[1.22, 0.85, 0.85]}>
-            <sphereGeometry args={[0.21, 16, 14]} />
+          <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
+            <sphereGeometry args={[0.175, 16, 14]} />
             <meshStandardMaterial
               color={skinPalette.limbColor}
-              roughness={0.14}
-              metalness={0.06}
+              roughness={0.66}
+              metalness={0.0}
               emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.1}
-            />
-          </mesh>
-          <mesh position={[1.16, -0.2, 0.02]} rotation={[0, 0, -0.35]} scale={[1.22, 0.85, 0.85]}>
-            <sphereGeometry args={[0.21, 16, 14]} />
-            <meshStandardMaterial
-              color={skinPalette.limbColor}
-              roughness={0.14}
-              metalness={0.06}
-              emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.1}
+              emissiveIntensity={0.04}
             />
           </mesh>
         </group>
 
-        {/* Awakening eyes & smile */}
+        {/* Awakening eyes, blush & tiny dumpling smile */}
         <group ref={coreFaceRef} visible={false}>
-          <group position={[-0.35, 0.07, 0.96]} rotation={[0, -0.24, -0.05]}>
-            <mesh scale={[1.0, 1.24, 0.52]}>
-              <sphereGeometry args={[0.11, 20, 20]} />
-              <meshStandardMaterial color="#1E140E" roughness={0.08} metalness={0.05} />
+          <group position={[-0.39, 0.01, 1.005]} rotation={[0, -0.32, -0.02]}>
+            <mesh scale={[1.02, 1.08, 0.56]}>
+              <sphereGeometry args={[0.118, 20, 20]} />
+              <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
             </mesh>
-            <mesh position={[0.032, 0.042, 0.056]}>
-              <sphereGeometry args={[0.032, 10, 10]} />
+            <mesh position={[0.032, 0.040, 0.062]}>
+              <sphereGeometry args={[0.030, 10, 10]} />
               <meshBasicMaterial color="#FFFFFF" />
             </mesh>
-            <mesh position={[-0.025, -0.042, 0.052]}>
-              <sphereGeometry args={[0.014, 8, 8]} />
-              <meshBasicMaterial color="#FFFFFF" opacity={0.7} transparent />
+            <mesh position={[-0.026, -0.038, 0.056]}>
+              <sphereGeometry args={[0.013, 8, 8]} />
+              <meshBasicMaterial color="#FFFFFF" opacity={0.65} transparent />
             </mesh>
           </group>
 
-          <group position={[0.35, 0.07, 0.96]} rotation={[0, 0.24, 0.05]}>
-            <mesh scale={[1.0, 1.24, 0.52]}>
-              <sphereGeometry args={[0.11, 20, 20]} />
-              <meshStandardMaterial color="#1E140E" roughness={0.08} metalness={0.05} />
+          <group position={[0.39, 0.01, 1.005]} rotation={[0, 0.32, 0.02]}>
+            <mesh scale={[1.02, 1.08, 0.56]}>
+              <sphereGeometry args={[0.118, 20, 20]} />
+              <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
             </mesh>
-            <mesh position={[0.032, 0.042, 0.056]}>
-              <sphereGeometry args={[0.032, 10, 10]} />
+            <mesh position={[0.032, 0.040, 0.062]}>
+              <sphereGeometry args={[0.030, 10, 10]} />
               <meshBasicMaterial color="#FFFFFF" />
             </mesh>
-            <mesh position={[-0.025, -0.042, 0.052]}>
-              <sphereGeometry args={[0.014, 8, 8]} />
-              <meshBasicMaterial color="#FFFFFF" opacity={0.7} transparent />
+            <mesh position={[-0.026, -0.038, 0.056]}>
+              <sphereGeometry args={[0.013, 8, 8]} />
+              <meshBasicMaterial color="#FFFFFF" opacity={0.65} transparent />
             </mesh>
           </group>
 
-          <group position={[0, -0.01, 1.035]}>
+          <group position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]}>
             <mesh>
               <shapeGeometry args={[mouthShapes.mouthShape]} />
-              <meshBasicMaterial color="#7C2D12" side={THREE.DoubleSide} />
+              <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
             </mesh>
-            <mesh position={[0, 0.008, 0.006]}>
-              <shapeGeometry args={[mouthShapes.tongueShape]} />
-              <meshBasicMaterial color="#FB7185" side={THREE.DoubleSide} />
+          </group>
+
+          <group position={[-0.53, -0.10, 0.928]} rotation={[0.14, -0.49, 0]}>
+            <mesh scale={[1.38, 0.86, 0.25]}>
+              <sphereGeometry args={[0.092, 14, 10]} />
+              <meshBasicMaterial color="#F7A8B8" opacity={0.48} transparent depthWrite={false} />
+            </mesh>
+          </group>
+
+          <group position={[0.53, -0.10, 0.928]} rotation={[0.14, 0.49, 0]}>
+            <mesh scale={[1.38, 0.86, 0.25]}>
+              <sphereGeometry args={[0.092, 14, 10]} />
+              <meshBasicMaterial color="#F7A8B8" opacity={0.48} transparent depthWrite={false} />
             </mesh>
           </group>
         </group>

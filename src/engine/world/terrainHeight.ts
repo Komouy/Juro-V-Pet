@@ -237,7 +237,7 @@ export function groundHeightAt(x: number, z: number): number {
   }
 
   // Flatten plaza around WARUNG & Kios Jamur
-  const dCafePlaza = Math.hypot(x - 15.0, z + 1.5);
+  const dCafePlaza = Math.hypot(x - 13.1, z - 2.1);
   const cafeFlatten = smoothstep(5.8, 9.2, dCafePlaza);
   h = h * cafeFlatten + 0.06 * (1 - cafeFlatten);
 

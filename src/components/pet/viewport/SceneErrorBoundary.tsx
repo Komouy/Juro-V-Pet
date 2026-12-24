@@ -62,7 +62,7 @@ export class SceneErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={this.handleRetry}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-juro-orange text-white text-xs font-semibold hover:bg-orange-600 active:scale-[0.98] cursor-pointer transition-all"
+              className="console-btn-bevel w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-[6px] border-2 border-charcoal bg-juro-orange text-white shadow-[0_3px_0_#18181B] text-xs font-bold uppercase tracking-wide hover:bg-orange-600 cursor-pointer transition-all"
             >
               <RpgResetIcon size={14} />
               Muat Ulang Tampilan 3D

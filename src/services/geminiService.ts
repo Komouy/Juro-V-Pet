@@ -7,6 +7,7 @@ export {
   getContextualFallbackReply,
   buildJuroSystemPrompt,
   sanitizeJuroReply,
+  generateJuroMonologue,
   chatWithJuro,
   type PetChatContext,
 } from "./juroAI";

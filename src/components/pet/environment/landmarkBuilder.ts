@@ -365,10 +365,11 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
   // --- D. WARUNG (TOKO) ---
   {
-    const plazaY = groundHeightAt(16.5, -2.2);
+    const plazaY = groundHeightAt(14.2, 1.7);
     const cafe = new THREE.Group();
-    cafe.position.set(18.8, plazaY, -3.2);
-    cafe.rotation.y = -Math.PI / 6;
+    cafe.position.set(16.5, plazaY, 0.7);
+    // Rotate 90 deg left from -PI/6 so storefront faces straight toward the mine tunnel & path
+    cafe.rotation.y = (-Math.PI / 6) - (Math.PI / 2);
 
     const wallMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.cafeWall, roughness: 0.84 }));
     const roofMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.terracottaRoof, roughness: 0.68 }));
@@ -448,7 +449,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     disableRaycast(cafe);
     rootGroup.add(cafe);
-    createLantern(15.3, groundHeightAt(15.3, -0.5), -0.5, true, 6);
+    createLantern(13.0, groundHeightAt(13.0, 3.4), 3.4, true, 6);
   }
 
   // --- E. POS PANDANG SELATAN (BENCH) ---

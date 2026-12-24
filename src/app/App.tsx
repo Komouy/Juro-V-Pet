@@ -10,7 +10,8 @@ export const App: React.FC = () => {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
+    let interval: ReturnType<typeof setInterval> | undefined;
+    let isCancelled = false;
 
     const handleVisibilityChange = () => {
       const { hunger, energy, cleanliness, name } = usePetStore.getState();
@@ -29,16 +30,26 @@ export const App: React.FC = () => {
     };
 
     const boot = async () => {
-      await persistenceService.initialize();
-      await notificationService.initNotificationChannel();
+      try {
+        await persistenceService.initialize();
+        await notificationService.initNotificationChannel();
 
-      // Hubungkan kembali listener realtime 2-Player jika ada kamar aktif tersimpan
-      const activeRoom = useCaregiverStore.getState().activeRoomCode;
-      if (activeRoom) {
-        useCaregiverStore.getState().initRealtimeSubscription();
+        if (isCancelled) return;
+
+        // Hubungkan kembali listener realtime 2-Player jika ada kamar aktif tersimpan
+        const activeRoom = useCaregiverStore.getState().activeRoomCode;
+        if (activeRoom) {
+          useCaregiverStore.getState().initRealtimeSubscription();
+        }
+      } catch (err) {
+        console.error("Gagal memuat sesi awal Juro:", err);
+      } finally {
+        if (!isCancelled) {
+          setIsHydrated(true);
+        }
       }
 
-      setIsHydrated(true);
+      if (isCancelled) return;
 
       // Periksa status kebutuhan kritis pada startup dan berkala tiap 60 detik saat aktif
       const checkNeeds = () => {
@@ -57,9 +68,10 @@ export const App: React.FC = () => {
       }
     };
 
-    boot();
+    void boot();
 
     return () => {
+      isCancelled = true;
       if (interval) clearInterval(interval);
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", handleVisibilityChange);

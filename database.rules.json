@@ -1,0 +1,72 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomCode": {
+        ".read": "$roomCode.matches(/^JURO-[0-9]{4}$/)",
+        ".write": "$roomCode.matches(/^JURO-[0-9]{4}$/)",
+        "juro": {
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+          },
+          "level": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999"
+          },
+          "hunger": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "energy": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "cleanliness": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "happiness": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "affection": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          }
+        },
+        "caregivers": {
+          "$slot": {
+            ".validate": "$slot === 'caregiver1' || $slot === 'caregiver2'",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "roleTitle": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            }
+          }
+        },
+        "pets": {
+          "$caregiverId": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "level": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999"
+            },
+            "isOnline": {
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        },
+        "activityLogs": {
+          "$logId": {
+            "description": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 320"
+            },
+            "caregiverName": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "timestamp": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            }
+          }
+        }
+      }
+    }
+  }
+}

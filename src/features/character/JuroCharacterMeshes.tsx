@@ -24,24 +24,22 @@ const MUD_SPOTS_DATA: Array<{
   radius: number;
   color: string;
 }> = [
-  // Dahi / atas kepala (sekeliling, hindari area tengah topi)
-  { pos: [-0.42, 0.72, 0.42], rot: [0.55, -0.35, 0.25], scale: [1.35, 0.34, 1.0], radius: 0.11, color: "#5C3419" },
-  { pos: [0.46, 0.68, 0.40], rot: [0.5, 0.38, -0.28], scale: [1.15, 0.32, 0.92], radius: 0.10, color: "#4E2A12" },
-  { pos: [-0.14, 0.58, 0.74], rot: [0.85, -0.1, 0.1], scale: [1.1, 0.32, 0.85], radius: 0.085, color: "#6B3D1F" },
-  { pos: [0.22, 0.48, 0.82], rot: [0.95, 0.2, -0.15], scale: [0.9, 0.3, 0.75], radius: 0.065, color: "#5C3419" },
+  // Area bahu / sekitar lipatan bawah (hindari area simpul puncak & topi)
+  { pos: [-0.46, 0.48, 0.66], rot: [0.6, -0.35, 0.25], scale: [1.25, 0.34, 0.95], radius: 0.095, color: "#5C3419" },
+  { pos: [0.48, 0.46, 0.64], rot: [0.55, 0.38, -0.28], scale: [1.1, 0.32, 0.9], radius: 0.09, color: "#4E2A12" },
   // Pipi luar & samping (jauh dari mata dan perona pipi)
-  { pos: [-0.82, 0.24, 0.58], rot: [0.15, -0.75, 0.25], scale: [1.05, 0.85, 0.32], radius: 0.125, color: "#5C3419" },
-  { pos: [-0.74, -0.18, 0.66], rot: [-0.12, -0.68, -0.2], scale: [0.9, 0.62, 0.3], radius: 0.085, color: "#4E2A12" },
-  { pos: [0.84, 0.22, 0.56], rot: [0.18, 0.76, -0.22], scale: [1.15, 0.82, 0.32], radius: 0.115, color: "#6B3D1F" },
-  { pos: [0.78, -0.22, 0.62], rot: [-0.14, 0.66, 0.18], scale: [0.95, 0.68, 0.3], radius: 0.095, color: "#45240E" },
-  // Bagian bawah perut kiri & kanan (menjauh dari tepat di bawah mulut)
-  { pos: [-0.54, -0.44, 0.76], rot: [0.55, -0.42, 0.18], scale: [1.25, 0.38, 0.88], radius: 0.10, color: "#5C3419" },
-  { pos: [0.56, -0.42, 0.74], rot: [0.52, 0.44, -0.2], scale: [1.18, 0.36, 0.82], radius: 0.095, color: "#4E2A12" },
-  { pos: [-0.28, -0.52, 0.82], rot: [0.68, -0.2, 0.1], scale: [0.85, 0.3, 0.65], radius: 0.06, color: "#6B3D1F" },
-  { pos: [0.32, -0.48, 0.84], rot: [0.65, 0.24, -0.12], scale: [0.78, 0.28, 0.6], radius: 0.052, color: "#45240E" },
+  { pos: [-0.84, 0.14, 0.56], rot: [0.15, -0.75, 0.25], scale: [1.05, 0.85, 0.32], radius: 0.115, color: "#5C3419" },
+  { pos: [-0.76, -0.22, 0.64], rot: [-0.12, -0.68, -0.2], scale: [0.9, 0.62, 0.3], radius: 0.085, color: "#4E2A12" },
+  { pos: [0.85, 0.14, 0.54], rot: [0.18, 0.76, -0.22], scale: [1.1, 0.82, 0.32], radius: 0.11, color: "#6B3D1F" },
+  { pos: [0.78, -0.24, 0.60], rot: [-0.14, 0.66, 0.18], scale: [0.95, 0.68, 0.3], radius: 0.09, color: "#45240E" },
+  // Bagian bawah perut kiri & kanan
+  { pos: [-0.54, -0.44, 0.76], rot: [0.55, -0.42, 0.18], scale: [1.22, 0.36, 0.84], radius: 0.095, color: "#5C3419" },
+  { pos: [0.56, -0.42, 0.74], rot: [0.52, 0.44, -0.2], scale: [1.16, 0.34, 0.8], radius: 0.09, color: "#4E2A12" },
+  { pos: [-0.28, -0.52, 0.82], rot: [0.68, -0.2, 0.1], scale: [0.82, 0.3, 0.62], radius: 0.058, color: "#6B3D1F" },
+  { pos: [0.32, -0.48, 0.84], rot: [0.65, 0.24, -0.12], scale: [0.76, 0.28, 0.58], radius: 0.052, color: "#45240E" },
   // Sisi belakang & punggung
-  { pos: [0.28, 0.36, -0.82], rot: [-0.45, 0.32, 0], scale: [1.25, 0.42, 0.95], radius: 0.13, color: "#5C3419" },
-  { pos: [-0.48, -0.12, -0.84], rot: [-0.15, -0.48, 0.2], scale: [1.15, 0.65, 0.45], radius: 0.115, color: "#4E2A12" },
+  { pos: [0.28, 0.22, -0.88], rot: [-0.35, 0.32, 0], scale: [1.2, 0.42, 0.9], radius: 0.12, color: "#5C3419" },
+  { pos: [-0.48, -0.14, -0.86], rot: [-0.15, -0.48, 0.2], scale: [1.12, 0.62, 0.42], radius: 0.11, color: "#4E2A12" },
 ];
 
 const CRUMB_PALETTES: Record<string, [string, string, string, string]> = {
@@ -132,7 +130,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
 
-        {/* Main Sculpted Chubby Jelly Body */}
+        {/* Main Sculpted Dumpling (Bao) Body */}
         <mesh
           ref={refs.bodyMeshRef}
           geometry={outerBodyGeometry}
@@ -143,95 +141,76 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           {usePhysicalMaterial ? (
             <meshPhysicalMaterial
               vertexColors={true}
-              roughness={0.14}
-              metalness={0.02}
-              clearcoat={1.0}
-              clearcoatRoughness={0.06}
-              sheen={0.55}
+              roughness={0.64}
+              metalness={0.0}
+              clearcoat={0.08}
+              clearcoatRoughness={0.65}
+              sheen={0.72}
               sheenColor={skinPalette.centerColor}
               emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.08}
+              emissiveIntensity={0.04}
             />
           ) : (
             <meshStandardMaterial
               vertexColors={true}
-              roughness={0.14}
-              metalness={0.08}
+              roughness={0.68}
+              metalness={0.0}
               emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.1}
+              emissiveIntensity={0.05}
             />
           )}
         </mesh>
 
-        {/* Top-Right Jelly Swirl Fold (hidden when wearing a hat) */}
-        {(!activeHat || activeHat === "hat-none") && (
-          <mesh
-            position={[0.24, 0.72, 0.02]}
-            rotation={[0.22, 0.35, -0.2]}
-            scale={[1.0, 0.72, 1.0]}
-            raycast={NOOP_RAYCAST}
-          >
-            <torusGeometry args={[0.3, 0.088, 12, 24, Math.PI * 0.85]} />
-            <meshStandardMaterial
-              color={skinPalette.limbColor}
-              roughness={0.12}
-              metalness={0.06}
-              emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.12}
-            />
-          </mesh>
-        )}
-
-        {/* Left & Right Jelly Droplet Arms */}
-        <mesh position={[-1.16, -0.22, 0.04]} rotation={[0, 0, 0.35]} scale={[1.22, 0.85, 0.85]}>
-          <sphereGeometry args={[0.21, 18, 16]} />
+        {/* Left & Right Tiny Round Dumpling Arms */}
+        <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+          <sphereGeometry args={[0.175, 16, 14]} />
           <meshStandardMaterial
             color={skinPalette.limbColor}
-            roughness={0.14}
-            metalness={0.06}
+            roughness={0.66}
+            metalness={0.0}
             emissive={skinPalette.emissiveColor}
-            emissiveIntensity={0.1}
+            emissiveIntensity={0.04}
           />
         </mesh>
-        <mesh position={[1.16, -0.2, 0.02]} rotation={[0, 0, -0.35]} scale={[1.22, 0.85, 0.85]}>
-          <sphereGeometry args={[0.21, 18, 16]} />
+        <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+          <sphereGeometry args={[0.175, 16, 14]} />
           <meshStandardMaterial
             color={skinPalette.limbColor}
-            roughness={0.14}
-            metalness={0.06}
+            roughness={0.66}
+            metalness={0.0}
             emissive={skinPalette.emissiveColor}
-            emissiveIntensity={0.1}
+            emissiveIntensity={0.04}
           />
         </mesh>
 
         {/* === AWAKE EYES === */}
-        <group ref={refs.leftEyeRef} position={[-0.35, 0.07, 0.96]} rotation={[0, -0.24, -0.05]}>
-          <mesh scale={[1.0, 1.24, 0.52]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.11, 16, 12]} />
-            <meshStandardMaterial color="#1E140E" roughness={0.08} metalness={0.05} />
+        <group ref={refs.leftEyeRef} position={[-0.39, 0.01, 1.005]} rotation={[0, -0.32, -0.02]}>
+          <mesh scale={[1.02, 1.08, 0.56]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.118, 16, 12]} />
+            <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
           </mesh>
-          <mesh ref={refs.leftCatchlightRef} position={[0.032, 0.042, 0.056]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.032, 10, 8]} />
+          <mesh ref={refs.leftCatchlightRef} position={[0.032, 0.040, 0.062]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.030, 10, 8]} />
             <meshBasicMaterial color="#FFFFFF" />
           </mesh>
-          <mesh ref={refs.leftSubCatchlightRef} position={[-0.025, -0.042, 0.052]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.014, 8, 8]} />
-            <meshBasicMaterial color="#FFFFFF" opacity={0.7} transparent />
+          <mesh ref={refs.leftSubCatchlightRef} position={[-0.026, -0.038, 0.056]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.013, 8, 8]} />
+            <meshBasicMaterial color="#FFFFFF" opacity={0.65} transparent />
           </mesh>
         </group>
 
-        <group ref={refs.rightEyeRef} position={[0.35, 0.07, 0.96]} rotation={[0, 0.24, 0.05]}>
-          <mesh scale={[1.0, 1.24, 0.52]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.11, 16, 12]} />
-            <meshStandardMaterial color="#1E140E" roughness={0.08} metalness={0.05} />
+        <group ref={refs.rightEyeRef} position={[0.39, 0.01, 1.005]} rotation={[0, 0.32, 0.02]}>
+          <mesh scale={[1.02, 1.08, 0.56]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.118, 16, 12]} />
+            <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
           </mesh>
-          <mesh ref={refs.rightCatchlightRef} position={[0.032, 0.042, 0.056]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.032, 10, 8]} />
+          <mesh ref={refs.rightCatchlightRef} position={[0.032, 0.040, 0.062]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.030, 10, 8]} />
             <meshBasicMaterial color="#FFFFFF" />
           </mesh>
-          <mesh ref={refs.rightSubCatchlightRef} position={[-0.025, -0.042, 0.052]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.014, 8, 8]} />
-            <meshBasicMaterial color="#FFFFFF" opacity={0.7} transparent />
+          <mesh ref={refs.rightSubCatchlightRef} position={[-0.026, -0.038, 0.056]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.013, 8, 8]} />
+            <meshBasicMaterial color="#FFFFFF" opacity={0.65} transparent />
           </mesh>
         </group>
 
@@ -239,12 +218,12 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         <group ref={refs.dizzyEyesGroupRef} visible={false}>
           {dizzyEyeTexture && (
             <>
-              <mesh ref={refs.dizzyLeftEyeRef} position={[-0.35, 0.07, 1.015]} rotation={[0, -0.24, 0]}>
-                <planeGeometry args={[0.28, 0.28]} />
+              <mesh ref={refs.dizzyLeftEyeRef} position={[-0.39, 0.01, 1.035]} rotation={[0, -0.32, 0]}>
+                <planeGeometry args={[0.26, 0.26]} />
                 <meshBasicMaterial map={dizzyEyeTexture} transparent depthWrite={false} />
               </mesh>
-              <mesh ref={refs.dizzyRightEyeRef} position={[0.35, 0.07, 1.015]} rotation={[0, 0.24, 0]}>
-                <planeGeometry args={[0.28, 0.28]} />
+              <mesh ref={refs.dizzyRightEyeRef} position={[0.39, 0.01, 1.035]} rotation={[0, 0.32, 0]}>
+                <planeGeometry args={[0.26, 0.26]} />
                 <meshBasicMaterial map={dizzyEyeTexture} transparent depthWrite={false} />
               </mesh>
             </>
@@ -253,71 +232,71 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
 
         {/* === SLEEPING CLOSED EYELIDS === */}
         <group ref={refs.sleepEyesRef} visible={false}>
-          <mesh position={[-0.34, 0.1, 0.985]} rotation={[0, -0.24, Math.PI + 0.06]}>
-            <torusGeometry args={[0.095, 0.022, 12, 24, Math.PI]} />
-            <meshStandardMaterial color="#271A12" roughness={0.25} />
+          <mesh position={[-0.39, 0.04, 1.028]} rotation={[0, -0.32, Math.PI + 0.06]}>
+            <torusGeometry args={[0.092, 0.022, 12, 24, Math.PI]} />
+            <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
-          <mesh position={[0.34, 0.1, 0.985]} rotation={[0, 0.24, Math.PI - 0.06]}>
-            <torusGeometry args={[0.095, 0.022, 12, 24, Math.PI]} />
-            <meshStandardMaterial color="#271A12" roughness={0.25} />
+          <mesh position={[0.39, 0.04, 1.028]} rotation={[0, 0.32, Math.PI - 0.06]}>
+            <torusGeometry args={[0.092, 0.022, 12, 24, Math.PI]} />
+            <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
         </group>
 
         {/* === HAPPY SMILING CRESCENT EYELIDS === */}
         <group ref={refs.petEyesRef} visible={false}>
-          <mesh position={[-0.34, 0.02, 0.985]} rotation={[0, -0.24, -0.06]}>
-            <torusGeometry args={[0.098, 0.024, 12, 24, Math.PI]} />
-            <meshStandardMaterial color="#271A12" roughness={0.25} />
+          <mesh position={[-0.39, -0.02, 1.028]} rotation={[0, -0.32, -0.05]}>
+            <torusGeometry args={[0.096, 0.024, 12, 24, Math.PI]} />
+            <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
-          <mesh position={[0.34, 0.02, 0.985]} rotation={[0, 0.24, 0.06]}>
-            <torusGeometry args={[0.098, 0.024, 12, 24, Math.PI]} />
-            <meshStandardMaterial color="#271A12" roughness={0.25} />
+          <mesh position={[0.39, -0.02, 1.028]} rotation={[0, 0.32, 0.05]}>
+            <torusGeometry args={[0.096, 0.024, 12, 24, Math.PI]} />
+            <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
         </group>
 
-        {/* === MOUTHS === */}
-        <group ref={refs.mouthGroupRef} position={[0, -0.01, 1.035]}>
+        {/* === MOUTHS (positioned flush in front of dumpling surface z ~= 1.057) === */}
+        <group ref={refs.mouthGroupRef} position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]}>
           <mesh>
             <shapeGeometry args={[mouthShapes.mouthShape]} />
-            <meshBasicMaterial color="#7C2D12" side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
-          <mesh position={[0, 0.008, 0.006]}>
+          <mesh position={[0, 0.008, 0.006]} visible={false}>
             <shapeGeometry args={[mouthShapes.tongueShape]} />
             <meshBasicMaterial color="#FB7185" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.hungryMouthGroupRef} position={[0, -0.035, 1.035]} visible={false}>
+        <group ref={refs.hungryMouthGroupRef} position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.hungryMouthShape]} />
-            <meshBasicMaterial color="#7C2D12" side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.poutMouthGroupRef} position={[0, -0.02, 1.035]} visible={false}>
+        <group ref={refs.poutMouthGroupRef} position={[0, -0.04, 1.074]} rotation={[0.06, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.poutMouthShape]} />
-            <meshBasicMaterial color="#7C2D12" side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.flatMouthGroupRef} position={[0, -0.02, 1.035]} visible={false}>
+        <group ref={refs.flatMouthGroupRef} position={[0, -0.045, 1.074]} rotation={[0.06, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.flatMouthShape]} />
-            <meshBasicMaterial color="#7C2D12" side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.sleepyMouthGroupRef} position={[0, -0.035, 1.035]} visible={false}>
+        <group ref={refs.sleepyMouthGroupRef} position={[0, -0.055, 1.072]} rotation={[0.08, 0, 0]} visible={false}>
           <mesh>
             <shapeGeometry args={[mouthShapes.sleepyMouthShape]} />
-            <meshBasicMaterial color="#7C2D12" side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
         {dizzyMouthTexture && (
-          <mesh ref={refs.dizzyMouthRef} position={[0, -0.06, 1.045]} visible={false}>
-            <planeGeometry args={[0.3, 0.15]} />
+          <mesh ref={refs.dizzyMouthRef} position={[0, -0.065, 1.074]} rotation={[0.08, 0, 0]} visible={false}>
+            <planeGeometry args={[0.28, 0.14]} />
             <meshBasicMaterial map={dizzyMouthTexture} transparent depthWrite={false} />
           </mesh>
         )}
@@ -342,18 +321,18 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         </group>
 
         {/* === SLEEPING BREATHING MOUTH + BUBBLE === */}
-        <group ref={refs.sleepMouthGroupRef} position={[0, -0.075, 1.035]} visible={false}>
+        <group ref={refs.sleepMouthGroupRef} position={[0, -0.075, 1.072]} rotation={[0.09, 0, 0]} visible={false}>
           <mesh>
-            <circleGeometry args={[0.046, 20]} />
-            <meshBasicMaterial color="#7C2D12" />
+            <circleGeometry args={[0.044, 20]} />
+            <meshBasicMaterial color="#3B241A" />
           </mesh>
-          <mesh position={[0, -0.012, 0.003]}>
-            <circleGeometry args={[0.028, 16]} />
+          <mesh position={[0, -0.011, 0.003]}>
+            <circleGeometry args={[0.026, 16]} />
             <meshBasicMaterial color="#FB7185" />
           </mesh>
         </group>
 
-        <mesh ref={refs.sleepBubbleRef} position={[0.06, -0.06, 1.12]} visible={false}>
+        <mesh ref={refs.sleepBubbleRef} position={[0.06, -0.06, 1.15]} visible={false}>
           <sphereGeometry args={[0.088, 16, 14]} />
           <meshStandardMaterial
             color="#E0F2FE"
@@ -370,34 +349,18 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           </mesh>
         </mesh>
 
-        {/* === CHEEK BLUSH STRIPES === */}
-        <group ref={refs.leftCheekGroupRef} position={[-0.45, -0.075, 0.945]} rotation={[0, -0.36, -0.16]}>
-          <mesh position={[-0.038, 0, 0]}>
-            <capsuleGeometry args={[0.014, 0.046, 4, 8]} />
-            <meshBasicMaterial ref={refs.leftCheekMatRef} color="#F97316" opacity={0.92} transparent />
-          </mesh>
-          <mesh>
-            <capsuleGeometry args={[0.014, 0.058, 4, 8]} />
-            <meshBasicMaterial color="#F97316" opacity={0.92} transparent />
-          </mesh>
-          <mesh position={[0.038, 0, 0]}>
-            <capsuleGeometry args={[0.014, 0.046, 4, 8]} />
-            <meshBasicMaterial color="#F97316" opacity={0.92} transparent />
+        {/* === SOFT ROSY DUMPLING CHEEK BLUSH === */}
+        <group ref={refs.leftCheekGroupRef} position={[-0.53, -0.10, 0.928]} rotation={[0.14, -0.49, 0]}>
+          <mesh scale={[1.38, 0.86, 0.25]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.092, 14, 10]} />
+            <meshBasicMaterial ref={refs.leftCheekMatRef} color="#F7A8B8" opacity={0.48} transparent depthWrite={false} />
           </mesh>
         </group>
 
-        <group ref={refs.rightCheekGroupRef} position={[0.45, -0.075, 0.945]} rotation={[0, 0.36, 0.16]}>
-          <mesh position={[-0.038, 0, 0]}>
-            <capsuleGeometry args={[0.014, 0.046, 4, 8]} />
-            <meshBasicMaterial ref={refs.rightCheekMatRef} color="#F97316" opacity={0.92} transparent />
-          </mesh>
-          <mesh>
-            <capsuleGeometry args={[0.014, 0.058, 4, 8]} />
-            <meshBasicMaterial color="#F97316" opacity={0.92} transparent />
-          </mesh>
-          <mesh position={[0.038, 0, 0]}>
-            <capsuleGeometry args={[0.014, 0.046, 4, 8]} />
-            <meshBasicMaterial color="#F97316" opacity={0.92} transparent />
+        <group ref={refs.rightCheekGroupRef} position={[0.53, -0.10, 0.928]} rotation={[0.14, 0.49, 0]}>
+          <mesh scale={[1.38, 0.86, 0.25]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.092, 14, 10]} />
+            <meshBasicMaterial ref={refs.rightCheekMatRef} color="#F7A8B8" opacity={0.48} transparent depthWrite={false} />
           </mesh>
         </group>
 

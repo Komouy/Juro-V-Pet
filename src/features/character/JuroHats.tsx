@@ -81,7 +81,7 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
         <group
           ref={crownRef}
           visible={activeHat === "hat-crown"}
-          position={[0, 0.86, 0.04]}
+          position={[0, 0.78, 0.04]}
           rotation={[-0.05, 0, 0]}
         >
           <mesh position={[0, 0, 0]}>
@@ -113,7 +113,7 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
         {/* === 3D WEARABLE HATS === */}
         {/* 1. Topi Baling-baling (hat-propeller) */}
         {activeHat === "hat-propeller" && (
-          <group position={[0, 0.77, 0.03]} rotation={[-0.06, 0, 0]}>
+          <group position={[0, 0.69, 0.03]} rotation={[-0.06, 0, 0]}>
             <mesh position={[0, 0, 0]} scale={[1.22, 0.72, 1.16]}>
               <sphereGeometry args={[0.62, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
               <meshStandardMaterial color="#DC2626" roughness={0.55} />
@@ -161,7 +161,7 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
 
         {/* 2. Topi Koki (hat-chef) */}
         {activeHat === "hat-chef" && (
-          <group position={[0, 0.76, 0.02]} rotation={[-0.05, 0, 0]}>
+          <group position={[0, 0.68, 0.02]} rotation={[-0.05, 0, 0]}>
             <mesh position={[0, 0.10, 0]} scale={[1.16, 1.0, 1.08]}>
               <cylinderGeometry args={[0.62, 0.66, 0.20, 24]} />
               <meshStandardMaterial color="#F1F5F9" roughness={0.7} />
@@ -191,7 +191,7 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
 
         {/* 3. Topi Jerami (hat-straw) */}
         {activeHat === "hat-straw" && (
-          <group position={[0, 0.78, 0.02]} rotation={[-0.06, 0, -0.04]}>
+          <group position={[0, 0.70, 0.02]} rotation={[-0.06, 0, -0.04]}>
             <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
               <ringGeometry args={[0.63, 1.10, 28]} />
               <meshStandardMaterial color="#E6D5AC" roughness={0.9} side={THREE.DoubleSide} />
@@ -231,7 +231,7 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
 
         {/* 4. Topi Pesulap (hat-top) */}
         {activeHat === "hat-top" && (
-          <group position={[0, 0.78, 0.02]} rotation={[-0.06, 0, 0.04]}>
+          <group position={[0, 0.70, 0.02]} rotation={[-0.06, 0, 0.04]}>
             <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
               <ringGeometry args={[0.60, 1.02, 28]} />
               <meshStandardMaterial color="#18181B" roughness={0.4} metalness={0.15} side={THREE.DoubleSide} />
@@ -257,7 +257,7 @@ export const JuroHeadwear: React.FC<JuroHeadwearProps> = React.memo(
 
         {/* 5. Topi Pesta (hat-party) */}
         {activeHat === "hat-party" && (
-          <group position={[0.02, 0.82, 0.02]} rotation={[-0.08, 0.08, -0.10]}>
+          <group position={[0.02, 0.74, 0.02]} rotation={[-0.08, 0.08, -0.10]}>
             <mesh position={[0, 0.45, 0]}>
               <coneGeometry args={[0.48, 0.90, 24, 1, true]} />
               <meshStandardMaterial color="#7DD3FC" roughness={0.5} side={THREE.DoubleSide} />

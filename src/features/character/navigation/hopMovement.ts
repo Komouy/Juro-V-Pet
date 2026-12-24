@@ -63,6 +63,7 @@ export interface WanderStepParams {
   isSittingOnBench: boolean;
   isHeadingToTrampolineRef?: React.RefObject<boolean>;
   isBouncingOnTrampoline: boolean;
+  faceCameraYaw?: number;
 }
 
 /**
@@ -91,6 +92,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     isSittingOnBench,
     isHeadingToTrampolineRef,
     isBouncingOnTrampoline,
+    faceCameraYaw = 0,
   } = params;
 
   let crawlScaleX = 1;
@@ -195,6 +197,12 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     if (groupRef.current) {
       groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0, 7.0, delta);
       groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 7.0, delta);
+      groupRef.current.rotation.y = dampAngleExp(
+        groupRef.current.rotation.y,
+        faceCameraYaw,
+        12.0,
+        delta
+      );
     }
     return { x: crawlScaleX, y: crawlScaleY, z: crawlScaleZ };
   }
@@ -379,6 +387,7 @@ export interface NonWanderStepParams {
   isBouncingOnTrampoline: boolean;
   isFishingOnPier?: boolean;
   isBlowingBubbles: boolean;
+  faceCameraYaw?: number;
 }
 
 /**
@@ -405,6 +414,7 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     isBouncingOnTrampoline,
     isFishingOnPier = false,
     isBlowingBubbles,
+    faceCameraYaw = 0,
   } = params;
 
   let crawlScaleX = 1;
@@ -729,7 +739,12 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
       const targetPitch = floatingInWater ? Math.cos(t * 2.1) * 0.04 * motionScale : 0;
       groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, targetRoll, 5.5, delta);
       groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 5.5, delta);
-      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, 0, 4.0, delta);
+      groupRef.current.rotation.y = dampAngleExp(
+        groupRef.current.rotation.y,
+        faceCameraYaw,
+        10.0,
+        delta
+      );
     }
   }
 

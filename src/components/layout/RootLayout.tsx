@@ -56,14 +56,6 @@ export const RootLayout: React.FC = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOverlayOpen, isHubModalOpen, navigate]);
 
-  // Automatically reconnect Firebase listener if an active room exists
-  useEffect(() => {
-    const caregiver = useCaregiverStore.getState();
-    if (caregiver.activeRoomCode && caregiver.myProfile) {
-      caregiver.initRealtimeSubscription();
-    }
-  }, []);
-
   return (
     <div className="h-dvh overflow-hidden flex flex-col bg-[#F4EFE6] text-charcoal dark:bg-[#09090B] dark:text-[#F4F4F5] transition-colors duration-150">
       {!isFullscreenGuide && <Navbar />}

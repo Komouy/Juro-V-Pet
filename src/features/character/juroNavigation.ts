@@ -175,6 +175,10 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
 
   const currGroundY = getWalkableSurfaceY(spring.position.x, spring.position.z);
   const restY = currGroundY + currentBottomOffset;
+  const faceCameraYaw = Math.atan2(
+    camera.position.x - spring.position.x,
+    camera.position.z - spring.position.z
+  );
 
   let crawlScale = { x: 1, y: 1, z: 1 };
   if (isPartner && partnerPose && currentState !== "sleep") {
@@ -260,6 +264,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       isSittingOnBench,
       isHeadingToTrampolineRef,
       isBouncingOnTrampoline,
+      faceCameraYaw,
     });
   } else {
     jumpRef.current.active = false;
@@ -283,6 +288,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       isBouncingOnTrampoline,
       isFishingOnPier,
       isBlowingBubbles,
+      faceCameraYaw,
     });
   }
 

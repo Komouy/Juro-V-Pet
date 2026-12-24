@@ -9,6 +9,12 @@ import {
   type BathLiveState,
   type WalkCommand,
 } from "../../../features/character/JuroModel";
+import { JuroButterflyMoment } from "../../../features/character/JuroButterflyMoment";
+import {
+  canTriggerButterflyMoment,
+} from "../../../domain/cognition/personalityEngine";
+import { usePersonalityStore } from "../../../stores/personalityStore";
+import { usePetStore } from "../../../stores/petStore";
 import { OutdoorEnvironment } from "../OutdoorEnvironment";
 import { ResponsiveCamera, type CameraMode } from "./ResponsiveCamera";
 import { StorybookSky } from "../environment/StorybookSky";
@@ -126,6 +132,74 @@ const IntroAtmosphereDriver: React.FC<{
     }
   });
   return null;
+};
+
+/**
+ * Periodically triggers rare joyful butterfly visits around Juro when awake and calm/happy.
+ */
+const ButterflyMomentDriver: React.FC<{
+  juroWorldPosRef: React.RefObject<THREE.Vector3>;
+  isDizzyRef: React.RefObject<boolean>;
+  isPaused: boolean;
+}> = ({ juroWorldPosRef, isDizzyRef, isPaused }) => {
+  const butterflyActiveUntil = usePersonalityStore((s) => s.butterflyActiveUntil);
+  const triggerButterflyMoment = usePersonalityStore((s) => s.triggerButterflyMoment);
+  const clearButterflyMoment = usePersonalityStore((s) => s.clearButterflyMoment);
+  const recordMoment = usePersonalityStore((s) => s.recordMoment);
+  const [visible, setVisible] = React.useState(false);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const pState = usePersonalityStore.getState();
+      const pet = usePetStore.getState();
+      const isSleeping = pet.currentState === "sleep";
+      const isDizzy = Boolean(isDizzyRef.current);
+
+      if (pState.butterflyActiveUntil > now && !isSleeping && !isDizzy) {
+        setVisible(true);
+        return;
+      }
+
+      if (pState.butterflyActiveUntil > 0 && now >= pState.butterflyActiveUntil) {
+        clearButterflyMoment();
+      }
+      setVisible(false);
+
+      if (
+        canTriggerButterflyMoment({
+          nowMs: now,
+          lastButterflyAt: pState.lastButterflyAt,
+          butterflyActiveUntil: pState.butterflyActiveUntil,
+          isSleeping,
+          isDizzy,
+          attributes: {
+            hunger: pet.hunger,
+            energy: pet.energy,
+            cleanliness: pet.cleanliness,
+            happiness: pet.happiness,
+            affection: pet.affection,
+          },
+          chance: 0.08,
+        })
+      ) {
+        triggerButterflyMoment();
+        recordMoment("Seekor kupu-kupu mampir dan membuat Juro tersenyum lebar.", "butterfly", now);
+        setVisible(true);
+      }
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [isPaused, isDizzyRef, triggerButterflyMoment, clearButterflyMoment, recordMoment]);
+
+  useEffect(() => {
+    if (butterflyActiveUntil > Date.now()) {
+      const id = window.setTimeout(() => setVisible(true), 0);
+      return () => window.clearTimeout(id);
+    }
+  }, [butterflyActiveUntil]);
+
+  return <JuroButterflyMoment visible={visible} juroWorldPosRef={juroWorldPosRef} />;
 };
 
 /**
@@ -297,11 +371,15 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
     [cameraMode]
   );
 
+  const contextLostBoundRef = useRef(false);
+
   const handleCreated = React.useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
       if (detectSoftwareWebGL(gl)) {
         setIsSoftwareGl(true);
       }
+      if (contextLostBoundRef.current) return;
+      contextLostBoundRef.current = true;
       const dom = gl.domElement;
       const handleContextLost = (e: Event) => {
         e.preventDefault();
@@ -397,13 +475,13 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           castShadow={graphicsProfile.shadowsEnabled}
           shadow-mapSize={shadowMapSize}
           shadow-camera-near={4}
-          shadow-camera-far={80}
-          shadow-camera-left={-28}
-          shadow-camera-right={28}
-          shadow-camera-top={28}
-          shadow-camera-bottom={-28}
-          shadow-bias={-0.0005}
-          shadow-normalBias={0.02}
+          shadow-camera-far={64}
+          shadow-camera-left={-21}
+          shadow-camera-right={21}
+          shadow-camera-top={21}
+          shadow-camera-bottom={-21}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.018}
         />
         <directionalLight
           ref={fillLightRef}
@@ -411,7 +489,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           color="#9ec8ff"
           intensity={activePalette.fillIntensity}
         />
-        {graphicsProfile.tier !== "low" && (
+        {graphicsProfile.tier === "high" && (
           <directionalLight
             position={RIM_LIGHT_POS}
             intensity={activePalette.isNight ? 0.35 : 0.45}
@@ -492,6 +570,12 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               shadowsEnabled={graphicsProfile.shadowsEnabled}
               isBlowingBubbles={isBlowingBubbles}
               isDraggingFood={isDraggingFood}
+            />
+
+            <ButterflyMomentDriver
+              juroWorldPosRef={juroWorldPosRef}
+              isDizzyRef={isDizzyRef}
+              isPaused={isPaused}
             />
 
             {activePartnerPet && (

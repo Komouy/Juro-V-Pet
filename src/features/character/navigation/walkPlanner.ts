@@ -124,6 +124,8 @@ export function enqueueWalkPath({
     isBedTarget || isBenchTarget || isTrampolineTarget || isPierTarget ? 24.0 : 18.0;
   fsm.timeInState = 0;
   if (!isPartner) {
+    // Keep Juro free to roam anywhere after reaching the clicked spot
+    fsm.setPauseWanderUntil(0);
     setBehaviorState("wander");
   }
 }

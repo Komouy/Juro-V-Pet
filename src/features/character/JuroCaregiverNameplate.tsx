@@ -10,7 +10,7 @@ export interface JuroCaregiverNameplateProps {
 }
 
 const getNameplateOffsetY = (hasHat: boolean, hatId?: string | null): number => {
-  if (!hasHat && (!hatId || hatId === "hat-none")) return 1.56;
+  if (!hasHat && (!hatId || hatId === "hat-none")) return 1.62;
   if (hatId === "hat-crown") return 1.72;
   if (hatId === "hat-party" || hatId === "hat-witch") return 2.02;
   return 1.88;

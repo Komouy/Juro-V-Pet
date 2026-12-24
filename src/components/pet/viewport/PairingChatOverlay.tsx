@@ -40,11 +40,14 @@ export const PairingChatOverlay: React.FC<PairingChatOverlayProps> = ({
 
   useEffect(() => {
     if (!visible || !activeRoomCode || newestTimestamp === 0) return;
-    setNow(Date.now());
+    const immediate = window.setTimeout(() => setNow(Date.now()), 0);
     const timer = window.setInterval(() => {
       setNow(Date.now());
     }, 2000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(immediate);
+      window.clearInterval(timer);
+    };
   }, [visible, activeRoomCode, newestTimestamp]);
 
   if (!visible || !activeRoomCode || recentMessages.length === 0) {
@@ -69,7 +72,11 @@ export const PairingChatOverlay: React.FC<PairingChatOverlayProps> = ({
       aria-label="Obrolan perawat terbaru"
     >
       {activeMessages.map((msg) => {
-        const isMine = msg.caregiverId === myProfile?.id;
+        const isPetReply = Boolean(msg.itemUsedName?.startsWith("pet_reply:"));
+        const senderName = isPetReply
+          ? (msg.itemUsedName ?? "").slice("pet_reply:".length) || "Juro"
+          : msg.caregiverName;
+        const isMine = !isPetReply && msg.caregiverId === myProfile?.id;
         const ageMs = now - msg.timestamp;
         const isFading = ageMs > MESSAGE_TTL_MS - 4000;
 
@@ -83,10 +90,14 @@ export const PairingChatOverlay: React.FC<PairingChatOverlayProps> = ({
             <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs leading-snug">
               <span
                 className={`font-sans font-bold shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] ${
-                  isMine ? "text-neutral-200" : "text-orange-300"
+                  isPetReply
+                    ? "text-amber-300"
+                    : isMine
+                    ? "text-neutral-200"
+                    : "text-orange-300"
                 }`}
               >
-                {msg.caregiverName}:
+                {senderName}:
               </span>
               <span className="font-sans font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] break-words">
                 {msg.description}

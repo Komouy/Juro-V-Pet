@@ -3,6 +3,10 @@ import type { ActivityLog, CaughtFishRecord } from "../stores/gameStore";
 import type { CrystalId } from "../data/economyCatalog";
 import type { MineTile } from "../engine/mining/mineGenerator";
 import type { PetMemoryItem } from "./petMemoryService";
+import type { FarmSnapshot } from "../ports/farmSyncPort";
+import type { ActiveDailyQuest } from "../data/dailyQuests";
+import type { MilestoneCategoryId } from "../data/valleyMilestonesCatalog";
+import type { EpisodicMemoryEntry } from "../stores/personalityStore";
 
 export interface PetSaveRecord {
   id: string; // "current"
@@ -31,6 +35,7 @@ export interface GameSaveRecord {
   crystals?: Record<CrystalId, number>;
   caughtFish?: Record<string, CaughtFishRecord>;
   foodInventory?: Record<string, number>;
+  potionInventory?: Record<string, number>;
   ownedToys?: string[];
   pickaxeLevel?: number;
   deepestFloor?: number;
@@ -49,11 +54,39 @@ export interface PreferencesSaveRecord {
   soundEnabled: boolean;
 }
 
+export interface FarmSaveRecord extends FarmSnapshot {
+  id: string; // "current"
+}
+
+export interface JournalSaveRecord {
+  id: string; // "current"
+  currentDate: string;
+  dailyQuests: ActiveDailyQuest[];
+  isAllClearClaimed: boolean;
+}
+
+export interface MilestoneSaveRecord {
+  id: string; // "current"
+  localCounters: Record<MilestoneCategoryId, number>;
+  partnerCounters: Record<MilestoneCategoryId, number>;
+  claimedTierIds: string[];
+}
+
+export interface PersonalitySaveRecord {
+  id: string; // "current"
+  lastButterflyAt: number;
+  episodicMemory: EpisodicMemoryEntry[];
+}
+
 // Dexie IndexedDB Database Instance
 class JuroDatabase extends Dexie {
   pets!: EntityTable<PetSaveRecord, "id">;
   game!: EntityTable<GameSaveRecord, "id">;
   preferences!: EntityTable<PreferencesSaveRecord, "id">;
+  farm!: EntityTable<FarmSaveRecord, "id">;
+  journal!: EntityTable<JournalSaveRecord, "id">;
+  milestones!: EntityTable<MilestoneSaveRecord, "id">;
+  personality!: EntityTable<PersonalitySaveRecord, "id">;
 
   constructor() {
     super("JuroVirtualPetDB");
@@ -61,6 +94,15 @@ class JuroDatabase extends Dexie {
       pets: "id, lastUpdated",
       game: "id",
       preferences: "id",
+    });
+    this.version(2).stores({
+      pets: "id, lastUpdated",
+      game: "id",
+      preferences: "id",
+      farm: "id",
+      journal: "id",
+      milestones: "id",
+      personality: "id",
     });
   }
 }

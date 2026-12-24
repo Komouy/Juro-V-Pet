@@ -9,7 +9,6 @@ import {
   RpgFishIcon,
   RpgFoodIcon,
   RpgGemIcon,
-  RpgPaletteIcon,
   RpgPickaxeIcon,
   RpgShopIcon,
   RpgSproutIcon,
@@ -20,7 +19,6 @@ import {
   HAT_CATALOG,
   SHOP_FOODS,
   SHOP_TOYS,
-  SKIN_CATALOG,
   type CrystalId,
 } from "../../data/economyCatalog";
 import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog";
@@ -37,7 +35,7 @@ import { FishIllustration } from "../fishing/FishIllustration";
 import { RarityStars } from "../ui/RarityStars";
 import { CoinGainBadge, type CoinGainEvent } from "../ui/CoinGainBadge";
 
-export type BackpackTab = "hats" | "skins" | "food" | "toys" | "fish" | "crystals" | "farm";
+export type BackpackTab = "hats" | "food" | "toys" | "fish" | "crystals" | "farm";
 
 export interface BackpackModalProps {
   isOpen: boolean;
@@ -61,7 +59,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   onFeedFish,
 }) => {
   const [activeTab, setActiveTab] = useState<BackpackTab>("hats");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [rawSelectedId, setSelectedId] = useState<string | null>(null);
   const [walletPulse, setWalletPulse] = useState(false);
   const [coinGain, setCoinGain] = useState<CoinGainEvent | null>(null);
   const coinGainTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,14 +76,11 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     coins,
     unlockedHats,
     activeHat,
-    unlockedSkins,
-    activeSkin,
     foodInventory,
     ownedToys,
     caughtFish,
     crystals,
     equipHat,
-    equipSkin,
     sellFish,
     sellAllFish,
     sellCrystal,
@@ -108,10 +103,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   const ownedHatList = useMemo(
     () => HAT_CATALOG.filter((h) => unlockedHats.includes(h.id)),
     [unlockedHats]
-  );
-  const ownedSkinList = useMemo(
-    () => SKIN_CATALOG.filter((s) => unlockedSkins.includes(s.id)),
-    [unlockedSkins]
   );
   const ownedFoodList = useMemo(
     () => SHOP_FOODS.filter((f) => (foodInventory[f.id] ?? 0) > 0),
@@ -164,41 +155,28 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     return [...seeds, ...crops];
   }, [seedInventory, cropInventory]);
 
-  // Auto-select first item when switching pockets or when current selection disappears
-  useEffect(() => {
-    if (!isOpen) return;
-    const ids =
-      activeTab === "hats"
-        ? ownedHatList.map((x) => x.id)
-        : activeTab === "skins"
-        ? ownedSkinList.map((x) => x.id)
-        : activeTab === "food"
-        ? ownedFoodList.map((x) => x.id)
-        : activeTab === "toys"
-        ? ownedToyList.map((x) => x.id)
-        : activeTab === "fish"
-        ? ownedFishList.map((x) => x.id)
-        : activeTab === "crystals"
-        ? ownedCrystalList.map((x) => x.id)
-        : ownedFarmItems.map((x) => x.id);
-
-    if (ids.length === 0) {
-      setSelectedId(null);
-    } else if (!selectedId || !ids.includes(selectedId)) {
-      setSelectedId(ids[0]);
-    }
+  const activePocketIds = useMemo(() => {
+    if (activeTab === "hats") return ownedHatList.map((x) => x.id);
+    if (activeTab === "food") return ownedFoodList.map((x) => x.id);
+    if (activeTab === "toys") return ownedToyList.map((x) => x.id);
+    if (activeTab === "fish") return ownedFishList.map((x) => x.id);
+    if (activeTab === "crystals") return ownedCrystalList.map((x) => x.id);
+    return ownedFarmItems.map((x) => x.id);
   }, [
-    isOpen,
     activeTab,
-    selectedId,
     ownedHatList,
-    ownedSkinList,
     ownedFoodList,
     ownedToyList,
     ownedFishList,
     ownedCrystalList,
     ownedFarmItems,
   ]);
+
+  // Derived selection avoids cascading setState-in-effect renders
+  const selectedId =
+    rawSelectedId && activePocketIds.includes(rawSelectedId)
+      ? rawSelectedId
+      : activePocketIds[0] ?? null;
 
   if (!isOpen) return null;
 
@@ -229,15 +207,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       "accessory",
       nextId === "hat-none" ? "Melepas topi Juro." : `Memakaikan ${name} kepada Juro.`
     );
-  };
-
-  const handleEquipSkin = (skinId: string, name: string) => {
-    if (!equipSkin(skinId)) {
-      soundEffects.playError();
-      return;
-    }
-    soundEffects.playEquip();
-    syncIfPaired("skin", `Mengganti warna Juro ke ${name}.`);
   };
 
   const triggerSaleFeedback = (amount: number) => {
@@ -316,7 +285,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     icon: React.ReactNode;
   }> = [
     { id: "hats", label: "Topi", count: ownedHatList.length, icon: <RpgCrownIcon size={16} /> },
-    { id: "skins", label: "Warna", count: ownedSkinList.length, icon: <RpgPaletteIcon size={16} /> },
     {
       id: "food",
       label: "Makan",
@@ -348,8 +316,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   const activeCount =
     activeTab === "hats"
       ? ownedHatList.length
-      : activeTab === "skins"
-      ? ownedSkinList.length
       : activeTab === "food"
       ? ownedFoodList.length
       : activeTab === "toys"
@@ -366,17 +332,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     if (activeTab === "hats") {
       const hat = ownedHatList.find((h) => h.id === id);
       return hat ? <ItemIllustration id={hat.illustrationId} size={40} /> : null;
-    }
-    if (activeTab === "skins") {
-      const skin = ownedSkinList.find((s) => s.id === id);
-      return skin ? (
-        <div
-          className="w-10 h-10 rounded-full border-2 border-[#3E2716] shadow-inner"
-          style={{
-            background: `radial-gradient(circle at 32% 28%, ${skin.centerColor}, ${skin.colorA} 68%, ${skin.edgeColor})`,
-          }}
-        />
-      ) : null;
     }
     if (activeTab === "food") {
       return <ItemIllustration id={id} size={40} />;
@@ -468,39 +423,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
             }`}
           >
             {isEquipped && hat.id !== "hat-none" ? "Lepas" : isEquipped ? "Aktif" : "Pakai"}
-          </button>
-        </div>
-      );
-    }
-
-    if (activeTab === "skins") {
-      const skin = ownedSkinList.find((s) => s.id === selectedId);
-      if (!skin) return null;
-      const isEquipped = activeSkin === skin.id;
-      return (
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="w-10 h-10 shrink-0 rounded-full border-2 border-[#3E2716]"
-              style={{
-                background: `radial-gradient(circle at 32% 28%, ${skin.centerColor}, ${skin.colorA} 68%, ${skin.edgeColor})`,
-              }}
-            />
-            <span className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
-              {skin.name}
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={isEquipped}
-            onClick={() => handleEquipSkin(skin.id, skin.name)}
-            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold ${
-              isEquipped
-                ? "bg-emerald-600 text-white opacity-90 cursor-default"
-                : "bg-juro-orange text-white cursor-pointer"
-            }`}
-          >
-            {isEquipped ? "Dipakai" : "Pakai"}
           </button>
         </div>
       );
@@ -761,8 +683,6 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   const slotItems: Array<{ id: string; qty?: number; equipped?: boolean; name: string }> =
     activeTab === "hats"
       ? ownedHatList.map((h) => ({ id: h.id, equipped: activeHat === h.id, name: h.name }))
-      : activeTab === "skins"
-      ? ownedSkinList.map((s) => ({ id: s.id, equipped: activeSkin === s.id, name: s.name }))
       : activeTab === "food"
       ? ownedFoodList.map((f) => ({ id: f.id, qty: foodInventory[f.id] ?? 0, name: f.name }))
       : activeTab === "toys"
@@ -844,7 +764,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         {/* Inner Stitched Cloth Compartment */}
         <div className="flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-dashed border-[#8B5A2B]/55 dark:border-[#3A2B20] overflow-hidden">
           {/* Equal-width Stitched Pocket Tabs (no scroll, no clipping, no count badges) */}
-          <div className="grid grid-cols-7 gap-1 px-2 pt-2.5 pb-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
+          <div className="grid grid-cols-6 gap-1 px-2 pt-2.5 pb-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
             {pockets.map((pocket) => {
               const active = activeTab === pocket.id;
               return (

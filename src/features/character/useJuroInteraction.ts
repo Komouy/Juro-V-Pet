@@ -51,8 +51,7 @@ export function useJuroInteraction({
     clicked: boolean;
   } | null>(null);
 
-  const triggerPetTapRef = useRef<() => void>(() => {});
-  triggerPetTapRef.current = () => {
+  const triggerPetTap = useCallback(() => {
     if (petPointerDownPosRef.current) {
       if (petPointerDownPosRef.current.clicked) return;
       petPointerDownPosRef.current.clicked = true;
@@ -99,7 +98,26 @@ export function useJuroInteraction({
     const screenY = (-_projCenter.y * 0.5 + 0.5) * size.height;
 
     onPetClick?.({ x: screenX, y: screenY }, tapCount);
-  };
+  }, [
+    isPartner,
+    wakeCooldownRef,
+    waypointQueueRef,
+    fsm,
+    jumpRef,
+    setBehaviorState,
+    dizzyRef,
+    spring,
+    currentPetScaleRef,
+    camera,
+    size.width,
+    size.height,
+    onPetClick,
+  ]);
+
+  const triggerPetTapRef = useRef(triggerPetTap);
+  useEffect(() => {
+    triggerPetTapRef.current = triggerPetTap;
+  }, [triggerPetTap]);
 
   // Fallback for fast-moving/hopping Juro: if pointerdown hit Juro and pointerup stayed within tap slop,
   // trigger click even if Juro hopped away mid-tap.

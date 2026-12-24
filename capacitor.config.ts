@@ -12,6 +12,7 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
     url: liveUrl,
     cleartext: false,
+    errorPath: 'offline.html',
   },
 };
 

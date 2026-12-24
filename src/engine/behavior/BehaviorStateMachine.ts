@@ -8,11 +8,13 @@ import {
   pickScenicWaypoint,
   getTerrainHeightAt,
 } from "../world/mapTerrain";
+import { shouldPauseAutonomousWander } from "../../domain/cognition/personalityEngine";
 
 export class BehaviorStateMachine {
   currentState: PetBehaviorState = "idle";
   timeInState: number = 0;
   stateDuration: number = 3.5;
+  pauseWanderUntilMs: number = 0;
 
   // Waypoint position when wandering or being curious (full 3D X/Z map exploration!)
   wanderTarget: THREE.Vector3 = new THREE.Vector3(0, -0.46, 0);
@@ -131,6 +133,25 @@ export class BehaviorStateMachine {
     return this.currentState;
   }
 
+  public setPauseWanderUntil(untilMs: number): void {
+    this.pauseWanderUntilMs = Math.max(0, untilMs);
+  }
+
+  public isWanderPaused(nowMs: number = Date.now()): boolean {
+    return shouldPauseAutonomousWander(nowMs, this.pauseWanderUntilMs);
+  }
+
+  private transitionOrStayIdle(
+    nextState: PetBehaviorState,
+    force = false,
+    attributes?: PetAttributes
+  ): boolean {
+    if (nextState === "wander" && this.isWanderPaused()) {
+      return this.transitionTo("idle", force, attributes);
+    }
+    return this.transitionTo(nextState, force, attributes);
+  }
+
   // Autonomous decision engine based on pet attributes and personality
   private decideNextState(attributes: PetAttributes, mood: PetMood) {
     // 1. Jika sedang tidur, Juro tetap tidur sampai dibangunkan pengguna atau pulih
@@ -138,13 +159,15 @@ export class BehaviorStateMachine {
       return;
     }
 
+    const wanderPaused = this.isWanderPaused();
+
     // 2. High priority need-based behavioral transitions
     const roll = Math.random();
 
     // Mengantuk / energi rendah: tetap terjaga lesu (idle) atau berjalan lambat
     // Catatan: Juro TIDAK otomatis tidur sendiri; tidur hanya atas instruksi pengguna
     if (attributes.energy < 45 || mood === "sleepy") {
-      if (roll < 0.65) {
+      if (roll < 0.65 || wanderPaused) {
         this.transitionTo("idle");
       } else {
         this.transitionTo("wander", false, attributes); // bias ke dekat kasur/bangku untuk istirahat santai
@@ -155,11 +178,11 @@ export class BehaviorStateMachine {
     // Hungry: curious sniffing grass or wandering towards picnic area
     if (attributes.hunger < 45) {
       if (this.currentState === "idle") {
-        this.transitionTo(roll < 0.55 ? "curious" : "wander", false, attributes);
+        this.transitionOrStayIdle(roll < 0.55 ? "curious" : "wander", false, attributes);
       } else if (this.currentState === "wander") {
         this.transitionTo(roll < 0.6 ? "curious" : "idle");
       } else {
-        this.transitionTo(roll < 0.5 ? "idle" : "wander", false, attributes);
+        this.transitionOrStayIdle(roll < 0.5 ? "idle" : "wander", false, attributes);
       }
       return;
     }
@@ -169,7 +192,7 @@ export class BehaviorStateMachine {
       if (this.currentState === "wander") {
         this.transitionTo(roll < 0.5 ? "idle" : "curious");
       } else {
-        this.transitionTo(roll < 0.6 ? "wander" : "idle", false, attributes);
+        this.transitionOrStayIdle(roll < 0.6 ? "wander" : "idle", false, attributes);
       }
       return;
     }
@@ -188,7 +211,7 @@ export class BehaviorStateMachine {
     if (attributes.happiness > 75 && attributes.hunger > 60 && attributes.cleanliness > 60) {
       if (this.currentState === "idle") {
         if (roll < 0.35) this.transitionTo("happy");
-        else if (roll < 0.75) this.transitionTo("wander", false, attributes);
+        else if (roll < 0.75 && !wanderPaused) this.transitionTo("wander", false, attributes);
         else this.transitionTo("curious");
         return;
       }
@@ -199,12 +222,12 @@ export class BehaviorStateMachine {
       case "idle":
         if (mood === "happy" || mood === "excited") {
           // High energy pets wander or play
-          if (roll < 0.5) this.transitionTo("wander");
+          if (roll < 0.5 && !wanderPaused) this.transitionTo("wander");
           else if (roll < 0.8) this.transitionTo("curious");
           else this.transitionTo("happy");
         } else {
           // Normal idle flow
-          if (roll < 0.5) this.transitionTo("wander");
+          if (roll < 0.5 && !wanderPaused) this.transitionTo("wander");
           else if (roll < 0.8) this.transitionTo("curious");
           else this.transitionTo("idle");
         }
@@ -213,13 +236,13 @@ export class BehaviorStateMachine {
       case "wander":
         // After reaching a destination, inspect curiously or pause
         if (roll < 0.45) this.transitionTo("curious");
-        else if (roll < 0.8) this.transitionTo("idle");
+        else if (roll < 0.8 || wanderPaused) this.transitionTo("idle");
         else this.transitionTo("wander"); // wander again
         break;
 
       case "curious":
         if (roll < 0.4) this.transitionTo("idle");
-        else if (roll < 0.7) this.transitionTo("wander");
+        else if (roll < 0.7 && !wanderPaused) this.transitionTo("wander");
         else this.transitionTo("happy");
         break;
 
