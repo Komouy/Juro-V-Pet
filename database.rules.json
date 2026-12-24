@@ -65,6 +65,17 @@
               ".validate": "newData.isNumber() && newData.val() > 0"
             }
           }
+        },
+        "farm": {
+          "unlockedPlotCount": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 12"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "updatedBy": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+          }
         }
       }
     }

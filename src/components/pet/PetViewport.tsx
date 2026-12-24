@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import React, { Suspense, lazy, useRef, useState, useEffect, useCallback, useMemo } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import type {
@@ -45,9 +45,15 @@ import { FloatingFeedbackLayer } from "./viewport/FloatingFeedbackLayer";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
 import { SceneCanvas } from "./viewport/SceneCanvas";
 import { SceneErrorBoundary } from "./viewport/SceneErrorBoundary";
-import { FishingModal } from "../fishing/FishingModal";
-import { BackpackModal } from "../inventory/BackpackModal";
-import { SeedShopModal } from "../farm/SeedShopModal";
+const FishingModal = lazy(() =>
+  import("../fishing/FishingModal").then((m) => ({ default: m.FishingModal }))
+);
+const BackpackModal = lazy(() =>
+  import("../inventory/BackpackModal").then((m) => ({ default: m.BackpackModal }))
+);
+const SeedShopModal = lazy(() =>
+  import("../farm/SeedShopModal").then((m) => ({ default: m.SeedShopModal }))
+);
 import { getFarmPlotWorldPos } from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
 import { ValleyTourHUD } from "./viewport/ValleyTourHUD";
@@ -1058,10 +1064,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           />
 
           {/* Bibi Flora Rotating Seed Shop Modal */}
-          <SeedShopModal
-            isOpen={isSeedShopOpen}
-            onClose={() => setIsSeedShopOpen(false)}
-          />
+          {isSeedShopOpen && (
+            <Suspense fallback={null}>
+              <SeedShopModal
+                isOpen={isSeedShopOpen}
+                onClose={() => setIsSeedShopOpen(false)}
+              />
+            </Suspense>
+          )}
 
           {/* Live Pairing Chat Feed (Transparan Glassmorphism Kiri Bawah) */}
           <PairingChatOverlay
@@ -1134,18 +1144,26 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             </div>
           ))}
 
-          <FishingModal
-            isOpen={landmarks.isFishingOpen}
-            onClose={landmarks.handleCloseFishing}
-            isDockMode={actionMenuStyle === "dock"}
-          />
-          <BackpackModal
-            isOpen={isBackpackOpen}
-            onClose={() => setIsBackpackOpen(false)}
-            onFeedFood={(food) => dragSystem.handleDirectUse({ kind: "food", food })}
-            onPlayToy={(toy) => dragSystem.handleDirectUse({ kind: "toy", toy })}
-            onFeedFish={(fish) => dragSystem.triggerFeedFish(fish)}
-          />
+          {landmarks.isFishingOpen && (
+            <Suspense fallback={null}>
+              <FishingModal
+                isOpen={landmarks.isFishingOpen}
+                onClose={landmarks.handleCloseFishing}
+                isDockMode={actionMenuStyle === "dock"}
+              />
+            </Suspense>
+          )}
+          {isBackpackOpen && (
+            <Suspense fallback={null}>
+              <BackpackModal
+                isOpen={isBackpackOpen}
+                onClose={() => setIsBackpackOpen(false)}
+                onFeedFood={(food) => dragSystem.handleDirectUse({ kind: "food", food })}
+                onPlayToy={(toy) => dragSystem.handleDirectUse({ kind: "toy", toy })}
+                onFeedFish={(fish) => dragSystem.triggerFeedFish(fish)}
+              />
+            </Suspense>
+          )}
           {!hasRegisteredName && <CaregiverOnboardingModal />}
         </>
       )}

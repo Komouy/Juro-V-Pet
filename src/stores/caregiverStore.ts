@@ -10,6 +10,8 @@ import type {
 } from "../types/caregiver";
 import type { IRoomSyncPort } from "../ports/roomSyncPort";
 import { juroSyncService } from "../services/firebase/juroSyncService";
+import { firebaseFarmSyncAdapter } from "../services/firebase/farmSyncAdapter";
+import { useFarmStore, setFarmRealtimePublisher } from "./farmStore";
 import { usePetStore } from "./petStore";
 import { useGameStore } from "./gameStore";
 import { usePartnerPetStore } from "./partnerPetStore";
@@ -169,6 +171,8 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         syncDebounceTimer = null;
       }
       activeSyncPort.unsubscribe();
+      firebaseFarmSyncAdapter.unsubscribe();
+      setFarmRealtimePublisher(null);
       if (typeof localStorage !== "undefined") {
         localStorage.removeItem(PROFILE_STORAGE_KEY);
         localStorage.removeItem(ROOM_STORAGE_KEY);
@@ -360,6 +364,8 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         void activeSyncPort.markOfflineBeforeLeave?.(activeRoomCode, myProfile.id);
       }
       activeSyncPort.unsubscribe();
+      firebaseFarmSyncAdapter.unsubscribe();
+      setFarmRealtimePublisher(null);
       safeRemoveLocalStorage(ROOM_STORAGE_KEY);
       usePartnerPetStore.getState().clearPartnerPet();
       set({
@@ -500,6 +506,14 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
       if (!activeRoomCode || !myProfile) return;
 
       get().syncMyPetToCloud();
+
+      // Enable realtime shared farm plot sync while in Pairing Mode (solo stays 100% local)
+      setFarmRealtimePublisher((snap) => {
+        void firebaseFarmSyncAdapter.pushPlots(activeRoomCode, myProfile.id, snap);
+      });
+      firebaseFarmSyncAdapter.subscribe(activeRoomCode, myProfile.id, (remote) => {
+        useFarmStore.getState().applyRemotePlots(remote);
+      });
 
       activeSyncPort.subscribeToRoom(activeRoomCode, myProfile.id, {
         onJuroStateSync: (incoming) => {

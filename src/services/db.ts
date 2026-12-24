@@ -63,6 +63,8 @@ export interface JournalSaveRecord {
   currentDate: string;
   dailyQuests: ActiveDailyQuest[];
   isAllClearClaimed: boolean;
+  careStreakCount?: number;
+  lastCareDate?: string | null;
 }
 
 export interface MilestoneSaveRecord {

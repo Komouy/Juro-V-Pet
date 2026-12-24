@@ -22,6 +22,43 @@ interface StoredDailyData {
   date: string;
   quests: ActiveDailyQuest[];
   isAllClearClaimed: boolean;
+  careStreakCount?: number;
+  lastCareDate?: string | null;
+}
+
+function getPreviousDateString(todayIso: string): string {
+  const parts = todayIso.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return "";
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function computeNextCareStreak(
+  currentStreak: number,
+  lastCareDate: string | null,
+  todayDate: string
+): { careStreakCount: number; lastCareDate: string } {
+  if (lastCareDate === todayDate) {
+    return {
+      careStreakCount: Math.max(1, currentStreak),
+      lastCareDate: todayDate,
+    };
+  }
+  const yesterday = getPreviousDateString(todayDate);
+  if (lastCareDate === yesterday) {
+    return {
+      careStreakCount: Math.max(1, currentStreak) + 1,
+      lastCareDate: todayDate,
+    };
+  }
+  return {
+    careStreakCount: 1,
+    lastCareDate: todayDate,
+  };
 }
 
 function loadStoredDailyData(): StoredDailyData {
@@ -30,6 +67,8 @@ function loadStoredDailyData(): StoredDailyData {
     date: today,
     quests: generateDailyQuests(today),
     isAllClearClaimed: false,
+    careStreakCount: 0,
+    lastCareDate: null,
   };
 
   if (typeof window === "undefined" || typeof localStorage === "undefined") {
@@ -63,6 +102,8 @@ export interface JournalState {
   currentDate: string;
   dailyQuests: ActiveDailyQuest[];
   isAllClearClaimed: boolean;
+  careStreakCount: number;
+  lastCareDate: string | null;
   isJournalOpen: boolean;
 
   // Backward compatibility getter
@@ -94,6 +135,8 @@ export const useJournalStore = create<JournalState>((set, get) => ({
   currentDate: initialData.date,
   dailyQuests: initialData.quests,
   isAllClearClaimed: initialData.isAllClearClaimed,
+  careStreakCount: Math.max(0, Math.floor(Number(initialData.careStreakCount ?? 0) || 0)),
+  lastCareDate: typeof initialData.lastCareDate === "string" ? initialData.lastCareDate : null,
   isJournalOpen: false,
 
   completedQuestIds: initialData.quests.filter((q) => q.isClaimed).map((q) => q.id),
@@ -193,14 +236,24 @@ export const useJournalStore = create<JournalState>((set, get) => ({
       q.id === questId ? { ...q, isClaimed: true } : q
     );
 
+    const nextStreak = computeNextCareStreak(
+      get().careStreakCount,
+      get().lastCareDate,
+      currentDate
+    );
+
     saveStoredDailyData({
       date: currentDate,
       quests: updatedQuests,
       isAllClearClaimed,
+      careStreakCount: nextStreak.careStreakCount,
+      lastCareDate: nextStreak.lastCareDate,
     });
 
     set({
       dailyQuests: updatedQuests,
+      careStreakCount: nextStreak.careStreakCount,
+      lastCareDate: nextStreak.lastCareDate,
       completedQuestIds: updatedQuests.filter((q) => q.isClaimed).map((q) => q.id),
     });
 
@@ -325,12 +378,16 @@ export const useJournalStore = create<JournalState>((set, get) => ({
       date: today,
       quests: newQuests,
       isAllClearClaimed: false,
+      careStreakCount: 0,
+      lastCareDate: null,
     };
     saveStoredDailyData(data);
     set({
       currentDate: today,
       dailyQuests: newQuests,
       isAllClearClaimed: false,
+      careStreakCount: 0,
+      lastCareDate: null,
       completedQuestIds: [],
     });
   },

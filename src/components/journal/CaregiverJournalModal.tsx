@@ -63,6 +63,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
 }) => {
   const dailyQuests = useJournalStore((s) => s.dailyQuests);
   const isAllClearClaimed = useJournalStore((s) => s.isAllClearClaimed);
+  const careStreakCount = useJournalStore((s) => s.careStreakCount);
   const claimDailyQuest = useJournalStore((s) => s.claimDailyQuest);
   const claimAllClearBonus = useJournalStore((s) => s.claimAllClearBonus);
   const checkAndRefreshDailyQuests = useJournalStore((s) => s.checkAndRefreshDailyQuests);
@@ -167,9 +168,16 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                 {activeTab === "daily" ? "Misi Harian" : "Tonggak Lembah"}
               </h2>
               {activeTab === "daily" && timeLeft && (
-                <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
-                  <RpgClockIcon size={12} />
-                  <span>{timeLeft}</span>
+                <div className="inline-flex items-center gap-2 font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
+                  <span className="inline-flex items-center gap-1">
+                    <RpgClockIcon size={12} />
+                    <span>{timeLeft}</span>
+                  </span>
+                  {careStreakCount > 0 && (
+                    <span className="text-juro-orange">
+                      Streak {careStreakCount}h
+                    </span>
+                  )}
                 </div>
               )}
               {activeTab === "milestones" && (

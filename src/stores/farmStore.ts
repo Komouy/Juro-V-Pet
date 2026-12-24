@@ -87,6 +87,22 @@ function persistFarmState(state: FarmSnapshot): void {
   localStorageFarmAdapter.saveSnapshot(state);
 }
 
+type FarmRealtimePublisher = (snapshot: Pick<FarmSnapshot, "plots" | "unlockedPlotCount">) => void;
+let realtimePublisher: FarmRealtimePublisher | null = null;
+
+export function setFarmRealtimePublisher(publisher: FarmRealtimePublisher | null): void {
+  realtimePublisher = publisher;
+}
+
+function publishSharedPlots(state: FarmSnapshot): void {
+  if (realtimePublisher) {
+    realtimePublisher({
+      plots: state.plots,
+      unlockedPlotCount: state.unlockedPlotCount,
+    });
+  }
+}
+
 export interface FarmState extends FarmSnapshot {
   refreshStockIfNeeded: (nowMs?: number) => void;
   getAvailableNpcStock: (nowMs?: number) => Record<SeedId, number>;
@@ -99,6 +115,7 @@ export interface FarmState extends FarmSnapshot {
   sellAllCrops: () => number;
   feedCropToJuro: (cropKey: string) => boolean;
   unlockExtraPlot: () => boolean;
+  applyRemotePlots: (remote: { plots: FarmPlotState[]; unlockedPlotCount: number }) => void;
   resetFarm: () => void;
 }
 
@@ -218,6 +235,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     };
     persistFarmState(nextSnap);
     set({ plots: nextPlots, seedInventory: nextSeedInv });
+    publishSharedPlots(nextSnap);
     onSeedPlanted(spec, plotId);
     return true;
   },
@@ -231,8 +249,10 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     const nextPlots = state.plots.map((p) =>
       p.id === plotId ? { ...p, watered: true } : p
     );
-    persistFarmState({ ...snapshotOf(state), plots: nextPlots });
+    const nextSnap = { ...snapshotOf(state), plots: nextPlots };
+    persistFarmState(nextSnap);
     set({ plots: nextPlots });
+    publishSharedPlots(nextSnap);
     onPlotWatered(plotId);
     return true;
   },
@@ -253,8 +273,10 @@ export const useFarmStore = create<FarmState>((set, get) => ({
       };
     });
     if (!changed) return;
-    persistFarmState({ ...snapshotOf(state), plots: nextPlots });
+    const nextSnap = { ...snapshotOf(state), plots: nextPlots };
+    persistFarmState(nextSnap);
     set({ plots: nextPlots });
+    publishSharedPlots(nextSnap);
   },
 
   harvestPlot: (plotId, nowMs = Date.now()) => {
@@ -280,12 +302,14 @@ export const useFarmStore = create<FarmState>((set, get) => ({
       p.id === plotId ? createEmptyPlot(plotId) : p
     );
 
-    persistFarmState({
+    const nextSnap = {
       ...snapshotOf(state),
       plots: nextPlots,
       cropInventory: nextCropInv,
-    });
+    };
+    persistFarmState(nextSnap);
     set({ plots: nextPlots, cropInventory: nextCropInv });
+    publishSharedPlots(nextSnap);
 
     onPlotHarvested(spec, mutation);
     return { seedId: spec.id, mutation };
@@ -360,10 +384,29 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     if (!trySpendCoins(EXTRA_PLOT_UNLOCK_COST, "unlock_extra_plot")) return false;
 
     const nextCount = state.unlockedPlotCount + 1;
-    persistFarmState({ ...snapshotOf(state), unlockedPlotCount: nextCount });
+    const nextSnap = { ...snapshotOf(state), unlockedPlotCount: nextCount };
+    persistFarmState(nextSnap);
     set({ unlockedPlotCount: nextCount });
+    publishSharedPlots(nextSnap);
     onExtraPlotUnlocked();
     return true;
+  },
+
+  applyRemotePlots: (remote) => {
+    const nextUnlocked = Math.max(
+      INITIAL_UNLOCKED_PLOTS,
+      Math.min(TOTAL_FARM_PLOTS, remote.unlockedPlotCount || INITIAL_UNLOCKED_PLOTS)
+    );
+    const nextSnap: FarmSnapshot = {
+      ...snapshotOf(get()),
+      plots: remote.plots,
+      unlockedPlotCount: nextUnlocked,
+    };
+    persistFarmState(nextSnap);
+    set({
+      plots: remote.plots,
+      unlockedPlotCount: nextUnlocked,
+    });
   },
 
   resetFarm: () => {
