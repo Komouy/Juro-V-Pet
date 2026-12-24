@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Check } from "lucide-react";
 import { getVisitorDateKey, type VisitorSpec } from "../../data/visitorCatalog";
 import { countVisitorOfferItems, useVisitorStore } from "../../stores/visitorStore";
 import { useGameStore } from "../../stores/gameStore";
@@ -10,8 +9,8 @@ import {
   RpgCloseIcon,
   RpgCoinIcon,
   RpgFishIcon,
-  RpgFoodIcon,
   RpgGemIcon,
+  RpgMealBowlIcon,
 } from "../ui/JuroRpgIcons";
 
 export interface VisitorTradeModalProps {
@@ -145,7 +144,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                 {visitor.requestKind === "epic_or_legendary_fish" ? (
                   <RpgFishIcon size={18} />
                 ) : (
-                  <RpgFoodIcon size={18} />
+                  <RpgMealBowlIcon size={18} />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -158,20 +157,34 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                     ? "Ikan Epik/Legend"
                     : "Hidangan"}
                 </div>
-                <div className="font-mono-hud text-[9px] font-bold uppercase text-neutral-500 flex items-center gap-1 mt-0.5">
-                  {available >= 1 ? (
-                    <>
-                      <Check size={10} className="text-emerald-700" />
-                      <span className="text-emerald-700"></span>
-                    </>
-                  ) : (
-                    <span></span>
-                  )}
-                </div>
+                {available >= 1 && (
+                  <div className="font-mono-hud text-[9px] font-bold uppercase text-emerald-700 flex items-center gap-1 mt-0.5">
+                    <svg viewBox="0 0 16 16" width="11" height="11" className="shrink-0" aria-hidden="true">
+                      <path
+                        d="M3 8.5 L6.4 11.8 L13 4.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>Siap</span>
+                  </div>
+                )}
               </div>
             </div>
 
-            <ArrowRight size={15} className="text-charcoal shrink-0" />
+            <svg viewBox="0 0 20 20" width="16" height="16" className="text-charcoal shrink-0" aria-hidden="true">
+              <path
+                d="M3.5 10 H15.5 M11 5.5 L16 10 L11 14.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
 
             <div className="shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal shadow-[inset_0_2px_0_rgba(24,24,27,0.06)] px-2.5 py-2 flex items-center justify-center gap-2">
               <span className="inline-flex items-center gap-1 font-mono-hud text-xs font-bold text-charcoal">

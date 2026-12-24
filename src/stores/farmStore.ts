@@ -114,6 +114,7 @@ export interface FarmState extends FarmSnapshot {
   sellCrop: (cropKey: string, qty?: number) => number;
   sellAllCrops: () => number;
   feedCropToJuro: (cropKey: string) => boolean;
+  consumeCropForRecipe: (seedId: string, qty: number) => boolean;
   unlockExtraPlot: () => boolean;
   applyRemotePlots: (remote: { plots: FarmPlotState[]; unlockedPlotCount: number }) => void;
   resetFarm: () => void;
@@ -374,6 +375,40 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     set({ cropInventory: nextCropInv });
 
     onCropFedToJuro(spec);
+    return true;
+  },
+
+  consumeCropForRecipe: (seedId, qty) => {
+    const safeQty = Math.floor(qty);
+    if (!Number.isFinite(safeQty) || safeQty <= 0) return false;
+    const state = get();
+    const matching = Object.entries(state.cropInventory)
+      .filter(([, entry]) => entry.seedId === seedId && entry.count > 0)
+      .sort(([, a], [, b]) => {
+        // Prefer consuming normal crops before rare mutated crops
+        if (a.mutation === "normal" && b.mutation !== "normal") return -1;
+        if (a.mutation !== "normal" && b.mutation === "normal") return 1;
+        return 0;
+      });
+
+    const total = matching.reduce((sum, [, entry]) => sum + entry.count, 0);
+    if (total < safeQty) return false;
+
+    let remaining = safeQty;
+    const nextCropInv = { ...state.cropInventory };
+    for (const [key, entry] of matching) {
+      if (remaining <= 0) break;
+      const take = Math.min(entry.count, remaining);
+      remaining -= take;
+      if (entry.count - take <= 0) {
+        delete nextCropInv[key];
+      } else {
+        nextCropInv[key] = { ...entry, count: entry.count - take };
+      }
+    }
+
+    persistFarmState({ ...snapshotOf(state), cropInventory: nextCropInv });
+    set({ cropInventory: nextCropInv });
     return true;
   },
 

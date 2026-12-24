@@ -1,11 +1,11 @@
 import React from "react";
-import { Flame } from "lucide-react";
 import {
   VALLEY_TOUR_STEPS,
   type ValleyTourIconName,
 } from "../../../data/valleyTourSteps";
 import {
   RpgArrowUpIcon,
+  RpgCampfireIcon,
   RpgFishIcon,
   RpgMoonIcon,
   RpgPickaxeIcon,
@@ -21,18 +21,13 @@ export interface ValleyTourHUDProps {
   onSkip: () => void;
 }
 
-const CampfireTourIcon: React.FC<{ size?: number; className?: string }> = ({
-  size = 20,
-  className = "",
-}) => <Flame size={size} className={`text-juro-orange ${className}`} />;
-
 const TOUR_ICONS: Record<
   ValleyTourIconName,
   React.FC<{ size?: number; className?: string }>
 > = {
   bed: RpgMoonIcon,
   trampoline: RpgArrowUpIcon,
-  campfire: CampfireTourIcon,
+  campfire: RpgCampfireIcon,
   farm: RpgSproutIcon,
   shop: RpgShopIcon,
   fishing: RpgFishIcon,

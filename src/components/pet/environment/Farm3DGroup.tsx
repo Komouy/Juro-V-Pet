@@ -17,6 +17,8 @@ import {
 import { computeGrowthProgress, computePlotStage, type FarmPlotState } from "../../../domain/farm/farmRules";
 import { useFarmStore } from "../../../stores/farmStore";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
+import { LandmarkActionMenuCard } from "../viewport/LandmarkActionMenuCard";
+import { RpgFloraNpcIcon, RpgSproutIcon } from "../../ui/JuroRpgIcons";
 
 export interface Farm3DGroupProps {
   nowMs?: number;
@@ -24,6 +26,9 @@ export interface Farm3DGroupProps {
   selectedPlotId: number | null;
   onPlotClick: (plotId: number) => void;
   onSeedNpcClick: () => void;
+  isSeedNpcMenuOpen?: boolean;
+  onStartSeedShop?: () => void;
+  onCloseSeedNpcMenu?: () => void;
   shadowsEnabled?: boolean;
 }
 
@@ -364,7 +369,17 @@ const CropMesh: React.FC<{
  * Aligned cleanly side-by-side (rotation 0) with raised timber deck so zero grass clips through.
  */
 export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
-  ({ nowMs: nowMsProp, isPaused = false, selectedPlotId, onPlotClick, onSeedNpcClick, shadowsEnabled = false }) => {
+  ({
+    nowMs: nowMsProp,
+    isPaused = false,
+    selectedPlotId,
+    onPlotClick,
+    onSeedNpcClick,
+    isSeedNpcMenuOpen = false,
+    onStartSeedShop,
+    onCloseSeedNpcMenu,
+    shadowsEnabled = false,
+  }) => {
     const plots = useFarmStore((s) => s.plots);
     const unlockedPlotCount = useFarmStore((s) => s.unlockedPlotCount);
     const [localNowMs, setLocalNowMs] = useState(() => nowMsProp ?? Date.now());
@@ -722,19 +737,40 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
           </mesh>
 
-          {/* Subtle translucent glassmorphism nameplate above Bibi Flora */}
-          <Html
-            position={[0, 2.48, 0.1]}
-            center
-            zIndexRange={[10, 0]}
-            style={{ pointerEvents: "none" }}
-          >
-            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap select-none">
-              <span className="font-sans text-[11px] font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] tracking-tight leading-none">
-                Bibi Flora
-              </span>
-            </div>
-          </Html>
+          {/* Subtle translucent nameplate or anchored 3D navigation card above Bibi Flora */}
+          {isSeedNpcMenuOpen ? (
+            <Html
+              position={[0, 2.55, 0.1]}
+              center
+              zIndexRange={[80, 0]}
+              style={{ pointerEvents: "none" }}
+            >
+              <LandmarkActionMenuCard
+                menuId="bibi-flora"
+                headerIcon={<RpgFloraNpcIcon size={17} />}
+                title="Bibi Flora"
+                closeLabel="Tutup menu Bibi Flora"
+                onClose={() => onCloseSeedNpcMenu?.()}
+                actionIcon={<RpgSproutIcon size={15} />}
+                actionLabel="Kios Benih"
+                actionColorClass="bg-emerald-600 hover:bg-emerald-700 text-white"
+                onAction={() => onStartSeedShop?.()}
+              />
+            </Html>
+          ) : (
+            <Html
+              position={[0, 2.48, 0.1]}
+              center
+              zIndexRange={[10, 0]}
+              style={{ pointerEvents: "none" }}
+            >
+              <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap select-none">
+                <span className="font-sans text-[11px] font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] tracking-tight leading-none">
+                  Bibi Flora
+                </span>
+              </div>
+            </Html>
+          )}
 
           {/* Small wooden counter in front of Bibi Flora */}
           <mesh

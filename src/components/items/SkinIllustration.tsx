@@ -93,10 +93,6 @@ export const SkinIllustration: React.FC<SkinIllustrationProps> = ({
       case "ninja-bao":
         return (
           <svg viewBox="0 0 48 48" width={size} height={size} className="shrink-0" aria-hidden="true">
-            {/* Crimson stubby ninja boots */}
-            <ellipse cx="17.5" cy="39.5" rx="4.2" ry="2.5" fill="#7F1D1D" stroke={INK} strokeWidth="1.5" />
-            <ellipse cx="30.5" cy="39.5" rx="4.2" ry="2.5" fill="#7F1D1D" stroke={INK} strokeWidth="1.5" />
-
             {/* Headband ribbon tails flying right */}
             <path d="M35 20 L44 13 L45 17.5 L36.5 23 Z" fill="#18181B" stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
             <path d="M36 22.5 L45.5 22 L44.8 26.2 L35.5 25.2 Z" fill="#18181B" stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
@@ -137,10 +133,6 @@ export const SkinIllustration: React.FC<SkinIllustrationProps> = ({
       case "pirate-captain":
         return (
           <svg viewBox="0 0 48 48" width={size} height={size} className="shrink-0" aria-hidden="true">
-            {/* Little cream feet */}
-            <ellipse cx="18" cy="40.5" rx="3.8" ry="2.2" fill="#FDE4C8" stroke={INK} strokeWidth="1.4" />
-            <ellipse cx="30" cy="40.5" rx="3.8" ry="2.2" fill="#FDE4C8" stroke={INK} strokeWidth="1.4" />
-
             {/* Warm peach-cream round body */}
             <ellipse cx="24" cy="30.5" rx="13" ry="10" fill="#FDE4C8" stroke={INK} strokeWidth="1.8" />
             {/* Side nub */}

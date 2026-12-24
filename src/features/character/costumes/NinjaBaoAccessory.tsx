@@ -124,7 +124,7 @@ function createRibbonTailGeometry(): THREE.ExtrudeGeometry {
  * Custom 3D Ninja Bao full-model costume accessory:
  * black forehead headband with brushed-silver emblem plate & side ribbon tails,
  * black waist sash with front knot & hanging tails, tucked metallic shuriken,
- * dark crimson stubby ninja boots, and determined angled eyebrows.
+ * and determined angled eyebrows.
  */
 export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
   ({ shadowsEnabled = false }) => {
@@ -242,26 +242,6 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
           raycast={NOOP_RAYCAST}
         >
           <meshStandardMaterial color="#94A3B8" roughness={0.26} metalness={0.78} />
-        </mesh>
-
-        {/* === DARK CRIMSON STUBBY NINJA BOOTS === */}
-        <mesh
-          position={[-0.44, -0.73, 0.20]}
-          scale={[1.18, 0.72, 1.32]}
-          castShadow={shadowsEnabled}
-          raycast={NOOP_RAYCAST}
-        >
-          <sphereGeometry args={[0.21, 14, 12]} />
-          <meshStandardMaterial color="#7F1D1D" roughness={0.58} metalness={0.04} />
-        </mesh>
-        <mesh
-          position={[0.44, -0.73, 0.20]}
-          scale={[1.18, 0.72, 1.32]}
-          castShadow={shadowsEnabled}
-          raycast={NOOP_RAYCAST}
-        >
-          <sphereGeometry args={[0.21, 14, 12]} />
-          <meshStandardMaterial color="#7F1D1D" roughness={0.58} metalness={0.04} />
         </mesh>
 
         {/* === DETERMINED ANGLED NINJA EYEBROWS === */}

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { RECIPE_CATALOG, getRecipeById, type RecipeId } from "../data/recipeCatalog";
+import { getFishById } from "../engine/fishing/fishCatalog";
 import { useFarmStore } from "./farmStore";
 import { useGameStore } from "./gameStore";
 import {
@@ -72,48 +73,46 @@ export function countAvailableFish(): number {
 }
 
 function consumeCrop(seedId: string, qty: number): boolean {
-  const farm = useFarmStore.getState();
-  if (countAvailableCrop(seedId) < qty) return false;
-  let remaining = qty;
-  const nextInv = { ...farm.cropInventory };
-  for (const [key, entry] of Object.entries(nextInv)) {
-    if (remaining <= 0) break;
-    if (entry.seedId !== seedId) continue;
-    const take = Math.min(entry.count, remaining);
-    remaining -= take;
-    if (entry.count - take <= 0) {
-      delete nextInv[key];
-    } else {
-      nextInv[key] = { ...entry, count: entry.count - take };
-    }
-  }
-  useFarmStore.setState({ cropInventory: nextInv });
-  return true;
+  return useFarmStore.getState().consumeCropForRecipe(seedId, qty);
 }
 
 function consumeAnyFish(qty: number): boolean {
-  const game = useGameStore.getState();
-  if (countAvailableFish() < qty) return false;
-  let remaining = qty;
-  const nextFish = { ...game.caughtFish };
-  for (const [id, entry] of Object.entries(nextFish)) {
-    if (remaining <= 0) break;
-    const take = Math.min(entry.count, remaining);
-    remaining -= take;
-    if (entry.count - take <= 0) {
-      delete nextFish[id];
-    } else {
-      nextFish[id] = { ...entry, count: entry.count - take };
+  const safeQty = Math.floor(qty);
+  if (!Number.isFinite(safeQty) || safeQty <= 0) return false;
+  if (countAvailableFish() < safeQty) return false;
+
+  // Consume lowest-value fish first and keep bestWeight records intact via gameStore.consumeFish
+  const fishEntries = Object.entries(useGameStore.getState().caughtFish)
+    .filter(([, entry]) => entry.count > 0)
+    .sort(([idA], [idB]) => {
+      const priceA = getFishById(idA)?.sellPrice ?? 0;
+      const priceB = getFishById(idB)?.sellPrice ?? 0;
+      return priceA - priceB;
+    });
+
+  let remaining = safeQty;
+  for (const [id, entry] of fishEntries) {
+    let available = entry.count;
+    while (remaining > 0 && available > 0) {
+      if (!useGameStore.getState().consumeFish(id)) break;
+      remaining -= 1;
+      available -= 1;
     }
+    if (remaining <= 0) break;
   }
-  useGameStore.setState({ caughtFish: nextFish });
-  return true;
+
+  return remaining === 0;
+}
+
+export interface CookRecipeOptions {
+  extraPortions?: number;
+  qualityLabel?: string;
 }
 
 export interface CookingState {
   cookedInventory: CookedMap;
   canCook: (recipeId: RecipeId) => boolean;
-  cookRecipe: (recipeId: RecipeId) => boolean;
+  cookRecipe: (recipeId: RecipeId, options?: CookRecipeOptions) => boolean;
   feedDishToJuro: (recipeId: RecipeId) => boolean;
   sellDish: (recipeId: RecipeId, qty?: number) => number;
   resetCooking: () => void;
@@ -134,7 +133,7 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     );
   },
 
-  cookRecipe: (recipeId) => {
+  cookRecipe: (recipeId, options) => {
     const recipe = getRecipeById(recipeId);
     if (!recipe || !get().canCook(recipeId)) return false;
 
@@ -146,22 +145,28 @@ export const useCookingStore = create<CookingState>((set, get) => ({
       }
     }
 
+    const rawExtra = Number.isFinite(options?.extraPortions) ? options!.extraPortions! : 0;
+    const extraPortions = Math.max(0, Math.min(2, Math.floor(rawExtra)));
+    const totalAdded = 1 + extraPortions;
+
     const next = {
       ...get().cookedInventory,
-      [recipeId]: (get().cookedInventory[recipeId] ?? 0) + 1,
+      [recipeId]: (get().cookedInventory[recipeId] ?? 0) + totalAdded,
     };
     saveCooked(next);
     set({ cookedInventory: next });
 
     recordActivityProgress("cook", 1);
     recordActivityProgress("cook", 1, undefined, true);
+    const qualitySuffix = options?.qualityLabel ? ` (${options.qualityLabel})` : "";
+    const extraSuffix = extraPortions > 0 ? ` +${extraPortions} porsi ekstra` : "";
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",
-      description: `Memasak ${recipe.name} di Api Unggun.`,
+      description: `Memasak ${recipe.name}${qualitySuffix}${extraSuffix} di Api Unggun.`,
     });
     emitFeedback({
-      text: `${recipe.name}`,
+      text: extraPortions > 0 ? `${recipe.name} x${totalAdded}` : `${recipe.name}`,
       type: "affection",
       colorClass: "bg-amber-50 text-amber-800",
       iconType: "food",

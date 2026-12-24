@@ -1023,3 +1023,215 @@ export const RpgDiamondIcon: React.FC<JuroIconProps> = ({ size = 18, className =
   </svg>
 );
 
+/**
+ * Hand-shaded cozy campfire with crossed logs and layered ember flame (Api Unggun).
+ */
+export const RpgCampfireIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    {/* Crossed wooden logs */}
+    <path
+      d="M4.5 22.8 L23.5 18.2 M4.5 18.2 L23.5 22.8"
+      stroke={INK}
+      strokeWidth="4.6"
+      strokeLinecap="round"
+    />
+    <path
+      d="M4.5 22.8 L23.5 18.2"
+      stroke="#78350F"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M4.5 18.2 L23.5 22.8"
+      stroke="#B45309"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    {/* Outer orange flame */}
+    <path
+      d="M14 3.5 C16.8 7 21 10 20.5 15.2 C20.1 18.8 17.5 20.6 14 20.6 C10.5 20.6 7.9 18.8 7.5 15.2 C7.1 11.4 10 9.6 10.6 7.4 C11.6 9 12.6 9 13 7.2 C13.2 5.8 13.5 4.4 14 3.5 Z"
+      fill="#F97316"
+      stroke={INK}
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    {/* Inner golden core */}
+    <path
+      d="M14 9.8 C15.8 12.2 17.4 13.8 17 16.5 C16.7 18.4 15.5 19.3 14 19.3 C12.5 19.3 11.3 18.4 11 16.5 C10.6 14.1 12.4 12.2 14 9.8 Z"
+      fill="#FDE047"
+    />
+  </svg>
+);
+
+/**
+ * Hand-shaded cast-iron campfire skillet with sizzling embers (Memasak).
+ */
+export const RpgSkilletIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    {/* Rising warm steam */}
+    <path
+      d="M9 9.5 C8.3 7.5 9.8 6.5 9.2 4.8 M13.5 8.8 C12.8 6.8 14.3 5.8 13.7 4.2"
+      fill="none"
+      stroke="#FEF3C7"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+    />
+    {/* Skillet handle */}
+    <path d="M18.5 16 H25.2" stroke={INK} strokeWidth="3.8" strokeLinecap="round" />
+    <path d="M18.5 16 H25.2" stroke="#52525B" strokeWidth="1.8" strokeLinecap="round" />
+    {/* Cast-iron pan body */}
+    <path
+      d="M3.5 14.2 H19.2 L17.6 19.8 C17.3 20.8 16.4 21.4 15.3 21.4 H7.4 C6.3 21.4 5.4 20.8 5.1 19.8 Z"
+      fill="#3F3F46"
+      stroke={INK}
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    {/* Sizzling golden food dome inside pan */}
+    <path
+      d="M6.2 14.2 C6.8 11.4 9 10.6 11.4 10.6 C13.8 10.6 16 11.4 16.6 14.2 Z"
+      fill="#FBBF24"
+      stroke={INK}
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    {/* Ember glow beneath */}
+    <path d="M7.5 24 H15.2" stroke="#FDE047" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+
+/**
+ * Hand-shaded straw sun-hat with fresh garden leaf ribbon (Bibi Flora).
+ */
+export const RpgFloraNpcIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    {/* Wide straw hat brim */}
+    <ellipse cx="14" cy="18.2" rx="11.2" ry="4.1" fill="#FDE047" stroke={INK} strokeWidth="1.6" />
+    {/* Hat crown */}
+    <path
+      d="M7.6 17 C8 11 10.4 8.2 14 8.2 C17.6 8.2 20 11 20.4 17 Z"
+      fill="#FACC15"
+      stroke={INK}
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    {/* Emerald hat ribbon */}
+    <path
+      d="M7.7 15.8 C10.4 17 17.6 17 20.3 15.8"
+      fill="none"
+      stroke="#16A34A"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+    />
+    {/* Cute garden sprout tucked on hat */}
+    <path
+      d="M17.8 13.8 C18.2 9.4 22.2 8.2 24.4 9.5 C23.2 12.8 20.4 14.6 17.8 13.8 Z"
+      fill="#4ADE80"
+      stroke={INK}
+      strokeWidth="1.3"
+      strokeLinejoin="round"
+    />
+    {/* Subtle straw weave shine */}
+    <path d="M10.8 11.4 C12.4 10.4 14.8 10.4 16.4 11.4" stroke="#FEF9C3" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+  </svg>
+);
+
+/**
+ * Hand-shaded chibi orange fox face emblem (Rubah Lentera).
+ */
+export const RpgLanternFoxIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    {/* Pointed fox ears */}
+    <polygon points="5.5,13.5 6.8,4.8 12.6,10.2" fill="#F27D28" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+    <polygon points="6.6,7.4 6.8,4.8 9.2,7.2" fill="#3B2314" />
+    <polygon points="22.5,13.5 21.2,4.8 15.4,10.2" fill="#F27D28" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+    <polygon points="21.4,7.4 21.2,4.8 18.8,7.2" fill="#3B2314" />
+    {/* Fox head */}
+    <ellipse cx="14" cy="16.2" rx="9.4" ry="7.4" fill="#F27D28" stroke={INK} strokeWidth="1.6" />
+    {/* Fluffy cream cheeks */}
+    <ellipse cx="9.2" cy="18.6" rx="4.2" ry="3.2" fill="#FFF7EC" />
+    <ellipse cx="18.8" cy="18.6" rx="4.2" ry="3.2" fill="#FFF7EC" />
+    <ellipse cx="14" cy="19.2" rx="4.5" ry="3.2" fill="#FFF7EC" />
+    {/* Glossy eyes & tiny nose */}
+    <circle cx="10.4" cy="15.2" r="1.45" fill={INK} />
+    <circle cx="10.9" cy="14.7" r="0.45" fill="#FFFFFF" />
+    <circle cx="17.6" cy="15.2" r="1.45" fill={INK} />
+    <circle cx="18.1" cy="14.7" r="0.45" fill="#FFFFFF" />
+    <ellipse cx="14" cy="18" rx="1.6" ry="1.15" fill={INK} />
+  </svg>
+);
+
+/**
+ * Hand-shaded glowing warm valley paper lantern (Tukar Ikan / Lentera).
+ */
+export const RpgLanternIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    {/* Hanging hook */}
+    <path d="M14 3.2 V7" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+    {/* Top cap */}
+    <rect x="9.8" y="6.8" width="8.4" height="2.6" rx="1" fill="#78350F" stroke={INK} strokeWidth="1.4" />
+    {/* Glowing amber body */}
+    <rect x="7.4" y="9.2" width="13.2" height="11.6" rx="4.2" fill="#FDE047" stroke={INK} strokeWidth="1.6" />
+    {/* Inner warm ribs */}
+    <path d="M11.6 9.4 V20.6 M16.4 9.4 V20.6" stroke="#F59E0B" strokeWidth="1.2" />
+    <ellipse cx="14" cy="14.5" rx="2.4" ry="3.2" fill="#FEF9C3" opacity="0.85" />
+    {/* Bottom base & tassel */}
+    <rect x="10.2" y="20.6" width="7.6" height="2.4" rx="1" fill="#78350F" stroke={INK} strokeWidth="1.3" />
+    <path d="M14 23 V25.6" stroke="#DC2626" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+
+/**
+ * Hand-shaded wide-brimmed navy traveler hat with gold band and glowing orb (Pengelana Musim).
+ */
+export const RpgTravelerIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    {/* Wide navy brim */}
+    <ellipse cx="13.5" cy="19.2" rx="10.6" ry="3.6" fill="#1E3A8A" stroke={INK} strokeWidth="1.6" />
+    {/* Pointed traveler crown */}
+    <path
+      d="M7.8 18.2 L13.2 5.4 L19.4 18.2 Z"
+      fill="#1E40AF"
+      stroke={INK}
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    {/* Gold band */}
+    <path d="M8.8 16 H18.4" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" />
+    {/* Glowing sky staff orb accent */}
+    <circle cx="22.4" cy="11.2" r="3.2" fill="#38BDF8" stroke={INK} strokeWidth="1.4" />
+    <circle cx="21.4" cy="10.1" r="1" fill="#E0F2FE" />
+  </svg>
+);
+
+/**
+ * Hand-shaded warm steaming meal bowl icon (Tukar Hidangan).
+ */
+export const RpgMealBowlIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    {/* Steam wisps */}
+    <path
+      d="M10.5 9.2 C9.8 7.4 11.2 6.4 10.5 4.8 M14.5 8.5 C13.8 6.7 15.2 5.7 14.5 4.2 M18.5 9.2 C17.8 7.4 19.2 6.4 18.5 4.8"
+      fill="none"
+      stroke="#FEF3C7"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+    {/* Warm stew top */}
+    <ellipse cx="14" cy="13.8" rx="8.8" ry="2.6" fill="#FBBF24" stroke={INK} strokeWidth="1.5" />
+    {/* Ceramic bowl */}
+    <path
+      d="M5.2 13.8 C5.4 19.8 9.2 22.8 14 22.8 C18.8 22.8 22.6 19.8 22.8 13.8 Z"
+      fill="#F97316"
+      stroke={INK}
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    {/* Rim band */}
+    <path d="M7.6 17.5 H20.4" stroke="#FEF3C7" strokeWidth="1.6" strokeLinecap="round" />
+    {/* Bowl foot */}
+    <rect x="10.2" y="22.4" width="7.6" height="2.2" rx="1" fill="#9A3412" stroke={INK} strokeWidth="1.3" />
+  </svg>
+);
+
+

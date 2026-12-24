@@ -20,7 +20,7 @@ import { ResponsiveCamera, type CameraMode } from "./ResponsiveCamera";
 import { StorybookSky } from "../environment/StorybookSky";
 import { ValleyAmbienceFX } from "../environment/ValleyAmbienceFX";
 import { ValleyVisitor3D } from "../environment/ValleyVisitor3D";
-import type { VisitorSpec } from "../../../data/visitorCatalog";
+import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 const IntroCutsceneScene = lazy(() =>
   import("../../../features/intro/IntroCutsceneScene").then((m) => ({
     default: m.IntroCutsceneScene,
@@ -69,8 +69,14 @@ interface SceneCanvasProps {
   partnerPet: PartnerPetState | null;
   onOpenShop: () => void;
   onOpenMine: () => void;
+  isCampfireMenuOpen?: boolean;
   onOpenCampfire?: () => void;
+  onStartCampfire?: () => void;
+  onCloseCampfireMenu?: () => void;
   onSelectVisitor?: (visitor: VisitorSpec) => void;
+  openVisitorMenuId?: VisitorId | null;
+  onStartVisitorTrade?: (visitor: VisitorSpec) => void;
+  onCloseVisitorMenu?: () => void;
   onBedClick: () => void;
   onBedArrival: () => void;
   isBenchMenuOpen: boolean;
@@ -98,6 +104,9 @@ interface SceneCanvasProps {
   onFarmPlotClick?: (plotId: number) => void;
   onCloseFarmPlotMenu?: () => void;
   onSeedNpcClick?: () => void;
+  isSeedNpcMenuOpen?: boolean;
+  onStartSeedShop?: () => void;
+  onCloseSeedNpcMenu?: () => void;
   onDraggingPetChange: (dragging: boolean) => void;
   onPetClick: (screenPos?: { x: number; y: number }, tapCount?: number) => void;
   onPetPointerDown: () => void;
@@ -293,8 +302,14 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   partnerPet,
   onOpenShop,
   onOpenMine,
+  isCampfireMenuOpen = false,
   onOpenCampfire,
+  onStartCampfire,
+  onCloseCampfireMenu,
   onSelectVisitor,
+  openVisitorMenuId = null,
+  onStartVisitorTrade,
+  onCloseVisitorMenu,
   onBedClick,
   onBedArrival,
   isBenchMenuOpen,
@@ -322,6 +337,9 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onFarmPlotClick,
   onCloseFarmPlotMenu,
   onSeedNpcClick,
+  isSeedNpcMenuOpen = false,
+  onStartSeedShop,
+  onCloseSeedNpcMenu,
   onDraggingPetChange,
   onPetClick,
   onPetPointerDown,
@@ -536,7 +554,10 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           introProgressRef={introProgressRef}
           onOpenShop={isIntroPlaying ? undefined : onOpenShop}
           onOpenMine={isIntroPlaying ? undefined : onOpenMine}
+          isCampfireMenuOpen={!isIntroPlaying && isCampfireMenuOpen}
           onOpenCampfire={isIntroPlaying ? undefined : onOpenCampfire}
+          onStartCampfire={onStartCampfire}
+          onCloseCampfireMenu={onCloseCampfireMenu}
           onBedClick={isIntroPlaying ? undefined : onBedClick}
           isBenchMenuOpen={!isIntroPlaying && isBenchMenuOpen}
           onBenchClick={isIntroPlaying ? undefined : onBenchClick}
@@ -559,10 +580,19 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           onFarmPlotClick={isIntroPlaying ? undefined : onFarmPlotClick}
           onCloseFarmPlotMenu={onCloseFarmPlotMenu}
           onSeedNpcClick={isIntroPlaying ? undefined : onSeedNpcClick}
+          isSeedNpcMenuOpen={!isIntroPlaying && isSeedNpcMenuOpen}
+          onStartSeedShop={onStartSeedShop}
+          onCloseSeedNpcMenu={onCloseSeedNpcMenu}
         />
 
         {!isIntroPlaying && onSelectVisitor && (
-          <ValleyVisitor3D isPaused={isPaused} onSelectVisitor={onSelectVisitor} />
+          <ValleyVisitor3D
+            isPaused={isPaused}
+            onSelectVisitor={onSelectVisitor}
+            openVisitorMenuId={openVisitorMenuId}
+            onStartVisitorTrade={onStartVisitorTrade}
+            onCloseVisitorMenu={onCloseVisitorMenu}
+          />
         )}
 
         {isIntroPlaying ? (

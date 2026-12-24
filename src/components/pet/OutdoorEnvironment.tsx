@@ -5,16 +5,21 @@ import * as THREE from "three";
 import {
   RpgArrowUpIcon,
   RpgBenchIcon,
+  RpgCampfireIcon,
   RpgCloseIcon,
   RpgFishIcon,
   RpgFootprintsIcon,
+  RpgSkilletIcon,
 } from "../ui/JuroRpgIcons";
+import { LandmarkActionMenuCard } from "./viewport/LandmarkActionMenuCard";
 import type { TimeThemeConfig } from "../../utils/timeOfDay";
 import {
   JURO_BENCH_POS,
+  JURO_CAMPFIRE_POS,
   JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
   clampToCircularWorld,
+  groundHeightAt,
 } from "../../engine/world/mapTerrain";
 import { createPixelTextureSet } from "./environment/pixelTextures";
 import { buildRetroWorld, type BuiltWorld } from "./environment/mapWorldBuilder";
@@ -40,7 +45,10 @@ interface OutdoorEnvironmentProps {
   introProgressRef?: React.RefObject<number>;
   onOpenShop?: () => void;
   onOpenMine?: () => void;
+  isCampfireMenuOpen?: boolean;
   onOpenCampfire?: () => void;
+  onStartCampfire?: () => void;
+  onCloseCampfireMenu?: () => void;
   onBedClick?: () => void;
   isBenchMenuOpen?: boolean;
   onBenchClick?: () => void;
@@ -63,6 +71,9 @@ interface OutdoorEnvironmentProps {
   onFarmPlotClick?: (plotId: number) => void;
   onCloseFarmPlotMenu?: () => void;
   onSeedNpcClick?: () => void;
+  isSeedNpcMenuOpen?: boolean;
+  onStartSeedShop?: () => void;
+  onCloseSeedNpcMenu?: () => void;
 }
 
 export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
@@ -74,7 +85,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     graphicsProfile,
     onOpenShop,
     onOpenMine,
+    isCampfireMenuOpen = false,
     onOpenCampfire,
+    onStartCampfire,
+    onCloseCampfireMenu,
     onBedClick,
     isBenchMenuOpen = false,
     onBenchClick,
@@ -97,10 +111,17 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     onFarmPlotClick,
     onCloseFarmPlotMenu,
     onSeedNpcClick,
+    isSeedNpcMenuOpen = false,
+    onStartSeedShop,
+    onCloseSeedNpcMenu,
     introActive = false,
     introProgressRef,
   }) => {
     const waterAllPlotsForRain = useFarmStore((s) => s.waterAllPlotsForRain);
+    const campfireGroundY = useMemo(
+      () => groundHeightAt(JURO_CAMPFIRE_POS.x, JURO_CAMPFIRE_POS.z),
+      []
+    );
 
     useEffect(() => {
       if (isRainingProp || isRainingWeather(weather)) {
@@ -108,7 +129,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       }
     }, [isRainingProp, weather, waterAllPlotsForRain]);
     const [hoveredLandmark, setHoveredLandmark] = useState<
-      "none" | "bed" | "bench" | "trampoline" | "fishing_pier"
+      "none" | "bed" | "bench" | "trampoline" | "fishing_pier" | "campfire"
     >("none");
 
     const gl = useThree((s) => s.gl);
@@ -264,7 +285,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     const handlePointerOver = useCallback((e: ThreeEvent<PointerEvent>) => {
       const id = e.object.userData?.landmarkId;
-      if (id === "trampoline" || id === "fishing_pier") {
+      if (id === "trampoline" || id === "fishing_pier" || id === "campfire") {
         e.stopPropagation();
         setHoveredLandmark(id);
       }
@@ -514,6 +535,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             selectedPlotId={selectedFarmPlotId}
             onPlotClick={(plotId) => onFarmPlotClick?.(plotId)}
             onSeedNpcClick={() => onSeedNpcClick?.()}
+            isSeedNpcMenuOpen={isSeedNpcMenuOpen}
+            onStartSeedShop={onStartSeedShop}
+            onCloseSeedNpcMenu={onCloseSeedNpcMenu}
             shadowsEnabled={shadowsEnabled}
           />
         )}
@@ -524,7 +548,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             isRaining={weatherFlags.isRaining}
             isNight={weatherFlags.isNight}
             onClose={() => onCloseFarmPlotMenu?.()}
-            onOpenSeedShop={() => onSeedNpcClick?.()}
+            onOpenSeedShop={() => (onStartSeedShop ?? onSeedNpcClick)?.()}
           />
         )}
 
@@ -663,7 +687,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 <div className="flex items-center gap-1.5">
                   <RpgFishIcon size={16} />
                   <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white">
-             Pemancingan     
+                    Pemancingan
                   </span>
                 </div>
                 <button
@@ -684,6 +708,28 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 Memancing
               </button>
             </div>
+          </Html>
+        )}
+
+        {/* 3D Contextual Menu for Campfire (Api Unggun) */}
+        {isCampfireMenuOpen && (
+          <Html
+            position={[JURO_CAMPFIRE_POS.x, campfireGroundY + 2.15, JURO_CAMPFIRE_POS.z]}
+            center
+            zIndexRange={[80, 0]}
+            style={{ pointerEvents: "none" }}
+          >
+            <LandmarkActionMenuCard
+              menuId="campfire"
+              headerIcon={<RpgCampfireIcon size={17} />}
+              title="Api Unggun"
+              closeLabel="Tutup menu api unggun"
+              onClose={() => onCloseCampfireMenu?.()}
+              actionIcon={<RpgSkilletIcon size={15} />}
+              actionLabel="Memasak"
+              actionColorClass="bg-orange-600 hover:bg-orange-700 text-white"
+              onAction={() => onStartCampfire?.()}
+            />
           </Html>
         )}
       </group>

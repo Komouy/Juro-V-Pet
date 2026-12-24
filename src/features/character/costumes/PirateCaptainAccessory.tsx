@@ -166,7 +166,7 @@ function createPirateHatGeometries(): {
 /**
  * Custom 3D Bajak Laut (Pirate Captain) full-model costume accessory:
  * red forehead bandana, sculpted black captain hat with golden trim & skull emblem,
- * diagonal black eyepatch strap covering Juro's right-side eye, and cream feet.
+ * and diagonal black eyepatch strap covering Juro's right-side eye.
  */
 export const PirateCaptainAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
   ({ shadowsEnabled = false }) => {
@@ -264,26 +264,6 @@ export const PirateCaptainAccessory: React.FC<{ shadowsEnabled?: boolean }> = Re
         >
           <sphereGeometry args={[0.165, 16, 12]} />
           <meshStandardMaterial color="#18181B" roughness={0.52} metalness={0.05} />
-        </mesh>
-
-        {/* === LITTLE WARM-CREAM FEET === */}
-        <mesh
-          position={[-0.38, -0.74, 0.22]}
-          scale={[1.15, 0.68, 1.25]}
-          castShadow={shadowsEnabled}
-          raycast={NOOP_RAYCAST}
-        >
-          <sphereGeometry args={[0.19, 14, 12]} />
-          <meshStandardMaterial color="#FDE4C8" roughness={0.68} />
-        </mesh>
-        <mesh
-          position={[0.38, -0.74, 0.22]}
-          scale={[1.15, 0.68, 1.25]}
-          castShadow={shadowsEnabled}
-          raycast={NOOP_RAYCAST}
-        >
-          <sphereGeometry args={[0.19, 14, 12]} />
-          <meshStandardMaterial color="#FDE4C8" roughness={0.68} />
         </mesh>
       </group>
     );

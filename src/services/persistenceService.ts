@@ -17,6 +17,7 @@ import { useFarmStore } from "../stores/farmStore";
 import { useJournalStore } from "../stores/journalStore";
 import { useMilestoneStore } from "../stores/milestoneStore";
 import { usePersonalityStore } from "../stores/personalityStore";
+import { useCookingStore } from "../stores/cookingStore";
 import {
   safeNum,
   sanitizeFarmSnapshot,
@@ -760,6 +761,7 @@ class PersistenceService {
       mineResetCooldownUntil: 0,
     });
     useFarmStore.getState().resetFarm();
+    useCookingStore.getState().resetCooking();
     useJournalStore.getState().resetJournalProgress();
     useMilestoneStore.getState().resetMilestones();
     usePersonalityStore.getState().resetPersonality();

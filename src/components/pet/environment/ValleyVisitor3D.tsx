@@ -1,74 +1,119 @@
 import React, { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import {
   getActiveVisitorsForDate,
+  type VisitorId,
   type VisitorSpec,
 } from "../../../data/visitorCatalog";
 import { groundHeightAt } from "../../../engine/world/mapTerrain";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
+import { LandmarkActionMenuCard } from "../viewport/LandmarkActionMenuCard";
+import {
+  RpgLanternFoxIcon,
+  RpgLanternIcon,
+  RpgMealBowlIcon,
+  RpgTravelerIcon,
+} from "../../ui/JuroRpgIcons";
 
 export interface ValleyVisitor3DProps {
   now?: Date;
   isPaused?: boolean;
   onSelectVisitor: (visitor: VisitorSpec) => void;
+  openVisitorMenuId?: VisitorId | null;
+  onStartVisitorTrade?: (visitor: VisitorSpec) => void;
+  onCloseVisitorMenu?: () => void;
 }
 
 const SingleVisitorMesh: React.FC<{
   visitor: VisitorSpec;
   isPaused?: boolean;
+  isMenuOpen: boolean;
   onSelectVisitor: (visitor: VisitorSpec) => void;
-}> = React.memo(({ visitor, isPaused = false, onSelectVisitor }) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const lanternRef = useRef<THREE.Group>(null);
+  onStartVisitorTrade?: (visitor: VisitorSpec) => void;
+  onCloseVisitorMenu?: () => void;
+}> = React.memo(
+  ({
+    visitor,
+    isPaused = false,
+    isMenuOpen,
+    onSelectVisitor,
+    onStartVisitorTrade,
+    onCloseVisitorMenu,
+  }) => {
+    const groupRef = useRef<THREE.Group>(null);
+    const lanternRef = useRef<THREE.Group>(null);
+    const pointerDownPosRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
-  const groundY = useMemo(
-    () => groundHeightAt(visitor.position.x, visitor.position.z),
-    [visitor.position.x, visitor.position.z]
-  );
+    const groundY = useMemo(
+      () => groundHeightAt(visitor.position.x, visitor.position.z),
+      [visitor.position.x, visitor.position.z]
+    );
 
-  useFrame((state) => {
-    if (isPaused) return;
-    const t = state.clock.elapsedTime;
-    const phase = visitor.id === "lantern-fox" ? 0 : 1.7;
-    if (groupRef.current) {
-      groupRef.current.position.y = groundY + Math.sin(t * 2.1 + phase) * 0.035;
-    }
-    if (lanternRef.current) {
-      lanternRef.current.rotation.z = Math.sin(t * 2.8) * 0.08;
-    }
-  });
+    useFrame((state) => {
+      if (isPaused) return;
+      const t = state.clock.elapsedTime;
+      const phase = visitor.id === "lantern-fox" ? 0 : 1.7;
+      if (groupRef.current) {
+        groupRef.current.position.y = groundY + Math.sin(t * 2.1 + phase) * 0.035;
+      }
+      if (lanternRef.current) {
+        lanternRef.current.rotation.z = Math.sin(t * 2.8) * 0.08;
+      }
+    });
 
-  const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    onSelectVisitor(visitor);
-  };
+    const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+      pointerDownPosRef.current = {
+        x: e.nativeEvent.clientX,
+        y: e.nativeEvent.clientY,
+        time: Date.now(),
+      };
+    };
 
-  const handleOver = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    if (typeof document !== "undefined") document.body.style.cursor = "pointer";
-  };
+    const handleClick = (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      if (pointerDownPosRef.current) {
+        const dist = Math.hypot(
+          e.nativeEvent.clientX - pointerDownPosRef.current.x,
+          e.nativeEvent.clientY - pointerDownPosRef.current.y
+        );
+        if (dist > 16 || Date.now() - pointerDownPosRef.current.time > 1200) {
+          return;
+        }
+      }
+      onSelectVisitor(visitor);
+    };
 
-  const handleOut = () => {
-    if (typeof document !== "undefined") document.body.style.cursor = "auto";
-  };
+    const handleOver = (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
+      if (typeof document !== "undefined") document.body.style.cursor = "pointer";
+    };
 
-  return (
-    <group
-      ref={groupRef}
-      position={[visitor.position.x, groundY, visitor.position.z]}
-      rotation={[0, visitor.rotationY, 0]}
-    >
-        {/* Invisible comfortable click hitbox */}
-        <mesh
-          position={[0, 0.9, 0]}
-          onClick={handleClick}
-          onPointerOver={handleOver}
-          onPointerOut={handleOut}
+    const handleOut = () => {
+      if (typeof document !== "undefined") document.body.style.cursor = "auto";
+    };
+
+    const isLanternFox = visitor.id === "lantern-fox";
+
+    return (
+      <>
+        <group
+          ref={groupRef}
+          position={[visitor.position.x, groundY, visitor.position.z]}
+          rotation={[0, visitor.rotationY, 0]}
         >
-          <cylinderGeometry args={[0.95, 0.95, 1.9, 10]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
+          {/* Invisible comfortable click hitbox */}
+          <mesh
+            position={[0, 0.9, 0]}
+            onPointerDown={handlePointerDown}
+            onClick={handleClick}
+            onPointerOver={handleOver}
+            onPointerOut={handleOut}
+          >
+            <cylinderGeometry args={[0.95, 0.95, 1.9, 10]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
 
         {/* Ground contact shadow disc */}
         <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
@@ -363,9 +408,54 @@ const SingleVisitorMesh: React.FC<{
             </group>
           </group>
         )}
-      </group>
+        </group>
+
+        {/* Anchored 3D Contextual Navigation Card or subtle Nameplate above Visitor */}
+        {isMenuOpen ? (
+          <Html
+            position={[visitor.position.x, groundY + 2.25, visitor.position.z]}
+            center
+            zIndexRange={[80, 0]}
+            style={{ pointerEvents: "none" }}
+          >
+            <LandmarkActionMenuCard
+              menuId={visitor.id}
+              headerIcon={
+                isLanternFox ? <RpgLanternFoxIcon size={17} /> : <RpgTravelerIcon size={17} />
+              }
+              title={visitor.name}
+              closeLabel={`Tutup menu ${visitor.name}`}
+              onClose={() => onCloseVisitorMenu?.()}
+              actionIcon={
+                isLanternFox ? <RpgLanternIcon size={15} /> : <RpgMealBowlIcon size={15} />
+              }
+              actionLabel={isLanternFox ? "Tukar Ikan" : "Tukar Hidangan"}
+              actionColorClass={
+                isLanternFox
+                  ? "bg-amber-600 hover:bg-amber-700 text-white"
+                  : "bg-indigo-600 hover:bg-indigo-700 text-white"
+              }
+              onAction={() => onStartVisitorTrade?.(visitor)}
+            />
+          </Html>
+        ) : (
+          <Html
+            position={[visitor.position.x, groundY + 2.08, visitor.position.z]}
+            center
+            zIndexRange={[10, 0]}
+            style={{ pointerEvents: "none" }}
+          >
+            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap select-none">
+              <span className="font-sans text-[11px] font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] tracking-tight leading-none">
+                {visitor.name}
+              </span>
+            </div>
+          </Html>
+        )}
+      </>
     );
-  });
+  }
+);
 SingleVisitorMesh.displayName = "SingleVisitorMesh";
 
 /**
@@ -373,7 +463,14 @@ SingleVisitorMesh.displayName = "SingleVisitorMesh";
  * and Pengelana Musim simultaneously during the 2026 year-end event).
  */
 export const ValleyVisitor3D: React.FC<ValleyVisitor3DProps> = React.memo(
-  ({ now, isPaused = false, onSelectVisitor }) => {
+  ({
+    now,
+    isPaused = false,
+    onSelectVisitor,
+    openVisitorMenuId = null,
+    onStartVisitorTrade,
+    onCloseVisitorMenu,
+  }) => {
     const visitors = useMemo(() => getActiveVisitorsForDate(now ?? new Date()), [now]);
     return (
       <>
@@ -382,7 +479,10 @@ export const ValleyVisitor3D: React.FC<ValleyVisitor3DProps> = React.memo(
             key={v.id}
             visitor={v}
             isPaused={isPaused}
+            isMenuOpen={openVisitorMenuId === v.id}
             onSelectVisitor={onSelectVisitor}
+            onStartVisitorTrade={onStartVisitorTrade}
+            onCloseVisitorMenu={onCloseVisitorMenu}
           />
         ))}
       </>
