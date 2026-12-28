@@ -331,43 +331,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     [closeAllNpcAndCampfireMenus]
   );
 
-  const handleFarmPlotClick = useCallback(
-    (plotId: number) => {
-      closeAllNpcAndCampfireMenus();
-      const plotPos = getFarmPlotWorldPos(plotId);
-      walkJuroThenPrepare(plotPos.x, plotPos.z, 2.1, () => {
-        setSelectedFarmPlotId(plotId);
-      });
-    },
-    [walkJuroThenPrepare, closeAllNpcAndCampfireMenus]
-  );
-
-  const handleStartSeedShop = useCallback(() => {
-    setIsSeedNpcMenuOpen(false);
-    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
-    walkJuroThenPrepare(JURO_SEED_NPC_POS.x + 1.8, JURO_SEED_NPC_POS.z + 1.6, 2.4, () => {
-      setIsSeedShopOpen(true);
-    });
-  }, [walkJuroThenPrepare]);
-
-  const handleStartCampfire = useCallback(() => {
-    setIsCampfireMenuOpen(false);
-    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
-    walkJuroThenPrepare(JURO_CAMPFIRE_POS.x + 2.2, JURO_CAMPFIRE_POS.z, 2.1, () => {
-      setIsCampfireOpen(true);
-    });
-  }, [walkJuroThenPrepare]);
-
-  const handleStartVisitorTrade = useCallback(
-    (visitor: VisitorSpec) => {
-      setOpenVisitorMenuId(null);
-      useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
-      const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
-      const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
-      walkJuroThenPrepare(standX, standZ, 2.0, () => setActiveVisitor(visitor));
-    },
-    [walkJuroThenPrepare]
-  );
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [adaptiveTierCap, setAdaptiveTierCap] = useState<GraphicsTier | null>(null);
   const [isTabHidden, setIsTabHidden] = useState(() =>
@@ -494,6 +457,44 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       walkJuroThenOpen(targetX, targetZ, arriveRadius, onArrive);
     },
     [landmarks, walkJuroThenOpen]
+  );
+
+  const handleFarmPlotClick = useCallback(
+    (plotId: number) => {
+      closeAllNpcAndCampfireMenus();
+      const plotPos = getFarmPlotWorldPos(plotId);
+      walkJuroThenPrepare(plotPos.x, plotPos.z, 2.1, () => {
+        setSelectedFarmPlotId(plotId);
+      });
+    },
+    [walkJuroThenPrepare, closeAllNpcAndCampfireMenus]
+  );
+
+  const handleStartSeedShop = useCallback(() => {
+    setIsSeedNpcMenuOpen(false);
+    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
+    walkJuroThenPrepare(JURO_SEED_NPC_POS.x + 1.8, JURO_SEED_NPC_POS.z + 1.6, 2.4, () => {
+      setIsSeedShopOpen(true);
+    });
+  }, [walkJuroThenPrepare]);
+
+  const handleStartCampfire = useCallback(() => {
+    setIsCampfireMenuOpen(false);
+    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
+    walkJuroThenPrepare(JURO_CAMPFIRE_POS.x + 2.2, JURO_CAMPFIRE_POS.z, 2.1, () => {
+      setIsCampfireOpen(true);
+    });
+  }, [walkJuroThenPrepare]);
+
+  const handleStartVisitorTrade = useCallback(
+    (visitor: VisitorSpec) => {
+      setOpenVisitorMenuId(null);
+      useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
+      const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
+      const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
+      walkJuroThenPrepare(standX, standZ, 2.0, () => setActiveVisitor(visitor));
+    },
+    [walkJuroThenPrepare]
   );
 
   const handleCloseChatAndMenu = useCallback(() => {
