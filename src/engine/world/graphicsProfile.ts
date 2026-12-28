@@ -130,6 +130,11 @@ function roundDpr(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+export function stepDownGraphicsTier(tier: GraphicsTier): GraphicsTier {
+  if (tier === "high") return "balanced";
+  return "low";
+}
+
 export function resolveGraphicsProfile(
   setting: GraphicsQualitySetting,
   env: GraphicsEnvironment
@@ -147,7 +152,7 @@ export function resolveGraphicsProfile(
     } else if (tier === "balanced") {
       dpr = roundDpr(Math.min(safeNative, 1.85));
     } else {
-      dpr = roundDpr(Math.min(safeNative, 2.25));
+      dpr = roundDpr(Math.min(safeNative, 1.75));
     }
   } else {
     dpr = roundDpr(safeNative);
@@ -187,7 +192,7 @@ export function resolveGraphicsProfile(
       rainCount: 110,
       anisotropy: 4,
       antialias: true,
-      usePhysicalJuroBody: !env.isSoftwareRenderer,
+      usePhysicalJuroBody: false,
     };
   }
 

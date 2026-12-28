@@ -31,6 +31,8 @@ import {
 import {
   readGraphicsEnvironment,
   resolveGraphicsProfile,
+  stepDownGraphicsTier,
+  type GraphicsTier,
 } from "../../engine/world/graphicsProfile";
 import { type CameraMode } from "./viewport/ResponsiveCamera";
 import { StatBars } from "./viewport/StatBars";
@@ -67,7 +69,11 @@ const VisitorTradeModal = lazy(() =>
     default: m.VisitorTradeModal,
   }))
 );
-import type { VisitorSpec } from "../../data/visitorCatalog";
+import {
+  VISITOR_CATALOG,
+  type VisitorId,
+  type VisitorSpec,
+} from "../../data/visitorCatalog";
 import {
   JURO_CAMPFIRE_POS,
   JURO_SEED_NPC_POS,
@@ -218,6 +224,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
   const [activeVisitor, setActiveVisitor] = useState<VisitorSpec | null>(null);
+  const [isCampfireMenuOpen, setIsCampfireMenuOpen] = useState(false);
+  const [isSeedNpcMenuOpen, setIsSeedNpcMenuOpen] = useState(false);
+  const [openVisitorMenuId, setOpenVisitorMenuId] = useState<VisitorId | null>(null);
   const [selectedFarmPlotId, setSelectedFarmPlotId] = useState<number | null>(null);
   const farmArrivalTimerRef = useRef<number | null>(null);
 
@@ -238,6 +247,13 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const juroMenuRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
   const [walkCommand, setWalkCommand] = useState<WalkCommand | null>(null);
+  const lastOutsideDismissedMenuRef = useRef<{ id: string; at: number } | null>(null);
+
+  const closeAllNpcAndCampfireMenus = useCallback(() => {
+    setIsCampfireMenuOpen(false);
+    setIsSeedNpcMenuOpen(false);
+    setOpenVisitorMenuId(null);
+  }, []);
 
   const cancelPendingFarmWalk = useCallback(() => {
     if (farmArrivalTimerRef.current !== null) {
@@ -263,6 +279,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       setIsChatOpen(false);
       setJuroMenu((prev) => ({ ...prev, open: false }));
       setSelectedFarmPlotId(null);
+      closeAllNpcAndCampfireMenus();
+
+      if (usePetStore.getState().currentState === "sleep") {
+        usePetStore.getState().wakeUp();
+        soundEffects.playWakeUp();
+        wakeCooldownUntilRef.current = Date.now() + 180_000;
+        isHeadingToBedRef.current = false;
+      }
 
       if (farmArrivalTimerRef.current !== null) {
         window.clearInterval(farmArrivalTimerRef.current);
@@ -304,26 +328,48 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         }
       }, 120);
     },
-    []
+    [closeAllNpcAndCampfireMenus]
   );
 
   const handleFarmPlotClick = useCallback(
     (plotId: number) => {
+      closeAllNpcAndCampfireMenus();
       const plotPos = getFarmPlotWorldPos(plotId);
-      walkJuroThenOpen(plotPos.x, plotPos.z, 2.1, () => {
+      walkJuroThenPrepare(plotPos.x, plotPos.z, 2.1, () => {
         setSelectedFarmPlotId(plotId);
       });
     },
-    [walkJuroThenOpen]
+    [walkJuroThenPrepare, closeAllNpcAndCampfireMenus]
   );
 
-  const handleSeedNpcClick = useCallback(() => {
-    walkJuroThenOpen(JURO_SEED_NPC_POS.x + 1.8, JURO_SEED_NPC_POS.z + 1.6, 2.4, () => {
+  const handleStartSeedShop = useCallback(() => {
+    setIsSeedNpcMenuOpen(false);
+    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
+    walkJuroThenPrepare(JURO_SEED_NPC_POS.x + 1.8, JURO_SEED_NPC_POS.z + 1.6, 2.4, () => {
       setIsSeedShopOpen(true);
     });
-  }, [walkJuroThenOpen]);
+  }, [walkJuroThenPrepare]);
+
+  const handleStartCampfire = useCallback(() => {
+    setIsCampfireMenuOpen(false);
+    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
+    walkJuroThenPrepare(JURO_CAMPFIRE_POS.x + 2.2, JURO_CAMPFIRE_POS.z, 2.1, () => {
+      setIsCampfireOpen(true);
+    });
+  }, [walkJuroThenPrepare]);
+
+  const handleStartVisitorTrade = useCallback(
+    (visitor: VisitorSpec) => {
+      setOpenVisitorMenuId(null);
+      useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
+      const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
+      const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
+      walkJuroThenPrepare(standX, standZ, 2.0, () => setActiveVisitor(visitor));
+    },
+    [walkJuroThenPrepare]
+  );
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
-  const [adaptiveDowngrade, setAdaptiveDowngrade] = useState(false);
+  const [adaptiveTierCap, setAdaptiveTierCap] = useState<GraphicsTier | null>(null);
   const [isTabHidden, setIsTabHidden] = useState(() =>
     typeof document !== "undefined" ? document.visibilityState === "hidden" : false
   );
@@ -351,6 +397,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         return;
       }
       cancelPendingFarmWalk();
+      closeAllNpcAndCampfireMenus();
 
       isHeadingToBedRef.current = false;
       isHeadingToBenchRef.current = false;
@@ -415,7 +462,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         soundEffects.playPop();
       }
     },
-    [actionMenuStyle, juroMenu.open, closeJuroMenu, cancelPendingFarmWalk]
+    [actionMenuStyle, juroMenu.open, closeJuroMenu, cancelPendingFarmWalk, closeAllNpcAndCampfireMenus]
   );
 
   const landmarks = useLandmarkInteractions({
@@ -465,6 +512,142 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const handleClosePierMenu = useCallback(() => {
     landmarks.setIsPierMenuOpen(false);
   }, [landmarks]);
+
+  const handleCampfireClick = useCallback(() => {
+    if (isFishingOpenRef.current) return;
+    setShowStatDetails(false);
+    setActiveTray("none");
+    setIsChatOpen(false);
+    closeJuroMenu();
+    setSelectedFarmPlotId(null);
+    landmarks.setIsBenchMenuOpen(false);
+    landmarks.setIsTrampolineMenuOpen(false);
+    landmarks.setIsPierMenuOpen(false);
+    setIsSeedNpcMenuOpen(false);
+    setOpenVisitorMenuId(null);
+
+    const dismissed = lastOutsideDismissedMenuRef.current;
+    if (dismissed && dismissed.id === "campfire" && Date.now() - dismissed.at < 350) {
+      lastOutsideDismissedMenuRef.current = null;
+      soundEffects.playDismiss();
+      setIsCampfireMenuOpen(false);
+      return;
+    }
+
+    setIsCampfireMenuOpen((prev) => {
+      if (prev) {
+        soundEffects.playDismiss();
+        return false;
+      }
+      soundEffects.playPop();
+      return true;
+    });
+  }, [closeJuroMenu, landmarks]);
+
+  const handleSeedNpcClick = useCallback(() => {
+    if (isFishingOpenRef.current) return;
+    setShowStatDetails(false);
+    setActiveTray("none");
+    setIsChatOpen(false);
+    closeJuroMenu();
+    setSelectedFarmPlotId(null);
+    landmarks.setIsBenchMenuOpen(false);
+    landmarks.setIsTrampolineMenuOpen(false);
+    landmarks.setIsPierMenuOpen(false);
+    setIsCampfireMenuOpen(false);
+    setOpenVisitorMenuId(null);
+
+    const dismissed = lastOutsideDismissedMenuRef.current;
+    if (dismissed && dismissed.id === "bibi-flora" && Date.now() - dismissed.at < 350) {
+      lastOutsideDismissedMenuRef.current = null;
+      soundEffects.playDismiss();
+      setIsSeedNpcMenuOpen(false);
+      return;
+    }
+
+    setIsSeedNpcMenuOpen((prev) => {
+      if (prev) {
+        soundEffects.playDismiss();
+        return false;
+      }
+      soundEffects.playPop();
+      return true;
+    });
+  }, [closeJuroMenu, landmarks]);
+
+  const handleVisitorClick = useCallback(
+    (visitor: VisitorSpec) => {
+      if (isFishingOpenRef.current) return;
+      setShowStatDetails(false);
+      setActiveTray("none");
+      setIsChatOpen(false);
+      closeJuroMenu();
+      setSelectedFarmPlotId(null);
+      landmarks.setIsBenchMenuOpen(false);
+      landmarks.setIsTrampolineMenuOpen(false);
+      landmarks.setIsPierMenuOpen(false);
+      setIsCampfireMenuOpen(false);
+      setIsSeedNpcMenuOpen(false);
+
+      const dismissed = lastOutsideDismissedMenuRef.current;
+      if (dismissed && dismissed.id === visitor.id && Date.now() - dismissed.at < 350) {
+        lastOutsideDismissedMenuRef.current = null;
+        soundEffects.playDismiss();
+        setOpenVisitorMenuId(null);
+        return;
+      }
+
+      setOpenVisitorMenuId((prev) => {
+        if (prev === visitor.id) {
+          soundEffects.playDismiss();
+          return null;
+        }
+        soundEffects.playPop();
+        return visitor.id;
+      });
+    },
+    [closeJuroMenu, landmarks]
+  );
+
+  const handleCloseCampfireMenu = useCallback(() => {
+    soundEffects.playDismiss();
+    setIsCampfireMenuOpen(false);
+  }, []);
+
+  const handleCloseSeedNpcMenu = useCallback(() => {
+    soundEffects.playDismiss();
+    setIsSeedNpcMenuOpen(false);
+  }, []);
+
+  const handleCloseVisitorMenu = useCallback(() => {
+    soundEffects.playDismiss();
+    setOpenVisitorMenuId(null);
+  }, []);
+
+  // Dismiss NPC & campfire contextual menus when tapping outside
+  useEffect(() => {
+    const activeMenuId = isCampfireMenuOpen
+      ? "campfire"
+      : isSeedNpcMenuOpen
+      ? "bibi-flora"
+      : openVisitorMenuId;
+    if (!activeMenuId) {
+      return;
+    }
+    const onWindowPointer = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("[data-landmark-menu]")) return;
+      lastOutsideDismissedMenuRef.current = { id: activeMenuId, at: Date.now() };
+      closeAllNpcAndCampfireMenus();
+    };
+    const timer = setTimeout(() => {
+      window.addEventListener("pointerdown", onWindowPointer);
+    }, 80);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", onWindowPointer);
+    };
+  }, [isCampfireMenuOpen, isSeedNpcMenuOpen, openVisitorMenuId, closeAllNpcAndCampfireMenus]);
 
   const speech = usePetSpeech({
     weather,
@@ -520,6 +703,43 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     }
   }, [pendingEvolutionAlert, clearEvolutionAlert]);
 
+  // Support ?autostart=1 and ?modal=fishing|campfire or ?menu=campfire|bibi-flora|lantern-fox|season-traveler
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("autostart") === "1") {
+      markIntroSeen();
+      finishValleyTour();
+      if (!useCaregiverStore.getState().hasRegisteredName) {
+        useCaregiverStore.getState().setProfile("Pengasuh", "Perawat 1");
+      }
+    }
+    const modal = params.get("modal");
+    if (modal === "campfire") {
+      setIsCampfireOpen(true);
+    } else if (modal === "fishing") {
+      landmarks.handleFishingPierArrival();
+    }
+    const menu = params.get("menu");
+    if (menu === "campfire") {
+      setWalkCommand({ x: JURO_CAMPFIRE_POS.x + 1.8, z: JURO_CAMPFIRE_POS.z, nonce: Date.now() });
+      setIsCampfireMenuOpen(true);
+    } else if (menu === "bibi-flora") {
+      setWalkCommand({ x: JURO_SEED_NPC_POS.x + 1.5, z: JURO_SEED_NPC_POS.z + 1.5, nonce: Date.now() });
+      setIsSeedNpcMenuOpen(true);
+    } else if (menu === "lantern-fox" || menu === "season-traveler") {
+      const targetVisitor = VISITOR_CATALOG.find((v) => v.id === menu);
+      if (targetVisitor) {
+        const vx = targetVisitor.position.x + Math.sin(targetVisitor.rotationY) * 1.65;
+        const vz = targetVisitor.position.z + Math.cos(targetVisitor.rotationY) * 1.65;
+        setWalkCommand({ x: vx, z: vz, nonce: Date.now() });
+      }
+      setOpenVisitorMenuId(menu);
+    }
+    // Run once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const dragSystem = usePetItemDrag({
     containerRef,
     ghostRef,
@@ -546,9 +766,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
 
   const effectiveGraphicsSetting =
     graphicsQuality === "auto"
-      ? adaptiveDowngrade
-        ? "low"
-        : "auto"
+      ? adaptiveTierCap ?? "auto"
       : graphicsQuality;
 
   const graphicsProfile = useMemo(
@@ -561,8 +779,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   );
 
   const handleAdaptiveDowngrade = useCallback(() => {
-    setAdaptiveDowngrade(true);
-  }, []);
+    setAdaptiveTierCap((prev) => stepDownGraphicsTier(prev ?? graphicsProfile.tier));
+  }, [graphicsProfile.tier]);
 
   // Dismiss open popups on Escape
   useEffect(() => {
@@ -571,6 +789,10 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       !showStatDetails &&
       !landmarks.isBenchMenuOpen &&
       !landmarks.isTrampolineMenuOpen &&
+      !landmarks.isPierMenuOpen &&
+      !isCampfireMenuOpen &&
+      !isSeedNpcMenuOpen &&
+      openVisitorMenuId === null &&
       !speech.speechBubble.visible &&
       !isChatOpen &&
       !juroMenu.open
@@ -583,6 +805,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         setShowStatDetails(false);
         landmarks.setIsBenchMenuOpen(false);
         landmarks.setIsTrampolineMenuOpen(false);
+        landmarks.setIsPierMenuOpen(false);
+        closeAllNpcAndCampfireMenus();
         setIsChatOpen(false);
         closeJuroMenu();
         speech.hideSpeechBubble();
@@ -590,7 +814,19 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeTray, showStatDetails, landmarks, speech, isChatOpen, juroMenu.open, closeJuroMenu]);
+  }, [
+    activeTray,
+    showStatDetails,
+    landmarks,
+    isCampfireMenuOpen,
+    isSeedNpcMenuOpen,
+    openVisitorMenuId,
+    closeAllNpcAndCampfireMenus,
+    speech,
+    isChatOpen,
+    juroMenu.open,
+    closeJuroMenu,
+  ]);
 
   // Keep Juro Context Menu anchored above Juro's head without per-frame layout thrashing
   useEffect(() => {
@@ -714,6 +950,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         cameraDragEndTimeRef.current = Date.now();
         landmarks.setIsBenchMenuOpen(false);
         landmarks.setIsTrampolineMenuOpen(false);
+        landmarks.setIsPierMenuOpen(false);
+        closeAllNpcAndCampfireMenus();
         closeJuroMenu();
       }
     };
@@ -737,7 +975,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
     };
-  }, [closeJuroMenu, landmarks]);
+  }, [closeJuroMenu, closeAllNpcAndCampfireMenus, landmarks]);
 
   const handleOrbitStart = useCallback(() => {
     const controls = controlsRef.current;
@@ -763,9 +1001,11 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       cameraDragEndTimeRef.current = Date.now();
       landmarks.setIsBenchMenuOpen(false);
       landmarks.setIsTrampolineMenuOpen(false);
+      landmarks.setIsPierMenuOpen(false);
+      closeAllNpcAndCampfireMenus();
       closeJuroMenu();
     }
-  }, [closeJuroMenu, landmarks]);
+  }, [closeJuroMenu, closeAllNpcAndCampfireMenus, landmarks]);
 
   const handleOrbitEnd = useCallback(() => {
     if (didOrbitMoveRef.current) {
@@ -788,10 +1028,12 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         isHeadingToTrampolineRef.current = false;
         landmarks.setIsBenchMenuOpen(false);
         landmarks.setIsTrampolineMenuOpen(false);
+        landmarks.setIsPierMenuOpen(false);
+        closeAllNpcAndCampfireMenus();
       }
       setIsDraggingPet(dragging);
     },
-    [landmarks]
+    [landmarks, closeAllNpcAndCampfireMenus]
   );
 
   // Level-up reward bonus
@@ -871,6 +1113,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       landmarks.setIsBenchMenuOpen(false);
       landmarks.setIsTrampolineMenuOpen(false);
       landmarks.setIsPierMenuOpen(false);
+      closeAllNpcAndCampfireMenus();
       closeJuroMenu();
       setShowStatDetails(false);
 
@@ -902,7 +1145,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           break;
       }
     },
-    [landmarks, closeJuroMenu]
+    [landmarks, closeAllNpcAndCampfireMenus, closeJuroMenu]
   );
 
   const dayTimeWeather: DayTimeWeather =
@@ -923,7 +1166,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   );
   const totalFoodStock = SHOP_FOODS.reduce((acc, f) => acc + (foodInventory[f.id] ?? 0), 0);
   const orbitEnabled = !isIntroActive && !isDraggingPet && !dragSystem.isDraggingTool;
-  const isScenePaused = isPaused || isTabHidden || isBackpackOpen;
+  const isScenePaused =
+    isPaused ||
+    isTabHidden ||
+    isBackpackOpen ||
+    isSeedShopOpen ||
+    isCampfireOpen ||
+    isChatOpen ||
+    activeVisitor !== null;
 
   return (
     <div
@@ -1028,49 +1278,57 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           partnerPet={partnerPet}
           onOpenShop={landmarks.handleOpenShopFromMap}
           onOpenMine={landmarks.handleOpenMineFromMap}
-          onOpenCampfire={() => {
-            walkJuroThenPrepare(
-              JURO_CAMPFIRE_POS.x + 2.2,
-              JURO_CAMPFIRE_POS.z,
-              2.1,
-              () => setIsCampfireOpen(true)
-            );
-          }}
-          onSelectVisitor={(visitor) => {
-            const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
-            const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
-            walkJuroThenPrepare(standX, standZ, 2.0, () => setActiveVisitor(visitor));
-          }}
+          isCampfireMenuOpen={isCampfireMenuOpen}
+          onOpenCampfire={handleCampfireClick}
+          onStartCampfire={handleStartCampfire}
+          onCloseCampfireMenu={handleCloseCampfireMenu}
+          onSelectVisitor={handleVisitorClick}
+          openVisitorMenuId={openVisitorMenuId}
+          onStartVisitorTrade={handleStartVisitorTrade}
+          onCloseVisitorMenu={handleCloseVisitorMenu}
           onBedClick={landmarks.handleBedClick}
           onBedArrival={landmarks.handleBedArrival}
           isBenchMenuOpen={landmarks.isBenchMenuOpen}
-          onBenchClick={landmarks.handleBenchClick}
+          onBenchClick={() => {
+            closeAllNpcAndCampfireMenus();
+            landmarks.handleBenchClick();
+          }}
           onSitOnBench={landmarks.handleSitOnBench}
           onStandFromBench={landmarks.handleStandFromBench}
           onCloseBenchMenu={handleDismissBenchMenu}
           onBenchArrival={landmarks.handleBenchArrival}
           isSittingOnBench={landmarks.isSittingOnBench}
           isTrampolineMenuOpen={landmarks.isTrampolineMenuOpen}
-          onTrampolineClick={landmarks.handleTrampolineClick}
+          onTrampolineClick={() => {
+            closeAllNpcAndCampfireMenus();
+            landmarks.handleTrampolineClick();
+          }}
           onStartBounce={landmarks.handleStartBounce}
           onStopBounce={landmarks.handleStopBounce}
           onCloseTrampolineMenu={handleCloseTrampolineMenu}
           onTrampolineArrival={landmarks.handleTrampolineArrival}
           isBouncingOnTrampoline={landmarks.isBouncingOnTrampoline}
           isPierMenuOpen={landmarks.isPierMenuOpen}
-          onFishingPierClick={landmarks.handleFishingPierClick}
+          onFishingPierClick={() => {
+            closeAllNpcAndCampfireMenus();
+            landmarks.handleFishingPierClick();
+          }}
           onStartFishing={landmarks.handleStartFishing}
           onClosePierMenu={handleClosePierMenu}
           onFishingPierArrival={landmarks.handleFishingPierArrival}
           isFishingOnPier={landmarks.isFishingOpen}
           onGroundClick={(pt) => {
             cancelPendingFarmWalk();
+            closeAllNpcAndCampfireMenus();
             landmarks.handleGroundClick(pt);
           }}
           selectedFarmPlotId={selectedFarmPlotId}
           onFarmPlotClick={handleFarmPlotClick}
           onCloseFarmPlotMenu={handleCloseFarmPlotMenu}
           onSeedNpcClick={handleSeedNpcClick}
+          isSeedNpcMenuOpen={isSeedNpcMenuOpen}
+          onStartSeedShop={handleStartSeedShop}
+          onCloseSeedNpcMenu={handleCloseSeedNpcMenu}
           onDraggingPetChange={handleDraggingPetChange}
           onPetClick={handlePetClick}
           onPetPointerDown={handlePetPointerDown}

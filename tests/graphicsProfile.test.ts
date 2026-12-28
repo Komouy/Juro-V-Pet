@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   resolveGraphicsProfile,
   resolveGraphicsTier,
+  stepDownGraphicsTier,
 } from "../src/engine/world/graphicsProfile";
 import { useUIStore } from "../src/stores/uiStore";
 
@@ -31,7 +32,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.rainCount).toBe(60);
   });
 
-  it("selects balanced crisp profile on typical mid/high mobile devices", () => {
+  it("selects balanced crisp profile on typical mid/high mobile devices without heavy physical shader", () => {
     const profile = resolveGraphicsProfile("auto", {
       nativeDpr: 2.75,
       deviceMemoryGb: 6,
@@ -47,6 +48,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.shadowMapSize).toBe(512);
     expect(profile.juroSphereSegs).toEqual([36, 26]);
     expect(profile.anisotropy).toBe(4);
+    expect(profile.usePhysicalJuroBody).toBe(false);
   });
 
   it("falls back safely on software WebGL renderers without crashing or oversampling", () => {
@@ -65,7 +67,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.usePhysicalJuroBody).toBe(false);
   });
 
-  it("respects desktop high-tier budgets while keeping native 1x monitors at 1", () => {
+  it("respects desktop high-tier budgets while keeping native 1x monitors at 1 and capping Retina DPR at 1.75", () => {
     const tier = resolveGraphicsTier("auto", {
       nativeDpr: 1,
       deviceMemoryGb: 8,
@@ -80,12 +82,26 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
       viewportWidth: 1440,
       isTouchDevice: false,
     });
+    const retinaProfile = resolveGraphicsProfile("high", {
+      nativeDpr: 3,
+      deviceMemoryGb: 16,
+      hardwareConcurrency: 12,
+      viewportWidth: 1440,
+      isTouchDevice: false,
+    });
 
     expect(tier).toBe("high");
     expect(profile.dpr).toBe(1);
     expect(profile.shadowMapSize).toBe(1024);
     expect(profile.terrainSegments).toBe(96);
     expect(profile.maxPointLights).toBe(3);
+    expect(retinaProfile.dpr).toBe(1.75);
+  });
+
+  it("steps down graphics tiers progressively from high to balanced to low", () => {
+    expect(stepDownGraphicsTier("high")).toBe("balanced");
+    expect(stepDownGraphicsTier("balanced")).toBe("low");
+    expect(stepDownGraphicsTier("low")).toBe("low");
   });
 
   it("persists graphicsQuality updates in uiStore", () => {

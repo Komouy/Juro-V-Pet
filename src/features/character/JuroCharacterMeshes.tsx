@@ -6,7 +6,11 @@ import type { JuroSkin } from "../../data/economyCatalog";
 import { FoodProp3D, HeartPop3D } from "./FoodProp3D";
 import { ToyProp3D, MusicalNote3D, PlayBubble3D } from "./ToyProp3D";
 import { JuroHeadwear } from "./JuroHats";
-import { CatCreamCakeAccessory } from "./CatCreamCakeAccessory";
+import {
+  JuroCostumeAccessory,
+  costumeHidesDefaultMouth,
+  costumeReplacesDefaultArms,
+} from "./JuroCostumeAccessory";
 import { JuroFishingRod } from "./JuroFishingRod";
 import { JuroCaregiverNameplate } from "./JuroCaregiverNameplate";
 import type { JuroMouthShapes } from "./juroMouthShapes";
@@ -162,8 +166,8 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           )}
         </mesh>
 
-        {/* Left & Right Tiny Round Dumpling Arms (hidden inside cat-cream-cake sandwich) */}
-        {skinPalette.modelVariant !== "cat-cream-cake" && (
+        {/* Left & Right Tiny Round Dumpling Arms (hidden when costume provides custom wings/paws) */}
+        {!costumeReplacesDefaultArms(skinPalette.modelVariant) && (
           <>
             <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.175, 16, 14]} />
@@ -260,7 +264,12 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         </group>
 
         {/* === MOUTHS (positioned flush in front of dumpling surface z ~= 1.057) === */}
-        <group ref={refs.mouthGroupRef} position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]}>
+        <group
+          ref={refs.mouthGroupRef}
+          position={[0, -0.06, 1.078]}
+          rotation={[0.08, 0, 0]}
+          scale={costumeHidesDefaultMouth(skinPalette.modelVariant) ? 0.001 : 1}
+        >
           <mesh>
             <shapeGeometry args={[mouthShapes.mouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
@@ -501,9 +510,10 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
             ))}
         </group>
 
-        {skinPalette.modelVariant === "cat-cream-cake" && (
-          <CatCreamCakeAccessory shadowsEnabled={shadowsEnabled} />
-        )}
+        <JuroCostumeAccessory
+          modelVariant={skinPalette.modelVariant}
+          shadowsEnabled={shadowsEnabled}
+        />
 
         {!skinPalette.hidesHat && (
           <JuroHeadwear

@@ -207,9 +207,16 @@ export function createWorldBuildContext(
     trackMat,
     trackTex,
     disposeAll: () => {
+      rootGroup.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) {
+          obj.dispose();
+        }
+      });
       for (const d of disposables) {
         d.dispose();
       }
+      disposables.length = 0;
+      rootGroup.clear();
     },
     woodMat,
     stoneMat,

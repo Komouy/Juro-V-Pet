@@ -40,6 +40,11 @@ export function buildJuroBodyGeometry({
   const tempColor = new THREE.Color();
 
   const isCatCreamCake = modelVariant === "cat-cream-cake";
+  const isSmoothRoundVariant =
+    modelVariant === "honey-bee" ||
+    modelVariant === "pirate-captain" ||
+    modelVariant === "frog-hoodie";
+  const forcePleatedBao = modelVariant === "ninja-bao" || modelVariant === "swim-duck";
   const pleatCount = 11;
 
   for (let i = 0; i < pos.count; i++) {
@@ -47,12 +52,20 @@ export function buildJuroBodyGeometry({
 
     const angle = Math.atan2(v.z, v.x);
 
-    // 1. Plump dumpling belly proportions (wider soft cream cushion for cat-cream-cake)
+    // 1. Plump dumpling belly proportions per skin model variant
     if (isCatCreamCake) {
       v.x *= 1.18;
       v.y *= 0.66;
       v.z *= 1.055;
       v.y -= 0.06;
+    } else if (modelVariant === "honey-bee") {
+      v.x *= 1.14;
+      v.y *= 0.87;
+      v.z *= 1.06;
+    } else if (modelVariant === "frog-hoodie") {
+      v.x *= 1.10;
+      v.y *= 0.85;
+      v.z *= 1.055;
     } else {
       v.x *= 1.12;
       v.y *= 0.90;
@@ -69,8 +82,9 @@ export function buildJuroBodyGeometry({
 
     let creaseShade = 0;
 
-    // 3. Soft pinched crown & radial pleats (skipped for cat-cream-cake, flattened for hats)
-    if (!isCatCreamCake && !hasHat && v.y > 0.16) {
+    // 3. Soft pinched crown & radial pleats
+    const showPleats = !isCatCreamCake && !isSmoothRoundVariant && (forcePleatedBao || !hasHat);
+    if (showPleats && v.y > 0.16) {
       const upperT = THREE.MathUtils.clamp((v.y - 0.16) / 0.74, 0, 1);
       const pinchT = Math.pow(upperT, 1.55);
 
@@ -98,8 +112,8 @@ export function buildJuroBodyGeometry({
       if (pleatWave < 0) {
         creaseShade = (-pleatWave) * pleatEnv * 0.52;
       }
-    } else if (!isCatCreamCake && hasHat && v.y > 0.52) {
-      // Gently flatten upper dome so hats sit flush without clipping
+    } else if (!isCatCreamCake && (hasHat || modelVariant === "pirate-captain") && v.y > 0.52) {
+      // Gently flatten upper dome so hats/bandanas sit flush without clipping
       const topH = (v.y - 0.52) / 0.38;
       v.y -= topH * topH * 0.12;
     }

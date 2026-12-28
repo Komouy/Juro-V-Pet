@@ -4,7 +4,6 @@ import {
   RIVER_SAMPLES,
   WATER_SURFACE_Y,
   WORLD_SIZE,
-  distanceToTrail,
   grassPatchFactor,
   groundHeightAt,
 } from "../../../engine/world/mapTerrain";
@@ -111,8 +110,6 @@ export function buildTerrainAndWater(
   const cGrassPatch = new THREE.Color(isSnowWorld ? "#dbe6f2" : "#64ab3f");
   const cGrassHillTop = new THREE.Color(isSnowWorld ? "#f8fafc" : "#95d462");
   const cWoodlandRim = new THREE.Color(isSnowWorld ? "#cbd8e6" : "#5ca33b");
-  const cTrailCore = new THREE.Color(isSnowWorld ? "#c9b89f" : "#dfb263");
-  const cTrailEdge = new THREE.Color(isSnowWorld ? "#b3a592" : "#bd8a3f");
   const cCliffEarth = new THREE.Color(isSnowWorld ? "#94a3b8" : "#a67543");
   const cSandBank = new THREE.Color(isSnowWorld ? "#cbd5e1" : "#bfa473");
   const cDeepBed = new THREE.Color("#3b799c");
@@ -148,16 +145,6 @@ export function buildTerrainAndWater(
         const cliffT = Math.min(1, (0.87 - ny) * 4.2);
         cTemp.lerp(cCliffEarth, cliffT);
       }
-
-      const tDist = distanceToTrail(vx, vz);
-      if (tDist < 2.3) {
-        const trailWeight = 1 - Math.max(0, Math.min(1, (tDist - 1.05) / 1.25));
-        const smoothWeight = trailWeight * trailWeight * (3 - 2 * trailWeight);
-        const coreFactor = 1 - Math.max(0, Math.min(1, (tDist - 0.35) / 0.95));
-        const smoothCore = coreFactor * coreFactor * (3 - 2 * coreFactor);
-        cTemp.lerp(cTrailEdge, smoothWeight * 0.92);
-        cTemp.lerp(cTrailCore, smoothCore * 0.96);
-      }
     }
 
     colorArray[i * 3] = cTemp.r;
@@ -185,7 +172,7 @@ export function buildTerrainAndWater(
   const cliffPos = new Float32Array(cliffVertsCount * 3);
   const cliffColors = new Float32Array(cliffVertsCount * 3);
 
-  const cLipTurf = new THREE.Color("#63a341");
+  const cLipTurf = new THREE.Color(isSnowWorld ? "#dbe6f2" : "#63a341");
   const cUpperEarth = new THREE.Color("#9e6e42");
   const cMidEarth = new THREE.Color("#7f532f");
   const cDeepEarth = new THREE.Color("#53341d");

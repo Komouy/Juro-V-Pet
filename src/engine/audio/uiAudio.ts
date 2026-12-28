@@ -231,5 +231,76 @@ export function createUiAudio(core: AudioCore) {
     playFishCatch: () => {
       core.playSequence([523.25, 659.25, 783.99, 1046.5], 0.085, 0.14, "triangle", 0.56);
     },
+
+    playFishChargeTick: (ratio: number) => {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      const freq = 320 + clamped * 440;
+      core.playTone({
+        freq,
+        endFreq: freq + 55,
+        duration: 0.038,
+        stopPad: 0.005,
+        type: "sine",
+        peakGain: 0.28,
+      });
+    },
+
+    playFishNibble: () => {
+      core.playTone({
+        freq: 290,
+        endFreq: 195,
+        duration: 0.07,
+        stopPad: 0.01,
+        type: "sine",
+        peakGain: 0.36,
+      });
+    },
+
+    playFishTreasure: () => {
+      core.playSequence([659.25, 880, 1174.66, 1567.98], 0.055, 0.14, "triangle", 0.58);
+    },
+
+    playCookSizzle: (heatRatio: number) => {
+      const clamped = Math.max(0, Math.min(1, heatRatio));
+      const base = 780 + clamped * 640 + Math.random() * 140;
+      core.playTone({
+        freq: base,
+        endFreq: base * 0.65,
+        duration: 0.045,
+        stopPad: 0.005,
+        type: "sawtooth",
+        peakGain: 0.25 + clamped * 0.1,
+        filterType: "bandpass",
+        filterStartFreq: 1800 + clamped * 1100,
+        filterEndFreq: 950,
+      });
+    },
+
+    playCookFlip: (quality: "perfect" | "good" | "miss") => {
+      if (quality === "perfect") {
+        core.playSequence([587.33, 880, 1174.66], 0.045, 0.11, "triangle", 0.54);
+      } else if (quality === "good") {
+        core.playSequence([440, 659.25], 0.05, 0.09, "triangle", 0.44);
+      } else {
+        core.playTone({
+          freq: 260,
+          endFreq: 165,
+          duration: 0.11,
+          stopPad: 0.01,
+          type: "sawtooth",
+          peakGain: 0.38,
+        });
+      }
+    },
+
+    playCookComplete: (grade: "istimewa" | "lezat" | "matang") => {
+      if (grade === "istimewa") {
+        core.playSequence([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.065, 0.18, "triangle", 0.66);
+      } else if (grade === "lezat") {
+        core.playSequence([440, 554.37, 659.25, 880], 0.065, 0.14, "triangle", 0.54);
+      } else {
+        core.playSequence([392, 523.25], 0.07, 0.12, "sine", 0.46);
+      }
+    },
   };
 }

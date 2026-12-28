@@ -5,16 +5,21 @@ import * as THREE from "three";
 import {
   RpgArrowUpIcon,
   RpgBenchIcon,
+  RpgCampfireIcon,
   RpgCloseIcon,
   RpgFishIcon,
   RpgFootprintsIcon,
+  RpgSkilletIcon,
 } from "../ui/JuroRpgIcons";
+import { LandmarkActionMenuCard } from "./viewport/LandmarkActionMenuCard";
 import type { TimeThemeConfig } from "../../utils/timeOfDay";
 import {
   JURO_BENCH_POS,
+  JURO_CAMPFIRE_POS,
   JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
   clampToCircularWorld,
+  groundHeightAt,
 } from "../../engine/world/mapTerrain";
 import { createPixelTextureSet } from "./environment/pixelTextures";
 import { buildRetroWorld, type BuiltWorld } from "./environment/mapWorldBuilder";
@@ -34,12 +39,16 @@ interface OutdoorEnvironmentProps {
   theme: TimeThemeConfig;
   weather?: WeatherMode;
   isRaining?: boolean;
+  isPaused?: boolean;
   graphicsProfile?: GraphicsProfile;
   introActive?: boolean;
   introProgressRef?: React.RefObject<number>;
   onOpenShop?: () => void;
   onOpenMine?: () => void;
+  isCampfireMenuOpen?: boolean;
   onOpenCampfire?: () => void;
+  onStartCampfire?: () => void;
+  onCloseCampfireMenu?: () => void;
   onBedClick?: () => void;
   isBenchMenuOpen?: boolean;
   onBenchClick?: () => void;
@@ -62,6 +71,9 @@ interface OutdoorEnvironmentProps {
   onFarmPlotClick?: (plotId: number) => void;
   onCloseFarmPlotMenu?: () => void;
   onSeedNpcClick?: () => void;
+  isSeedNpcMenuOpen?: boolean;
+  onStartSeedShop?: () => void;
+  onCloseSeedNpcMenu?: () => void;
 }
 
 export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
@@ -69,10 +81,14 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     theme,
     weather = "clear",
     isRaining: isRainingProp,
+    isPaused = false,
     graphicsProfile,
     onOpenShop,
     onOpenMine,
+    isCampfireMenuOpen = false,
     onOpenCampfire,
+    onStartCampfire,
+    onCloseCampfireMenu,
     onBedClick,
     isBenchMenuOpen = false,
     onBenchClick,
@@ -95,19 +111,17 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     onFarmPlotClick,
     onCloseFarmPlotMenu,
     onSeedNpcClick,
+    isSeedNpcMenuOpen = false,
+    onStartSeedShop,
+    onCloseSeedNpcMenu,
     introActive = false,
     introProgressRef,
   }) => {
-    const [farmNowMs, setFarmNowMs] = useState(() => Date.now());
     const waterAllPlotsForRain = useFarmStore((s) => s.waterAllPlotsForRain);
-
-    useEffect(() => {
-      if (introActive) return;
-      const timer = window.setInterval(() => {
-        setFarmNowMs(Date.now());
-      }, 1000);
-      return () => window.clearInterval(timer);
-    }, [introActive]);
+    const campfireGroundY = useMemo(
+      () => groundHeightAt(JURO_CAMPFIRE_POS.x, JURO_CAMPFIRE_POS.z),
+      []
+    );
 
     useEffect(() => {
       if (isRainingProp || isRainingWeather(weather)) {
@@ -115,7 +129,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       }
     }, [isRainingProp, weather, waterAllPlotsForRain]);
     const [hoveredLandmark, setHoveredLandmark] = useState<
-      "none" | "bed" | "bench" | "trampoline" | "fishing_pier"
+      "none" | "bed" | "bench" | "trampoline" | "fishing_pier" | "campfire"
     >("none");
 
     const gl = useThree((s) => s.gl);
@@ -130,19 +144,27 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     const isSnowWorld =
       weather === "salju" || (isSnowSeasonDate() && weather !== "hujan");
 
+    // Keep procedural pixel textures alive across world tier/weather rebuilds to avoid re-allocating 18 canvases
+    const textures = useMemo(() => createPixelTextureSet(), []);
+
+    useEffect(() => {
+      return () => {
+        textures.dispose();
+      };
+    }, [textures]);
+
     // Build the complete 3D Storybook world with pixel-art canvas textures scaled to graphics profile
-    const { group, textures, built } = useMemo(() => {
+    const { group, built } = useMemo(() => {
       const g = new THREE.Group();
-      const tex = createPixelTextureSet();
-      const b = buildRetroWorld(g, tex, {
+      const b = buildRetroWorld(g, textures, {
         terrainSegments,
         shadowsEnabled,
         maxPointLights,
         rainCount,
         isSnowWorld,
       });
-      return { group: g, textures: tex, built: b };
-    }, [terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld]);
+      return { group: g, built: b };
+    }, [textures, terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld]);
 
     useEffect(() => {
       const maxSupported =
@@ -156,10 +178,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       worldRef.current = built;
       return () => {
         built.dispose();
-        textures.dispose();
         worldRef.current = null;
       };
-    }, [built, textures]);
+    }, [built]);
 
     // Manage mouse cursor on landmark hover
     useEffect(() => {
@@ -264,7 +285,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     const handlePointerOver = useCallback((e: ThreeEvent<PointerEvent>) => {
       const id = e.object.userData?.landmarkId;
-      if (id === "trampoline" || id === "fishing_pier") {
+      if (id === "trampoline" || id === "fishing_pier" || id === "campfire") {
         e.stopPropagation();
         setHoveredLandmark(id);
       }
@@ -287,7 +308,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     // 60fps frame loop for ambient animations (koi, ducks, ripples, rain, lanterns, water caustics)
     useFrame((state, delta) => {
-      if (!worldRef.current) return;
+      if (isPaused || !worldRef.current) return;
       const dt = Math.min(delta, 0.1);
       const elapsed = state.clock.elapsedTime;
       const { kois, rain, lanternLights, lanternBulbs, lanternGlows } = worldRef.current;
@@ -510,10 +531,13 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         {/* 3D Farm "Kebun Lembah" + Bibi Flora Seed NPC */}
         {!introActive && (
           <Farm3DGroup
-            nowMs={farmNowMs}
+            isPaused={isPaused}
             selectedPlotId={selectedFarmPlotId}
             onPlotClick={(plotId) => onFarmPlotClick?.(plotId)}
             onSeedNpcClick={() => onSeedNpcClick?.()}
+            isSeedNpcMenuOpen={isSeedNpcMenuOpen}
+            onStartSeedShop={onStartSeedShop}
+            onCloseSeedNpcMenu={onCloseSeedNpcMenu}
             shadowsEnabled={shadowsEnabled}
           />
         )}
@@ -521,11 +545,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         {!introActive && selectedFarmPlotId !== null && (
           <FarmPlotMenu
             plotId={selectedFarmPlotId}
-            nowMs={farmNowMs}
             isRaining={weatherFlags.isRaining}
             isNight={weatherFlags.isNight}
             onClose={() => onCloseFarmPlotMenu?.()}
-            onOpenSeedShop={() => onSeedNpcClick?.()}
+            onOpenSeedShop={() => (onStartSeedShop ?? onSeedNpcClick)?.()}
           />
         )}
 
@@ -664,7 +687,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 <div className="flex items-center gap-1.5">
                   <RpgFishIcon size={16} />
                   <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white">
-             Pemancingan     
+                    Pemancingan
                   </span>
                 </div>
                 <button
@@ -685,6 +708,28 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 Memancing
               </button>
             </div>
+          </Html>
+        )}
+
+        {/* 3D Contextual Menu for Campfire (Api Unggun) */}
+        {isCampfireMenuOpen && (
+          <Html
+            position={[JURO_CAMPFIRE_POS.x, campfireGroundY + 2.15, JURO_CAMPFIRE_POS.z]}
+            center
+            zIndexRange={[80, 0]}
+            style={{ pointerEvents: "none" }}
+          >
+            <LandmarkActionMenuCard
+              menuId="campfire"
+              headerIcon={<RpgCampfireIcon size={17} />}
+              title="Api Unggun"
+              closeLabel="Tutup menu api unggun"
+              onClose={() => onCloseCampfireMenu?.()}
+              actionIcon={<RpgSkilletIcon size={15} />}
+              actionLabel="Memasak"
+              actionColorClass="bg-orange-600 hover:bg-orange-700 text-white"
+              onAction={() => onStartCampfire?.()}
+            />
           </Html>
         )}
       </group>

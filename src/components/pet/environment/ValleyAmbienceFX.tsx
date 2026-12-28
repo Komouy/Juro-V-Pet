@@ -40,6 +40,7 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
   const fireflyRef = useRef<THREE.Points>(null);
 
   const snowData = useMemo(() => {
+    if (!isSnowing) return null;
     const rnd = seededRandom(42071);
     const positions = new Float32Array(snowCount * 3);
     const speeds = new Float32Array(snowCount);
@@ -56,9 +57,10 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     return { geometry, positions, speeds, drifts };
-  }, [snowCount]);
+  }, [isSnowing, snowCount]);
 
   const fireflyData = useMemo(() => {
+    if (!showFireflies) return null;
     const rnd = seededRandom(91337);
     const positions = new Float32Array(fireflyCount * 3);
     const baseY = new Float32Array(fireflyCount);
@@ -78,26 +80,28 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     return { geometry, positions, baseY, phases };
-  }, [fireflyCount]);
+  }, [showFireflies, fireflyCount]);
 
   useEffect(() => {
+    const geo = snowData?.geometry;
     return () => {
-      snowData.geometry.dispose();
+      geo?.dispose();
     };
-  }, [snowData.geometry]);
+  }, [snowData]);
 
   useEffect(() => {
+    const geo = fireflyData?.geometry;
     return () => {
-      fireflyData.geometry.dispose();
+      geo?.dispose();
     };
-  }, [fireflyData.geometry]);
+  }, [fireflyData]);
 
   useFrame((state, delta) => {
     if (isPaused) return;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    if (isSnowing && snowRef.current) {
+    if (isSnowing && snowData && snowRef.current) {
       const attr = snowRef.current.geometry.getAttribute("position") as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       const { speeds, drifts } = snowData;
@@ -112,7 +116,7 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
       attr.needsUpdate = true;
     }
 
-    if (showFireflies && fireflyRef.current) {
+    if (showFireflies && fireflyData && fireflyRef.current) {
       const attr = fireflyRef.current.geometry.getAttribute("position") as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       const { baseY, phases } = fireflyData;
@@ -125,9 +129,11 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
     }
   });
 
+  if (!snowData && !fireflyData) return null;
+
   return (
     <group>
-      {isSnowing && (
+      {isSnowing && snowData && (
         <points ref={snowRef} geometry={snowData.geometry} frustumCulled={false}>
           <pointsMaterial
             color="#f8fafc"
@@ -139,7 +145,7 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
           />
         </points>
       )}
-      {showFireflies && (
+      {showFireflies && fireflyData && (
         <points ref={fireflyRef} geometry={fireflyData.geometry} frustumCulled={false}>
           <pointsMaterial
             color="#fde68a"

@@ -285,6 +285,7 @@ export const MiningPage: React.FC = () => {
       if (
         crystal.id === "emerald" ||
         crystal.id === "amethyst" ||
+        crystal.id === "diamond" ||
         result.gotBonus
       ) {
         triggerBoardShake();
@@ -295,7 +296,12 @@ export const MiningPage: React.FC = () => {
         setHighlightedCrystal((curr) => (curr === crystal.id ? null : curr));
       }, 360);
 
-      if (crystal.id === "emerald" || crystal.id === "amethyst" || result.gotBonus) {
+      if (
+        crystal.id === "emerald" ||
+        crystal.id === "amethyst" ||
+        crystal.id === "diamond" ||
+        result.gotBonus
+      ) {
         useCaregiverStore.getState().recordAction(
           "interaction",
           `Menemukan ${result.qty}× ${crystal.name} di Tambang Lantai ${mineFloor}!`,
@@ -724,26 +730,36 @@ export const MiningPage: React.FC = () => {
                 const count = crystals[c.id] ?? 0;
                 const locked = mineFloor < c.minFloor && count === 0;
                 const isPopping = highlightedCrystal === c.id;
+                const isDiamond = c.id === "diamond";
                 return (
                   <div
                     key={c.id}
-                    className={`p-2.5 rounded-[4px] border-2 bg-[#EFE9DC] dark:bg-[#101114] flex items-center gap-2.5 transition-all ${
+                    className={`p-2.5 rounded-[4px] border-2 bg-[#EFE9DC] dark:bg-[#101114] flex items-center justify-between gap-2.5 transition-all ${
+                      isDiamond ? "col-span-2" : ""
+                    } ${
                       isPopping
                         ? "animate-mine-pouch border-juro-orange"
+                        : isDiamond
+                        ? "border-cyan-600/80 dark:border-cyan-400/60"
                         : "border-charcoal/75 dark:border-[#3F424E]"
                     } ${locked ? "opacity-55" : ""}`}
                   >
-                    <div className="w-10 h-10 rounded-[3px] bg-[#FDFBF7] dark:bg-[#1E2028] border border-charcoal/40 dark:border-[#3F424E] flex items-center justify-center shrink-0">
-                      <ItemIllustration id={c.illustrationId} size={28} />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-10 h-10 rounded-[3px] bg-[#FDFBF7] dark:bg-[#1E2028] border border-charcoal/40 dark:border-[#3F424E] flex items-center justify-center shrink-0">
+                        <ItemIllustration id={c.illustrationId} size={28} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-charcoal dark:text-white truncate">
+                          {c.name.replace("Kristal ", "")}
+                        </p>
+                        <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400">
+                          {c.sellPrice} koin
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-charcoal dark:text-white truncate">
-                        {c.name.replace("Kristal ", "")}
-                      </p>
-                      <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400">
-                        {c.sellPrice} koin
-                      </p>
-                    </div>
+                    <span className="font-mono-hud text-xs font-bold text-charcoal dark:text-white shrink-0">
+                      {count}
+                    </span>
                   </div>
                 );
               })}
