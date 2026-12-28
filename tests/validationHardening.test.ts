@@ -79,7 +79,8 @@ describe("Validation & Persistence Hardening", () => {
     expect(cooked).toBe(true);
 
     const remainingFish = useGameStore.getState().caughtFish;
-    expect(remainingFish["mas-lembah"]).toBeUndefined();
+    expect(remainingFish["mas-lembah"]?.count).toBe(0);
+    expect(remainingFish["mas-lembah"]?.bestWeight).toBe(1.1);
     expect(remainingFish["iwak-tempe"]?.count).toBe(1);
   });
 
