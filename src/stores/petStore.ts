@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { PetMood, PetBehaviorState, PetAttributes, FoodItem, ToyItem } from "../types/pet";
 import { soundEffects } from "../engine/audio/soundEffects";
+import { SHOP_FOODS, SHOP_TOYS } from "../data/economyCatalog";
 import {
   POST_NAP_DAYTIME_ENERGY_FLOOR,
   getLocalDateKey,
@@ -9,56 +10,22 @@ import {
   isStatAtOneBar,
 } from "../domain/pet/circadianSchedule";
 
-export const DEFAULT_FOODS: FoodItem[] = [
-  {
-    id: "honey-drop",
-    name: "Tetes Madu Hangat",
-    desc: "Sirup madu kental manis alami, cepat diserap jeli.",
-    hungerRestore: 20,
-    happinessGain: 8,
-    energyGain: 5,
-    xpReward: 15,
-  },
-  {
-    id: "orange-slice",
-    name: "Irisan Jeruk Manis",
-    desc: "Camilan citrus segar kaya rasa oranye khas Juro.",
-    hungerRestore: 30,
-    happinessGain: 12,
-    energyGain: 10,
-    xpReward: 25,
-  },
-  {
-    id: "melon-cubes",
-    name: "Potongan Melon Embun",
-    desc: "Segar dan renyah, camilan mewah penyejuk suasana.",
-    hungerRestore: 40,
-    happinessGain: 18,
-    energyGain: 15,
-    xpReward: 35,
-  },
-];
+const DEFAULT_FOOD_IDS = ["honey-drop", "orange-slice", "melon-cubes"] as const;
+const DEFAULT_TOY_IDS = ["bounce-ball", "bubble-blower"] as const;
 
-export const DEFAULT_TOYS: ToyItem[] = [
-  {
-    id: "bounce-ball",
-    name: "Bola Pantul Karet",
-    desc: "Melompat tinggi saat dilempar, melatih refleks Juro.",
-    happinessGain: 20,
-    affectionGain: 8,
-    energyCost: 12,
-    xpReward: 20,
-  },
-  {
-    id: "bubble-blower",
-    name: "Peniup Gelembung Sabun",
-    desc: "Menciptakan gelembung pelangi yang bisa dikejar Juro.",
-    happinessGain: 25,
-    affectionGain: 12,
-    energyCost: 15,
-    xpReward: 30,
-  },
-];
+export const DEFAULT_FOODS: FoodItem[] = DEFAULT_FOOD_IDS.flatMap((id) => {
+  const match = SHOP_FOODS.find((f) => f.id === id);
+  if (!match) return [];
+  const { price: _price, ...food } = match;
+  return [food];
+});
+
+export const DEFAULT_TOYS: ToyItem[] = DEFAULT_TOY_IDS.flatMap((id) => {
+  const match = SHOP_TOYS.find((t) => t.id === id);
+  if (!match) return [];
+  const { price: _price, ...toy } = match;
+  return [toy];
+});
 
 export interface EvolutionAlertData {
   stageNumber: 2 | 3;

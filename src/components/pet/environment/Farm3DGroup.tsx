@@ -6,7 +6,9 @@ import {
   FARM_PLOT_OFFSETS,
   FARM_ROT_Y,
   JURO_FARM_POS,
+  JURO_SEED_NPC_POS,
   SEED_NPC_LOCAL_OFFSET,
+  farmLocalToWorld,
   groundHeightAt,
 } from "../../../engine/world/mapTerrain";
 import {
@@ -447,7 +449,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
     }, [shared]);
 
     const npcBodyRef = useRef<THREE.Group>(null);
-    const pointerDownRef = useRef<{ x: number; y: number; time: number; isTouch: boolean } | null>(null);
+    const plotPointerDownRef = useRef<{ x: number; y: number; time: number; isTouch: boolean } | null>(null);
     const [hoveredTarget, setHoveredTarget] = useState(false);
 
     useEffect(() => {
@@ -456,7 +458,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
         document.body.style.cursor = "pointer";
       }
       return () => {
-        if (hoveredTarget) {
+        if (hoveredTarget && document.body.style.cursor === "pointer") {
           document.body.style.cursor = "auto";
         }
       };
@@ -464,6 +466,18 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
 
     const farmBaseY = useMemo(
       () => groundHeightAt(JURO_FARM_POS.x, JURO_FARM_POS.z),
+      []
+    );
+    const seedNpcGroundY = useMemo(
+      () => groundHeightAt(JURO_SEED_NPC_POS.x, JURO_SEED_NPC_POS.z),
+      []
+    );
+    const floraWorldPavers = useMemo(
+      () =>
+        [1.65, 2.45, 3.25, 4.05].map((lz) => {
+          const wp = farmLocalToWorld(SEED_NPC_LOCAL_OFFSET.x, lz);
+          return { x: wp.x, y: groundHeightAt(wp.x, wp.z) + 0.035, z: wp.z };
+        }),
       []
     );
 
@@ -475,8 +489,8 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
       npcBodyRef.current.position.y = 0.58 + Math.abs(Math.sin(t * 1.3)) * 0.04;
     });
 
-    const handlePointerDown = useCallback((e: ThreeEvent<PointerEvent>) => {
-      pointerDownRef.current = {
+    const handlePlotPointerDown = useCallback((e: ThreeEvent<PointerEvent>) => {
+      plotPointerDownRef.current = {
         x: e.nativeEvent.clientX,
         y: e.nativeEvent.clientY,
         time: Date.now(),
@@ -484,32 +498,49 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
       };
     }, []);
 
-    const isCleanTap = useCallback((e: ThreeEvent<MouseEvent>): boolean => {
-      if (e.nativeEvent.button !== 0) return false;
-      const start = pointerDownRef.current;
-      if (!start) return true;
-      const dist = Math.hypot(
-        e.nativeEvent.clientX - start.x,
-        e.nativeEvent.clientY - start.y
-      );
-      const elapsed = Date.now() - start.time;
-      const maxSlop = start.isTouch ? 24 : 12;
-      return dist <= maxSlop && elapsed <= 1200;
-    }, []);
+    const isCleanTap = useCallback(
+      (
+        e: ThreeEvent<MouseEvent>,
+        startRef: React.MutableRefObject<{ x: number; y: number; time: number; isTouch: boolean } | null>
+      ): boolean => {
+        if (e.nativeEvent.button !== undefined && e.nativeEvent.button !== 0) return false;
+        const start = startRef.current;
+        startRef.current = null;
+        if (!start) return true;
+        const dist = Math.hypot(
+          e.nativeEvent.clientX - start.x,
+          e.nativeEvent.clientY - start.y
+        );
+        const elapsed = Date.now() - start.time;
+        const maxSlop = start.isTouch ? 24 : 12;
+        return dist <= maxSlop && elapsed <= 1200;
+      },
+      []
+    );
 
     const handlePlotPointerClick = (plotId: number) => (e: ThreeEvent<MouseEvent>) => {
-      if (!isCleanTap(e)) return;
+      if (!isCleanTap(e, plotPointerDownRef)) return;
       e.stopPropagation();
       onPlotClick(plotId);
     };
 
-    const handleNpcPointerClick = (e: ThreeEvent<MouseEvent>) => {
-      if (!isCleanTap(e)) return;
-      e.stopPropagation();
-      onSeedNpcClick();
-    };
+    const handleNpcPointerClick = useCallback(
+      (e: ThreeEvent<MouseEvent>) => {
+        if (e.nativeEvent.button !== undefined && e.nativeEvent.button !== 0) return;
+        const isTouch =
+          typeof PointerEvent !== "undefined" &&
+          e.nativeEvent instanceof PointerEvent &&
+          e.nativeEvent.pointerType === "touch";
+        const maxDelta = isTouch ? 26 : 14;
+        if (e.delta > maxDelta) return;
+        e.stopPropagation();
+        onSeedNpcClick();
+      },
+      [onSeedNpcClick]
+    );
 
     return (
+      <>
       <group
         name="KebunLembah"
         position={[JURO_FARM_POS.x, farmBaseY, JURO_FARM_POS.z]}
@@ -684,7 +715,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
                   material={soilMat}
                   receiveShadow={shadowsEnabled}
                   userData={{ farmPlotId: idx }}
-                  onPointerDown={handlePointerDown}
+                  onPointerDown={handlePlotPointerDown}
                   onPointerOver={(e) => {
                     e.stopPropagation();
                     setHoveredTarget(true);
@@ -724,95 +755,42 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
 
         {/* === BIBI FLORA: SEED NPC & STALL (Aligned straight with Farm terrace) === */}
         <group
+          name="BibiFloraStall"
           position={[SEED_NPC_LOCAL_OFFSET.x, 0, SEED_NPC_LOCAL_OFFSET.z]}
           scale={1.32}
+          onClick={handleNpcPointerClick}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHoveredTarget(true);
+          }}
+          onPointerOut={() => setHoveredTarget(false)}
         >
           {/* Solid foundation skirt matching farm deck height */}
           <mesh position={[0, -0.18, 0.28]} receiveShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[2.35, 0.6, 1.9]} />
             <meshStandardMaterial color="#7a5c3c" roughness={0.96} />
           </mesh>
-          <mesh position={[0, 0.06, 0.28]} receiveShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.06, 0.28]} receiveShadow={shadowsEnabled}>
             <boxGeometry args={[2.3, 0.14, 1.85]} />
             <meshStandardMaterial color="#8f754f" roughness={0.95} />
           </mesh>
 
-          {/* Invisible comfortable click hitbox for Bibi Flora */}
+          {/* Invisible comfortable click hitbox for Bibi Flora (material.visible=false still raycasts cleanly) */}
           <mesh
-            position={[0, 0.95, 0.1]}
+            position={[0, 1.05, 0.18]}
             userData={{ landmarkId: "seed_npc" }}
-            onPointerDown={handlePointerDown}
-            onPointerOver={(e) => {
-              e.stopPropagation();
-              setHoveredTarget(true);
-            }}
-            onPointerOut={() => setHoveredTarget(false)}
-            onClick={handleNpcPointerClick}
           >
-            <boxGeometry args={[2.2, 2.2, 1.9]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            <boxGeometry args={[2.45, 2.5, 2.2]} />
+            <meshBasicMaterial visible={false} />
           </mesh>
 
-          {/* Crisp retro RPG nameplate or anchored 3D navigation card above Bibi Flora */}
-          {isSeedNpcMenuOpen ? (
-            <Html
-              position={[0, 2.22, 0.34]}
-              center
-              zIndexRange={[80, 0]}
-              style={{ pointerEvents: "none" }}
-            >
-              <LandmarkActionMenuCard
-                menuId="bibi-flora"
-                headerIcon={<RpgFloraNpcIcon size={17} />}
-                title="Bibi Flora"
-                closeLabel="Tutup menu Bibi Flora"
-                onClose={() => onCloseSeedNpcMenu?.()}
-                actionIcon={<RpgSproutIcon size={15} />}
-                actionLabel="Kios Benih"
-                actionColorClass="bg-emerald-600 hover:bg-emerald-700 text-white"
-                onAction={() => onStartSeedShop?.()}
-              />
-            </Html>
-          ) : (
-            <Html
-              position={[0, 2.22, 0.34]}
-              center
-              zIndexRange={[10, 0]}
-              style={{ pointerEvents: "none" }}
-            >
-              <button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSeedNpcClick();
-                }}
-                className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange whitespace-nowrap select-none"
-              >
-                <RpgFloraNpcIcon size={13} />
-                <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
-                  Bibi Flora
-                </span>
-              </button>
-            </Html>
-          )}
-
-          {/* Stepping pavers leading directly to Bibi Flora's front counter */}
-          {[1.38, 1.92, 2.46].map((pz, idx) => (
-            <mesh
-              key={`flora-paver-${idx}`}
-              position={[0, -0.02 - idx * 0.015, pz]}
-              scale={1 / 1.32}
-              geometry={shared.geos.paver}
-              material={shared.mats.paver}
-              receiveShadow={shadowsEnabled}
-              raycast={NOOP_RAYCAST}
-            />
-          ))}
-
-          {/* Warm hanging canopy lantern bulb keeping Bibi Flora's stall lit at night */}
+          {/* Warm hanging canopy lantern bulb clearly visible below front lip of awning */}
+          <mesh position={[0, 1.81, 0.92]} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.018, 0.018, 0.22, 6]} />
+            <meshBasicMaterial color="#27272a" />
+          </mesh>
           <mesh
-            position={[0, 1.84, 0.58]}
+            position={[0, 1.66, 0.92]}
             geometry={shared.geos.stallBulb}
             material={shared.mats.stallBulb}
             raycast={NOOP_RAYCAST}
@@ -823,26 +801,25 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             position={[0, 0.4, 0.66]}
             castShadow={shadowsEnabled}
             receiveShadow={shadowsEnabled}
-            raycast={NOOP_RAYCAST}
           >
             <boxGeometry args={[1.75, 0.64, 0.56]} />
             <meshStandardMaterial color="#9c6644" roughness={0.85} />
           </mesh>
-          <mesh position={[0, 0.74, 0.66]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.74, 0.66]}>
             <boxGeometry args={[1.88, 0.08, 0.66]} />
             <meshStandardMaterial color="#ddb892" roughness={0.82} />
           </mesh>
 
           {/* Seed bags on counter */}
-          <mesh position={[-0.45, 0.88, 0.68]} raycast={NOOP_RAYCAST}>
+          <mesh position={[-0.45, 0.88, 0.68]}>
             <boxGeometry args={[0.26, 0.24, 0.2]} />
             <meshStandardMaterial color="#ef4444" roughness={0.75} />
           </mesh>
-          <mesh position={[0, 0.88, 0.68]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.88, 0.68]}>
             <boxGeometry args={[0.26, 0.24, 0.2]} />
             <meshStandardMaterial color="#22c55e" roughness={0.75} />
           </mesh>
-          <mesh position={[0.45, 0.88, 0.68]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0.45, 0.88, 0.68]}>
             <boxGeometry args={[0.26, 0.24, 0.2]} />
             <meshStandardMaterial color="#a855f7" roughness={0.75} />
           </mesh>
@@ -860,7 +837,6 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             position={[0, 2.06, 0.36]}
             rotation={[0.22, 0, 0]}
             castShadow={shadowsEnabled}
-            raycast={NOOP_RAYCAST}
           >
             <boxGeometry args={[2.0, 0.14, 1.35]} />
             <meshStandardMaterial color="#16a34a" roughness={0.72} />
@@ -868,7 +844,6 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
           <mesh
             position={[0, 2.08, 0.36]}
             rotation={[0.22, 0, 0]}
-            raycast={NOOP_RAYCAST}
           >
             <boxGeometry args={[0.65, 0.15, 1.36]} />
             <meshStandardMaterial color="#fef3c7" roughness={0.75} />
@@ -876,12 +851,12 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
 
           {/* Bibi Flora Body (Yellow Juro-like Chubby Slime + Straw Hat) */}
           <group ref={npcBodyRef} position={[0, 0.64, -0.02]}>
-            <mesh scale={[1.15, 0.92, 1.05]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+            <mesh scale={[1.15, 0.92, 1.05]} castShadow={shadowsEnabled}>
               <sphereGeometry args={[0.56, 20, 16]} />
               <meshStandardMaterial
                 color="#facc15"
                 emissive="#eab308"
-                emissiveIntensity={0.08}
+                emissiveIntensity={0.2}
                 roughness={0.22}
                 metalness={0.04}
               />
@@ -913,13 +888,23 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
 
             {/* Straw Hat (Topi Jerami) */}
             <group position={[0, 0.44, -0.02]} rotation={[-0.08, 0, 0]}>
-              <mesh raycast={NOOP_RAYCAST}>
+              <mesh>
                 <cylinderGeometry args={[0.78, 0.82, 0.07, 18]} />
-                <meshStandardMaterial color="#eab308" roughness={0.85} />
+                <meshStandardMaterial
+                  color="#eab308"
+                  emissive="#ca8a04"
+                  emissiveIntensity={0.14}
+                  roughness={0.85}
+                />
               </mesh>
-              <mesh position={[0, 0.19, 0]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0, 0.19, 0]}>
                 <cylinderGeometry args={[0.38, 0.44, 0.32, 16]} />
-                <meshStandardMaterial color="#f59e0b" roughness={0.85} />
+                <meshStandardMaterial
+                  color="#f59e0b"
+                  emissive="#d97706"
+                  emissiveIntensity={0.14}
+                  roughness={0.85}
+                />
               </mesh>
               <mesh position={[0, 0.07, 0]} raycast={NOOP_RAYCAST}>
                 <cylinderGeometry args={[0.45, 0.45, 0.07, 16]} />
@@ -929,6 +914,60 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
           </group>
         </group>
       </group>
+
+      {/* World-space stepping stone path connecting Bibi Flora's counter straight to the sandy trail */}
+      {floraWorldPavers.map((paver, idx) => (
+        <mesh
+          key={`flora-world-paver-${idx}`}
+          position={[paver.x, paver.y, paver.z]}
+          geometry={shared.geos.paver}
+          material={shared.mats.paver}
+          receiveShadow={shadowsEnabled}
+          raycast={NOOP_RAYCAST}
+        />
+      ))}
+
+      {/* World-space RPG nameplate / contextual card above Bibi Flora (matches ValleyVisitor3D) */}
+      <Html
+        position={[
+          JURO_SEED_NPC_POS.x,
+          seedNpcGroundY + (isSeedNpcMenuOpen ? 3.35 : 3.15),
+          JURO_SEED_NPC_POS.z,
+        ]}
+        center
+        zIndexRange={isSeedNpcMenuOpen ? [80, 0] : [20, 0]}
+        style={{ pointerEvents: "none" }}
+      >
+        {isSeedNpcMenuOpen ? (
+          <LandmarkActionMenuCard
+            menuId="bibi-flora"
+            headerIcon={<RpgFloraNpcIcon size={17} />}
+            title="Bibi Flora"
+            closeLabel="Tutup menu Bibi Flora"
+            onClose={() => onCloseSeedNpcMenu?.()}
+            actionIcon={<RpgSproutIcon size={15} />}
+            actionLabel="Kios Benih"
+            actionColorClass="bg-emerald-600 hover:bg-emerald-700 text-white"
+            onAction={() => onStartSeedShop?.()}
+          />
+        ) : (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSeedNpcClick();
+            }}
+            className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange whitespace-nowrap select-none"
+          >
+            <RpgFloraNpcIcon size={13} />
+            <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
+              Bibi Flora
+            </span>
+          </button>
+        )}
+      </Html>
+      </>
     );
   }
 );

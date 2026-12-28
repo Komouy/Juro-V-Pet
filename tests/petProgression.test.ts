@@ -37,26 +37,26 @@ describe("Virtual Pet Core & Progression", () => {
   });
 
   it("feedWithItem applies food-specific bonuses and adds XP", () => {
-    const melon = DEFAULT_FOODS[2]; // Potongan Melon Embun (+40 hunger, +18 happiness, +15 energy, +35 xp)
+    const melon = DEFAULT_FOODS[2]; // Potongan Melon Embun (synced from SHOP_FOODS)
     usePetStore.getState().feedWithItem(melon);
 
     const state = usePetStore.getState();
-    expect(state.hunger).toBe(90); // 50 + 40
-    expect(state.happiness).toBe(68); // 50 + 18
-    expect(state.energy).toBe(65); // 50 + 15
-    expect(state.xp).toBe(35);
+    expect(state.hunger).toBe(50 + melon.hungerRestore);
+    expect(state.happiness).toBe(50 + melon.happinessGain);
+    expect(state.energy).toBe(50 + (melon.energyGain ?? 0));
+    expect(state.xp).toBe(melon.xpReward);
     expect(state.currentState).toBe("eating");
   });
 
   it("playWithItem applies toy bonuses and reduces energy", () => {
-    const ball = DEFAULT_TOYS[0]; // Bola Pantul (+20 happy, +8 affection, -12 energy, +20 xp)
+    const ball = DEFAULT_TOYS[0]; // Bola Pantul Karet (synced from SHOP_TOYS)
     usePetStore.getState().playWithItem(ball);
 
     const state = usePetStore.getState();
-    expect(state.happiness).toBe(70);
-    expect(state.affection).toBe(58);
-    expect(state.energy).toBe(38); // 50 - 12
-    expect(state.xp).toBe(20);
+    expect(state.happiness).toBe(50 + ball.happinessGain);
+    expect(state.affection).toBe(50 + ball.affectionGain);
+    expect(state.energy).toBe(50 - ball.energyCost);
+    expect(state.xp).toBe(ball.xpReward);
     expect(state.currentState).toBe("play");
   });
 

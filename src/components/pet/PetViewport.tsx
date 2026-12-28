@@ -471,30 +471,33 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   );
 
   const handleStartSeedShop = useCallback(() => {
+    cancelPendingFarmWalk();
     setIsSeedNpcMenuOpen(false);
     useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
     walkJuroThenPrepare(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z, 2.2, () => {
       setIsSeedShopOpen(true);
     });
-  }, [walkJuroThenPrepare]);
+  }, [cancelPendingFarmWalk, walkJuroThenPrepare]);
 
   const handleStartCampfire = useCallback(() => {
+    cancelPendingFarmWalk();
     setIsCampfireMenuOpen(false);
     useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
     walkJuroThenPrepare(JURO_CAMPFIRE_POS.x + 2.2, JURO_CAMPFIRE_POS.z, 2.1, () => {
       setIsCampfireOpen(true);
     });
-  }, [walkJuroThenPrepare]);
+  }, [cancelPendingFarmWalk, walkJuroThenPrepare]);
 
   const handleStartVisitorTrade = useCallback(
     (visitor: VisitorSpec) => {
+      cancelPendingFarmWalk();
       setOpenVisitorMenuId(null);
       useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
       const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
       const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
       walkJuroThenPrepare(standX, standZ, 2.0, () => setActiveVisitor(visitor));
     },
-    [walkJuroThenPrepare]
+    [cancelPendingFarmWalk, walkJuroThenPrepare]
   );
 
   const handleCloseChatAndMenu = useCallback(() => {
@@ -514,100 +517,89 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     landmarks.setIsPierMenuOpen(false);
   }, [landmarks]);
 
-  const handleCampfireClick = useCallback(() => {
-    if (isFishingOpenRef.current) return;
-    setShowStatDetails(false);
-    setActiveTray("none");
-    setIsChatOpen(false);
-    closeJuroMenu();
-    setSelectedFarmPlotId(null);
-    landmarks.setIsBenchMenuOpen(false);
-    landmarks.setIsTrampolineMenuOpen(false);
-    landmarks.setIsPierMenuOpen(false);
-    setIsSeedNpcMenuOpen(false);
-    setOpenVisitorMenuId(null);
-
-    const dismissed = lastOutsideDismissedMenuRef.current;
-    if (dismissed && dismissed.id === "campfire" && Date.now() - dismissed.at < 350) {
-      lastOutsideDismissedMenuRef.current = null;
-      soundEffects.playDismiss();
-      setIsCampfireMenuOpen(false);
-      return;
-    }
-
-    setIsCampfireMenuOpen((prev) => {
-      if (prev) {
-        soundEffects.playDismiss();
-        return false;
-      }
-      soundEffects.playPop();
-      return true;
-    });
-  }, [closeJuroMenu, landmarks]);
-
-  const handleSeedNpcClick = useCallback(() => {
-    if (isFishingOpenRef.current) return;
-    setShowStatDetails(false);
-    setActiveTray("none");
-    setIsChatOpen(false);
-    closeJuroMenu();
-    setSelectedFarmPlotId(null);
-    landmarks.setIsBenchMenuOpen(false);
-    landmarks.setIsTrampolineMenuOpen(false);
-    landmarks.setIsPierMenuOpen(false);
-    setIsCampfireMenuOpen(false);
-    setOpenVisitorMenuId(null);
-
-    const dismissed = lastOutsideDismissedMenuRef.current;
-    if (dismissed && dismissed.id === "bibi-flora" && Date.now() - dismissed.at < 350) {
-      lastOutsideDismissedMenuRef.current = null;
-      soundEffects.playDismiss();
-      setIsSeedNpcMenuOpen(false);
-      return;
-    }
-
-    setIsSeedNpcMenuOpen((prev) => {
-      if (prev) {
-        soundEffects.playDismiss();
-        return false;
-      }
-      soundEffects.playPop();
-      return true;
-    });
-  }, [closeJuroMenu, landmarks]);
-
-  const handleVisitorClick = useCallback(
-    (visitor: VisitorSpec) => {
+  const toggleLandmarkMenu = useCallback(
+    (menuId: string, onToggle: (wasJustDismissed: boolean) => void) => {
       if (isFishingOpenRef.current) return;
       setShowStatDetails(false);
       setActiveTray("none");
       setIsChatOpen(false);
       closeJuroMenu();
-      setSelectedFarmPlotId(null);
+      cancelPendingFarmWalk();
       landmarks.setIsBenchMenuOpen(false);
       landmarks.setIsTrampolineMenuOpen(false);
       landmarks.setIsPierMenuOpen(false);
-      setIsCampfireMenuOpen(false);
-      setIsSeedNpcMenuOpen(false);
 
       const dismissed = lastOutsideDismissedMenuRef.current;
-      if (dismissed && dismissed.id === visitor.id && Date.now() - dismissed.at < 350) {
+      const wasJustDismissed = Boolean(
+        dismissed && dismissed.id === menuId && Date.now() - dismissed.at < 350
+      );
+      if (wasJustDismissed) {
         lastOutsideDismissedMenuRef.current = null;
         soundEffects.playDismiss();
-        setOpenVisitorMenuId(null);
+      }
+      onToggle(wasJustDismissed);
+    },
+    [closeJuroMenu, cancelPendingFarmWalk, landmarks]
+  );
+
+  const handleCampfireClick = useCallback(() => {
+    toggleLandmarkMenu("campfire", (wasJustDismissed) => {
+      setIsSeedNpcMenuOpen(false);
+      setOpenVisitorMenuId(null);
+      if (wasJustDismissed) {
+        setIsCampfireMenuOpen(false);
         return;
       }
-
-      setOpenVisitorMenuId((prev) => {
-        if (prev === visitor.id) {
+      setIsCampfireMenuOpen((prev) => {
+        if (prev) {
           soundEffects.playDismiss();
-          return null;
+          return false;
         }
         soundEffects.playPop();
-        return visitor.id;
+        return true;
+      });
+    });
+  }, [toggleLandmarkMenu]);
+
+  const handleSeedNpcClick = useCallback(() => {
+    toggleLandmarkMenu("bibi-flora", (wasJustDismissed) => {
+      setIsCampfireMenuOpen(false);
+      setOpenVisitorMenuId(null);
+      if (wasJustDismissed) {
+        setIsSeedNpcMenuOpen(false);
+        return;
+      }
+      setIsSeedNpcMenuOpen((prev) => {
+        if (prev) {
+          soundEffects.playDismiss();
+          return false;
+        }
+        soundEffects.playPop();
+        return true;
+      });
+    });
+  }, [toggleLandmarkMenu]);
+
+  const handleVisitorClick = useCallback(
+    (visitor: VisitorSpec) => {
+      toggleLandmarkMenu(visitor.id, (wasJustDismissed) => {
+        setIsCampfireMenuOpen(false);
+        setIsSeedNpcMenuOpen(false);
+        if (wasJustDismissed) {
+          setOpenVisitorMenuId(null);
+          return;
+        }
+        setOpenVisitorMenuId((prev) => {
+          if (prev === visitor.id) {
+            soundEffects.playDismiss();
+            return null;
+          }
+          soundEffects.playPop();
+          return visitor.id;
+        });
       });
     },
-    [closeJuroMenu, landmarks]
+    [toggleLandmarkMenu]
   );
 
   const handleCloseCampfireMenu = useCallback(() => {

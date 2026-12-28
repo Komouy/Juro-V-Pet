@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { RpgClockIcon, RpgCloseIcon, RpgCoinIcon } from "../ui/JuroRpgIcons";
 import { CoinGainBadge, type CoinGainEvent } from "../ui/CoinGainBadge";
 import { CropIllustration } from "./CropIllustration";
@@ -113,12 +114,12 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
     }
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Kios Benih Bibi Flora"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-black/55 select-none animate-fade-in"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-black/55 select-none animate-fade-in"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={() => {
         soundEffects.playDismiss();
@@ -359,4 +360,8 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 };

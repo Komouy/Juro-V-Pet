@@ -1,4 +1,4 @@
-import type { CrystalId } from "../../data/economyCatalog";
+import { CRYSTAL_CATALOG, type CrystalId } from "../../data/economyCatalog";
 
 export type RockKind = "dirt" | "stone" | "deep";
 
@@ -25,7 +25,7 @@ export const MINE_RESET_COOLDOWN_MS = 30_000; // 30s anti-spam cooldown on floor
 export const MINE_DIG_COOLDOWN_MS = 220; // matches pickaxe swing animation
 export const MIN_TILES_DUG_TO_REROLL_SAME_FLOOR = 15;
 
-const VALID_CRYSTALS = new Set<string>(["quartz", "amber", "emerald", "amethyst", "diamond"]);
+const VALID_CRYSTALS = new Set<string>(CRYSTAL_CATALOG.map((c) => c.id));
 const VALID_ROCKS = new Set<string>(["dirt", "stone", "deep"]);
 
 export function rollCrystalForFloor(floor: number, rng: () => number = Math.random): CrystalId {

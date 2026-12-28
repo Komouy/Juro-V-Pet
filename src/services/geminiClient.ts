@@ -37,10 +37,16 @@ export function resolveGeminiEndpoint(): string {
 export async function requestGeminiReply(
   systemInstruction: string,
   contents: GeminiContentMessage[],
-  timeoutMs = 12000
+  timeoutMs = 15000
 ): Promise<{ ok: true; text: string } | { ok: false; status?: number; errorText?: string }> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    const timeoutError = new Error(`Gemini request timed out after ${timeoutMs}ms`);
+    timeoutError.name = "TimeoutError";
+    controller.abort(timeoutError);
+  }, timeoutMs);
 
   try {
     const response = await fetch(resolveGeminiEndpoint(), {
@@ -68,6 +74,10 @@ export async function requestGeminiReply(
     return { ok: true, text };
   } catch (error) {
     clearTimeout(timeoutId);
+    if (timedOut) {
+      console.warn(`Gemini chat request timed out after ${timeoutMs}ms, using fallback.`);
+      return { ok: false, errorText: "timeout" };
+    }
     console.warn("Gemini chat error, using fallback:", error);
     return { ok: false };
   }

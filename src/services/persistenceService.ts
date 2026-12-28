@@ -9,8 +9,8 @@ import {
   type PersonalitySaveRecord,
 } from "./db";
 import { usePetStore } from "../stores/petStore";
-import { useGameStore, type CaughtFishRecord } from "../stores/gameStore";
-import { getFishById } from "../engine/fishing/fishCatalog";
+import { useGameStore } from "../stores/gameStore";
+import { sanitizeCaughtFishRecord } from "../engine/fishing/fishCatalog";
 import { useUIStore } from "../stores/uiStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import { useFarmStore } from "../stores/farmStore";
@@ -139,21 +139,7 @@ function sanitizeUnlockedHats(raw: unknown): string[] {
   return Array.from(new Set([...DEFAULT_UNLOCKED_HATS, ...filtered]));
 }
 
-export function sanitizeCaughtFish(raw: unknown): Record<string, CaughtFishRecord> {
-  const result: Record<string, CaughtFishRecord> = {};
-  if (!raw || typeof raw !== "object") return result;
-  const source = raw as Record<string, unknown>;
-  for (const [id, entry] of Object.entries(source)) {
-    if (!getFishById(id) || !entry || typeof entry !== "object") continue;
-    const obj = entry as Record<string, unknown>;
-    const count = Math.round(safeNum(obj.count, 0, 0, 9999));
-    const bestWeight = Math.round(safeNum(obj.bestWeight, 0, 0, 99) * 10) / 10;
-    if (count > 0 || bestWeight > 0) {
-      result[id] = { count, bestWeight };
-    }
-  }
-  return result;
-}
+export const sanitizeCaughtFish = sanitizeCaughtFishRecord;
 
 class PersistenceService {
   private saveTimeout: ReturnType<typeof setTimeout> | null = null;

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { usePetStore } from "../src/stores/petStore";
+import { DEFAULT_TOYS, usePetStore } from "../src/stores/petStore";
 
 describe("usePetStore", () => {
   beforeEach(() => {
@@ -35,11 +35,12 @@ describe("usePetStore", () => {
   });
 
   it("should increase happiness and decrease energy when playing", () => {
+    const ball = DEFAULT_TOYS[0];
     usePetStore.getState().play();
     const state = usePetStore.getState();
     expect(state.happiness).toBe(100);
-    expect(state.energy).toBe(58);
-    expect(state.affection).toBe(58);
+    expect(state.energy).toBe(70 - ball.energyCost);
+    expect(state.affection).toBe(50 + ball.affectionGain);
   });
 
   it("should restore energy when sleeping", () => {

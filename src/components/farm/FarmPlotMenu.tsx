@@ -71,6 +71,27 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
     return () => window.clearInterval(timer);
   }, [isActivelyGrowing]);
 
+  useEffect(() => {
+    if (plotId === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    const onOutsidePointer = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-farm-plot-menu="true"]')) return;
+      onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const timer = window.setTimeout(() => {
+      window.addEventListener("pointerdown", onOutsidePointer);
+    }, 80);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", onOutsidePointer);
+    };
+  }, [plotId, onClose]);
+
   if (plotId === null || !plot) return null;
 
   const worldPos = getFarmPlotWorldPos(plotId);

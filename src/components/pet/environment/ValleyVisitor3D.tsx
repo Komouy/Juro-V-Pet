@@ -436,14 +436,14 @@ const SingleVisitorMesh: React.FC<{
         )}
         </group>
 
-        {/* Anchored 3D Contextual Navigation Card or subtle Nameplate above Visitor */}
-        {isMenuOpen ? (
-          <Html
-            position={[visitor.position.x, groundY + 2.25, visitor.position.z]}
-            center
-            zIndexRange={[80, 0]}
-            style={{ pointerEvents: "none" }}
-          >
+        {/* Anchored 3D Contextual Navigation Card or subtle Nameplate above Visitor (single stable Html root) */}
+        <Html
+          position={[visitor.position.x, groundY + (isMenuOpen ? 2.25 : 2.08), visitor.position.z]}
+          center
+          zIndexRange={isMenuOpen ? [80, 0] : [10, 0]}
+          style={{ pointerEvents: "none" }}
+        >
+          {isMenuOpen ? (
             <LandmarkActionMenuCard
               menuId={visitor.id}
               headerIcon={
@@ -463,14 +463,7 @@ const SingleVisitorMesh: React.FC<{
               }
               onAction={() => onStartVisitorTrade?.(visitor)}
             />
-          </Html>
-        ) : (
-          <Html
-            position={[visitor.position.x, groundY + 2.08, visitor.position.z]}
-            center
-            zIndexRange={[10, 0]}
-            style={{ pointerEvents: "none" }}
-          >
+          ) : (
             <button
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
@@ -485,8 +478,8 @@ const SingleVisitorMesh: React.FC<{
                 {visitor.name}
               </span>
             </button>
-          </Html>
-        )}
+          )}
+        </Html>
       </>
     );
   }

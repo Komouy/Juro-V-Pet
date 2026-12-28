@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Flame } from "lucide-react";
 import {
   RpgClockIcon,
@@ -149,12 +150,12 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
     setTimeout(() => setChestOpenedPop(false), 450);
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Misi Harian Lembah"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-[2px] select-none animate-fade-in"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/55 select-none animate-fade-in"
       onClick={() => {
         soundEffects.playDismiss();
         onClose();
@@ -568,4 +569,8 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 };
