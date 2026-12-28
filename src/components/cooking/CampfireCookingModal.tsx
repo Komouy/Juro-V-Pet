@@ -34,6 +34,7 @@ import {
 } from "../../stores/cookingStore";
 import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
+import { useMilestoneStore } from "../../stores/milestoneStore";
 import { usePetStore } from "../../stores/petStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { earnCoins } from "../../application/useCases/careUseCases";
@@ -59,6 +60,11 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  if (!isOpen) return null;
+  return <CampfireCookingContent onClose={onClose} />;
+};
+
+const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [tab, setTab] = useState<"cook" | "dishes">("cook");
   const [activeRecipeId, setActiveRecipeId] = useState<RecipeId | null>(null);
   const [simView, setSimView] = useState<CampfireSimState | null>(null);
@@ -124,12 +130,6 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
   }, [clearActiveMinigame, onClose]);
 
   useEffect(() => {
-    if (!isOpen) {
-      clearActiveMinigame();
-    }
-  }, [isOpen, clearActiveMinigame]);
-
-  useEffect(() => {
     return () => {
       stopLoop();
       fanPointerIdRef.current = null;
@@ -159,6 +159,7 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
       }
       if (outcome.diamondBonus) {
         useGameStore.getState().addCrystal("diamond", 1);
+        useMilestoneStore.getState().recordActivity("crystal", 1);
         useGameStore
           .getState()
           .addLog("interaction", `Masakan istimewa ${recipe.name} menghasilkan 1 Kristal Berlian!`);
@@ -291,8 +292,6 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
 
   // Keyboard controls & focus-loss release
   useEffect(() => {
-    if (!isOpen) return;
-
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -342,9 +341,7 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
       fanPointerIdRef.current = null;
       fanKeyboardRef.current = false;
     };
-  }, [isOpen, handleClose, handleFlipAction]);
-
-  if (!isOpen) return null;
+  }, [handleClose, handleFlipAction]);
 
   const ownedDishes = RECIPE_CATALOG.filter((r) => (cookedInventory[r.id] ?? 0) > 0);
   const activeRecipe = activeRecipeId ? getRecipeById(activeRecipeId) : null;
@@ -416,15 +413,29 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
         {activeRecipe && simView && activeHeatSpec ? (
           <div className="p-4 sm:p-5 flex flex-col items-center gap-3.5 bg-[#F5EFE2] dark:bg-[#16161B] overflow-y-auto">
             {/* Step header — clean unboxed metadata */}
-            <div className="w-full flex items-center justify-between text-xs font-bold">
+            <div className="w-full flex items-center justify-between gap-2 text-xs font-bold">
               <span className="text-charcoal dark:text-white truncate">{activeRecipe.name}</span>
-              <span className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
-                {simView.phase === "heat"
-                  ? `Tahap 1/2 · ${activeHeatSpec.label}`
-                  : simView.phase === "flip"
-                  ? `Tahap 2/2 · Balik ${Math.min(simView.flipCount + 1, simView.totalFlips)}/${simView.totalFlips}`
-                  : "Selesai"}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+                  {simView.phase === "heat"
+                    ? `Tahap 1/2 · ${activeHeatSpec.label}`
+                    : simView.phase === "flip"
+                    ? `Tahap 2/2 · Balik ${Math.min(simView.flipCount + 1, simView.totalFlips)}/${simView.totalFlips}`
+                    : "Selesai"}
+                </span>
+                {simView.phase !== "done" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEffects.playDismiss();
+                      clearActiveMinigame();
+                    }}
+                    className="px-1.5 py-0.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/40 text-[10px] font-bold uppercase text-charcoal dark:text-neutral-200 hover:border-charcoal cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </div>
 
             {simView.phase !== "done" ? (
@@ -564,9 +575,6 @@ export const CampfireCookingModal: React.FC<CampfireCookingModalProps> = ({
                     >
                       Tahan Kipas Api
                     </button>
-                    <p className="text-center text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">
-                      Tahan tombol atau Spasi agar bara tetap di zona hijau
-                    </p>
                   </div>
                 )}
 

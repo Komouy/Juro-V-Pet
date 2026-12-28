@@ -1,10 +1,14 @@
 import {
   FENCE_SPECS,
   ISLAND_RADIUS,
+  JURO_CAMPFIRE_POS,
   JURO_FARM_POS,
   JURO_FISHING_PIER_POS,
+  JURO_SEED_NPC_ENTRY_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
+  JURO_VISITOR_FOX_POS,
+  JURO_VISITOR_TRAVELER_POS,
   LANDMARKS,
   RIVER_CONTROL_POINTS,
   STEPPING_STONES,
@@ -421,7 +425,11 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
   return {
     trees: trees.filter((t) => {
       if (Math.hypot(t.x - JURO_FARM_POS.x, t.z - JURO_FARM_POS.z) < 7.2) return false;
-      if (Math.hypot(t.x - JURO_SEED_NPC_POS.x, t.z - JURO_SEED_NPC_POS.z) < 3.6) return false;
+      if (Math.hypot(t.x - JURO_SEED_NPC_POS.x, t.z - JURO_SEED_NPC_POS.z) < 5.2) return false;
+      if (Math.hypot(t.x - JURO_SEED_NPC_ENTRY_POS.x, t.z - JURO_SEED_NPC_ENTRY_POS.z) < 2.6) return false;
+      if (Math.hypot(t.x - JURO_CAMPFIRE_POS.x, t.z - JURO_CAMPFIRE_POS.z) < 3.8) return false;
+      if (Math.hypot(t.x - JURO_VISITOR_FOX_POS.x, t.z - JURO_VISITOR_FOX_POS.z) < 2.6) return false;
+      if (Math.hypot(t.x - JURO_VISITOR_TRAVELER_POS.x, t.z - JURO_VISITOR_TRAVELER_POS.z) < 2.6) return false;
       return true;
     }),
     rocks: rocks.filter((r) => {
@@ -433,7 +441,19 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
       if (Math.hypot(r.x - JURO_FARM_POS.x, r.z - JURO_FARM_POS.z) < 7.0) {
         return false;
       }
-      if (Math.hypot(r.x - JURO_SEED_NPC_POS.x, r.z - JURO_SEED_NPC_POS.z) < 3.4) {
+      if (Math.hypot(r.x - JURO_SEED_NPC_POS.x, r.z - JURO_SEED_NPC_POS.z) < 4.2) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_SEED_NPC_ENTRY_POS.x, r.z - JURO_SEED_NPC_ENTRY_POS.z) < 2.6) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_CAMPFIRE_POS.x, r.z - JURO_CAMPFIRE_POS.z) < 3.6) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_VISITOR_FOX_POS.x, r.z - JURO_VISITOR_FOX_POS.z) < 2.4) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_VISITOR_TRAVELER_POS.x, r.z - JURO_VISITOR_TRAVELER_POS.z) < 2.4) {
         return false;
       }
       // Remove the 3-rock cluster sitting in front of the sofa/bed hill (-4.88,4.91), (-4.0,2.47), (-2.44,3.73)

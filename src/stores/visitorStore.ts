@@ -4,7 +4,12 @@ import { sanitizeVisitorTradedDates } from "../domain/validators/saveSanitizers"
 import { useGameStore } from "./gameStore";
 import { useCookingStore } from "./cookingStore";
 import { getFishById } from "../engine/fishing/fishCatalog";
-import { earnCoins, recordUnifiedCareAction } from "../application/useCases/careUseCases";
+import {
+  earnCoins,
+  emitFeedback,
+  recordActivityProgress,
+  recordUnifiedCareAction,
+} from "../application/useCases/careUseCases";
 import { soundEffects } from "../engine/audio/soundEffects";
 
 const VISITOR_STORAGE_KEY = "juro_visitor_trades_v1";
@@ -49,18 +54,33 @@ export function countVisitorOfferItems(visitor: VisitorSpec): number {
   return Object.values(cooked).reduce((sum, qty) => sum + qty, 0);
 }
 
+function pickNextEpicOrLegendaryFishId(): string | null {
+  const fish = useGameStore.getState().caughtFish;
+  const candidates = Object.entries(fish)
+    .filter(([id, e]) => e.count > 0 && isEpicOrLegendaryFish(id))
+    .sort(([idA], [idB]) => {
+      const fA = getFishById(idA);
+      const fB = getFishById(idB);
+      const tierA = fA?.rarity === "Epik" ? 0 : 1;
+      const tierB = fB?.rarity === "Epik" ? 0 : 1;
+      if (tierA !== tierB) return tierA - tierB;
+      return (fA?.sellPrice ?? 0) - (fB?.sellPrice ?? 0);
+    });
+  return candidates[0]?.[0] ?? null;
+}
+
+export function peekVisitorOfferItemName(visitor: VisitorSpec): string | null {
+  if (visitor.requestKind === "epic_or_legendary_fish") {
+    const id = pickNextEpicOrLegendaryFishId();
+    return id ? getFishById(id)?.name ?? null : null;
+  }
+  return useCookingStore.getState().peekLowestValueOwnedDish()?.name ?? null;
+}
+
 function consumeOneEpicOrLegendaryFish(): boolean {
-  const game = useGameStore.getState();
-  const nextFish = { ...game.caughtFish };
-  const targetEntry = Object.entries(nextFish).find(
-    ([id, e]) => e.count > 0 && isEpicOrLegendaryFish(id)
-  );
-  if (!targetEntry) return false;
-  const [id, entry] = targetEntry;
-  if (entry.count <= 1) delete nextFish[id];
-  else nextFish[id] = { ...entry, count: entry.count - 1 };
-  useGameStore.setState({ caughtFish: nextFish });
-  return true;
+  const id = pickNextEpicOrLegendaryFishId();
+  if (!id) return false;
+  return useGameStore.getState().consumeFish(id);
 }
 
 function consumeOneDish(): boolean {
@@ -102,6 +122,7 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
         visitor.rewardCrystal.id,
         visitor.rewardCrystal.amount
       );
+      recordActivityProgress("crystal", visitor.rewardCrystal.amount);
     }
 
     const nextDates = [...get().tradedDates, tradeKey].slice(-60);
@@ -109,6 +130,14 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
     set({ tradedDates: nextDates });
 
     soundEffects.playUnlock();
+    emitFeedback({
+      text: visitor.rewardCrystal
+        ? `+${visitor.rewardCoins} Koin · +${visitor.rewardCrystal.amount} ${visitor.rewardCrystal.label}`
+        : `+${visitor.rewardCoins} Koin`,
+      type: "coins",
+      colorClass: "bg-[#FEFCE8] text-amber-700",
+      iconType: "coin",
+    });
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",

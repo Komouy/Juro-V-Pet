@@ -7,16 +7,19 @@ import {
   getVisitorDateKey,
   isDualVisitorYearEndEvent,
 } from "../src/data/visitorCatalog";
-import { useVisitorStore } from "../src/stores/visitorStore";
+import { useVisitorStore, peekVisitorOfferItemName } from "../src/stores/visitorStore";
 import { useGameStore } from "../src/stores/gameStore";
 import { useCookingStore } from "../src/stores/cookingStore";
+import { useMilestoneStore } from "../src/stores/milestoneStore";
+import { DEFAULT_CRYSTALS } from "../src/data/economyCatalog";
 import { MAP_OBSTACLES, ISLAND_RADIUS } from "../src/engine/world/mapTerrain";
 
 describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
   beforeEach(() => {
     localStorage.clear();
     useVisitorStore.getState().resetVisitorTrades();
-    useGameStore.setState({ coins: 50, caughtFish: {}, crystals: { quartz: 0, amber: 0, emerald: 0, amethyst: 0 } });
+    useMilestoneStore.getState().resetMilestones();
+    useGameStore.setState({ coins: 50, caughtFish: {}, crystals: { ...DEFAULT_CRYSTALS } });
     useCookingStore.getState().resetCooking();
   });
 
@@ -83,7 +86,8 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(true);
     expect(useGameStore.getState().coins).toBe(50 + fox.rewardCoins);
     expect(useGameStore.getState().crystals.amethyst).toBe(1);
-    expect(useGameStore.getState().caughtFish["koi-mistis"]).toBeUndefined();
+    expect(useGameStore.getState().caughtFish["koi-mistis"]?.count).toBe(0);
+    expect(useGameStore.getState().caughtFish["koi-mistis"]?.bestWeight).toBe(4.0);
     expect(useGameStore.getState().caughtFish["mas-lembah"]?.count).toBe(2);
 
     // Cannot trade twice on the same day
@@ -104,5 +108,37 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     expect(useGameStore.getState().coins).toBe(50 + traveler.rewardCoins);
     expect(useGameStore.getState().crystals.emerald).toBe(1);
     expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(0);
+  });
+
+  it("consumes Epik fish before Legendaris and lowest-value dish first while recording crystal milestones", () => {
+    const fox = VISITOR_CATALOG.find((v) => v.id === "lantern-fox")!;
+    const traveler = VISITOR_CATALOG.find((v) => v.id === "season-traveler")!;
+    const dateKey = getVisitorDateKey(new Date(2026, 11, 26));
+
+    // Insert Legendaris before Epik to verify Epik is consumed first
+    useGameStore.setState({
+      caughtFish: {
+        "iwak-tempe": { count: 1, bestWeight: 6.2 },
+        "koi-mistis": { count: 1, bestWeight: 3.4 },
+      },
+    });
+    expect(peekVisitorOfferItemName(fox)).toBe("Koi Mistis Lembah");
+    expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(true);
+    expect(useGameStore.getState().caughtFish["koi-mistis"]?.count).toBe(0);
+    expect(useGameStore.getState().caughtFish["koi-mistis"]?.bestWeight).toBe(3.4);
+    expect(useGameStore.getState().caughtFish["iwak-tempe"]?.count).toBe(1);
+
+    useCookingStore.setState((s) => ({
+      cookedInventory: {
+        ...s.cookedInventory,
+        "starlight-fish-stew": 1,
+        "roasted-carrot": 1,
+      },
+    }));
+    expect(peekVisitorOfferItemName(traveler)).toBe("Wortel Panggang");
+    expect(useVisitorStore.getState().tradeWithVisitor(traveler, dateKey)).toBe(true);
+    expect(useCookingStore.getState().cookedInventory["roasted-carrot"]).toBe(0);
+    expect(useCookingStore.getState().cookedInventory["starlight-fish-stew"]).toBe(1);
+    expect(useMilestoneStore.getState().localCounters.crystal).toBe(2);
   });
 });

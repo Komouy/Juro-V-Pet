@@ -12,7 +12,13 @@ import {
   JURO_TRAMPOLINE_POS,
   JURO_SHOP_POS,
   JURO_MINE_POS,
+  JURO_SEED_NPC_POS,
+  JURO_SEED_NPC_ENTRY_POS,
+  JURO_VISITOR_FOX_POS,
+  JURO_VISITOR_TRAVELER_POS,
+  generateWorldProps,
   isInsideObstacle,
+  isWaterAt,
   getTerrainHeightAt,
   pickScenicWaypoint,
 } from "../src/engine/world/mapTerrain";
@@ -69,6 +75,23 @@ describe("Spatial Invariants & Architectural Port Verification", () => {
         // A scenic wander target should not land directly inside non-passable obstacles
         const insideSolidObstacle = isInsideObstacle(wp.x, wp.z, 0.35, false);
         expect(insideSolidObstacle).toBe(false);
+      }
+    });
+
+    it("keeps Bibi Flora front entry path and valley visitors clear of obstacles and clipping trees", () => {
+      expect(Math.hypot(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z)).toBeLessThanOrEqual(
+        WALKABLE_RADIUS
+      );
+      expect(isWaterAt(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z)).toBe(false);
+      expect(isInsideObstacle(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z, 0.35)).toBe(
+        false
+      );
+
+      const { trees } = generateWorldProps();
+      for (const tree of trees) {
+        expect(Math.hypot(tree.x - JURO_SEED_NPC_POS.x, tree.z - JURO_SEED_NPC_POS.z)).toBeGreaterThanOrEqual(5.0);
+        expect(Math.hypot(tree.x - JURO_VISITOR_FOX_POS.x, tree.z - JURO_VISITOR_FOX_POS.z)).toBeGreaterThanOrEqual(2.5);
+        expect(Math.hypot(tree.x - JURO_VISITOR_TRAVELER_POS.x, tree.z - JURO_VISITOR_TRAVELER_POS.z)).toBeGreaterThanOrEqual(2.5);
       }
     });
 

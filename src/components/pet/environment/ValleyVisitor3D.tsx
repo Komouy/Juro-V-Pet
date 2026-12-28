@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -44,7 +44,22 @@ const SingleVisitorMesh: React.FC<{
   }) => {
     const groupRef = useRef<THREE.Group>(null);
     const lanternRef = useRef<THREE.Group>(null);
-    const pointerDownPosRef = useRef<{ x: number; y: number; time: number } | null>(null);
+    const pointerDownPosRef = useRef<{ x: number; y: number; time: number; isTouch: boolean } | null>(
+      null
+    );
+    const [hovered, setHovered] = useState(false);
+
+    useEffect(() => {
+      if (typeof document === "undefined") return;
+      if (hovered) {
+        document.body.style.cursor = "pointer";
+      }
+      return () => {
+        if (hovered) {
+          document.body.style.cursor = "auto";
+        }
+      };
+    }, [hovered]);
 
     const groundY = useMemo(
       () => groundHeightAt(visitor.position.x, visitor.position.z),
@@ -68,17 +83,20 @@ const SingleVisitorMesh: React.FC<{
         x: e.nativeEvent.clientX,
         y: e.nativeEvent.clientY,
         time: Date.now(),
+        isTouch: e.nativeEvent.pointerType === "touch",
       };
     };
 
     const handleClick = (e: ThreeEvent<MouseEvent>) => {
+      if (e.nativeEvent.button !== 0) return;
       e.stopPropagation();
       if (pointerDownPosRef.current) {
         const dist = Math.hypot(
           e.nativeEvent.clientX - pointerDownPosRef.current.x,
           e.nativeEvent.clientY - pointerDownPosRef.current.y
         );
-        if (dist > 16 || Date.now() - pointerDownPosRef.current.time > 1200) {
+        const maxSlop = pointerDownPosRef.current.isTouch ? 24 : 12;
+        if (dist > maxSlop || Date.now() - pointerDownPosRef.current.time > 1200) {
           return;
         }
       }
@@ -87,11 +105,11 @@ const SingleVisitorMesh: React.FC<{
 
     const handleOver = (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
-      if (typeof document !== "undefined") document.body.style.cursor = "pointer";
+      setHovered(true);
     };
 
     const handleOut = () => {
-      if (typeof document !== "undefined") document.body.style.cursor = "auto";
+      setHovered(false);
     };
 
     const isLanternFox = visitor.id === "lantern-fox";
@@ -120,6 +138,14 @@ const SingleVisitorMesh: React.FC<{
           <circleGeometry args={[0.62, 16]} />
           <meshBasicMaterial color="#18181B" transparent opacity={0.22} depthWrite={false} />
         </mesh>
+
+        {/* Stepping pavers marking Juro's front greeting spot */}
+        {[0.88, 1.48].map((pz, idx) => (
+          <mesh key={`visitor-paver-${idx}`} position={[0, 0.025, pz]} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.38, 0.42, 0.05, 8]} />
+            <meshStandardMaterial color="#cfc2ad" roughness={0.92} />
+          </mesh>
+        ))}
 
         {visitor.id === "lantern-fox" ? (
           <group raycast={NOOP_RAYCAST}>
@@ -445,11 +471,20 @@ const SingleVisitorMesh: React.FC<{
             zIndexRange={[10, 0]}
             style={{ pointerEvents: "none" }}
           >
-            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap select-none">
-              <span className="font-sans text-[11px] font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] tracking-tight leading-none">
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectVisitor(visitor);
+              }}
+              className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange whitespace-nowrap select-none"
+            >
+              {isLanternFox ? <RpgLanternFoxIcon size={13} /> : <RpgTravelerIcon size={13} />}
+              <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
                 {visitor.name}
               </span>
-            </div>
+            </button>
           </Html>
         )}
       </>

@@ -284,6 +284,17 @@ export const JURO_SEED_NPC_POS = {
   label: "Kios Bibi Flora",
 } as const;
 
+const seedNpcEntryWorld = farmLocalToWorld(
+  SEED_NPC_LOCAL_OFFSET.x,
+  SEED_NPC_LOCAL_OFFSET.z + 2.45
+);
+
+export const JURO_SEED_NPC_ENTRY_POS = {
+  x: Number(seedNpcEntryWorld.x.toFixed(2)),
+  z: Number(seedNpcEntryWorld.z.toFixed(2)),
+  label: "Titik Masuk Kios Bibi Flora",
+} as const;
+
 export const FARM_PLOT_SPACING = 2.65;
 
 export const FARM_PLOT_OFFSETS: ReadonlyArray<{ x: number; z: number }> = [

@@ -6,11 +6,11 @@ import type { JuroSkin } from "../../data/economyCatalog";
 import { FoodProp3D, HeartPop3D } from "./FoodProp3D";
 import { ToyProp3D, MusicalNote3D, PlayBubble3D } from "./ToyProp3D";
 import { JuroHeadwear } from "./JuroHats";
+import { JuroCostumeAccessory } from "./JuroCostumeAccessory";
 import {
-  JuroCostumeAccessory,
   costumeHidesDefaultMouth,
   costumeReplacesDefaultArms,
-} from "./JuroCostumeAccessory";
+} from "./costumeRules";
 import { JuroFishingRod } from "./JuroFishingRod";
 import { JuroCaregiverNameplate } from "./JuroCaregiverNameplate";
 import type { JuroMouthShapes } from "./juroMouthShapes";

@@ -6,11 +6,11 @@ import { SKIN_CATALOG } from "../../data/economyCatalog";
 import { buildJuroBodyGeometry } from "../../features/character/juroBodyGeometry";
 import { createMouthShapes } from "../../features/character/juroMouthShapes";
 import { JuroHeadwear } from "../../features/character/JuroHats";
+import { JuroCostumeAccessory } from "../../features/character/JuroCostumeAccessory";
 import {
-  JuroCostumeAccessory,
   costumeHidesDefaultMouth,
   costumeReplacesDefaultArms,
-} from "../../features/character/JuroCostumeAccessory";
+} from "../../features/character/costumeRules";
 
 export interface EvolutionJuroPreviewProps {
   level: number;

@@ -71,8 +71,18 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       setNowMs(now);
       refreshStockIfNeeded(now);
     }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isOpen, refreshStockIfNeeded]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        soundEffects.playDismiss();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen, refreshStockIfNeeded, onClose]);
 
   if (!isOpen) return null;
 
@@ -108,7 +118,8 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       role="dialog"
       aria-modal="true"
       aria-label="Kios Benih Bibi Flora"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-black/55 backdrop-blur-[2px] select-none animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-black/55 select-none animate-fade-in"
+      onPointerDown={(e) => e.stopPropagation()}
       onClick={() => {
         soundEffects.playDismiss();
         onClose();

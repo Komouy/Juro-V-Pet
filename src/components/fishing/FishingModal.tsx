@@ -29,6 +29,7 @@ import { useGameStore } from "../../stores/gameStore";
 import { usePetStore } from "../../stores/petStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { useJournalStore } from "../../stores/journalStore";
+import { useMilestoneStore } from "../../stores/milestoneStore";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
 import { RarityStars } from "../ui/RarityStars";
 import { FishIllustration } from "./FishIllustration";
@@ -268,7 +269,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
     [launchCast]
   );
 
-  const handleHookAttempt = useCallback(() => {
+  const handleHookAttempt = useCallback((keepPressing = false) => {
     if (stageRef.current === "waiting") {
       clearPendingTimers();
       soundEffects.playPlop();
@@ -283,7 +284,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         clearTimeout(biteExpireTimerRef.current);
         biteExpireTimerRef.current = null;
       }
-      isPressingRef.current = false;
+      isPressingRef.current = keepPressing;
       soundEffects.playFishReelTick();
       lastFrameRef.current = performance.now();
       lastReelTickRef.current = 0;
@@ -328,6 +329,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       }
       if (rewards.treasureLoot?.diamondAwarded) {
         useGameStore.getState().addCrystal("diamond", 1);
+        useMilestoneStore.getState().recordActivity("crystal", 1);
       }
 
       useJournalStore.getState().recordProgress("fishing", 1, fish.id);
@@ -515,7 +517,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         if (stageRef.current === "reeling") {
           isPressingRef.current = true;
         } else if ((stageRef.current === "waiting" || stageRef.current === "bite") && !e.repeat) {
-          handleHookAttempt();
+          handleHookAttempt(stageRef.current === "bite");
         } else if (
           (stageRef.current === "ready" || stageRef.current === "missed" || stageRef.current === "caught") &&
           !e.repeat
@@ -580,6 +582,10 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
     const onPointerDown = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (isInteractiveUiTarget(e.target)) return;
+      if (stageRef.current === "bite") {
+        handleHookAttempt(true);
+        return;
+      }
       activePointerId = e.pointerId;
       downX = e.clientX;
       downY = e.clientY;
@@ -784,7 +790,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 {stage === "charging" && (
                   <div
                     aria-hidden="true"
-                    style={{ left: `calc(${castPower * 100}% - 2px)` }}
+                    style={{ left: `clamp(2px, calc(${castPower * 100}% - 2px), calc(100% - 4px))` }}
                     className="absolute top-0 bottom-0 w-1 bg-white border-x border-charcoal z-30 pointer-events-none"
                   />
                 )}

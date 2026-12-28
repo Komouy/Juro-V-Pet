@@ -216,6 +216,8 @@ export const useJournalStore = create<JournalState>((set, get) => ({
         date: currentDate,
         quests: updatedQuests,
         isAllClearClaimed,
+        careStreakCount: get().careStreakCount,
+        lastCareDate: get().lastCareDate,
       });
 
       set({
@@ -312,6 +314,8 @@ export const useJournalStore = create<JournalState>((set, get) => ({
       date: currentDate,
       quests: dailyQuests,
       isAllClearClaimed: true,
+      careStreakCount: get().careStreakCount,
+      lastCareDate: get().lastCareDate,
     });
 
     set({ isAllClearClaimed: true });

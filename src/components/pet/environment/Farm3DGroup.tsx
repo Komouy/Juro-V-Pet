@@ -416,6 +416,8 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
         plotBorder: new THREE.BoxGeometry(2.28, 0.2, 2.28),
         plotSoil: new THREE.BoxGeometry(1.98, 0.2, 1.98),
         furrow: new THREE.BoxGeometry(1.76, 0.04, 0.2),
+        paver: new THREE.CylinderGeometry(0.46, 0.5, 0.07, 8),
+        stallBulb: new THREE.SphereGeometry(0.09, 8, 6),
       };
       const mats = {
         postRegular: new THREE.MeshStandardMaterial({ color: "#9c6644", roughness: 0.9 }),
@@ -431,6 +433,8 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
         soilWet: new THREE.MeshStandardMaterial({ color: "#3d2314", roughness: 0.52 }),
         furrowDry: new THREE.MeshStandardMaterial({ color: "#6c452c", roughness: 0.95 }),
         furrowWet: new THREE.MeshStandardMaterial({ color: "#28150b", roughness: 0.95 }),
+        paver: new THREE.MeshStandardMaterial({ color: "#cfc2ad", roughness: 0.92 }),
+        stallBulb: new THREE.MeshBasicMaterial({ color: "#fde047" }),
       };
       return { geos, mats };
     }, []);
@@ -625,6 +629,18 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
                 raycast={NOOP_RAYCAST}
               />
             ))}
+
+            {/* Stepping pavers leading into the farm front gate */}
+            {[4.75, 5.55, 6.35].map((pz, idx) => (
+              <mesh
+                key={`farm-paver-${idx}`}
+                position={[0, 0.03 - idx * 0.01, pz]}
+                geometry={shared.geos.paver}
+                material={shared.mats.paver}
+                receiveShadow={shadowsEnabled}
+                raycast={NOOP_RAYCAST}
+              />
+            ))}
           </group>
 
           {FARM_PLOT_OFFSETS.map((offset, idx) => {
@@ -737,10 +753,10 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
           </mesh>
 
-          {/* Subtle translucent nameplate or anchored 3D navigation card above Bibi Flora */}
+          {/* Crisp retro RPG nameplate or anchored 3D navigation card above Bibi Flora */}
           {isSeedNpcMenuOpen ? (
             <Html
-              position={[0, 2.55, 0.1]}
+              position={[0, 2.22, 0.34]}
               center
               zIndexRange={[80, 0]}
               style={{ pointerEvents: "none" }}
@@ -759,18 +775,48 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             </Html>
           ) : (
             <Html
-              position={[0, 2.48, 0.1]}
+              position={[0, 2.22, 0.34]}
               center
               zIndexRange={[10, 0]}
               style={{ pointerEvents: "none" }}
             >
-              <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap select-none">
-                <span className="font-sans text-[11px] font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] tracking-tight leading-none">
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSeedNpcClick();
+                }}
+                className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange whitespace-nowrap select-none"
+              >
+                <RpgFloraNpcIcon size={13} />
+                <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
                   Bibi Flora
                 </span>
-              </div>
+              </button>
             </Html>
           )}
+
+          {/* Stepping pavers leading directly to Bibi Flora's front counter */}
+          {[1.38, 1.92, 2.46].map((pz, idx) => (
+            <mesh
+              key={`flora-paver-${idx}`}
+              position={[0, -0.02 - idx * 0.015, pz]}
+              scale={1 / 1.32}
+              geometry={shared.geos.paver}
+              material={shared.mats.paver}
+              receiveShadow={shadowsEnabled}
+              raycast={NOOP_RAYCAST}
+            />
+          ))}
+
+          {/* Warm hanging canopy lantern bulb keeping Bibi Flora's stall lit at night */}
+          <mesh
+            position={[0, 1.84, 0.58]}
+            geometry={shared.geos.stallBulb}
+            material={shared.mats.stallBulb}
+            raycast={NOOP_RAYCAST}
+          />
 
           {/* Small wooden counter in front of Bibi Flora */}
           <mesh

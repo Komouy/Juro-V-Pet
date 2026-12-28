@@ -76,7 +76,7 @@ import {
 } from "../../data/visitorCatalog";
 import {
   JURO_CAMPFIRE_POS,
-  JURO_SEED_NPC_POS,
+  JURO_SEED_NPC_ENTRY_POS,
   getFarmPlotWorldPos,
 } from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
@@ -473,7 +473,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const handleStartSeedShop = useCallback(() => {
     setIsSeedNpcMenuOpen(false);
     useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
-    walkJuroThenPrepare(JURO_SEED_NPC_POS.x + 1.8, JURO_SEED_NPC_POS.z + 1.6, 2.4, () => {
+    walkJuroThenPrepare(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z, 2.2, () => {
       setIsSeedShopOpen(true);
     });
   }, [walkJuroThenPrepare]);
@@ -726,7 +726,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       setWalkCommand({ x: JURO_CAMPFIRE_POS.x + 1.8, z: JURO_CAMPFIRE_POS.z, nonce: Date.now() });
       setIsCampfireMenuOpen(true);
     } else if (menu === "bibi-flora") {
-      setWalkCommand({ x: JURO_SEED_NPC_POS.x + 1.5, z: JURO_SEED_NPC_POS.z + 1.5, nonce: Date.now() });
+      setWalkCommand({ x: JURO_SEED_NPC_ENTRY_POS.x, z: JURO_SEED_NPC_ENTRY_POS.z, nonce: Date.now() });
       setIsSeedNpcMenuOpen(true);
     } else if (menu === "lantern-fox" || menu === "season-traveler") {
       const targetVisitor = VISITOR_CATALOG.find((v) => v.id === menu);

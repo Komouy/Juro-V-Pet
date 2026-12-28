@@ -1,5 +1,10 @@
 import { create } from "zustand";
-import { RECIPE_CATALOG, getRecipeById, type RecipeId } from "../data/recipeCatalog";
+import {
+  RECIPE_CATALOG,
+  getRecipeById,
+  type CookingRecipe,
+  type RecipeId,
+} from "../data/recipeCatalog";
 import { sanitizeCookedInventory } from "../domain/validators/saveSanitizers";
 import { useFarmStore } from "./farmStore";
 import { useGameStore } from "./gameStore";
@@ -129,6 +134,7 @@ export interface CookingState {
   feedDishToJuro: (recipeId: RecipeId) => boolean;
   sellDish: (recipeId: RecipeId, qty?: number) => number;
   consumeAnyDish: () => boolean;
+  peekLowestValueOwnedDish: () => CookingRecipe | null;
   hydrateCooking: (raw: unknown) => void;
   resetCooking: () => void;
 }
@@ -246,8 +252,16 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     return earned;
   },
 
+  peekLowestValueOwnedDish: () => {
+    const inv = get().cookedInventory;
+    const owned = RECIPE_CATALOG.filter((r) => (inv[r.id] ?? 0) > 0).sort(
+      (a, b) => a.sellPrice - b.sellPrice
+    );
+    return owned[0] ?? null;
+  },
+
   consumeAnyDish: () => {
-    const found = RECIPE_CATALOG.find((r) => (get().cookedInventory[r.id] ?? 0) > 0);
+    const found = get().peekLowestValueOwnedDish();
     if (!found) return false;
     const next = {
       ...get().cookedInventory,

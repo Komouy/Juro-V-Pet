@@ -1,7 +1,11 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { getVisitorDateKey, type VisitorSpec } from "../../data/visitorCatalog";
-import { countVisitorOfferItems, useVisitorStore } from "../../stores/visitorStore";
+import {
+  countVisitorOfferItems,
+  peekVisitorOfferItemName,
+  useVisitorStore,
+} from "../../stores/visitorStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useCookingStore } from "../../stores/cookingStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
@@ -92,6 +96,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
   const dateKey = getVisitorDateKey();
   const alreadyTraded = tradedDates.includes(`${dateKey}:${visitor.id}`);
   const available = countVisitorOfferItems(visitor);
+  const offerItemName = available >= 1 ? peekVisitorOfferItemName(visitor) : null;
   const canTrade = !alreadyTraded && available >= 1;
 
   const handleTrade = () => {
@@ -102,7 +107,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
 
   const content = (
     <div
-      className="fixed inset-0 z-[125] flex items-center justify-center p-3 bg-black/55 backdrop-blur-[2px] select-none"
+      className="fixed inset-0 z-[125] flex items-center justify-center p-3 bg-black/55 select-none"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -153,9 +158,10 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                     available >= 1 ? "text-charcoal" : "text-neutral-500"
                   }`}
                 >
-                  {visitor.requestKind === "epic_or_legendary_fish"
-                    ? "Ikan Epik/Legend"
-                    : "Hidangan"}
+                  {offerItemName ??
+                    (visitor.requestKind === "epic_or_legendary_fish"
+                      ? "Ikan Epik/Legend"
+                      : "Hidangan")}
                 </div>
                 {available >= 1 && (
                   <div className="font-mono-hud text-[9px] font-bold uppercase text-emerald-700 flex items-center gap-1 mt-0.5">
