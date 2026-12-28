@@ -37,6 +37,9 @@
             },
             "roleTitle": {
               ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "avatarDataUrl": {
+              ".validate": "newData.val() === null || (newData.isString() && newData.val().length <= 120000)"
             }
           }
         },
@@ -50,6 +53,23 @@
             },
             "isOnline": {
               ".validate": "newData.isBoolean()"
+            },
+            "milestoneCounters": {
+              "care": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "fish": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "crystal": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "cook": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "coins": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              }
             }
           }
         },

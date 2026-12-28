@@ -7,6 +7,8 @@ import { useFarmStore } from "../src/stores/farmStore";
 import { useJournalStore } from "../src/stores/journalStore";
 import { useMilestoneStore } from "../src/stores/milestoneStore";
 import { usePersonalityStore } from "../src/stores/personalityStore";
+import { useCookingStore } from "../src/stores/cookingStore";
+import { useVisitorStore } from "../src/stores/visitorStore";
 import { persistenceService } from "../src/services/persistenceService";
 import { getPetMemories, addPetMemory } from "../src/services/petMemoryService";
 import {
@@ -280,10 +282,14 @@ describe("PersistenceService", () => {
       },
     });
     useMilestoneStore.setState({
-      localCounters: { care: 12, fish: 3, crystal: 2, coins: 250 },
+      localCounters: { care: 12, fish: 3, crystal: 2, cook: 4, coins: 250 },
       claimedTierIds: ["care-1"],
     });
     usePersonalityStore.getState().recordMoment("Memanen wortel segar bersama", "farm", 1700000100000);
+    useCookingStore.setState((s) => ({
+      cookedInventory: { ...s.cookedInventory, "strawberry-jam": 3 },
+    }));
+    useVisitorStore.setState({ tradedDates: ["2026-12-25:lantern-fox"] });
 
     const exported = await persistenceService.exportSaveFile();
     const parsed = JSON.parse(exported);
@@ -292,7 +298,10 @@ describe("PersistenceService", () => {
     expect(parsed.farm.unlockedPlotCount).toBe(5);
     expect(parsed.farm.seedInventory.carrot).toBe(4);
     expect(parsed.milestones.localCounters.care).toBe(12);
+    expect(parsed.milestones.localCounters.cook).toBe(4);
     expect(parsed.personality.episodicMemory[0].summary).toBe("Memanen wortel segar bersama");
+    expect(parsed.cooking["strawberry-jam"]).toBe(3);
+    expect(parsed.visitorTrades).toEqual(["2026-12-25:lantern-fox"]);
 
     await persistenceService.resetAll();
     expect(useGameStore.getState().claimedEvolutionRewards).toEqual([]);
@@ -302,6 +311,8 @@ describe("PersistenceService", () => {
     expect(useMilestoneStore.getState().claimedTierIds).toEqual([]);
     expect(usePersonalityStore.getState().episodicMemory).toEqual([]);
     expect(useJournalStore.getState().isAllClearClaimed).toBe(false);
+    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(0);
+    expect(useVisitorStore.getState().tradedDates).toEqual([]);
 
     // Import back corrupted values to verify sanitization
     parsed.farm.unlockedPlotCount = 999;
@@ -314,5 +325,7 @@ describe("PersistenceService", () => {
     expect(useFarmStore.getState().seedInventory.carrot).toBe(0);
     expect(useMilestoneStore.getState().localCounters.fish).toBe(0);
     expect(usePersonalityStore.getState().episodicMemory).toHaveLength(1);
+    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(3);
+    expect(useVisitorStore.getState().tradedDates).toEqual(["2026-12-25:lantern-fox"]);
   });
 });

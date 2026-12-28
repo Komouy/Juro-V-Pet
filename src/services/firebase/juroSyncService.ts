@@ -373,7 +373,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       const partnerEntry = Object.entries(petsMap).find(([cgId]) => cgId !== myCaregiverId);
       const partner = partnerEntry ? partnerEntry[1] : null;
       const sig = partner
-        ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}`
+        ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}|${JSON.stringify(partner.milestoneCounters ?? null)}`
         : "null";
       if (sig === lastPartnerSignature) return;
       lastPartnerSignature = sig;
@@ -618,6 +618,44 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       await set(ref(db, `rooms/${cleanCode}/pets/${caregiverId}/isOnline`), false);
     } catch {
       // Ignore network errors while leaving
+    }
+  }
+
+  public async syncCaregiverProfile(
+    roomCode: string,
+    caregiver: CaregiverProfile
+  ): Promise<boolean> {
+    const db = getFirebaseDatabaseInstance();
+    if (!db) return false;
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode || !caregiver.id) return false;
+
+    try {
+      const caregiversRef = ref(db, `rooms/${cleanCode}/caregivers`);
+      const snap = await get(caregiversRef);
+      if (!snap.exists()) return false;
+
+      const cg = snap.val() as JuroPairingRoomData["caregivers"];
+      const slot =
+        cg.caregiver1?.id === caregiver.id
+          ? "caregiver1"
+          : cg.caregiver2?.id === caregiver.id
+          ? "caregiver2"
+          : null;
+      if (!slot) return false;
+
+      await update(
+        ref(db, `rooms/${cleanCode}`),
+        sanitizeForFirebase({
+          [`caregivers/${slot}`]: caregiver,
+          [`pets/${caregiver.id}/ownerName`]: caregiver.name,
+          [`pets/${caregiver.id}/ownerRoleTitle`]: caregiver.roleTitle,
+          lastUpdatedAt: serverTimestamp(),
+        })
+      );
+      return true;
+    } catch {
+      return false;
     }
   }
 

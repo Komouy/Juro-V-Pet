@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { getVisitorDateKey, type VisitorSpec } from "../data/visitorCatalog";
+import { sanitizeVisitorTradedDates } from "../domain/validators/saveSanitizers";
 import { useGameStore } from "./gameStore";
 import { useCookingStore } from "./cookingStore";
-import { RECIPE_CATALOG } from "../data/recipeCatalog";
 import { getFishById } from "../engine/fishing/fishCatalog";
 import { earnCoins, recordUnifiedCareAction } from "../application/useCases/careUseCases";
 import { soundEffects } from "../engine/audio/soundEffects";
@@ -16,7 +16,7 @@ function loadTradedDates(): string[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
-      ? parsed.filter((x): x is string => typeof x === "string").slice(-30)
+      ? parsed.filter((x): x is string => typeof x === "string").slice(-60)
       : [];
   } catch {
     return [];
@@ -26,7 +26,7 @@ function loadTradedDates(): string[] {
 function saveTradedDates(dates: string[]): void {
   if (typeof window === "undefined" || typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(dates.slice(-30)));
+    localStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(dates.slice(-60)));
   } catch {
     // ignore storage errors
   }
@@ -64,15 +64,7 @@ function consumeOneEpicOrLegendaryFish(): boolean {
 }
 
 function consumeOneDish(): boolean {
-  const cook = useCookingStore.getState();
-  const found = RECIPE_CATALOG.find((r) => (cook.cookedInventory[r.id] ?? 0) > 0);
-  if (!found) return false;
-  const next = {
-    ...cook.cookedInventory,
-    [found.id]: cook.cookedInventory[found.id] - 1,
-  };
-  useCookingStore.setState({ cookedInventory: next });
-  return true;
+  return useCookingStore.getState().consumeAnyDish();
 }
 
 function getTradeKey(dateKey: string, visitorId?: string): string {
@@ -83,6 +75,7 @@ export interface VisitorState {
   tradedDates: string[];
   hasTradedToday: (dateKey?: string, visitorId?: string) => boolean;
   tradeWithVisitor: (visitor: VisitorSpec, dateKey?: string) => boolean;
+  hydrateVisitorTrades: (raw: unknown) => void;
   resetVisitorTrades: () => void;
 }
 
@@ -122,6 +115,12 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
       description: `Menukar 1 ${visitor.requestLabel.toLowerCase()} dengan ${visitor.name}.`,
     });
     return true;
+  },
+
+  hydrateVisitorTrades: (raw) => {
+    const clean = sanitizeVisitorTradedDates(raw);
+    saveTradedDates(clean);
+    set({ tradedDates: clean });
   },
 
   resetVisitorTrades: () => {

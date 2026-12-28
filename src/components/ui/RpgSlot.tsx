@@ -3,7 +3,6 @@ import React from "react";
 export interface RpgSlotProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean;
   badge?: string | number;
-  alertDotColor?: string;
   size?: "sm" | "md";
   children: React.ReactNode;
 }
@@ -15,7 +14,6 @@ export interface RpgSlotProps extends React.ButtonHTMLAttributes<HTMLButtonEleme
 export const RpgSlot: React.FC<RpgSlotProps> = ({
   active = false,
   badge,
-  alertDotColor,
   size = "md",
   className = "",
   children,
@@ -37,12 +35,6 @@ export const RpgSlot: React.FC<RpgSlotProps> = ({
       {...props}
     >
       <span className="rpg-slot-icon inline-flex items-center justify-center">{children}</span>
-      {alertDotColor && (
-        <span
-          className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full border border-charcoal ${alertDotColor}`}
-          aria-hidden="true"
-        />
-      )}
       {badge !== undefined && badge !== "" && !active && (
         <span className="font-mono-hud absolute -bottom-1 -right-1 px-1 py-0.5 rounded-[3px] bg-charcoal text-[#FDFBF7] dark:bg-juro-orange dark:text-white text-[10px] font-bold leading-none border border-[#FDFBF7]/30">
           {badge}

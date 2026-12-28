@@ -68,5 +68,6 @@ export interface IRoomSyncPort {
     movement: PartnerMovementPayload
   ): Promise<boolean>;
   markOfflineBeforeLeave?(roomCode: string, caregiverId: string): Promise<void>;
+  syncCaregiverProfile?(roomCode: string, caregiver: CaregiverProfile): Promise<boolean>;
   unsubscribe(): void;
 }

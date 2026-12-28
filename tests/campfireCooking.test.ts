@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
 import { useCookingStore } from "../src/stores/cookingStore";
+import { useMilestoneStore } from "../src/stores/milestoneStore";
 import { useFarmStore } from "../src/stores/farmStore";
 import { useGameStore } from "../src/stores/gameStore";
 import { usePetStore } from "../src/stores/petStore";
@@ -17,6 +18,7 @@ import {
 describe("Campfire Landmark & Cooking System (Pilar 2)", () => {
   beforeEach(() => {
     useCookingStore.getState().resetCooking();
+    useMilestoneStore.getState().resetMilestones();
     useFarmStore.getState().resetFarm();
     useGameStore.setState({ coins: 100, caughtFish: {}, logs: [] });
     usePetStore.setState({ hunger: 30, happiness: 30, xp: 0 });
@@ -69,6 +71,8 @@ describe("Campfire Landmark & Cooking System (Pilar 2)", () => {
     expect(useCookingStore.getState().cookRecipe("roasted-carrot")).toBe(true);
     expect(useCookingStore.getState().cookRecipe("roasted-carrot")).toBe(false);
     expect(useCookingStore.getState().cookedInventory["roasted-carrot"]).toBe(2);
+    // Each cookRecipe must increment cook milestone exactly once (+1 per dish, not +2)
+    expect(useMilestoneStore.getState().localCounters.cook).toBe(2);
 
     // Feed 1 roasted carrot
     expect(useCookingStore.getState().feedDishToJuro("roasted-carrot")).toBe(true);

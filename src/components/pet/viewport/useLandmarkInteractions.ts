@@ -35,6 +35,7 @@ interface UseLandmarkInteractionsParams {
   setShowStatDetails: React.Dispatch<React.SetStateAction<boolean>>;
   setIsChatOpen: React.Dispatch<React.SetStateAction<boolean>>;
   closeJuroMenu: () => void;
+  onCancelCustomWalk?: () => void;
 }
 
 /**
@@ -56,6 +57,7 @@ export function useLandmarkInteractions({
   setShowStatDetails,
   setIsChatOpen,
   closeJuroMenu,
+  onCancelCustomWalk,
 }: UseLandmarkInteractionsParams) {
   const navigate = useNavigate();
   const { currentState, sleep, wakeUp } = usePetStore();
@@ -83,6 +85,7 @@ export function useLandmarkInteractions({
   }, [sleep, addLog, isHeadingToBedRef]);
 
   const clearLandmarkStates = useCallback(() => {
+    onCancelCustomWalk?.();
     if (isSittingOnBench) setIsSittingOnBench(false);
     if (isBouncingOnTrampoline) setIsBouncingOnTrampoline(false);
     isHeadingToBenchRef.current = false;
@@ -92,11 +95,41 @@ export function useLandmarkInteractions({
     setIsTrampolineMenuOpen(false);
     setIsPierMenuOpen(false);
   }, [
+    onCancelCustomWalk,
     isSittingOnBench,
     isBouncingOnTrampoline,
     isHeadingToBenchRef,
     isHeadingToTrampolineRef,
     isHeadingToPierRef,
+  ]);
+
+  const prepareForCustomWalk = useCallback(() => {
+    if (isSittingOnBench) setIsSittingOnBench(false);
+    if (isBouncingOnTrampoline) setIsBouncingOnTrampoline(false);
+    isHeadingToBedRef.current = false;
+    isHeadingToBenchRef.current = false;
+    isHeadingToTrampolineRef.current = false;
+    isHeadingToPierRef.current = false;
+    setIsBenchMenuOpen(false);
+    setIsTrampolineMenuOpen(false);
+    setIsPierMenuOpen(false);
+
+    if (usePetStore.getState().currentState === "sleep") {
+      wakeUp();
+      soundEffects.playWakeUp();
+      addLog("interaction", "Juro bangun untuk menghampiri lokasi di lembah.");
+      wakeCooldownUntilRef.current = Date.now() + 180_000;
+    }
+  }, [
+    isSittingOnBench,
+    isBouncingOnTrampoline,
+    isHeadingToBedRef,
+    isHeadingToBenchRef,
+    isHeadingToTrampolineRef,
+    isHeadingToPierRef,
+    wakeUp,
+    addLog,
+    wakeCooldownUntilRef,
   ]);
 
   const handleToggleSleep = useCallback(() => {
@@ -205,6 +238,7 @@ export function useLandmarkInteractions({
   }, [isBenchMenuOpen, setShowStatDetails, setActiveTray, setIsChatOpen]);
 
   const handleSitOnBench = useCallback(() => {
+    onCancelCustomWalk?.();
     soundEffects.playClick();
     setIsBenchMenuOpen(false);
     setIsTrampolineMenuOpen(false);
@@ -224,6 +258,7 @@ export function useLandmarkInteractions({
     setWalkCommand({ x: JURO_BENCH_SLOT_1.x, z: JURO_BENCH_SLOT_1.z, nonce: Date.now() });
     addLog("interaction", "Juro berjalan menuju kursi taman untuk duduk santai.");
   }, [
+    onCancelCustomWalk,
     addLog,
     wakeUp,
     isHeadingToBenchRef,
@@ -277,6 +312,7 @@ export function useLandmarkInteractions({
   }, [isTrampolineMenuOpen, setShowStatDetails, setActiveTray, setIsChatOpen]);
 
   const handleStartBounce = useCallback(() => {
+    onCancelCustomWalk?.();
     soundEffects.playClick();
     setIsTrampolineMenuOpen(false);
     setIsBenchMenuOpen(false);
@@ -296,6 +332,7 @@ export function useLandmarkInteractions({
     setWalkCommand({ x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, nonce: Date.now() });
     addLog("play", "Juro berjalan menuju trampolin jamur untuk bermain.");
   }, [
+    onCancelCustomWalk,
     addLog,
     isSittingOnBench,
     wakeUp,
@@ -348,6 +385,7 @@ export function useLandmarkInteractions({
   }, [addLog, isHeadingToPierRef, closeJuroMenu, setIsChatOpen]);
 
   const handleStartFishing = useCallback(() => {
+    onCancelCustomWalk?.();
     soundEffects.playClick();
     setIsPierMenuOpen(false);
     setIsBenchMenuOpen(false);
@@ -395,6 +433,7 @@ export function useLandmarkInteractions({
     setWalkCommand({ x: pierTarget.x, z: pierTarget.z, nonce: Date.now() });
     addLog("interaction", "Juro berjalan menuju Dermaga Sungai untuk memancing.");
   }, [
+    onCancelCustomWalk,
     addLog,
     isSittingOnBench,
     isBouncingOnTrampoline,
@@ -416,6 +455,7 @@ export function useLandmarkInteractions({
 
   const handleGroundClick = useCallback(
     (point: { x: number; z: number }) => {
+      onCancelCustomWalk?.();
       setShowStatDetails(false);
       setActiveTray("none");
       setIsChatOpen(false);
@@ -440,6 +480,7 @@ export function useLandmarkInteractions({
       setWalkCommand({ x, z, nonce: Date.now() });
     },
     [
+      onCancelCustomWalk,
       setShowStatDetails,
       setActiveTray,
       setIsChatOpen,
@@ -578,5 +619,6 @@ export function useLandmarkInteractions({
     handleFishingPierArrival,
     handleCloseFishing,
     handleGroundClick,
+    prepareForCustomWalk,
   };
 }

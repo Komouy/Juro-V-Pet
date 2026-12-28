@@ -1,7 +1,13 @@
 import { create } from "zustand";
 import type { PetMood, PetBehaviorState, PetAttributes, FoodItem, ToyItem } from "../types/pet";
 import { soundEffects } from "../engine/audio/soundEffects";
-import { isBedtimeHour } from "../utils/timeOfDay";
+import {
+  POST_NAP_DAYTIME_ENERGY_FLOOR,
+  getLocalDateKey,
+  integrateCircadianNeeds,
+  isDaytimeHour,
+  isStatAtOneBar,
+} from "../domain/pet/circadianSchedule";
 
 export const DEFAULT_FOODS: FoodItem[] = [
   {
@@ -74,6 +80,7 @@ interface PetState {
   currentFoodBeingEaten: FoodItem | null;
   currentToyBeingPlayed: ToyItem | null;
   lastUpdated: number;
+  lastDaytimeSleepDate: string | null;
   lastSleepRewardAt: number;
   lastCleanRewardAt: number;
   lastPetRewardAt: number;
@@ -96,11 +103,11 @@ interface PetState {
   wakeUp: () => void;
   recoverSleepEnergy: (amount?: number) => void;
   decayNightSleep: (amount?: number) => void;
-  clean: () => void;
+  clean: (amount?: number) => void;
   strokePet: () => void;
   setLastPosition: (pos: { x: number; y: number; z: number }) => void;
   setBehaviorState: (state: PetBehaviorState) => void;
-  recalculateFromTimestamp: () => void;
+  recalculateFromTimestamp: (nowMs?: number) => void;
   getMood: () => PetMood;
   getAttributes: () => PetAttributes;
 }
@@ -119,6 +126,7 @@ export const usePetStore = create<PetState>((set, get) => ({
   currentFoodBeingEaten: null,
   currentToyBeingPlayed: null,
   lastUpdated: Date.now(),
+  lastDaytimeSleepDate: null,
   lastSleepRewardAt: 0,
   lastCleanRewardAt: 0,
   lastPetRewardAt: 0,
@@ -149,7 +157,7 @@ export const usePetStore = create<PetState>((set, get) => ({
       { mood: "bored", val: happiness },
     ];
     candidates.sort((a, b) => a.val - b.val);
-    if (candidates[0].val < 45) {
+    if (isStatAtOneBar(candidates[0].val)) {
       return candidates[0].mood;
     }
     if (happiness > 80 && affection > 60) return "excited";
@@ -225,15 +233,25 @@ export const usePetStore = create<PetState>((set, get) => ({
   },
 
   playWithItem: (toy: ToyItem) => {
-    set((s) => ({
-      happiness: Math.min(100, s.happiness + toy.happinessGain),
-      energy: Math.max(10, s.energy - toy.energyCost),
-      affection: Math.min(100, s.affection + toy.affectionGain),
-      hunger: Math.max(10, s.hunger - 6),
-      currentState: "play",
-      currentToyBeingPlayed: toy,
-      lastUpdated: Date.now(),
-    }));
+    const now = Date.now();
+    const dateKey = getLocalDateKey(now);
+    const hour = new Date(now).getHours();
+    set((s) => {
+      const nappedToday = s.lastDaytimeSleepDate === dateKey && isDaytimeHour(hour);
+      const minEnergy =
+        nappedToday && s.energy >= POST_NAP_DAYTIME_ENERGY_FLOOR
+          ? POST_NAP_DAYTIME_ENERGY_FLOOR
+          : 10;
+      return {
+        happiness: Math.min(100, s.happiness + toy.happinessGain),
+        energy: Math.max(minEnergy, s.energy - toy.energyCost),
+        affection: Math.min(100, s.affection + toy.affectionGain),
+        hunger: Math.max(10, s.hunger - 2),
+        currentState: "play",
+        currentToyBeingPlayed: toy,
+        lastUpdated: now,
+      };
+    });
     get().addXP(toy.xpReward);
   },
 
@@ -243,12 +261,15 @@ export const usePetStore = create<PetState>((set, get) => ({
 
     const now = Date.now();
     const canReward = now - state.lastSleepRewardAt >= 15_000;
+    const hour = new Date(now).getHours();
+    const isDaytimeNap = hour >= 6 && hour < 20;
 
     set((s) => ({
       energy: canReward ? Math.min(100, s.energy + 35) : s.energy,
-      hunger: canReward ? Math.max(10, s.hunger - 8) : s.hunger,
+      hunger: canReward ? Math.max(10, s.hunger - 2) : s.hunger,
       currentState: "sleep",
       lastUpdated: now,
+      lastDaytimeSleepDate: isDaytimeNap ? getLocalDateKey(now) : s.lastDaytimeSleepDate,
       lastSleepRewardAt: canReward ? now : s.lastSleepRewardAt,
     }));
 
@@ -266,11 +287,18 @@ export const usePetStore = create<PetState>((set, get) => ({
 
   recoverSleepEnergy: (amount = 2) => {
     if (!Number.isFinite(amount) || amount <= 0) return;
+    const now = Date.now();
+    const hour = new Date(now).getHours();
     set((s) => {
       if (s.currentState !== "sleep" || s.energy >= 100) return s;
+      const nextEnergy = Math.min(100, s.energy + amount);
       return {
-        energy: Math.min(100, s.energy + amount),
-        lastUpdated: Date.now(),
+        energy: nextEnergy,
+        lastDaytimeSleepDate:
+          nextEnergy >= 60 && hour >= 6 && hour < 20
+            ? getLocalDateKey(now)
+            : s.lastDaytimeSleepDate,
+        lastUpdated: now,
       };
     });
   },
@@ -286,12 +314,13 @@ export const usePetStore = create<PetState>((set, get) => ({
     });
   },
 
-  clean: () => {
+  clean: (amount = 35) => {
     const now = Date.now();
     const canRewardXp = now - get().lastCleanRewardAt >= 10_000;
+    const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 35;
 
     set((s) => ({
-      cleanliness: Math.min(100, s.cleanliness + 35),
+      cleanliness: Math.min(100, s.cleanliness + safeAmount),
       happiness: Math.min(100, s.happiness + 8),
       affection: Math.min(100, s.affection + 5),
       currentState: "happy",
@@ -321,28 +350,27 @@ export const usePetStore = create<PetState>((set, get) => ({
     }
   },
 
-  recalculateFromTimestamp: () => {
-    const { lastUpdated } = get();
-    const now = Date.now();
-    // Guard against negative elapsed time if system clock shifts backwards
-    const hoursAway = Math.max(0, (now - lastUpdated) / (1000 * 60 * 60));
-
-    const decay = Math.min(hoursAway * 2, 40);
-
+  recalculateFromTimestamp: (nowMs = Date.now()) => {
     set((s) => {
-      const isNightNow = isBedtimeHour(new Date());
-      const nextEnergy = s.currentState === "sleep"
-        ? Math.min(100, s.energy + hoursAway * 35)
-        : isNightNow
-        ? Math.max(15, s.energy - decay)
-        : Math.max(20, s.energy - decay * 0.15);
-
+      const next = integrateCircadianNeeds({
+        hunger: s.hunger,
+        energy: s.energy,
+        happiness: s.happiness,
+        cleanliness: s.cleanliness,
+        affection: s.affection,
+        isSleeping: s.currentState === "sleep",
+        lastDaytimeSleepDate: s.lastDaytimeSleepDate,
+        fromMs: s.lastUpdated,
+        toMs: nowMs,
+      });
       return {
-        hunger: Math.max(15, s.hunger - decay),
-        energy: nextEnergy,
-        happiness: Math.max(25, s.happiness - decay * 0.3),
-        cleanliness: Math.max(20, s.cleanliness - decay * 0.7),
-        lastUpdated: now,
+        hunger: next.hunger,
+        energy: next.energy,
+        happiness: next.happiness,
+        cleanliness: next.cleanliness,
+        affection: next.affection,
+        lastDaytimeSleepDate: next.lastDaytimeSleepDate,
+        lastUpdated: next.lastUpdated,
       };
     });
   },

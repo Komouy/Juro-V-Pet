@@ -150,7 +150,7 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
       </group>
 
       {/* Exact Cute Dumpling "w" Mouth */}
-      <group position={[0, -0.06, 1.072]} rotation={[0.08, 0, 0]}>
+      <group position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]}>
         <mesh>
           <shapeGeometry args={[mouthShapes.mouthShape]} />
           <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />

@@ -40,6 +40,7 @@ import { ActionDock } from "./viewport/ActionDock";
 const JuroChatModal = lazy(() =>
   import("./viewport/JuroChatModal").then((m) => ({ default: m.JuroChatModal }))
 );
+import { SoloDockChatBar } from "./viewport/SoloDockChatBar";
 import { PairingChatOverlay } from "./viewport/PairingChatOverlay";
 import { JuroContextMenu } from "./viewport/JuroContextMenu";
 import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
@@ -125,7 +126,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     pendingEvolutionAlert,
     clearEvolutionAlert,
     recoverSleepEnergy,
-    decayNightSleep,
+    recalculateFromTimestamp,
   } = usePetStore(
     useShallow((s) => ({
       name: s.name,
@@ -141,7 +142,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       pendingEvolutionAlert: s.pendingEvolutionAlert,
       clearEvolutionAlert: s.clearEvolutionAlert,
       recoverSleepEnergy: s.recoverSleepEnergy,
-      decayNightSleep: s.decayNightSleep,
+      recalculateFromTimestamp: s.recalculateFromTimestamp,
     }))
   );
   const { addLog, addCoins, foodInventory, ownedToys } = useGameStore(
@@ -168,6 +169,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const prevValleyTourStep = useUIStore((s) => s.prevValleyTourStep);
   const finishValleyTour = useUIStore((s) => s.finishValleyTour);
   const hasRegisteredName = useCaregiverStore((s) => s.hasRegisteredName);
+  const activeRoomCode = useCaregiverStore((s) => s.activeRoomCode);
+  const isPaired = Boolean(activeRoomCode);
   const partnerPet = useCaregiverStore((s) => s.partnerPet);
   const openJournal = useJournalStore((s) => s.openJournal);
   const pendingQuestsCount = useJournalStore((s) =>
@@ -210,6 +213,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [activeTray, setActiveTray] = useState<ActiveTray>("none");
   const [showStatDetails, setShowStatDetails] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(null);
   const [isBackpackOpen, setIsBackpackOpen] = useState(false);
   const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
@@ -276,10 +280,21 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       soundEffects.playClick();
 
       const startedAt = Date.now();
+      let lastX = curNow.x;
+      let lastZ = curNow.z;
+      let lastProgressAt = startedAt;
+
       farmArrivalTimerRef.current = window.setInterval(() => {
         const cur = juroWorldPosRef.current;
         const dist = Math.hypot(cur.x - targetX, cur.z - targetZ);
-        if (dist <= arriveRadius || Date.now() - startedAt > 2800) {
+        if (Math.hypot(cur.x - lastX, cur.z - lastZ) > 0.06) {
+          lastX = cur.x;
+          lastZ = cur.z;
+          lastProgressAt = Date.now();
+        }
+        const isStalled = Date.now() - lastProgressAt > 1600;
+        const isTimedOut = Date.now() - startedAt > 15000;
+        if (dist <= arriveRadius || isStalled || isTimedOut) {
           if (farmArrivalTimerRef.current !== null) {
             window.clearInterval(farmArrivalTimerRef.current);
             farmArrivalTimerRef.current = null;
@@ -413,12 +428,26 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     isNightSleep,
     now,
     onPetClick: handlePetClick,
+    onCancelCustomWalk: cancelPendingFarmWalk,
     setWalkCommand,
     setActiveTray,
     setShowStatDetails,
     setIsChatOpen,
     closeJuroMenu,
   });
+
+  const walkJuroThenPrepare = useCallback(
+    (
+      targetX: number,
+      targetZ: number,
+      arriveRadius: number,
+      onArrive: () => void
+    ) => {
+      landmarks.prepareForCustomWalk();
+      walkJuroThenOpen(targetX, targetZ, arriveRadius, onArrive);
+    },
+    [landmarks, walkJuroThenOpen]
+  );
 
   const handleCloseChatAndMenu = useCallback(() => {
     setIsChatOpen(false);
@@ -444,12 +473,34 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     isBouncingOnTrampoline: landmarks.isBouncingOnTrampoline,
     isDizzyRef,
     bathStateRef,
-    isChatOpen,
+    isChatOpen: isPaired && isChatOpen,
     isMenuOpen: juroMenu.open,
     isFishingOpen: landmarks.isFishingOpen,
     onCloseChatAndMenu: handleCloseChatAndMenu,
     onDismissBenchMenu: handleDismissBenchMenu,
+    onWakePet: landmarks.handleToggleSleep,
   });
+
+  const handleSendDirectMessage = useCallback(
+    async (msg: string) => {
+      const trimmed = msg.trim();
+      if (!trimmed) return;
+      if (!isPaired) {
+        await speech.replyToUserMessage(trimmed);
+        return;
+      }
+
+      const roomAtSend = activeRoomCode;
+      await useCaregiverStore.getState().recordAction("message", trimmed);
+      const reply = await speech.replyToUserMessage(trimmed);
+      if (reply && roomAtSend && useCaregiverStore.getState().activeRoomCode === roomAtSend) {
+        await useCaregiverStore
+          .getState()
+          .recordAction("message", reply, undefined, `pet_reply:${name}`);
+      }
+    },
+    [isPaired, activeRoomCode, name, speech]
+  );
   useEffect(() => {
     hideSpeechRef.current = speech.hideSpeechBubble;
     isFishingOpenRef.current = landmarks.isFishingOpen;
@@ -773,21 +824,19 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     return () => clearInterval(timer);
   }, [currentState, recoverSleepEnergy]);
 
-  // Jika pengguna tidak menyuruh tidur, bar tidur/energi berkurang
-  // Pada jam malam (begadang): berkurang lebih cepat (2 poin per 7 detik)
-  // Pada siang hari: berkurang perlahan secara berkala (1 poin per 20 detik)
+  // Sinkronkan kebutuhan Juro terhadap waktu nyata setiap 30 detik (makan 3x, mandi 2x, tidur 1x siang & cepat malam)
   useEffect(() => {
-    if (currentState === "sleep") return;
-    const intervalMs = isNightSleep ? 7000 : 20000;
-    const decayAmount = isNightSleep ? 2 : 1;
-    const timer = setInterval(() => decayNightSleep(decayAmount), intervalMs);
+    recalculateFromTimestamp();
+    const timer = setInterval(() => {
+      recalculateFromTimestamp();
+    }, 30_000);
     return () => clearInterval(timer);
-  }, [isNightSleep, currentState, decayNightSleep]);
+  }, [recalculateFromTimestamp]);
 
-  // Pengingat log pengasuh ketika bar tidur menipis jika belum disuruh tidur
+  // Pengingat log pengasuh ketika bar tidur tersisa 1 bar (<= 25%) jika belum disuruh tidur
   const lastLowEnergyLogAtRef = useRef(0);
   useEffect(() => {
-    if (currentState === "sleep" || energy >= 25) return;
+    if (currentState === "sleep" || Math.round(energy) > 25) return;
     if (Date.now() - lastLowEnergyLogAtRef.current > 120_000) {
       lastLowEnergyLogAtRef.current = Date.now();
       addLog(
@@ -980,7 +1029,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onOpenShop={landmarks.handleOpenShopFromMap}
           onOpenMine={landmarks.handleOpenMineFromMap}
           onOpenCampfire={() => {
-            walkJuroThenOpen(
+            walkJuroThenPrepare(
               JURO_CAMPFIRE_POS.x + 2.2,
               JURO_CAMPFIRE_POS.z,
               2.1,
@@ -990,7 +1039,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onSelectVisitor={(visitor) => {
             const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
             const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
-            walkJuroThenOpen(standX, standZ, 2.0, () => setActiveVisitor(visitor));
+            walkJuroThenPrepare(standX, standZ, 2.0, () => setActiveVisitor(visitor));
           }}
           onBedClick={landmarks.handleBedClick}
           onBedArrival={landmarks.handleBedArrival}
@@ -1106,15 +1155,29 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             />
           )}
 
-          {/* JuroChatModal (Chat Solo & Pairing Dual-Juro) */}
-          {isChatOpen && (
+          {/* JuroChatModal (Pairing) atau SoloDockChatBar (Solo Dock) */}
+          {isChatOpen && isPaired && (
             <Suspense fallback={null}>
               <JuroChatModal
                 isOpen={isChatOpen}
                 onClose={() => setIsChatOpen(false)}
                 isDockMode={actionMenuStyle === "dock"}
+                pendingMessage={pendingChatMessage}
+                onConsumePendingMessage={() => setPendingChatMessage(null)}
+                onLocalPetReply={(reply) => speech.showDirectSpeech(reply)}
               />
             </Suspense>
+          )}
+          {isChatOpen && !isPaired && (
+            <SoloDockChatBar
+              petName={name}
+              isLoading={speech.speechBubble.isLoading}
+              onClose={() => setIsChatOpen(false)}
+              onSend={(msg) => {
+                setIsChatOpen(false);
+                void handleSendDirectMessage(msg);
+              }}
+            />
           )}
 
           {/* Bibi Flora Rotating Seed Shop Modal */}
@@ -1163,23 +1226,40 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               totalFoodStock={totalFoodStock}
               onAction={handleMenuAction}
               onSendMessage={(msg) => {
-                const cg = useCaregiverStore.getState();
-                if (!cg.activeRoomCode) {
-                  closeJuroMenu();
-                  cg.openHubModal();
-                  return;
-                }
                 soundEffects.playPop();
-                void cg.recordAction("message", msg);
+                closeJuroMenu();
+                setShowStatDetails(false);
+                setActiveTray("none");
+                setIsBackpackOpen(false);
+                void handleSendDirectMessage(msg);
               }}
-              isChatLoading={false}
+              onOpenChat={
+                isPaired
+                  ? () => {
+                      soundEffects.playPop();
+                      closeJuroMenu();
+                      setShowStatDetails(false);
+                      setActiveTray("none");
+                      setIsBackpackOpen(false);
+                      setIsChatOpen(true);
+                    }
+                  : undefined
+              }
+              isChatLoading={speech.speechBubble.isLoading}
               menuRef={juroMenuRef}
               tailRef={tailRef}
             />
           )}
 
           <JuroSpeechBubble
-            open={speech.speechBubble.visible && !landmarks.isFishingOpen && !isBackpackOpen}
+            open={
+              speech.speechBubble.visible &&
+              !landmarks.isFishingOpen &&
+              !isBackpackOpen &&
+              !isCampfireOpen &&
+              !isSeedShopOpen &&
+              !activeVisitor
+            }
             text={speech.speechBubble.text}
             isLoading={speech.speechBubble.isLoading}
             targetPosRef={juroScreenPosRef}

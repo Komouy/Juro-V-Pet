@@ -7,6 +7,7 @@ import {
   RpgMoonIcon,
 } from "../../ui/JuroRpgIcons";
 import { soundEffects } from "../../../engine/audio/soundEffects";
+import { ONE_BAR_STAT_THRESHOLD, isStatAtOneBar } from "../../../domain/pet/circadianSchedule";
 
 export interface StatBarsProps {
   name: string;
@@ -41,9 +42,9 @@ const SlimeEmotionAvatar: React.FC<SlimeAvatarProps> = ({
   cleanliness,
 }) => {
   const isSleep = currentState === "sleep";
-  const isHungry = hunger < 30;
-  const isDirty = cleanliness < 30;
-  const isSad = happiness < 30 || (energy < 25 && !isSleep);
+  const isHungry = isStatAtOneBar(hunger);
+  const isDirty = isStatAtOneBar(cleanliness);
+  const isSad = isStatAtOneBar(happiness) || (isStatAtOneBar(energy) && !isSleep);
 
   // Determine palette & expression
   const slimeColor = isSleep
@@ -195,7 +196,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
 
           {compactStats.map((stat) => {
             const Icon = stat.icon;
-            const isLow = stat.value < 30;
+            const isLow = stat.value <= ONE_BAR_STAT_THRESHOLD;
             const filled = Math.ceil(
               (Math.max(0, Math.min(100, stat.value)) / 100) * MINI_SEGMENTS
             );
@@ -255,7 +256,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
             <div className="space-y-1.5">
               {compactStats.map((stat) => {
                 const Icon = stat.icon;
-                const isLow = stat.value < 30;
+                const isLow = stat.value <= ONE_BAR_STAT_THRESHOLD;
                 const filled = Math.round(
                   (Math.max(0, Math.min(100, stat.value)) / 100) * DETAIL_SEGMENTS
                 );

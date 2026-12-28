@@ -20,6 +20,7 @@ export interface PetSaveRecord {
   cleanliness: number;
   affection: number;
   lastPosition?: { x: number; y: number; z: number };
+  lastDaytimeSleepDate?: string | null;
   lastUpdated: number;
 }
 

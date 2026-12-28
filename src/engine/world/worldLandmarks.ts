@@ -13,7 +13,7 @@ export interface SolidObstacle {
   z: number;
   radius: number;
   topY: number;
-  tag?: "bed-frame" | "bench" | "trampoline" | "rock" | "farm-fence";
+  tag?: "bed-frame" | "bench" | "trampoline" | "rock" | "farm-fence" | "visitor";
 }
 
 export interface Landmark {
@@ -317,6 +317,18 @@ export const JURO_CAMPFIRE_POS = {
   z: 15.0,
   rotationY: Math.PI / 2,
   label: "Api Unggun",
+} as const;
+
+export const JURO_VISITOR_FOX_POS = {
+  x: 12.2,
+  z: 21.8,
+  label: "Rubah Lentera",
+} as const;
+
+export const JURO_VISITOR_TRAVELER_POS = {
+  x: -8.9,
+  z: 19.6,
+  label: "Pengelana Musim",
 } as const;
 
 export const JURO_FISHING_PIER_POS = {

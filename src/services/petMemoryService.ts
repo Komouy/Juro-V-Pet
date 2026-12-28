@@ -63,6 +63,8 @@ const CHAT_HISTORY_STORAGE_KEY = "juro_chat_history_v1";
 const MEMORIES_STORAGE_KEY = "juro_memories_v1";
 const MAX_STORED_MESSAGES = 40;
 const MAX_CONTEXT_TURNS = 10; // Number of recent turns passed to Gemini API
+export const MAX_CHAT_TEXT_LENGTH = 280;
+export const MAX_MEMORY_TEXT_LENGTH = 180;
 
 /**
  * Safe local storage reader
@@ -92,14 +94,24 @@ function writeStorage<T>(key: string, data: T): void {
  * Get all stored chat messages
  */
 export function getChatHistory(): ChatMessage[] {
-  return readStorage<ChatMessage[]>(CHAT_HISTORY_STORAGE_KEY, []);
+  const raw = readStorage<unknown>(CHAT_HISTORY_STORAGE_KEY, []);
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (m): m is ChatMessage =>
+      Boolean(
+        m &&
+          typeof m === "object" &&
+          typeof (m as ChatMessage).text === "string" &&
+          ((m as ChatMessage).sender === "user" || (m as ChatMessage).sender === "juro")
+      )
+  );
 }
 
 /**
  * Save a new chat message to persistent history
  */
 export function addChatMessage(sender: "user" | "juro", text: string): ChatMessage {
-  const cleanText = text.trim();
+  const cleanText = text.trim().slice(0, MAX_CHAT_TEXT_LENGTH);
   const newMessage: ChatMessage = {
     id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     sender,
@@ -174,7 +186,17 @@ export function getFormattedGeminiHistory(
  * Get all stored facts / memories about the user
  */
 export function getPetMemories(): PetMemoryItem[] {
-  return readStorage<PetMemoryItem[]>(MEMORIES_STORAGE_KEY, []);
+  const raw = readStorage<unknown>(MEMORIES_STORAGE_KEY, []);
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (m): m is PetMemoryItem =>
+      Boolean(
+        m &&
+          typeof m === "object" &&
+          typeof (m as PetMemoryItem).id === "string" &&
+          typeof (m as PetMemoryItem).text === "string"
+      )
+  );
 }
 
 /**
@@ -184,7 +206,7 @@ export function addPetMemory(
   text: string,
   category: PetMemoryItem["category"] = "custom"
 ): PetMemoryItem | null {
-  const clean = text.trim();
+  const clean = text.trim().slice(0, MAX_MEMORY_TEXT_LENGTH);
   if (!clean || clean.length < 3) return null;
 
   const current = getPetMemories();

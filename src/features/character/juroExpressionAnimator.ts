@@ -7,6 +7,7 @@ import { soundEffects } from "../../engine/audio/soundEffects";
 import { isBedtimeHour } from "../../utils/timeOfDay";
 import { usePersonalityStore } from "../../stores/personalityStore";
 import { evaluatePersonalityState } from "../../domain/cognition/personalityEngine";
+import { isStatAtOneBar } from "../../domain/pet/circadianSchedule";
 import { shouldShowRainLeaf } from "./juroHelpers";
 import { FISHING_BOBBER_BASE_Y } from "./JuroFishingRod";
 import {
@@ -87,7 +88,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   const sleepBreath = Math.sin(t * 1.5);
   const isEating = currentState === "eating";
   const isPlayingToy = currentState === "play" && Boolean(currentToyBeingPlayed);
-  const isDirty = liveAttributes.cleanliness < 45;
+  const isDirty = isStatAtOneBar(liveAttributes.cleanliness);
   const _ignoreNightSleepy = isNightSleepyParam ?? isBedtimeHour();
   void _ignoreNightSleepy;
 
@@ -107,7 +108,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     expression = "sad";
   } else if (personalityEval.mood === "sleepy") {
     expression = "tired";
-  } else if (liveAttributes.happiness < 45) {
+  } else if (isStatAtOneBar(liveAttributes.happiness)) {
     expression = "bored";
   }
 
@@ -405,7 +406,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   }
 
   if (refs.salivaDripRef.current) {
-    const showSaliva = !isSleeping && !isEating && !isPlayingToy && liveAttributes.hunger < 40;
+    const showSaliva = !isSleeping && !isEating && !isPlayingToy && isStatAtOneBar(liveAttributes.hunger);
     refs.salivaDripRef.current.visible = showSaliva;
     if (showSaliva) {
       refs.salivaDripRef.current.scale.set(1, 0.85 + Math.sin(t * 5) * 0.22, 1);

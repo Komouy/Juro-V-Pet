@@ -179,12 +179,9 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
 
         {/* Header Bar */}
         <div className="flex items-center justify-between gap-3 pb-1.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] mb-2">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-[1px] bg-juro-orange border border-charcoal inline-block" />
-            <span className="font-sans text-xs font-bold uppercase text-juro-orange">
-              {petName}
-            </span>
-          </div>
+          <span className="font-sans text-xs font-bold uppercase text-juro-orange">
+            {petName}
+          </span>
 
           <button
             type="button"

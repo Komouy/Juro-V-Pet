@@ -37,10 +37,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   onToggleChat,
   isChatOpen,
   currentState,
-  hunger,
-  energy,
-  happiness,
-  cleanliness,
   totalFoodStock,
 }) => {
   const isSleeping = currentState === "sleep";
@@ -58,7 +54,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
       <RpgSlot
         active={activeTray === "food"}
         badge={totalFoodStock > 0 ? totalFoodStock : undefined}
-        alertDotColor={hunger < 35 ? "bg-rose-500" : undefined}
         onClick={() => handleTrayClick("food")}
         aria-label="Beri Makan Juro"
         title="Makan"
@@ -68,7 +63,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
 
       <RpgSlot
         active={activeTray === "toy"}
-        alertDotColor={happiness < 35 ? "bg-rose-500" : undefined}
         onClick={() => handleTrayClick("toy")}
         aria-label="Ajak Juro Main"
         title="Main"
@@ -78,7 +72,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
 
       <RpgSlot
         active={activeTray === "bath"}
-        alertDotColor={cleanliness < 35 ? "bg-sky-500" : undefined}
         onClick={() => handleTrayClick("bath")}
         aria-label="Mandikan Juro"
         title="Mandi"
@@ -88,7 +81,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
 
       <RpgSlot
         active={isSleeping}
-        alertDotColor={energy < 30 && !isSleeping ? "bg-amber-400" : undefined}
         onClick={onToggleSleep}
         aria-label={isSleeping ? "Bangunkan Juro" : "Tidurkan Juro"}
         title={isSleeping ? "Bangun" : "Tidur"}

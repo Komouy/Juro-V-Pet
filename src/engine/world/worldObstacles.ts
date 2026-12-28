@@ -7,6 +7,8 @@ import {
   JURO_CAMPFIRE_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
+  JURO_VISITOR_FOX_POS,
+  JURO_VISITOR_TRAVELER_POS,
   TRAIL_POINTS,
   WALKABLE_RADIUS,
   type SolidObstacle,
@@ -62,6 +64,10 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
 
   // Kios Bibi Flora (Seed NPC beside Farm)
   { x: JURO_SEED_NPC_POS.x, z: JURO_SEED_NPC_POS.z, radius: 1.75, topY: 3.8 },
+
+  // Tamu Misterius Lembah (Rubah Lentera & Pengelana Musim)
+  { x: JURO_VISITOR_FOX_POS.x, z: JURO_VISITOR_FOX_POS.z, radius: 0.55, topY: 2.2, tag: "visitor" },
+  { x: JURO_VISITOR_TRAVELER_POS.x, z: JURO_VISITOR_TRAVELER_POS.z, radius: 0.55, topY: 2.2, tag: "visitor" },
 
   // Kebun Lembah Perimeter Fence (leaves front entrance gap x: -1.48 .. +1.48 open at z = +4.18)
   ...[

@@ -154,13 +154,15 @@ export const useJournalStore = create<JournalState>((set, get) => ({
 
   checkAndRefreshDailyQuests: () => {
     const today = getTodayDateString();
-    const { currentDate } = get();
+    const { currentDate, careStreakCount, lastCareDate } = get();
     if (currentDate !== today) {
       const newQuests = generateDailyQuests(today);
       const nextData: StoredDailyData = {
         date: today,
         quests: newQuests,
         isAllClearClaimed: false,
+        careStreakCount,
+        lastCareDate,
       };
       saveStoredDailyData(nextData);
       set({

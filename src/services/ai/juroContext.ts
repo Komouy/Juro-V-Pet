@@ -7,6 +7,12 @@ import type {
   PetEmotionalState,
 } from "../../engine/ai/cognitiveCore";
 import type { CaregiverRelationshipInfo } from "../../types/caregiver";
+import {
+  JURO_CAMPFIRE_POS,
+  JURO_FARM_POS,
+  JURO_FISHING_PIER_POS,
+} from "../../engine/world/worldLandmarks";
+import { isSnowSeasonDate } from "../../types/ui";
 
 export interface PetChatContext {
   name: string;
@@ -88,6 +94,44 @@ export function computePetLocation(context: {
         "berbaring nyaman di kasur daun empuk di sudut lembah yang hangat",
     };
   }
+  if (context.position) {
+    if (
+      Math.hypot(
+        context.position.x - JURO_CAMPFIRE_POS.x,
+        context.position.z - JURO_CAMPFIRE_POS.z
+      ) <= 3.5
+    ) {
+      return {
+        locationName: "Api Unggun Lembah",
+        locationDescription:
+          "sedang menghangatkan diri di dekat Api Unggun dan panci masak yang harum",
+      };
+    }
+    if (
+      Math.hypot(
+        context.position.x - JURO_FISHING_PIER_POS.x,
+        context.position.z - JURO_FISHING_PIER_POS.z
+      ) <= 3.5
+    ) {
+      return {
+        locationName: "Dermaga Sungai",
+        locationDescription:
+          "berdiri di Dermaga Sungai kayu memandang air yang jernih",
+      };
+    }
+    if (
+      Math.hypot(
+        context.position.x - JURO_FARM_POS.x,
+        context.position.z - JURO_FARM_POS.z
+      ) <= 5.2
+    ) {
+      return {
+        locationName: "Kebun Lembah",
+        locationDescription:
+          "berada di dekat petak tanaman hijau Kebun Lembah",
+      };
+    }
+  }
   return {
     locationName: "Padang Rumput Lembah Juro",
     locationDescription:
@@ -102,6 +146,11 @@ export function computePetEnvironment(context: {
 }): string {
   if (context.isRaining) {
     return "rintik hujan sejuk turun membasahi padang rumput, udara terasa sangat segar dan menenangkan";
+  }
+  if (isSnowSeasonDate()) {
+    return context.isNight
+      ? "malam musim salju yang tenang dengan butiran salju lembut dan kunang-kunang hangat"
+      : "siang hari musim salju yang lembut menyelimuti lembah dengan udara sejuk dan damai";
   }
   if (context.isNight) {
     return "malam hari yang tenang di bawah langit bertabur bintang dan lentera kunang-kunang";
@@ -153,7 +202,7 @@ export function computePetExpression(context: {
   ];
   candidateNeeds.sort((a, b) => a.val - b.val);
 
-  if (candidateNeeds[0].val < 45) {
+  if (Math.round(candidateNeeds[0].val) <= 25) {
     return candidateNeeds[0].type;
   }
   if (

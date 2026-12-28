@@ -1,4 +1,5 @@
 import type { PetAttributes } from "../../types/pet";
+import { ONE_BAR_STAT_THRESHOLD, isStatAtOneBar } from "../pet/circadianSchedule";
 
 export type JuroPersonalityMood =
   | "calm"
@@ -16,10 +17,10 @@ export interface PersonalityEvaluation {
   showButterflies: boolean;
 }
 
-export const AFFECTION_ANGRY_THRESHOLD = 40;
-export const CLEANLINESS_SAD_THRESHOLD = 40;
-export const HUNGER_SAD_THRESHOLD = 40;
-export const ENERGY_SLEEPY_THRESHOLD = 40;
+export const AFFECTION_ANGRY_THRESHOLD = ONE_BAR_STAT_THRESHOLD;
+export const CLEANLINESS_SAD_THRESHOLD = ONE_BAR_STAT_THRESHOLD;
+export const HUNGER_SAD_THRESHOLD = ONE_BAR_STAT_THRESHOLD;
+export const ENERGY_SLEEPY_THRESHOLD = ONE_BAR_STAT_THRESHOLD;
 export const HAPPY_BASELINE_THRESHOLD = 75;
 
 /** Minimum cooldown between random butterfly joy moments (2 minutes). */
@@ -53,7 +54,7 @@ export function evaluatePersonalityState(
     };
   }
 
-  if (affection < AFFECTION_ANGRY_THRESHOLD) {
+  if (isStatAtOneBar(affection)) {
     return {
       mood: "angry",
       label: "Marah",
@@ -63,8 +64,8 @@ export function evaluatePersonalityState(
     };
   }
 
-  const isDirty = cleanliness < CLEANLINESS_SAD_THRESHOLD;
-  const isHungry = hunger < HUNGER_SAD_THRESHOLD;
+  const isDirty = isStatAtOneBar(cleanliness);
+  const isHungry = isStatAtOneBar(hunger);
   if (isDirty || isHungry) {
     const reason =
       isDirty && isHungry
@@ -81,7 +82,7 @@ export function evaluatePersonalityState(
     };
   }
 
-  if (energy < ENERGY_SLEEPY_THRESHOLD) {
+  if (isStatAtOneBar(energy)) {
     return {
       mood: "sleepy",
       label: "Mengantuk",

@@ -1,4 +1,5 @@
 import type { CrystalId } from "../data/economyCatalog";
+import type { MilestoneCategoryId } from "../data/valleyMilestonesCatalog";
 import type { PetMemoryItem } from "../services/petMemoryService";
 
 /**
@@ -114,6 +115,7 @@ export interface PartnerPetState {
   position?: { x: number; y: number; z: number };
   walkTarget?: { x: number; z: number };
   yaw?: number;
+  milestoneCounters?: Partial<Record<MilestoneCategoryId, number>>;
   lastUpdated: number;
 }
 

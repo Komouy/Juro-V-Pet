@@ -15,6 +15,9 @@ const VALID_BEHAVIOR_STATES: ReadonlySet<PetBehaviorState> = new Set<PetBehavior
 
 export const MAX_CAREGIVER_NAME_LENGTH = 24;
 export const MAX_CAREGIVER_ROLE_LENGTH = 24;
+export const MAX_ACTION_DESCRIPTION_LENGTH = 300;
+export const MAX_ACTION_ITEM_NAME_LENGTH = 60;
+export const MAX_AVATAR_DATA_URL_LENGTH = 120_000;
 
 /**
  * Clamps a pet stat to [0, 100], returning fallback if non-finite.
@@ -79,4 +82,24 @@ export function sanitizeCaregiverText(input: string, maxLength: number): string 
  */
 export function normalizeRoomCode(input: string): string {
   return input.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+}
+
+/**
+ * Normalizes and bounds an activity log description to stay safely below RTDB limits.
+ */
+export function sanitizeActionDescription(input: unknown): string {
+  if (typeof input !== "string") return "";
+  return input.replace(/[\r\n\t]+/g, " ").trim().slice(0, MAX_ACTION_DESCRIPTION_LENGTH);
+}
+
+/**
+ * Validates that an avatar data URL is an image data URI within size limits.
+ */
+export function sanitizeAvatarDataUrl(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const trimmed = input.trim();
+  if (!trimmed.startsWith("data:image/") || trimmed.length > MAX_AVATAR_DATA_URL_LENGTH) {
+    return null;
+  }
+  return trimmed;
 }

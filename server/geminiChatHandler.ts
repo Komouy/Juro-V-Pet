@@ -87,10 +87,37 @@ function checkRateLimit(clientKey: string, nowMs = Date.now()): { allowed: boole
   return { allowed: true, retryAfterSec: 0 };
 }
 
-function resolveGeminiModels(): string[] {
-  return [process.env.GEMINI_MODEL?.trim(), "gemini-2.5-flash", "gemini-2.0-flash"].filter(
-    (m, idx, arr): m is string => Boolean(m) && arr.indexOf(m) === idx
-  );
+export const DEFAULT_GEMINI_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-latest",
+] as const;
+
+export function normalizeGeminiModelId(rawModel?: string | null): string | null {
+  if (!rawModel) return null;
+  const trimmed = rawModel.trim().replace(/^models\//i, "");
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function isRetiredGeminiModel(modelId: string): boolean {
+  return /^gemini-(?:1(?:\.\d+)?|2\.0|2\.5)(?:-|$)/i.test(modelId);
+}
+
+export function resolveGeminiModels(overrideModel?: string): string[] {
+  const candidates = [overrideModel ?? process.env.GEMINI_MODEL, ...DEFAULT_GEMINI_MODELS];
+  const resolved: string[] = [];
+
+  for (const raw of candidates) {
+    const normalized = normalizeGeminiModelId(raw);
+    if (!normalized || isRetiredGeminiModel(normalized)) {
+      continue;
+    }
+    if (!resolved.includes(normalized)) {
+      resolved.push(normalized);
+    }
+  }
+
+  return resolved;
 }
 
 export function resolveGeminiApiKey(overrideKey?: string): string | null {
@@ -103,13 +130,48 @@ export function resolveGeminiApiKey(overrideKey?: string): string | null {
   return candidate.length > 0 ? candidate : null;
 }
 
+function extractValidHttpStatus(value: unknown): number | null {
+  if (value === undefined || value === null || value === "") return null;
+  const status = Number(value);
+  return Number.isInteger(status) && status >= 400 && status < 600 ? status : null;
+}
+
 export function getErrorStatus(error: unknown): number {
-  if (error && typeof error === "object" && "status" in error) {
-    const status = Number((error as { status?: unknown }).status);
-    if (Number.isInteger(status) && status >= 400 && status < 600) {
-      return status;
+  if (error && typeof error === "object") {
+    const errObj = error as {
+      status?: unknown;
+      statusCode?: unknown;
+      code?: unknown;
+      error?: { code?: unknown; status?: unknown };
+    };
+    const candidates = [
+      errObj.status,
+      errObj.statusCode,
+      errObj.code,
+      errObj.error?.code,
+      errObj.error?.status,
+    ];
+    for (const candidate of candidates) {
+      const parsed = extractValidHttpStatus(candidate);
+      if (parsed !== null) {
+        return parsed;
+      }
     }
   }
+
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (message) {
+    if (/"code"\s*:\s*404\b/.test(message) || /"status"\s*:\s*"NOT_FOUND"/i.test(message)) {
+      return 404;
+    }
+    if (/"code"\s*:\s*429\b/.test(message) || /"status"\s*:\s*"RESOURCE_EXHAUSTED"/i.test(message)) {
+      return 429;
+    }
+    if (/"code"\s*:\s*503\b/.test(message) || /"status"\s*:\s*"UNAVAILABLE"/i.test(message)) {
+      return 503;
+    }
+  }
+
   return 502;
 }
 
@@ -124,31 +186,61 @@ function isRetryableStatus(status: number): boolean {
   return status === 429 || status === 500 || status === 503 || status === 504;
 }
 
+export function supportsThinkingLevelConfig(modelId: string): boolean {
+  if (!modelId.startsWith("gemini-") || modelId.includes("lite")) {
+    return false;
+  }
+  if (modelId === "gemini-flash-latest" || modelId === "gemini-pro-latest") {
+    return true;
+  }
+  return /^gemini-(?:[3-9]|\d{2,})(?:\.\d+)?-/.test(modelId);
+}
+
+export interface GeminiGenerateContentClient {
+  models: {
+    generateContent(params: {
+      model: string;
+      contents: ChatRequestPayload["contents"];
+      config?: Record<string, unknown>;
+    }): Promise<{ text?: string }>;
+  };
+}
+
+export interface ExecuteGeminiChatOptions {
+  overrideModel?: string;
+  client?: GeminiGenerateContentClient;
+  retryDelayMs?: number;
+}
+
 /**
  * Generates a Gemini chat reply with automatic model fallback and transient error retries.
  */
 export async function executeGeminiChat(
   payload: ChatRequestPayload,
-  apiKey: string
+  apiKey: string,
+  options: ExecuteGeminiChatOptions = {}
 ): Promise<string> {
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build",
+  const ai: GeminiGenerateContentClient =
+    options.client ??
+    (new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
       },
-    },
-  });
+    }) as unknown as GeminiGenerateContentClient);
 
-  const models = resolveGeminiModels();
+  const models = resolveGeminiModels(options.overrideModel);
+  const retryDelayMs = options.retryDelayMs ?? 400;
   let lastError: unknown;
 
   for (const model of models) {
     const maxAttempts = 2;
+    let useThinkingConfig = supportsThinkingLevelConfig(model);
+
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       try {
-        const isGemini25Plus =
-          model.includes("2.5") || model.includes("3") || model.includes("4");
         const response = await ai.models.generateContent({
           model,
           contents: payload.contents,
@@ -156,7 +248,7 @@ export async function executeGeminiChat(
             ...(payload.systemInstruction
               ? { systemInstruction: payload.systemInstruction }
               : {}),
-            ...(isGemini25Plus
+            ...(useThinkingConfig
               ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
               : {}),
           },
@@ -172,12 +264,23 @@ export async function executeGeminiChat(
       } catch (error) {
         lastError = error;
         const status = getErrorStatus(error);
+        if (
+          status === 400 &&
+          useThinkingConfig &&
+          getErrorMessage(error).toLowerCase().includes("thinking")
+        ) {
+          useThinkingConfig = false;
+          continue;
+        }
         if (status === 404) {
           break;
         }
-        if (attempt < maxAttempts - 1 && isRetryableStatus(status)) {
-          await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
-          continue;
+        if (isRetryableStatus(status)) {
+          if (attempt < maxAttempts - 1) {
+            await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+            continue;
+          }
+          break;
         }
         throw error;
       }
@@ -232,7 +335,8 @@ async function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<
 export async function handleGeminiChatNode(
   req: IncomingMessage & { body?: unknown },
   res: ServerResponse,
-  overrideApiKey?: string
+  overrideApiKey?: string,
+  overrideModel?: string
 ): Promise<void> {
   applyCorsHeaders(req, res);
 
@@ -278,7 +382,7 @@ export async function handleGeminiChatNode(
   }
 
   try {
-    const text = await executeGeminiChat(parsed.data, apiKey);
+    const text = await executeGeminiChat(parsed.data, apiKey, { overrideModel });
     sendJson(res, 200, { text });
   } catch (error) {
     const status = getErrorStatus(error);

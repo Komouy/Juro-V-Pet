@@ -205,11 +205,11 @@ export function usePetItemDrag({
   const finishBathRinse = useCallback(() => {
     wakeCooldownUntilRef.current = Date.now() + 120_000;
     isHeadingToBedRef.current = false;
-    clean();
+    clean(75);
     soundEffects.playSparkle();
     soundEffects.playHappy();
     useFloatingFeedbackStore.getState().triggerFeedback({
-      text: "+35 Bersih",
+      text: "+75 Bersih",
       type: "clean",
       colorClass: "bg-[#F0F9FF] text-sky-700 dark:bg-[#082F49] dark:text-sky-300",
       iconType: "clean",
@@ -224,7 +224,7 @@ export function usePetItemDrag({
     useCaregiverStore.getState().recordAction(
       "bath",
       "Memandikan dan membilas Juro hingga bersih dan wangi.",
-      { cleanliness: 35, happiness: 8 }
+      { cleanliness: 75, happiness: 8 }
     );
     hadMeaningfulSoapRef.current = false;
     setSoapBadgePercent(0);

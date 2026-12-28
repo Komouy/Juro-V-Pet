@@ -7,6 +7,7 @@ import {
   getCognitiveTier,
   computePetEmotionalState,
 } from "../../engine/ai/cognitiveCore";
+import { evaluateUrgentNeedSpeech } from "../../domain/cognition/needSpeechEngine";
 import { JURO_FALLBACK_REPLIES } from "./juroFallbackReplies";
 import {
   type PetChatContext,
@@ -43,6 +44,16 @@ export function buildJuroSystemPrompt(context?: PetChatContext): string {
 
   const hungerInfo = context ? `Kondisi lapar: ${context.hunger}/100.` : "";
   const energyInfo = context ? `Kondisi energi: ${context.energy}/100.` : "";
+  const extraStatsInfo = context
+    ? `Bersih: ${context.cleanliness}/100. Kasih: ${context.affection}/100. Senang: ${context.happiness}/100.`
+    : "";
+  const urgentNeed = context
+    ? evaluateUrgentNeedSpeech(context, {
+        isSleeping: context.isSleeping || context.currentState === "sleep",
+        isDizzy: context.isDizzy,
+        isNightSleepy: context.isNightSleepy,
+      })
+    : null;
   const moodState = context
     ? `Aktivitas saat ini: ${context.currentState}.`
     : "";
@@ -83,11 +94,13 @@ export function buildJuroSystemPrompt(context?: PetChatContext): string {
     `Fase ${tier.tier} (${tier.name}): ${tier.speechGuidance}`,
     hungerInfo,
     energyInfo,
+    extraStatsInfo,
     moodState,
     weatherState,
     `Lokasi: ${loc}. Suasana: ${ambient}.`,
     `Aktivitas: ${activity}. Ekspresi: ${expression}.`,
     `Emosi: ${emotionalState.primaryEmotion} (${emotionalState.thoughtSummary}).`,
+    urgentNeed ? `Kebutuhan mendesak: ${urgentNeed.promptInstruction}` : "",
     butterflyInfo ? "Momen spesial: ada kupu-kupu terbang di sekitarmu!" : "",
     caregiverInfo,
     memoryInfo,

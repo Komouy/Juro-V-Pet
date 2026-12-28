@@ -6,8 +6,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { sanitizeRoomCode } from "../src/services/firebase/juroSyncService";
 import { resolveGeminiEndpoint } from "../src/services/geminiClient";
 import {
+  DEFAULT_GEMINI_MODELS,
+  executeGeminiChat,
+  getErrorStatus,
   handleGeminiChatNode,
   resetGeminiRateLimiter,
+  resolveGeminiModels,
 } from "../server/geminiChatHandler";
 
 function createMockResponse() {
@@ -145,5 +149,81 @@ describe("Pairing, API Handler & Deployment Contracts", () => {
     const offlineHtml = fs.readFileSync(offlinePath, "utf-8");
     expect(offlineHtml).toContain("Coba Lagi");
     expect(offlineHtml).toContain("online");
+  });
+
+  it("resolves active Google AI Studio models and filters retired 1.x/2.0/2.5 overrides", () => {
+    const prevModel = process.env.GEMINI_MODEL;
+    delete process.env.GEMINI_MODEL;
+
+    try {
+      expect(resolveGeminiModels()).toEqual([...DEFAULT_GEMINI_MODELS]);
+      expect(resolveGeminiModels("gemini-2.0-flash")).toEqual([...DEFAULT_GEMINI_MODELS]);
+      expect(resolveGeminiModels("models/gemini-2.0-flash")).toEqual([...DEFAULT_GEMINI_MODELS]);
+      expect(resolveGeminiModels("gemini-2.5-flash")).toEqual([...DEFAULT_GEMINI_MODELS]);
+      expect(resolveGeminiModels("gemini-1.5-flash")).toEqual([...DEFAULT_GEMINI_MODELS]);
+      expect(resolveGeminiModels("models/gemini-3.1-pro-preview")).toEqual([
+        "gemini-3.1-pro-preview",
+        ...DEFAULT_GEMINI_MODELS,
+      ]);
+    } finally {
+      if (prevModel !== undefined) {
+        process.env.GEMINI_MODEL = prevModel;
+      } else {
+        delete process.env.GEMINI_MODEL;
+      }
+    }
+  });
+
+  it("extracts 404 status from ApiError shapes and Google JSON error payloads", () => {
+    expect(getErrorStatus({ status: 404 })).toBe(404);
+    expect(getErrorStatus({ statusCode: 404 })).toBe(404);
+    expect(
+      getErrorStatus(
+        new Error(
+          '{"error":{"code":404,"message":"This model models/gemini-2.0-flash is no longer available.","status":"NOT_FOUND"}}'
+        )
+      )
+    ).toBe(404);
+    expect(getErrorStatus(new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}'))).toBe(
+      429
+    );
+  });
+
+  it("calls gemini-3.8-flash first with thinkingConfig and falls back to gemini-3.5-flash-lite on 404", async () => {
+    const calls: Array<{ model: string; config?: Record<string, unknown> }> = [];
+    const mockClient = {
+      async generateContent(params: {
+        model: string;
+        contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>;
+        config?: Record<string, unknown>;
+      }) {
+        calls.push({ model: params.model, config: params.config });
+        if (params.model === "gemini-3.8-flash") {
+          throw new Error(
+            '{"error":{"code":404,"message":"Model not found","status":"NOT_FOUND"}}'
+          );
+        }
+        return { text: "Halo, Juro siap menemani!" };
+      },
+    };
+
+    const reply = await executeGeminiChat(
+      {
+        systemInstruction: "Balas singkat sebagai Juro.",
+        contents: [{ role: "user", parts: [{ text: "Halo Juro!" }] }],
+      },
+      "test-key",
+      {
+        client: { models: mockClient },
+        retryDelayMs: 0,
+      }
+    );
+
+    expect(reply).toBe("Halo, Juro siap menemani!");
+    expect(calls).toHaveLength(2);
+    expect(calls[0].model).toBe("gemini-3.8-flash");
+    expect(calls[0].config?.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
+    expect(calls[1].model).toBe("gemini-3.5-flash-lite");
+    expect(calls[1].config?.thinkingConfig).toBeUndefined();
   });
 });

@@ -5,7 +5,7 @@ import {
 } from "../data/valleyMilestonesCatalog";
 import { useGameStore } from "./gameStore";
 import { usePetStore } from "./petStore";
-import { useCaregiverStore } from "./caregiverStore";
+import { useCaregiverStore, triggerDebouncedPetSync } from "./caregiverStore";
 import { useFloatingFeedbackStore } from "./floatingFeedbackStore";
 import { soundEffects } from "../engine/audio/soundEffects";
 
@@ -146,6 +146,9 @@ export const useMilestoneStore = create<MilestoneState>((set, get) => ({
     set({
       localCounters: nextLocal,
     });
+    if (useCaregiverStore.getState().activeRoomCode) {
+      triggerDebouncedPetSync();
+    }
   },
 
   mergePartnerCounters: (incoming) => {

@@ -16,6 +16,7 @@ import { usePetStore } from "./petStore";
 import { useGameStore } from "./gameStore";
 import { usePartnerPetStore } from "./partnerPetStore";
 import { useCareLogStore, computeCaregiverRelationship } from "./careLogStore";
+import { useMilestoneStore } from "./milestoneStore";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { sanitizeCaughtFishRecord } from "../engine/fishing/fishCatalog";
 import {
@@ -26,11 +27,14 @@ import {
 } from "../services/petMemoryService";
 import { notificationService } from "../services/notificationService";
 import {
+  MAX_ACTION_ITEM_NAME_LENGTH,
   MAX_CAREGIVER_NAME_LENGTH,
   MAX_CAREGIVER_ROLE_LENGTH,
   clampMinInt,
   clampPetStat,
   normalizeRoomCode,
+  sanitizeActionDescription,
+  sanitizeAvatarDataUrl,
   sanitizeCaregiverText,
   toActivityLogType,
   toValidBehaviorState,
@@ -74,7 +78,25 @@ function getStoredProfile(): CaregiverProfile | null {
   if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
   try {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") return null;
+    if (typeof parsed.id !== "string" || typeof parsed.name !== "string") return null;
+    const cleanName = sanitizeCaregiverText(parsed.name, MAX_CAREGIVER_NAME_LENGTH);
+    if (!cleanName) return null;
+    const cleanRole =
+      sanitizeCaregiverText(
+        typeof parsed.roleTitle === "string" ? parsed.roleTitle : "Perawat Juro",
+        MAX_CAREGIVER_ROLE_LENGTH
+      ) || "Perawat Juro";
+    return {
+      id: parsed.id,
+      name: cleanName,
+      roleTitle: cleanRole,
+      avatarColor: typeof parsed.avatarColor === "string" ? parsed.avatarColor : "#F97316",
+      avatarDataUrl: sanitizeAvatarDataUrl(parsed.avatarDataUrl),
+      joinedAt: typeof parsed.joinedAt === "number" && Number.isFinite(parsed.joinedAt) ? parsed.joinedAt : Date.now(),
+    };
   } catch {
     // fallback
   }
@@ -165,17 +187,27 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
 
       safeSetLocalStorage(PROFILE_STORAGE_KEY, JSON.stringify(profile));
       set({ myProfile: profile, hasRegisteredName: true });
+      const roomCode = get().activeRoomCode;
+      if (roomCode) {
+        void activeSyncPort.syncCaregiverProfile?.(roomCode, profile);
+      }
     },
 
     setAvatarDataUrl: (avatarDataUrl: string | null) => {
       const current = get().myProfile;
       if (!current) return;
+      const safeAvatar = avatarDataUrl === null ? null : sanitizeAvatarDataUrl(avatarDataUrl);
+      if (avatarDataUrl !== null && safeAvatar === null) return;
       const updated: CaregiverProfile = {
         ...current,
-        avatarDataUrl: avatarDataUrl ?? null,
+        avatarDataUrl: safeAvatar,
       };
       safeSetLocalStorage(PROFILE_STORAGE_KEY, JSON.stringify(updated));
       set({ myProfile: updated });
+      const roomCode = get().activeRoomCode;
+      if (roomCode) {
+        void activeSyncPort.syncCaregiverProfile?.(roomCode, updated);
+      }
     },
 
     resetProfile: () => {
@@ -397,7 +429,13 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
       const { myProfile, activeRoomCode } = get();
       if (!myProfile) return;
 
-      const safeItemUsedName = itemUsedName ?? null;
+      const cleanDescription = sanitizeActionDescription(description);
+      if (!cleanDescription) return;
+
+      const safeItemUsedName =
+        typeof itemUsedName === "string" && itemUsedName.trim()
+          ? itemUsedName.trim().slice(0, MAX_ACTION_ITEM_NAME_LENGTH)
+          : null;
 
       const logEntry: CaregiverActionLog = {
         id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -406,7 +444,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         caregiverName: myProfile.name,
         caregiverRoleTitle: myProfile.roleTitle,
         actionType,
-        description,
+        description: cleanDescription,
         ...(safeItemUsedName ? { itemUsedName: safeItemUsedName } : {}),
         statChanges,
       };
@@ -418,7 +456,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
 
       useGameStore
         .getState()
-        .addLog(toActivityLogType(actionType), description);
+        .addLog(toActivityLogType(actionType), cleanDescription);
 
       if (activeRoomCode) {
         const pet = usePetStore.getState();
@@ -429,7 +467,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
           myProfile,
           {
             actionType,
-            description,
+            description: cleanDescription,
             statChanges,
             ...(safeItemUsedName ? { itemUsedName: safeItemUsedName } : {}),
           },
@@ -502,6 +540,7 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         currentState: pet.currentState,
         activeSkin: game.activeSkin,
         activeHat: game.activeHat,
+        milestoneCounters: useMilestoneStore.getState().localCounters,
         isOnline: true,
         lastUpdated: Date.now(),
       };
@@ -571,6 +610,9 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => {
         },
 
         onPartnerPetSync: (partnerPet) => {
+          if (partnerPet?.milestoneCounters) {
+            useMilestoneStore.getState().mergePartnerCounters(partnerPet.milestoneCounters);
+          }
           const prev = get().partnerPet;
           usePartnerPetStore.getState().setPartnerPet(partnerPet);
           // Avoid re-rendering caregiver UI components when only high-frequency coordinates changed

@@ -30,7 +30,8 @@ function geminiApiPlugin(): Plugin {
           process.env.GEMINI_API_KEY ||
           env.VITE_GEMINI_API_KEY ||
           process.env.VITE_GEMINI_API_KEY;
-        await handleGeminiChatNode(req, res, apiKey);
+        const modelOverride = env.GEMINI_MODEL || process.env.GEMINI_MODEL;
+        await handleGeminiChatNode(req, res, apiKey, modelOverride);
       };
 
       server.middlewares.use(handler);
@@ -51,6 +52,16 @@ export default defineConfig({
         manualChunks(id) {
           const normId = id.replace(/\\/g, '/');
           if (!normId.includes('node_modules')) return undefined;
+          if (
+            normId.includes('/react/') ||
+            normId.includes('/react-dom/') ||
+            normId.includes('/react-router') ||
+            normId.includes('/scheduler/') ||
+            normId.includes('/zustand/') ||
+            normId.includes('/@capacitor/')
+          ) {
+            return 'vendor-react';
+          }
           if (normId.includes('/three/') && !normId.includes('@react-three')) return 'vendor-three-core';
           if (normId.includes('@react-three') || normId.includes('three-stdlib')) return 'vendor-three-react';
           if (normId.includes('firebase')) return 'vendor-firebase';

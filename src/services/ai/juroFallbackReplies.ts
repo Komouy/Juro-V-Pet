@@ -5,6 +5,7 @@
 import {
   computePetEmotionalState,
 } from "../../engine/ai/cognitiveCore";
+import { evaluateUrgentNeedSpeech } from "../../domain/cognition/needSpeechEngine";
 import {
   type PetChatContext,
   computePetActivity,
@@ -160,20 +161,15 @@ export function getContextualFallbackReply(
     return "Waa, Juro melayang tinggi!";
   }
 
-  if (context && context.hunger < 45) {
-    return "Perut Juro krucuk-krucuk, minta camilan!";
-  }
-  if (context && context.energy < 45) {
-    return "Hoam... Juro butuh tidur sebentar.";
-  }
-  if (context && context.affection < 45) {
-    return "Juro kangen dielus-elus nih.";
-  }
-  if (context && context.happiness < 45) {
-    return "Bosan nih, ayo main trampolin!";
-  }
-  if (context && context.cleanliness < 45) {
-    return "Agak kotor, mandi busa sabun yuk!";
+  if (context) {
+    const urgentNeed = evaluateUrgentNeedSpeech(context, {
+      isSleeping: context.isSleeping || context.currentState === "sleep",
+      isDizzy: context.isDizzy,
+      isNightSleepy: context.isNightSleepy,
+    });
+    if (urgentNeed) {
+      return urgentNeed.pickFallbackLine(context.level ?? 1);
+    }
   }
   if (context?.isRaining) {
     return "Hujannya sejuk, rumputnya wangi!";

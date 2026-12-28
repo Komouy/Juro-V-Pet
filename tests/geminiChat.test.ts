@@ -136,10 +136,20 @@ describe("Gemini AI Chat Service", () => {
       expect(expr).toContain("tertidur lelap");
     });
 
-    it("prioritizes lowest stat below 45 (hunger, energy, affection, happiness)", () => {
+    it("prioritizes lowest stat at 1 bar remaining (<= 25) for hunger, energy, affection, happiness", () => {
       expect(
         computePetExpression({
           hunger: 30,
+          energy: 90,
+          cleanliness: 90,
+          happiness: 90,
+          affection: 90,
+        })
+      ).toContain("ceria dan santai");
+
+      expect(
+        computePetExpression({
+          hunger: 25,
           energy: 90,
           cleanliness: 90,
           happiness: 90,
@@ -172,7 +182,7 @@ describe("Gemini AI Chat Service", () => {
           hunger: 90,
           energy: 90,
           cleanliness: 90,
-          happiness: 35,
+          happiness: 24,
           affection: 90,
         })
       ).toContain("bosan");

@@ -109,7 +109,7 @@ export const FISH_CATALOG: FishSpecies[] = [
   },
   {
     id: "iwak-tempe",
-    name: "Iwak Tempe😹",
+    name: "Iwak Tempe",
     rarity: "Legendaris",
     rarityVariant: "charcoal",
     behavior: "dart",

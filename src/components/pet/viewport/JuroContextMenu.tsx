@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   RpgBackpackIcon,
   RpgBathIcon,
+  RpgChatIcon,
   RpgFoodIcon,
   RpgMoonIcon,
   RpgSendIcon,
@@ -20,6 +21,7 @@ export interface JuroContextMenuProps {
   totalFoodStock: number;
   onAction: (action: "food" | "toy" | "sleep" | "bath" | "backpack") => void;
   onSendMessage?: (message: string) => void;
+  onOpenChat?: () => void;
   isChatLoading?: boolean;
   menuRef?: React.RefObject<HTMLDivElement | null>;
   tailRef?: React.RefObject<HTMLDivElement | null>;
@@ -31,9 +33,9 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
   y,
   isNearTop,
   currentState,
-  totalFoodStock,
   onAction,
   onSendMessage,
+  onOpenChat,
   isChatLoading = false,
   menuRef,
   tailRef,
@@ -93,18 +95,30 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
             />
           </NotchedSlot>
 
-          <button
-            type="submit"
-            disabled={!chatInput.trim() || isChatLoading}
-            className={`console-btn-bevel h-9 px-2.5 rounded-[4px] border-2 border-charcoal transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange inline-flex items-center justify-center shrink-0 ${chatInput.trim() && !isChatLoading
-                ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
-                : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-400 cursor-not-allowed opacity-60"
-              }`}
-            aria-label="Kirim pesan ke perawat"
-            title="Kirim pesan"
-          >
-            <RpgSendIcon size={13} />
-          </button>
+          {chatInput.trim() || !onOpenChat ? (
+            <button
+              type="submit"
+              disabled={!chatInput.trim() || isChatLoading}
+              className={`console-btn-bevel h-9 px-2.5 rounded-[4px] border-2 border-charcoal transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange inline-flex items-center justify-center shrink-0 ${chatInput.trim() && !isChatLoading
+                  ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
+                  : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-400 cursor-not-allowed opacity-60"
+                }`}
+              aria-label="Kirim pesan"
+              title="Kirim pesan"
+            >
+              <RpgSendIcon size={13} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenChat}
+              className="console-btn-bevel h-9 px-2.5 rounded-[4px] border-2 border-charcoal bg-[#EFE9DC] text-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:text-juro-orange transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange inline-flex items-center justify-center shrink-0 cursor-pointer"
+              aria-label="Buka ruang obrolan"
+              title="Buka obrolan"
+            >
+              <RpgChatIcon size={14} />
+            </button>
+          )}
         </form>
 
         {/* 4 Bottom Console Keycaps: Makan | Main | Tidur/Bangun | Mandi */}
@@ -116,12 +130,6 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           >
             <RpgFoodIcon size={16} />
             <span className="leading-none">Makan</span>
-            {totalFoodStock === 0 && (
-              <span
-                className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-[2px] bg-rose-500 border border-charcoal"
-                aria-hidden="true"
-              />
-            )}
           </button>
 
           <button

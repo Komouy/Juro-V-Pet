@@ -17,6 +17,7 @@ import type {
 } from "../../services/db";
 import type { MilestoneCounters } from "../../stores/milestoneStore";
 import type { EpisodicMemoryEntry } from "../../stores/personalityStore";
+import { RECIPE_CATALOG, type RecipeId } from "../../data/recipeCatalog";
 
 export function safeNum(value: unknown, fallback: number, min = 0, max = Infinity): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
@@ -207,4 +208,21 @@ export function sanitizePersonalityRecord(raw: unknown): PersonalitySaveRecord {
     lastButterflyAt: safeNum(inner.lastButterflyAt, 0, 0),
     episodicMemory,
   };
+}
+
+export function sanitizeCookedInventory(raw: unknown): Record<RecipeId, number> {
+  const result = {} as Record<RecipeId, number>;
+  const source = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  for (const r of RECIPE_CATALOG) {
+    result[r.id] = Math.round(safeNum(source[r.id], 0, 0, 9999));
+  }
+  return result;
+}
+
+export function sanitizeVisitorTradedDates(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const validPattern = /^\d{4}-\d{2}-\d{2}(:[a-z0-9-]+)?$/;
+  return Array.from(
+    new Set(raw.filter((item): item is string => typeof item === "string" && validPattern.test(item)))
+  ).slice(-60);
 }

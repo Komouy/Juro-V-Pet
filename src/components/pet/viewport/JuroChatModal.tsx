@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import { RpgChatIcon, RpgCloseIcon, RpgSendIcon, RpgUsersIcon } from "../../ui/JuroRpgIcons";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { RpgChatIcon, RpgCloseIcon, RpgSendIcon } from "../../ui/JuroRpgIcons";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import { PixelInput } from "../../ui/PixelInput";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
@@ -9,16 +9,17 @@ import { useUIStore } from "../../../stores/uiStore";
 import { isNightWeather, isRainingWeather } from "../../../types/ui";
 import { isBedtimeHour } from "../../../utils/timeOfDay";
 import {
-  chatWithJuro,
   generateJuroMonologue,
   type PetChatContext,
 } from "../../../services/geminiService";
-import { getChatHistory } from "../../../services/petMemoryService";
 
 export interface JuroChatModalProps {
   isOpen: boolean;
   onClose: () => void;
   isDockMode?: boolean;
+  pendingMessage?: string | null;
+  onConsumePendingMessage?: () => void;
+  onLocalPetReply?: (reply: string) => void;
 }
 
 const PET_REPLY_PREFIX = "pet_reply:";
@@ -63,32 +64,25 @@ function buildLocalPetContext(petName: string, ownerName?: string): PetChatConte
 }
 
 /**
- * Unified Chat Modal:
- * - Solo mode: player chats directly with their Juro (short, cute AI replies).
- * - Pairing mode: both caregivers AND both Juros can chat together in the same room.
+ * Pairing Room Chat Modal:
+ * Active only during 2-Player Pairing mode so both caregivers AND both Juros
+ * can converse together in the same room. Solo-mode chat uses JuroSpeechBubble directly.
  */
 export const JuroChatModal: React.FC<JuroChatModalProps> = ({
   isOpen,
   onClose,
   isDockMode = true,
+  pendingMessage = null,
+  onConsumePendingMessage,
+  onLocalPetReply,
 }) => {
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
   const [target, setTarget] = useState<PairingChatTarget>("all");
-  const [soloMessages, setSoloMessages] = useState<DisplayChatMessage[]>(() =>
-    getChatHistory()
-      .slice(-30)
-      .map((m, i) => ({
-        id: `solo-init-${i}`,
-        senderLabel: m.sender === "user" ? "Kamu" : usePetStore.getState().name,
-        text: m.text,
-        isMine: m.sender === "user",
-        isPet: m.sender !== "user",
-      }))
-  );
   const scrollEndRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
+  const consumedMsgRef = useRef<string | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -101,14 +95,13 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
   const myProfile = useCaregiverStore((s) => s.myProfile);
   const partnerProfile = useCaregiverStore((s) => s.partnerProfile);
   const activityLogs = useCaregiverStore((s) => s.activityLogs);
-  const openHubModal = useCaregiverStore((s) => s.openHubModal);
   const recordAction = useCaregiverStore((s) => s.recordAction);
   const myPetName = usePetStore((s) => s.name);
   const partnerPet = usePartnerPetStore((s) => s.partnerPet);
 
   const isPaired = Boolean(activeRoomCode);
 
-  const roomMessages = useMemo<DisplayChatMessage[]>(
+  const displayedMessages = useMemo<DisplayChatMessage[]>(
     () =>
       activityLogs
         .filter((log) => log.actionType === "message")
@@ -134,14 +127,22 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
     [activityLogs, myProfile?.id, myPetName, partnerPet?.name]
   );
 
-  const displayedMessages = isPaired ? roomMessages : soloMessages;
+  useEffect(() => {
+    if (!isOpen || !isPaired) return;
+    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [isOpen, isPaired, displayedMessages.length, typingLabel]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [isOpen, displayedMessages.length, typingLabel]);
-
-  if (!isOpen) return null;
+    if (!isOpen || !isPaired) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        soundEffects.playDismiss();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, isPaired, onClose]);
 
   const shouldPetReply = (
     petName: string,
@@ -157,115 +158,124 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
     return false;
   };
 
+  const sendMessageText = useCallback(
+    async (rawText: string) => {
+      const trimmed = rawText.trim();
+      if (!trimmed || isSending || !activeRoomCode) return;
+      setIsSending(true);
+      soundEffects.playPop();
+
+      try {
+        const roomAtSend = activeRoomCode;
+        await recordAction("message", trimmed);
+
+        const triggerMyPet = shouldPetReply(myPetName, target, "my_pet", trimmed);
+        const hasPartnerPet = Boolean(partnerPet);
+        const partnerPetName = partnerPet?.name || "";
+        const triggerPartnerPet =
+          hasPartnerPet &&
+          shouldPetReply(partnerPetName, target, "partner_pet", trimmed);
+
+        if (triggerMyPet) {
+          if (!mountedRef.current || useCaregiverStore.getState().activeRoomCode !== roomAtSend) {
+            return;
+          }
+          setTypingLabel(myPetName);
+          const myCtx = buildLocalPetContext(myPetName, myProfile?.name);
+          const reply = await generateJuroMonologue(
+            myCtx,
+            `${myProfile?.name || "Pengasuh"} berkata: "${trimmed}". Balas singkat dan lucu (4-7 kata)!`
+          );
+          if (useCaregiverStore.getState().activeRoomCode !== roomAtSend) return;
+          const curState = usePetStore.getState().currentState;
+          if (curState === "idle" || curState === "wander") {
+            usePetStore.getState().setBehaviorState("happy");
+          }
+          onLocalPetReply?.(reply);
+          await recordAction(
+            "message",
+            reply,
+            undefined,
+            `${PET_REPLY_PREFIX}${myPetName}`
+          );
+        }
+
+        if (triggerPartnerPet && partnerPet) {
+          if (!mountedRef.current || useCaregiverStore.getState().activeRoomCode !== roomAtSend) {
+            return;
+          }
+          setTypingLabel(partnerPet.name);
+          const partnerCtx: PetChatContext = {
+            name: partnerPet.name,
+            hunger: partnerPet.hunger,
+            energy: partnerPet.energy,
+            cleanliness: partnerPet.cleanliness,
+            happiness: partnerPet.happiness,
+            affection: partnerPet.affection,
+            currentState: partnerPet.currentState,
+            level: partnerPet.level,
+            isSleeping: partnerPet.currentState === "sleep",
+            isEating: partnerPet.currentState === "eating",
+            isPlaying: partnerPet.currentState === "play",
+            caregiverRelationship: {
+              ...useCaregiverStore.getState().getCaregiverRelationship(),
+              myCaregiverName: partnerPet.ownerName || partnerProfile?.name || "Teman",
+            },
+          };
+          const reply = await generateJuroMonologue(
+            partnerCtx,
+            `${myProfile?.name || "Teman"} berkata di obrolan grup bersama ${myPetName}: "${trimmed}". Ikut menanggapi dengan lucu dan singkat (4-7 kata)!`
+          );
+          if (useCaregiverStore.getState().activeRoomCode !== roomAtSend) return;
+          await recordAction(
+            "message",
+            reply,
+            undefined,
+            `${PET_REPLY_PREFIX}${partnerPet.name}`
+          );
+        }
+      } finally {
+        if (mountedRef.current) {
+          setTypingLabel(null);
+          setIsSending(false);
+        }
+      }
+    },
+    [
+      isSending,
+      myProfile,
+      myPetName,
+      activeRoomCode,
+      recordAction,
+      target,
+      partnerPet,
+      partnerProfile,
+      onLocalPetReply,
+    ]
+  );
+
+  useEffect(() => {
+    if (!isOpen || !isPaired || !pendingMessage) {
+      consumedMsgRef.current = null;
+      return;
+    }
+    if (consumedMsgRef.current === pendingMessage) return;
+    consumedMsgRef.current = pendingMessage;
+    onConsumePendingMessage?.();
+    const timer = window.setTimeout(() => {
+      void sendMessageText(pendingMessage);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isPaired, pendingMessage, onConsumePendingMessage, sendMessageText]);
+
+  if (!isOpen || !isPaired) return null;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = input.trim();
     if (!trimmed || isSending) return;
     setInput("");
-    setIsSending(true);
-    soundEffects.playPop();
-
-    try {
-      if (!isPaired) {
-        // Solo mode: direct conversation with Juro
-        const userMsg: DisplayChatMessage = {
-          id: `solo-u-${Date.now()}`,
-          senderLabel: myProfile?.name || "Kamu",
-          text: trimmed,
-          isMine: true,
-          isPet: false,
-        };
-        setSoloMessages((prev) => [...prev.slice(-39), userMsg]);
-        setTypingLabel(myPetName);
-
-        const ctx = buildLocalPetContext(myPetName, myProfile?.name);
-        const reply = await chatWithJuro(trimmed, ctx);
-        const petMsg: DisplayChatMessage = {
-          id: `solo-p-${Date.now()}`,
-          senderLabel: myPetName,
-          text: reply,
-          isMine: false,
-          isPet: true,
-        };
-        setSoloMessages((prev) => [...prev.slice(-39), petMsg]);
-        soundEffects.playHappy();
-        return;
-      }
-
-      // Pairing mode: broadcast caregiver message to room
-      const roomAtSend = activeRoomCode;
-      await recordAction("message", trimmed);
-
-      const triggerMyPet = shouldPetReply(myPetName, target, "my_pet", trimmed);
-      const hasPartnerPet = Boolean(partnerPet);
-      const partnerPetName = partnerPet?.name || "";
-      const triggerPartnerPet =
-        hasPartnerPet &&
-        shouldPetReply(partnerPetName, target, "partner_pet", trimmed);
-
-      if (triggerMyPet) {
-        if (!mountedRef.current || useCaregiverStore.getState().activeRoomCode !== roomAtSend) {
-          return;
-        }
-        setTypingLabel(myPetName);
-        const myCtx = buildLocalPetContext(myPetName, myProfile?.name);
-        const reply = await generateJuroMonologue(
-          myCtx,
-          `${myProfile?.name || "Pengasuh"} berkata: "${trimmed}". Balas singkat dan lucu (4-7 kata)!`
-        );
-        if (useCaregiverStore.getState().activeRoomCode !== roomAtSend) return;
-        const curState = usePetStore.getState().currentState;
-        if (curState === "idle" || curState === "wander") {
-          usePetStore.getState().setBehaviorState("happy");
-        }
-        await recordAction(
-          "message",
-          reply,
-          undefined,
-          `${PET_REPLY_PREFIX}${myPetName}`
-        );
-      }
-
-      if (triggerPartnerPet && partnerPet) {
-        if (!mountedRef.current || useCaregiverStore.getState().activeRoomCode !== roomAtSend) {
-          return;
-        }
-        setTypingLabel(partnerPet.name);
-        const partnerCtx: PetChatContext = {
-          name: partnerPet.name,
-          hunger: partnerPet.hunger,
-          energy: partnerPet.energy,
-          cleanliness: partnerPet.cleanliness,
-          happiness: partnerPet.happiness,
-          affection: partnerPet.affection,
-          currentState: partnerPet.currentState,
-          level: partnerPet.level,
-          isSleeping: partnerPet.currentState === "sleep",
-          isEating: partnerPet.currentState === "eating",
-          isPlaying: partnerPet.currentState === "play",
-          caregiverRelationship: {
-            ...useCaregiverStore.getState().getCaregiverRelationship(),
-            myCaregiverName: partnerPet.ownerName || partnerProfile?.name || "Teman",
-          },
-        };
-        const reply = await generateJuroMonologue(
-          partnerCtx,
-          `${myProfile?.name || "Teman"} berkata di obrolan grup bersama ${myPetName}: "${trimmed}". Ikut menanggapi dengan lucu dan singkat (4-7 kata)!`
-        );
-        if (useCaregiverStore.getState().activeRoomCode !== roomAtSend) return;
-        await recordAction(
-          "message",
-          reply,
-          undefined,
-          `${PET_REPLY_PREFIX}${partnerPet.name}`
-        );
-      }
-    } finally {
-      if (mountedRef.current) {
-        setTypingLabel(null);
-        setIsSending(false);
-      }
-    }
+    await sendMessageText(trimmed);
   };
 
   return (
@@ -278,47 +288,28 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <RpgChatIcon size={18} />
           <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white truncate">
-            {isPaired ? `Chat · ${activeRoomCode}` : `Chat · ${myPetName}`}
+            {`Chat · ${activeRoomCode}`}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {!isPaired && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEffects.playClick();
-                onClose();
-                openHubModal();
-              }}
-              className="rpg-slot inline-flex items-center gap-1 px-2 py-1 rounded-[5px] bg-[#F5F0E4] dark:bg-[#09090B] border-2 border-charcoal/40 dark:border-[#232328] hover:border-juro-orange text-[10px] font-sans font-bold uppercase text-charcoal dark:text-neutral-200 cursor-pointer"
-              title="Buka Mode Pairing"
-            >
-              <RpgUsersIcon size={12} />
-              <span>Pairing</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              soundEffects.playDismiss();
-              onClose();
-            }}
-            className="rpg-slot p-1 rounded-[6px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
-            aria-label="Tutup obrolan"
-          >
-            <RpgCloseIcon size={14} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            soundEffects.playDismiss();
+            onClose();
+          }}
+          className="rpg-slot p-1 rounded-[6px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
+          aria-label="Tutup obrolan"
+        >
+          <RpgCloseIcon size={14} />
+        </button>
       </div>
 
       <div className="max-h-52 overflow-y-auto rounded-[6px] bg-[#F5F0E4] dark:bg-[#09090B] border-2 border-charcoal/20 dark:border-[#232328] p-2.5 mb-2">
         {displayedMessages.length === 0 ? (
           <div className="py-5 px-3 text-xs text-neutral-500 dark:text-neutral-400 text-center">
-            {isPaired
-              ? partnerPet
-                ? `Ngobrol bareng ${partnerProfile?.name || "teman"}, ${myPetName}, dan ${partnerPet.name}.`
-                : `Kirim pesan ke ${myPetName} atau tunggu perawat lain bergabung.`
-              : `Sapa atau ajak ngobrol ${myPetName} di sini.`}
+            {partnerPet
+              ? `Ngobrol bareng ${partnerProfile?.name || "teman"}, ${myPetName}, dan ${partnerPet.name}.`
+              : `Kirim pesan ke ${myPetName} atau tunggu perawat lain bergabung.`}
           </div>
         ) : (
           <div className="flex flex-col">
@@ -380,39 +371,37 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
         <div ref={scrollEndRef} />
       </div>
 
-      {isPaired && (
-        <div className="flex items-center gap-1 mb-2 overflow-x-auto pb-0.5">
-          {(
-            [
-              { id: "all", label: "Semua" },
-              { id: "my_pet", label: myPetName },
-              ...(partnerPet
-                ? [{ id: "partner_pet" as const, label: partnerPet.name }]
-                : []),
-              { id: "caregiver", label: "Perawat" },
-            ] as Array<{ id: PairingChatTarget; label: string }>
-          ).map((opt) => {
-            const active = target === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  soundEffects.playClick();
-                  setTarget(opt.id);
-                }}
-                className={`px-2 py-0.5 rounded-[4px] border-2 font-sans text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer transition-colors ${
-                  active
-                    ? "bg-juro-orange text-white border-charcoal"
-                    : "bg-[#F5F0E4] dark:bg-[#09090B] text-neutral-600 dark:text-neutral-300 border-charcoal/30 dark:border-[#232328] hover:border-charcoal"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="flex items-center gap-1 mb-2 overflow-x-auto pb-0.5">
+        {(
+          [
+            { id: "all", label: "Semua" },
+            { id: "my_pet", label: myPetName },
+            ...(partnerPet
+              ? [{ id: "partner_pet" as const, label: partnerPet.name }]
+              : []),
+            { id: "caregiver", label: "Perawat" },
+          ] as Array<{ id: PairingChatTarget; label: string }>
+        ).map((opt) => {
+          const active = target === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                setTarget(opt.id);
+              }}
+              className={`px-2 py-0.5 rounded-[4px] border-2 font-sans text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer transition-colors ${
+                active
+                  ? "bg-juro-orange text-white border-charcoal"
+                  : "bg-[#F5F0E4] dark:bg-[#09090B] text-neutral-600 dark:text-neutral-300 border-charcoal/30 dark:border-[#232328] hover:border-charcoal"
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
 
       <form onSubmit={handleSubmit} className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
@@ -423,9 +412,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
             autoFocus
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              isPaired ? "Mulai Mengobrol..." : `Sapa ${myPetName}...`
-            }
+            placeholder="Mulai Mengobrol..."
             maxLength={140}
             disabled={isSending}
           />

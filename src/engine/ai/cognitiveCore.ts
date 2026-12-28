@@ -195,11 +195,11 @@ export function computePetEmotionalState(
     };
   }
 
-  // 3. Needs-based states
-  if (hunger < 30) {
+  // 3. Needs-based states (1 bar remaining <= 25%)
+  if (Math.round(hunger) <= 25) {
     return {
       primaryEmotion: "Lapar & Merengek Manja",
-      moodIntensity: hunger < 15 ? "tinggi" : "sedang",
+      moodIntensity: Math.round(hunger) <= 12 ? "tinggi" : "sedang",
       resonanceScore: Math.min(resonanceScore, 40),
       thoughtSummary: "Perut Juro bunyi krucuk-krucuk lapar... Juro sangat mendambakan camilan manis atau makanan lezat!",
       expressionDetail: "Mata berbinar memohon dengan tetesan air liur imut",
@@ -207,7 +207,7 @@ export function computePetEmotionalState(
     };
   }
 
-  if (energy < 30) {
+  if (Math.round(energy) <= 25) {
     return {
       primaryEmotion: "Kelelahan & Mengantuk",
       moodIntensity: "rendah",
@@ -218,7 +218,7 @@ export function computePetEmotionalState(
     };
   }
 
-  if (cleanliness < 30) {
+  if (Math.round(cleanliness) <= 25) {
     return {
       primaryEmotion: "Gerah & Berdebu",
       moodIntensity: "sedang",

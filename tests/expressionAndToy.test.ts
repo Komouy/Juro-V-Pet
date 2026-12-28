@@ -15,18 +15,21 @@ describe("Dynamic Expressions & Toy Play System", () => {
     });
   });
 
-  it("identifies hungry mood when hunger < 45 with realistic threshold", () => {
+  it("keeps calm/content mood at 2 bars (42%) and turns hungry at 1 bar (<= 25%)", () => {
     usePetStore.setState({ hunger: 42 });
+    expect(usePetStore.getState().getMood()).toBe("happy");
+
+    usePetStore.setState({ hunger: 24 });
     expect(usePetStore.getState().getMood()).toBe("hungry");
   });
 
-  it("prioritizes the lowest need when multiple attributes are below threshold", () => {
-    // Both hunger (40) and energy (25) are below 45, but energy (25) is lower
-    usePetStore.setState({ hunger: 40, energy: 25 });
+  it("prioritizes the lowest need when multiple attributes are at 1 bar (<= 25%)", () => {
+    // Both hunger (24) and energy (18) are <= 25, and energy (18) is lower
+    usePetStore.setState({ hunger: 24, energy: 18 });
     expect(usePetStore.getState().getMood()).toBe("sleepy");
 
     // Hunger is lower than energy
-    usePetStore.setState({ hunger: 20, energy: 35 });
+    usePetStore.setState({ hunger: 14, energy: 22 });
     expect(usePetStore.getState().getMood()).toBe("hungry");
   });
 

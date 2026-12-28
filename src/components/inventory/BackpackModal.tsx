@@ -29,6 +29,9 @@ import { soundEffects } from "../../engine/audio/soundEffects";
 import { useGameStore } from "../../stores/gameStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { useFarmStore } from "../../stores/farmStore";
+import { useCookingStore } from "../../stores/cookingStore";
+import { RECIPE_CATALOG, type RecipeId } from "../../data/recipeCatalog";
+import { DishIllustration } from "../cooking/DishIllustration";
 import { CropIllustration } from "../farm/CropIllustration";
 import { MUTATION_CATALOG, SEED_CATALOG, getSeedById } from "../../data/farmCatalog";
 import { calculateCropSellPrice } from "../../domain/farm/farmRules";
@@ -170,6 +173,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   const sellCrop = useFarmStore((s) => s.sellCrop);
   const sellAllCrops = useFarmStore((s) => s.sellAllCrops);
   const feedCropToJuro = useFarmStore((s) => s.feedCropToJuro);
+  const cookedInventory = useCookingStore((s) => s.cookedInventory);
+  const feedDishToJuro = useCookingStore((s) => s.feedDishToJuro);
+  const sellDish = useCookingStore((s) => s.sellDish);
+
+  const ownedDishList = useMemo(
+    () => RECIPE_CATALOG.filter((r) => (cookedInventory[r.id] ?? 0) > 0),
+    [cookedInventory]
+  );
 
   const ownedFarmItems = useMemo(() => {
     const seeds = SEED_CATALOG.filter((s) => (seedInventory[s.id] ?? 0) > 0).map((s) => ({
@@ -205,7 +216,12 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         ? ownedSkinList.map((x) => `skin::${x.id}`)
         : ownedHatList.map((x) => x.id);
     }
-    if (activeTab === "food") return ownedFoodList.map((x) => x.id);
+    if (activeTab === "food") {
+      return [
+        ...ownedDishList.map((d) => `dish::${d.id}`),
+        ...ownedFoodList.map((f) => f.id),
+      ];
+    }
     if (activeTab === "toys") return ownedToyList.map((x) => x.id);
     if (activeTab === "fish") return ownedFishList.map((x) => x.id);
     if (activeTab === "crystals") return ownedCrystalList.map((x) => x.id);
@@ -215,6 +231,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     styleSubTab,
     ownedSkinList,
     ownedHatList,
+    ownedDishList,
     ownedFoodList,
     ownedToyList,
     ownedFishList,
@@ -347,7 +364,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     {
       id: "food",
       label: "Makan",
-      count: ownedFoodList.reduce((s, f) => s + (foodInventory[f.id] ?? 0), 0),
+      count:
+        ownedFoodList.reduce((s, f) => s + (foodInventory[f.id] ?? 0), 0) +
+        ownedDishList.reduce((s, d) => s + (cookedInventory[d.id] ?? 0), 0),
       icon: <RpgFoodIcon size={17} />,
     },
     { id: "toys", label: "Main", count: ownedToyList.length, icon: <RpgToyIcon size={17} /> },
@@ -378,7 +397,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         ? ownedSkinList.length
         : ownedHatList.length
       : activeTab === "food"
-      ? ownedFoodList.length
+      ? ownedDishList.length + ownedFoodList.length
       : activeTab === "toys"
       ? ownedToyList.length
       : activeTab === "fish"
@@ -399,6 +418,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       return hat ? <ItemIllustration id={hat.illustrationId} size={40} /> : null;
     }
     if (activeTab === "food") {
+      if (id.startsWith("dish::")) {
+        return <DishIllustration id={id.slice(6) as RecipeId} size={38} />;
+      }
       return <ItemIllustration id={id} size={40} />;
     }
     if (activeTab === "toys") {
@@ -529,6 +551,50 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     }
 
     if (activeTab === "food") {
+      if (selectedId.startsWith("dish::")) {
+        const dishId = selectedId.slice(6) as RecipeId;
+        const dish = ownedDishList.find((d) => d.id === dishId);
+        if (!dish) return null;
+        return (
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-[#7A5230]/50 flex items-center justify-center">
+                <DishIllustration id={dish.id} size={34} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#2D1A0E] truncate">{dish.name}</div>
+                <div className="font-mono-hud text-[11px] font-bold text-juro-orange">
+                  +{dish.hungerRestore} · +{dish.xpReward} XP
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  feedDishToJuro(dish.id);
+                  onClose();
+                }}
+                className="rpg-slot px-3 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              >
+                Beri
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const earned = sellDish(dish.id, 1);
+                  triggerSaleFeedback(earned);
+                }}
+                className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              >
+                <RpgCoinIcon size={14} />
+                <span>{dish.sellPrice}</span>
+              </button>
+            </div>
+          </div>
+        );
+      }
+
       const food = ownedFoodList.find((f) => f.id === selectedId);
       if (!food) return null;
       return (
@@ -790,7 +856,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
           }))
         : ownedHatList.map((h) => ({ id: h.id, equipped: activeHat === h.id, name: h.name }))
       : activeTab === "food"
-      ? ownedFoodList.map((f) => ({ id: f.id, qty: foodInventory[f.id] ?? 0, name: f.name }))
+      ? [
+          ...ownedDishList.map((d) => ({
+            id: `dish::${d.id}`,
+            qty: cookedInventory[d.id] ?? 0,
+            name: d.name,
+          })),
+          ...ownedFoodList.map((f) => ({ id: f.id, qty: foodInventory[f.id] ?? 0, name: f.name })),
+        ]
       : activeTab === "toys"
       ? ownedToyList.map((t) => ({ id: t.id, name: t.name }))
       : activeTab === "fish"

@@ -1,4 +1,9 @@
-import { JURO_CAMPFIRE_POS } from "../engine/world/mapTerrain";
+import {
+  JURO_CAMPFIRE_POS,
+  JURO_FISHING_PIER_POS,
+  JURO_VISITOR_FOX_POS,
+  JURO_VISITOR_TRAVELER_POS,
+} from "../engine/world/worldLandmarks";
 
 export type VisitorId = "lantern-fox" | "season-traveler";
 
@@ -30,10 +35,13 @@ export const VISITOR_CATALOG: VisitorSpec[] = [
     name: "Rubah Lentera",
     location: "pier",
     position: {
-      x: 12.2,
-      z: 21.8,
+      x: JURO_VISITOR_FOX_POS.x,
+      z: JURO_VISITOR_FOX_POS.z,
     },
-    rotationY: Math.atan2(14.1 - 12.2, 17.15 - 21.8),
+    rotationY: Math.atan2(
+      JURO_FISHING_PIER_POS.x - JURO_VISITOR_FOX_POS.x,
+      JURO_FISHING_PIER_POS.z - JURO_VISITOR_FOX_POS.z
+    ),
     requestKind: "epic_or_legendary_fish",
     requestLabel: "Ikan Epik / Legendaris",
     rewardCoins: 140,
@@ -44,10 +52,13 @@ export const VISITOR_CATALOG: VisitorSpec[] = [
     name: "Pengelana Musim",
     location: "campfire",
     position: {
-      x: -8.9,
-      z: 19.6,
+      x: JURO_VISITOR_TRAVELER_POS.x,
+      z: JURO_VISITOR_TRAVELER_POS.z,
     },
-    rotationY: Math.atan2(JURO_CAMPFIRE_POS.x - -8.9, JURO_CAMPFIRE_POS.z - 19.6),
+    rotationY: Math.atan2(
+      JURO_CAMPFIRE_POS.x - JURO_VISITOR_TRAVELER_POS.x,
+      JURO_CAMPFIRE_POS.z - JURO_VISITOR_TRAVELER_POS.z
+    ),
     requestKind: "any_dish",
     requestLabel: "Hidangan",
     rewardCoins: 85,

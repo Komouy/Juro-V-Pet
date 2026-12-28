@@ -17,6 +17,8 @@ import { useFarmStore } from "../stores/farmStore";
 import { useJournalStore } from "../stores/journalStore";
 import { useMilestoneStore } from "../stores/milestoneStore";
 import { usePersonalityStore } from "../stores/personalityStore";
+import { useCookingStore } from "../stores/cookingStore";
+import { useVisitorStore } from "../stores/visitorStore";
 import {
   safeNum,
   sanitizeFarmSnapshot,
@@ -186,6 +188,7 @@ class PersistenceService {
           cleanliness: savedPet.cleanliness,
           affection: savedPet.affection,
           lastPosition: savedPet.lastPosition,
+          lastDaytimeSleepDate: savedPet.lastDaytimeSleepDate ?? null,
           lastUpdated: savedPet.lastUpdated,
         });
 
@@ -354,6 +357,7 @@ class PersistenceService {
         cleanliness: pet.cleanliness,
         affection: pet.affection,
         lastPosition: pet.lastPosition,
+        lastDaytimeSleepDate: pet.lastDaytimeSleepDate,
         lastUpdated: Date.now(),
       };
 
@@ -501,6 +505,8 @@ class PersistenceService {
       journal,
       milestones,
       personality,
+      cooking: useCookingStore.getState().cookedInventory,
+      visitorTrades: useVisitorStore.getState().tradedDates,
     };
 
     return JSON.stringify(payload, null, 2);
@@ -538,6 +544,10 @@ class PersistenceService {
           cleanliness: safeNum(data.pet.cleanliness, 85, 0, 100),
           affection: safeNum(data.pet.affection, 50, 0, 100),
           lastPosition: safeLastPos,
+          lastDaytimeSleepDate:
+            typeof data.pet.lastDaytimeSleepDate === "string"
+              ? data.pet.lastDaytimeSleepDate
+              : null,
           lastUpdated: Date.now(),
         };
         await db.pets.put(sanitizedPet);
@@ -552,6 +562,7 @@ class PersistenceService {
           cleanliness: sanitizedPet.cleanliness,
           affection: sanitizedPet.affection,
           lastPosition: sanitizedPet.lastPosition,
+          lastDaytimeSleepDate: sanitizedPet.lastDaytimeSleepDate ?? null,
           lastUpdated: sanitizedPet.lastUpdated,
         });
       }
@@ -698,6 +709,14 @@ class PersistenceService {
         });
       }
 
+      if (data.cooking !== undefined) {
+        useCookingStore.getState().hydrateCooking(data.cooking);
+      }
+
+      if (data.visitorTrades !== undefined) {
+        useVisitorStore.getState().hydrateVisitorTrades(data.visitorTrades);
+      }
+
       return true;
     } catch {
       return false;
@@ -729,6 +748,7 @@ class PersistenceService {
       currentFoodBeingEaten: null,
       currentToyBeingPlayed: null,
       lastPosition: undefined,
+      lastDaytimeSleepDate: null,
       lastUpdated: Date.now(),
       recentlyLeveledUp: false,
       pendingEvolutionAlert: null,
@@ -739,6 +759,7 @@ class PersistenceService {
       crystals: { ...DEFAULT_CRYSTALS },
       caughtFish: {},
       foodInventory: { ...DEFAULT_FOOD_INVENTORY },
+      potionInventory: { ...DEFAULT_POTION_INVENTORY },
       ownedToys: [...DEFAULT_OWNED_TOYS],
       unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],
       activeSkin: "classic-orange",
@@ -757,6 +778,8 @@ class PersistenceService {
     useJournalStore.getState().resetJournalProgress();
     useMilestoneStore.getState().resetMilestones();
     usePersonalityStore.getState().resetPersonality();
+    useCookingStore.getState().resetCooking();
+    useVisitorStore.getState().resetVisitorTrades();
     clearLegacyKeys();
     setPetMemories([]);
     clearChatHistory();

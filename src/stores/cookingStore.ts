@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { RECIPE_CATALOG, getRecipeById, type RecipeId } from "../data/recipeCatalog";
+import { sanitizeCookedInventory } from "../domain/validators/saveSanitizers";
 import { useFarmStore } from "./farmStore";
 import { useGameStore } from "./gameStore";
+import { getFishById, type FishRarity } from "../engine/fishing/fishCatalog";
 import {
   earnCoins,
   emitFeedback,
@@ -91,12 +93,29 @@ function consumeCrop(seedId: string, qty: number): boolean {
   return true;
 }
 
+const FISH_RARITY_ORDER: Record<FishRarity, number> = {
+  Umum: 0,
+  Langka: 1,
+  "Sangat Langka": 2,
+  Epik: 3,
+  Legendaris: 4,
+};
+
 function consumeAnyFish(qty: number): boolean {
   const game = useGameStore.getState();
   if (countAvailableFish() < qty) return false;
   let remaining = qty;
   const nextFish = { ...game.caughtFish };
-  for (const [id, entry] of Object.entries(nextFish)) {
+  const sortedEntries = Object.entries(nextFish).sort(([idA], [idB]) => {
+    const fishA = getFishById(idA);
+    const fishB = getFishById(idB);
+    const orderDiff =
+      FISH_RARITY_ORDER[fishA?.rarity ?? "Umum"] -
+      FISH_RARITY_ORDER[fishB?.rarity ?? "Umum"];
+    if (orderDiff !== 0) return orderDiff;
+    return (fishA?.sellPrice ?? 0) - (fishB?.sellPrice ?? 0);
+  });
+  for (const [id, entry] of sortedEntries) {
     if (remaining <= 0) break;
     const take = Math.min(entry.count, remaining);
     remaining -= take;
@@ -116,6 +135,8 @@ export interface CookingState {
   cookRecipe: (recipeId: RecipeId) => boolean;
   feedDishToJuro: (recipeId: RecipeId) => boolean;
   sellDish: (recipeId: RecipeId, qty?: number) => number;
+  consumeAnyDish: () => boolean;
+  hydrateCooking: (raw: unknown) => void;
   resetCooking: () => void;
 }
 
@@ -153,7 +174,6 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     saveCooked(next);
     set({ cookedInventory: next });
 
-    recordActivityProgress("cook", 1);
     recordActivityProgress("cook", 1, undefined, true);
     recordUnifiedCareAction({
       actionType: "interaction",
@@ -225,6 +245,24 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     });
     farmAudio.cash();
     return earned;
+  },
+
+  consumeAnyDish: () => {
+    const found = RECIPE_CATALOG.find((r) => (get().cookedInventory[r.id] ?? 0) > 0);
+    if (!found) return false;
+    const next = {
+      ...get().cookedInventory,
+      [found.id]: get().cookedInventory[found.id] - 1,
+    };
+    saveCooked(next);
+    set({ cookedInventory: next });
+    return true;
+  },
+
+  hydrateCooking: (raw) => {
+    const clean = sanitizeCookedInventory(raw);
+    saveCooked(clean);
+    set({ cookedInventory: clean });
   },
 
   resetCooking: () => {

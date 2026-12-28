@@ -20,14 +20,26 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     useCookingStore.getState().resetCooking();
   });
 
-  it("includes only Rubah Lentera and Pengelana Musim with safe world coordinates", () => {
+  it("includes only Rubah Lentera and Pengelana Musim with safe world coordinates and solid obstacles", () => {
     expect(VISITOR_CATALOG.map((v) => v.id)).toEqual(["lantern-fox", "season-traveler"]);
     for (const v of VISITOR_CATALOG) {
       expect(Math.hypot(v.position.x, v.position.z)).toBeLessThan(ISLAND_RADIUS);
-      const overlaps = MAP_OBSTACLES.some(
-        (o) => Math.hypot(o.x - v.position.x, o.z - v.position.z) < o.radius
+      const hasOwnObstacle = MAP_OBSTACLES.some(
+        (o) => o.tag === "visitor" && Math.hypot(o.x - v.position.x, o.z - v.position.z) < 0.05
       );
-      expect(overlaps).toBe(false);
+      expect(hasOwnObstacle).toBe(true);
+
+      const overlapsOther = MAP_OBSTACLES.some(
+        (o) => o.tag !== "visitor" && Math.hypot(o.x - v.position.x, o.z - v.position.z) < o.radius
+      );
+      expect(overlapsOther).toBe(false);
+
+      const standX = v.position.x + Math.sin(v.rotationY) * 1.65;
+      const standZ = v.position.z + Math.cos(v.rotationY) * 1.65;
+      const standBlocked = MAP_OBSTACLES.some(
+        (o) => Math.hypot(o.x - standX, o.z - standZ) < o.radius + 0.35
+      );
+      expect(standBlocked).toBe(false);
     }
   });
 
