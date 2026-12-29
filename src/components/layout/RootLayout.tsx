@@ -16,7 +16,7 @@ import { isNightWeather } from "../../types/ui";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { isBedtimeHour } from "../../utils/timeOfDay";
 
-const OVERLAY_ROUTES = new Set(["/shop", "/mine", "/collection", "/evolution", "/settings"]);
+const OVERLAY_ROUTES = new Set(["/shop", "/mine", "/collection", "/evolution", "/settings", "/topup"]);
 
 export const RootLayout: React.FC = () => {
   const location = useLocation();
@@ -73,7 +73,7 @@ export const RootLayout: React.FC = () => {
         {/* Persistent Live 3D Juro Viewport (pauses WebGL loop while overlay or modal covers screen) */}
         <HomePage isPaused={isOverlayOpen || isHubModalOpen || isJournalOpen} />
 
-        {/* Handheld Expansion Screen Overlay for Toko, Tambang, Evolusi & Pengaturan */}
+        {/* Handheld Expansion Screen Overlay for Warung, Tambang, Evolusi & Pengaturan */}
         {isOverlayOpen && (
           <div
             onClick={() => {
@@ -86,9 +86,9 @@ export const RootLayout: React.FC = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl max-h-full flex flex-col rounded-[8px] bg-[#F4EFE6] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] overflow-hidden animate-scale-up"
+              className="relative w-full max-w-4xl max-h-full flex flex-col rounded-[12px] bg-[#8B5A2B] dark:bg-[#231914] p-[3px] border-[3px] border-[#3E2411] dark:border-[#4A3728] shadow-[0_8px_0_#241409] dark:shadow-[0_8px_0_#000000] overflow-hidden animate-scale-up"
             >
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-[8px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411]/30 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)]">
                 <div key={location.pathname} className="animate-page-enter">
                   <Outlet />
                 </div>

@@ -76,6 +76,16 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(false);
     expect(useGameStore.getState().caughtFish["mas-lembah"]?.count).toBe(2);
 
+    // Epic fish (pelangi-air-terjun) is also accepted by Rubah Lentera
+    useGameStore.setState({
+      caughtFish: {
+        "mas-lembah": { count: 2, bestWeight: 1.5 },
+        "pelangi-air-terjun": { count: 1, bestWeight: 1.2 },
+      },
+    });
+    expect(useVisitorStore.getState().tradeWithVisitor(fox, getVisitorDateKey(new Date(2026, 11, 27)))).toBe(true);
+    expect(useGameStore.getState().caughtFish["pelangi-air-terjun"]?.count).toBe(0);
+
     // Epic fish (koi-mistis) is accepted
     useGameStore.setState({
       caughtFish: {
@@ -84,8 +94,7 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
       },
     });
     expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(true);
-    expect(useGameStore.getState().coins).toBe(50 + fox.rewardCoins);
-    expect(useGameStore.getState().crystals.amethyst).toBe(1);
+    expect(useGameStore.getState().crystals.diamond).toBe(fox.rewardDiamonds * 2);
     expect(useGameStore.getState().caughtFish["koi-mistis"]?.count).toBe(0);
     expect(useGameStore.getState().caughtFish["koi-mistis"]?.bestWeight).toBe(4.0);
     expect(useGameStore.getState().caughtFish["mas-lembah"]?.count).toBe(2);
@@ -97,7 +106,7 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     expect(useVisitorStore.getState().tradeWithVisitor(fox, dateKey)).toBe(false);
   });
 
-  it("allows trading 1 cooked dish with Pengelana Musim and awards coins + emerald crystal", () => {
+  it("allows trading 1 cooked dish with Pengelana Musim and awards diamond currency", () => {
     const traveler = VISITOR_CATALOG.find((v) => v.id === "season-traveler")!;
     const dateKey = getVisitorDateKey(new Date(2026, 11, 25));
 
@@ -105,8 +114,7 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
       cookedInventory: { ...s.cookedInventory, "strawberry-jam": 1 },
     }));
     expect(useVisitorStore.getState().tradeWithVisitor(traveler, dateKey)).toBe(true);
-    expect(useGameStore.getState().coins).toBe(50 + traveler.rewardCoins);
-    expect(useGameStore.getState().crystals.emerald).toBe(1);
+    expect(useGameStore.getState().crystals.diamond).toBe(traveler.rewardDiamonds);
     expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(0);
   });
 
@@ -139,6 +147,8 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     expect(useVisitorStore.getState().tradeWithVisitor(traveler, dateKey)).toBe(true);
     expect(useCookingStore.getState().cookedInventory["roasted-carrot"]).toBe(0);
     expect(useCookingStore.getState().cookedInventory["starlight-fish-stew"]).toBe(1);
-    expect(useMilestoneStore.getState().localCounters.crystal).toBe(2);
+    expect(useMilestoneStore.getState().localCounters.crystal).toBe(
+      fox.rewardDiamonds + traveler.rewardDiamonds
+    );
   });
 });

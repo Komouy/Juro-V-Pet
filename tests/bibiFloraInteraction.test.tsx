@@ -111,7 +111,7 @@ describe("Bibi Flora NPC Interaction Regression", () => {
     expect(setWalkCommand).not.toHaveBeenCalled();
   });
 
-  it("walks Juro toward JURO_SEED_NPC_ENTRY_POS when Juro is far away", () => {
+  it("walks Juro toward JURO_SEED_NPC_ENTRY_POS before opening SeedShop when Juro is far away", () => {
     const { result, onOpenSeedShop, setWalkCommand } = setupLandmarkMenus(0, 0);
 
     act(() => {

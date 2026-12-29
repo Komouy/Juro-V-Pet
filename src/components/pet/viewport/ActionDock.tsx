@@ -49,7 +49,7 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   return (
     <nav
       aria-label="Aksi Perawatan Juro"
-      className="absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 p-1.5 rounded-[10px] bg-[#EFE9DC]/95 dark:bg-[#09090B]/95 border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] max-w-[calc(100vw-0.75rem)] overflow-x-auto select-none"
+      className="ui-wood-shell absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 px-2 py-1.5 rounded-[12px] max-w-[calc(100vw-0.75rem)] overflow-x-auto select-none"
     >
       <RpgSlot
         active={activeTray === "food"}

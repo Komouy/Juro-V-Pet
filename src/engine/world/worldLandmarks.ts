@@ -96,7 +96,7 @@ export const LANDMARKS: Landmark[] = [
   {
     id: "cafe",
     name: "WARUNG & Kios Jamur",
-    subtitle: "Alun-Alun Timur (Toko)",
+    subtitle: "Alun-Alun Timur (Warung)",
     category: "cafe",
     position: { x: 14.2, z: 1.7 },
     entryPoint: { x: 12.6, z: -1.55 },
@@ -118,8 +118,8 @@ export const LANDMARKS: Landmark[] = [
     name: "Pos Pandang Selatan",
     subtitle: "Tebing Teleskop (Tempat Duduk)",
     category: "overlook",
-    position: { x: 6.0, z: 20.0 },
-    entryPoint: { x: 6.0, z: 17.6 },
+    position: { x: 3.0, z: 23.5 },
+    entryPoint: { x: 3.0, z: 21.1 },
     color: "#73bd48",
     description: "Puncak tebing selatan dengan bangku kayu, papan arah, dan teleskop pemandangan.",
   },
@@ -133,12 +133,22 @@ export const LANDMARKS: Landmark[] = [
     color: "#f97316",
     description: "Lingkaran api unggun dan bangku kayu untuk memasak hasil kebun dan ikan tangkapan.",
   },
+  {
+    id: "notice_board",
+    name: "Papan Pengumuman",
+    subtitle: "Pesanan & Pengumuman Lembah",
+    category: "cafe",
+    position: { x: 15.62, z: -9.62 },
+    entryPoint: { x: 14.28, z: -8.28 },
+    color: "#d97706",
+    description: "Papan kayu di samping Kios Bibi Flora yang memuat pesanan harian warga Lembah Juro.",
+  },
 ];
 
 export const STEPPING_STONES: SteppingStone[] = [];
 
 export const STUMP_SPECS: StumpSpec[] = [
-  { x: 0.8, z: 22.8, scale: 0.95, rotation: 0.4 },
+  { x: -1.8, z: 22.8, scale: 0.95, rotation: 0.4 },
   { x: -8.6, z: 14.5, scale: 1.05, rotation: -0.6 },
   { x: -5.4, z: -17.5, scale: 0.92, rotation: -0.4 },
   { x: 10.6, z: -21.2, scale: 1.0, rotation: 0.8 },
@@ -216,26 +226,26 @@ export const JURO_BED_SLOT_2 = {
 } as const;
 
 export const JURO_BENCH_POS = {
-  x: 6.0,
-  z: 20.6,
-  seatY: 2.27,
+  x: 3.0,
+  z: 24.1,
+  seatY: 2.15,
   rotY: Math.PI,
   platformId: "pos-pandang",
 } as const;
 
 export const JURO_BENCH_SLOT_1 = {
-  x: 5.15,
-  z: 20.6,
-  seatY: 2.27,
+  x: 2.15,
+  z: 24.1,
+  seatY: 2.15,
   rotY: Math.PI,
   platformId: "pos-pandang",
   label: "Slot Kursi Pet 1 (Kiri)",
 } as const;
 
 export const JURO_BENCH_SLOT_2 = {
-  x: 6.85,
-  z: 20.6,
-  seatY: 2.27,
+  x: 3.85,
+  z: 24.1,
+  seatY: 2.15,
   rotY: Math.PI,
   platformId: "pos-pandang",
   label: "Slot Kursi Pet 2 (Kanan)",
@@ -330,6 +340,28 @@ export const JURO_CAMPFIRE_POS = {
   label: "Api Unggun",
 } as const;
 
+const noticeBoardWorld = farmLocalToWorld(
+  SEED_NPC_LOCAL_OFFSET.x + 2.95,
+  SEED_NPC_LOCAL_OFFSET.z
+);
+
+const noticeBoardEntryWorld = farmLocalToWorld(
+  SEED_NPC_LOCAL_OFFSET.x + 2.95,
+  SEED_NPC_LOCAL_OFFSET.z + 1.9
+);
+
+export const JURO_NOTICE_BOARD_POS = {
+  x: Number(noticeBoardWorld.x.toFixed(2)),
+  z: Number(noticeBoardWorld.z.toFixed(2)),
+  rotationY: FARM_ROT_Y,
+  label: "Papan Pengumuman",
+} as const;
+
+export const JURO_NOTICE_BOARD_ENTRY_POS = {
+  x: Number(noticeBoardEntryWorld.x.toFixed(2)),
+  z: Number(noticeBoardEntryWorld.z.toFixed(2)),
+} as const;
+
 export const JURO_VISITOR_FOX_POS = {
   x: 12.2,
   z: 21.8,
@@ -358,15 +390,15 @@ const pierCos = Math.cos(JURO_FISHING_PIER_POS.rotY);
 const pierSin = Math.sin(JURO_FISHING_PIER_POS.rotY);
 
 export const JURO_FISHING_PIER_SLOT_1 = {
-  x: Number((JURO_FISHING_PIER_POS.x + -0.95 * pierCos).toFixed(2)),
-  z: Number((JURO_FISHING_PIER_POS.z - -0.95 * pierSin).toFixed(2)),
+  x: Number((JURO_FISHING_PIER_POS.x + -1.55 * pierCos).toFixed(2)),
+  z: Number((JURO_FISHING_PIER_POS.z - -1.55 * pierSin).toFixed(2)),
   deckY: JURO_FISHING_PIER_POS.deckY,
   label: "Slot Mancing Pet 1 (Kiri)",
 } as const;
 
 export const JURO_FISHING_PIER_SLOT_2 = {
-  x: Number((JURO_FISHING_PIER_POS.x + 0.95 * pierCos).toFixed(2)),
-  z: Number((JURO_FISHING_PIER_POS.z - 0.95 * pierSin).toFixed(2)),
+  x: Number((JURO_FISHING_PIER_POS.x + 1.55 * pierCos).toFixed(2)),
+  z: Number((JURO_FISHING_PIER_POS.z - 1.55 * pierSin).toFixed(2)),
   deckY: JURO_FISHING_PIER_POS.deckY,
   label: "Slot Mancing Pet 2 (Kanan)",
 } as const;
@@ -395,8 +427,7 @@ export const RIVER_CONTROL_POINTS: ReadonlyArray<readonly [number, number]> = [
   [7.8, 6.8],
   [10.2, 10.2],
   [14.8, 14.4],
-  [19.2, 18.6],
-  [23.2, 22.8],
+  [17.2, 16.8],
 ];
 
 export const MAP_PLATFORMS: ElevatedPlatform[] = [

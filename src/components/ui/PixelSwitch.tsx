@@ -94,12 +94,18 @@ export const PixelSwitch: React.FC<PixelSwitchProps> = ({
         <div
           className={`
             absolute top-0.5 left-0.5 w-5 h-4 rounded-[2px] bg-[#FDFBF7] border-2 border-charcoal
-            shadow-[0_1px_0_#18181B] flex items-center justify-center
+            shadow-[inset_0_1px_0_#FFFFFF,0_1px_0_#18181B] flex items-center justify-center gap-[2px]
             transition-transform duration-150
             ${checked ? "translate-x-[22px]" : "translate-x-0"}
           `}
         >
-          <span className="w-[2px] h-2 bg-charcoal/40" aria-hidden="true" />
+          <span
+            className={`w-1.5 h-1.5 rounded-full transition-colors ${
+              checked ? "bg-[#22C55E]" : "bg-charcoal/30"
+            }`}
+            aria-hidden="true"
+          />
+          <span className="w-[1.5px] h-2 bg-charcoal/35" aria-hidden="true" />
         </div>
       </div>
     </div>

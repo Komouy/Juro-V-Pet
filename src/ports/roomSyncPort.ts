@@ -12,6 +12,9 @@ export interface PartnerMovementPayload {
   walkTarget?: { x: number; z: number } | null;
   yaw?: number;
   currentState?: string;
+  isFishing?: boolean;
+  isSittingOnBench?: boolean;
+  isBouncingOnTrampoline?: boolean;
 }
 
 export interface RoomSyncCallbacks {

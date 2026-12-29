@@ -32,8 +32,10 @@ import {
 import type { GraphicsProfile } from "../../engine/world/graphicsProfile";
 import { evaluateTimeLapseAtmosphere } from "../../features/intro/introTimeline";
 import { Farm3DGroup } from "./environment/Farm3DGroup";
+import { GroundTargetRing } from "./environment/GroundTargetRing";
 import { FarmPlotMenu } from "../farm/FarmPlotMenu";
 import { useFarmStore } from "../../stores/farmStore";
+import { useGameStore } from "../../stores/gameStore";
 
 interface OutdoorEnvironmentProps {
   theme: TimeThemeConfig;
@@ -45,6 +47,7 @@ interface OutdoorEnvironmentProps {
   introProgressRef?: React.RefObject<number>;
   onOpenShop?: () => void;
   onOpenMine?: () => void;
+  onOpenNoticeBoard?: () => void;
   isCampfireMenuOpen?: boolean;
   onOpenCampfire?: () => void;
   onStartCampfire?: () => void;
@@ -83,6 +86,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     graphicsProfile,
     onOpenShop,
     onOpenMine,
+    onOpenNoticeBoard,
     isCampfireMenuOpen = false,
     onOpenCampfire,
     onStartCampfire,
@@ -114,6 +118,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     introProgressRef,
   }) => {
     const waterAllPlotsForRain = useFarmStore((s) => s.waterAllPlotsForRain);
+    const warungLevel = useGameStore((s) => s.warungLevel);
     const handleFarmPlotClick = useCallback(
       (plotId: number) => {
         onFarmPlotClick?.(plotId);
@@ -160,9 +165,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         maxPointLights,
         rainCount,
         isSnowWorld,
+        warungLevel,
       });
       return { group: g, built: b };
-    }, [textures, terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld]);
+    }, [textures, terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld, warungLevel]);
 
     useEffect(() => {
       const maxSupported =
@@ -220,7 +226,8 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           landmarkId === "overlook" ||
           landmarkId === "trampoline" ||
           landmarkId === "fishing_pier" ||
-          landmarkId === "campfire";
+          landmarkId === "campfire" ||
+          landmarkId === "notice_board";
 
         if (isInteractive) {
           e.stopPropagation();
@@ -230,6 +237,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           }
           if (landmarkId === "tunnel") {
             onOpenMine?.();
+            return;
+          }
+          if (landmarkId === "notice_board") {
+            onOpenNoticeBoard?.();
             return;
           }
           if (landmarkId === "campfire") {
@@ -263,6 +274,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       [
         onOpenShop,
         onOpenMine,
+        onOpenNoticeBoard,
         onOpenCampfire,
         onBedClick,
         onBenchClick,
@@ -502,6 +514,9 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           onClick={handleClick}
           onPointerDown={handlePointerDown}
         />
+
+        {/* Animated 3D Target Ring Feedback on Ground/Map Click */}
+        {!introActive && <GroundTargetRing isPaused={isPaused} />}
 
         {/* 3D Farm "Kebun Lembah" */}
         {!introActive && (

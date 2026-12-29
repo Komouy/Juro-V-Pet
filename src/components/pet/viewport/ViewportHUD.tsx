@@ -33,6 +33,7 @@ export interface ViewportHUDProps {
   juroWorldPosRef: React.RefObject<THREE.Vector3>;
   juroYawRef: React.RefObject<number>;
   onNavigateToPoint?: (point: { x: number; z: number }) => void;
+  onActivateLandmarkPin?: (pinId: string, target: { x: number; z: number }) => void;
   openJournal: () => void;
   pendingQuestsCount: number;
   partnerPet: PartnerPetState | null;
@@ -58,6 +59,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   juroWorldPosRef,
   juroYawRef,
   onNavigateToPoint,
+  onActivateLandmarkPin,
   openJournal,
   pendingQuestsCount,
   partnerPet,
@@ -101,22 +103,22 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           type="button"
           onClick={() => {
             soundEffects.playClick();
-            navigate("/shop?tab=skins");
+            navigate("/topup");
           }}
-          title="Buka Toko & Dompet"
+          title="Top Up Berlian (Segera Hadir)"
           aria-label={`Saldo: ${coins} Koin dan ${diamonds} Berlian`}
-          className="console-btn-bevel w-full inline-flex items-center justify-center gap-2 px-2 py-1 rounded-[4px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-charcoal hover:border-juro-orange cursor-pointer transition-colors whitespace-nowrap"
+          className="console-btn-bevel w-full inline-flex items-center justify-center gap-2 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_3px_0_#241409] text-[#FEF3C7] hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap"
         >
           <span className="inline-flex items-center gap-1">
             <RpgCoinIcon size={13} />
-            <span className="font-mono-hud text-[11px] font-bold text-charcoal">
+            <span className="font-mono-hud text-[11px] font-bold text-[#FEF3C7]">
               {coins}
             </span>
           </span>
-          <span className="w-0.5 h-3 bg-charcoal/25" aria-hidden="true" />
+          <span className="w-0.5 h-3 bg-[#D97706]/50" aria-hidden="true" />
           <span className="inline-flex items-center gap-1">
             <RpgDiamondIcon size={12} />
-            <span className="font-mono-hud text-[11px] font-bold text-cyan-700">
+            <span className="font-mono-hud text-[11px] font-bold text-sky-300">
               {diamonds}
             </span>
           </span>
@@ -129,18 +131,21 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           juroWorldPosRef={juroWorldPosRef}
           juroYawRef={juroYawRef}
           onNavigateToPoint={onNavigateToPoint}
+          onActivateLandmarkPin={onActivateLandmarkPin}
         />
 
         <button
           type="button"
-          onClick={openJournal}
-          className="console-btn-bevel w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[4px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-charcoal hover:border-juro-orange cursor-pointer transition-colors"
-          title="Buka Misi Harian Lembah"
+          onClick={() => openJournal()}
+          className="rpg-slot w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[7px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.75),0_3px_0_#241409] text-[#3E2411] dark:text-neutral-100 hover:border-juro-orange cursor-pointer"
+          title="Pratinjau Misi Harian & Pesanan (klaim di Papan Pengumuman)"
           aria-label="Buka Misi Harian"
         >
-          <RpgQuestScrollIcon size={16} />
+          <span className="rpg-slot-icon inline-flex items-center">
+            <RpgQuestScrollIcon size={16} />
+          </span>
           {pendingQuestsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-[2px] bg-juro-orange text-white font-mono-hud text-[10px] font-bold leading-none">
+            <span className="px-1.5 py-0.5 rounded-[3px] bg-juro-orange text-white border border-[#3E2411] font-mono-hud text-[10px] font-bold leading-none">
               {pendingQuestsCount}
             </span>
           )}
@@ -152,13 +157,15 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
             onClick={handleToggleSound}
             title={soundEnabled ? "Matikan Suara" : "Aktifkan Suara"}
             aria-label={soundEnabled ? "Matikan Suara" : "Aktifkan Suara"}
-            className="console-btn-bevel flex items-center justify-center py-1.5 rounded-[4px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-charcoal hover:border-juro-orange cursor-pointer transition-colors"
+            className="rpg-slot flex items-center justify-center py-1.5 rounded-[7px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.75),0_3px_0_#241409] text-[#3E2411] dark:text-neutral-100 hover:border-juro-orange cursor-pointer"
           >
-            {soundEnabled ? (
-              <RpgSoundOnIcon size={15} className="text-emerald-600" />
-            ) : (
-              <RpgSoundOffIcon size={15} className="text-neutral-400" />
-            )}
+            <span className="rpg-slot-icon inline-flex items-center">
+              {soundEnabled ? (
+                <RpgSoundOnIcon size={15} className="text-emerald-600" />
+              ) : (
+                <RpgSoundOffIcon size={15} className="text-neutral-400" />
+              )}
+            </span>
           </button>
 
           <button
@@ -169,15 +176,23 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
             }}
             title="Buka Pengaturan"
             aria-label="Buka Pengaturan"
-            className="console-btn-bevel flex items-center justify-center py-1.5 rounded-[4px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-charcoal hover:border-juro-orange cursor-pointer transition-colors"
+            className="rpg-slot flex items-center justify-center py-1.5 rounded-[7px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.75),0_3px_0_#241409] text-[#3E2411] dark:text-neutral-100 hover:border-juro-orange cursor-pointer"
           >
-            <RpgGearIcon size={15} />
+            <span className="rpg-slot-icon inline-flex items-center">
+              <RpgGearIcon size={15} />
+            </span>
           </button>
         </div>
 
         {partnerPet && (
-          <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[4px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B]">
-            <span className="font-mono-hud text-[10px] font-bold text-charcoal truncate">
+          <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[6px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[0_3px_0_#241409]">
+            <span
+              className={`w-2 h-2 rounded-full border border-[#3E2411] shrink-0 ${
+                partnerPet.isOnline ? "bg-emerald-500" : "bg-amber-400"
+              }`}
+              aria-hidden="true"
+            />
+            <span className="font-mono-hud text-[10px] font-bold text-[#2D1A0E] dark:text-neutral-100 truncate">
               {partnerPet.name} · Lv.{partnerPet.level} · {partnerPet.isOnline ? "Aktif" : "Jeda"}
             </span>
           </div>

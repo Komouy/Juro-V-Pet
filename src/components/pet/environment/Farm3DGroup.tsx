@@ -204,7 +204,7 @@ const CropMesh: React.FC<{
         </group>
       )}
 
-      {/* 3. LABU MADU: classic 5-ribbed plump pumpkin resting cleanly on soil */}
+      {/* 3. LABU: classic 5-ribbed plump pumpkin resting cleanly on soil */}
       {stage !== "sprout" && seed.shape === "pumpkin" && (
         <group position={[0, 0.18, 0]}>
           {[0, 1, 2, 3, 4].map((idx) => {
@@ -404,7 +404,6 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
         plotBorder: new THREE.BoxGeometry(2.28, 0.2, 2.28),
         plotSoil: new THREE.BoxGeometry(1.98, 0.2, 1.98),
         furrow: new THREE.BoxGeometry(1.76, 0.04, 0.2),
-        paver: new THREE.CylinderGeometry(0.46, 0.5, 0.07, 8),
       };
       const mats = {
         postRegular: new THREE.MeshStandardMaterial({ color: "#9c6644", roughness: 0.9 }),
@@ -420,7 +419,6 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
         soilWet: new THREE.MeshStandardMaterial({ color: "#3d2314", roughness: 0.52 }),
         furrowDry: new THREE.MeshStandardMaterial({ color: "#6c452c", roughness: 0.95 }),
         furrowWet: new THREE.MeshStandardMaterial({ color: "#28150b", roughness: 0.95 }),
-        paver: new THREE.MeshStandardMaterial({ color: "#cfc2ad", roughness: 0.92 }),
       };
       return { geos, mats };
     }, []);
@@ -604,18 +602,6 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
                 position={[2.83, ry, 4.18]}
                 geometry={shared.geos.railFrontWing}
                 material={shared.mats.rail}
-                raycast={NOOP_RAYCAST}
-              />
-            ))}
-
-            {/* Stepping pavers leading into the farm front gate */}
-            {[4.75, 5.55, 6.35].map((pz, idx) => (
-              <mesh
-                key={`farm-paver-${idx}`}
-                position={[0, 0.03 - idx * 0.01, pz]}
-                geometry={shared.geos.paver}
-                material={shared.mats.paver}
-                receiveShadow={shadowsEnabled}
                 raycast={NOOP_RAYCAST}
               />
             ))}

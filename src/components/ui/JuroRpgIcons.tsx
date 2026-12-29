@@ -391,7 +391,7 @@ export const RpgPickaxeIcon: React.FC<JuroIconProps> = ({ size = 18, className =
 );
 
 /**
- * Hand-shaded market stall awning icon (Toko).
+ * Hand-shaded market stall awning icon (Warung).
  */
 export const RpgShopIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
   <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">

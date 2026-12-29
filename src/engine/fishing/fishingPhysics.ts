@@ -51,6 +51,11 @@ export interface FishingSimulationState {
 export interface FishingTreasureLoot {
   coins: number;
   diamondAwarded: boolean;
+  crystalReward: {
+    id: "quartz" | "amber" | "emerald" | "amethyst";
+    amount: number;
+    label: string;
+  };
 }
 
 export interface FishingRewardSummary {
@@ -183,12 +188,31 @@ export function rollTreasureLoot(
   const baseCoins = 22 + rarityTier * 14 + (castZone === "deep" ? 12 : 0);
   const variance = Math.round(clamp(rng(), 0, 1) * 18);
   const diamondChance =
-    rarityTier >= 2 ? 0.45 : rarityTier === 1 ? 0.22 : castZone === "deep" ? 0.14 : 0.06;
+    rarityTier >= 4
+      ? 0.75
+      : rarityTier >= 2
+      ? 0.55
+      : rarityTier === 1
+      ? 0.32
+      : castZone === "deep"
+      ? 0.25
+      : 0.15;
   const diamondAwarded = rng() < diamondChance;
+
+  const crystalRoll = rng();
+  const crystalReward: FishingTreasureLoot["crystalReward"] =
+    rarityTier >= 3 || (rarityTier >= 2 && crystalRoll < 0.45)
+      ? { id: "amethyst", amount: rarityTier >= 4 ? 2 : 1, label: "Ametis" }
+      : rarityTier >= 2 || (castZone === "deep" && crystalRoll < 0.4)
+      ? { id: "emerald", amount: 1, label: "Zamrud" }
+      : rarityTier === 1 || crystalRoll < 0.55
+      ? { id: "amber", amount: 1, label: "Amber" }
+      : { id: "quartz", amount: 1, label: "Kuarsa" };
 
   return {
     coins: baseCoins + variance,
     diamondAwarded,
+    crystalReward,
   };
 }
 

@@ -3,6 +3,7 @@ import type React from "react";
 import { usePetStore } from "../../../stores/petStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { soundEffects } from "../../../engine/audio/soundEffects";
+import { domainEvents } from "../../../core/events/domainEvents";
 import { getCognitiveTier, computePetEmotionalState } from "../../../engine/ai/cognitiveCore";
 import {
   detectCrossedNeedThreshold,
@@ -495,6 +496,14 @@ export function usePetSpeech({
       setSpeechBubble((prev) => ({ ...prev, visible: false }));
     }, durationMs);
   }, []);
+
+  // Show cute reaction bubble when Juro's daily wish is fulfilled
+  useEffect(() => {
+    return domainEvents.on("pet:ritual_speech", ({ text }) => {
+      if (isChatOpenRef.current || isFishingOpenRef.current) return;
+      showDirectSpeech(text, 5600);
+    });
+  }, [showDirectSpeech]);
 
   const replyToUserMessage = useCallback(
     async (rawMessage: string): Promise<string | null> => {

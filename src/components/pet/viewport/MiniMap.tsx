@@ -1,11 +1,9 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type * as THREE from "three";
 import {
   HALF_WORLD,
   ISLAND_RADIUS,
-  JURO_FARM_POS,
-  JURO_TRAMPOLINE_POS,
-  LANDMARKS,
   WORLD_SIZE,
   grassPatchFactor,
   groundHeightAt,
@@ -14,7 +12,66 @@ import {
   isOnTrail,
 } from "../../../engine/world/mapTerrain";
 import { soundEffects } from "../../../engine/audio/soundEffects";
-import { clientPointToWorld } from "./miniMapUtils";
+import {
+  RpgBenchIcon,
+  RpgCampfireIcon,
+  RpgCloseIcon,
+  RpgFishIcon,
+  RpgFootprintsIcon,
+  RpgPickaxeIcon,
+  RpgQuestScrollIcon,
+  RpgShopIcon,
+  RpgSleepIcon,
+  RpgSproutIcon,
+} from "../../ui/JuroRpgIcons";
+import { clientPointToWorld, getMapLandmarkPins } from "./miniMapUtils";
+
+const LandmarkPinSvg: React.FC<{ id: string }> = ({ id }) => {
+  switch (id) {
+    case "tunnel":
+      return <RpgPickaxeIcon size={15} />;
+    case "lounge":
+      return <RpgSleepIcon size={15} />;
+    case "cafe":
+      return <RpgShopIcon size={15} />;
+    case "fishing_pier":
+      return <RpgFishIcon size={15} />;
+    case "overlook":
+      return <RpgBenchIcon size={15} />;
+    case "campfire":
+      return <RpgCampfireIcon size={15} />;
+    case "farm":
+      return <RpgSproutIcon size={15} />;
+    case "notice_board":
+      return <RpgQuestScrollIcon size={15} />;
+    case "trampoline":
+      return (
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" className="shrink-0">
+          <path
+            d="M4 12 C4 6.5 20 6.5 20 12 Z"
+            fill="#ef4444"
+            stroke="#18181b"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <circle cx="9.5" cy="9.5" r="1.4" fill="#fdfbf7" />
+          <circle cx="14.5" cy="9.5" r="1.4" fill="#fdfbf7" />
+          <rect
+            x="9.5"
+            y="12"
+            width="5"
+            height="7"
+            rx="1"
+            fill="#fef3c7"
+            stroke="#18181b"
+            strokeWidth="2"
+          />
+        </svg>
+      );
+    default:
+      return <RpgFootprintsIcon size={14} />;
+  }
+};
 
 export interface MiniMapProps {
   playerX: number;
@@ -24,13 +81,78 @@ export interface MiniMapProps {
   juroWorldPosRef?: React.RefObject<THREE.Vector3>;
   juroYawRef?: React.RefObject<number>;
   onNavigateToPoint?: (point: { x: number; z: number }) => void;
+  onActivateLandmarkPin?: (pinId: string, target: { x: number; z: number }) => void;
 }
 
-const MAP_PX = 144;
+const MINI_PX = 144;
+const EXPANDED_PX = 320;
 const BASE_RES = 72;
 const MIN_POLL_MS = 50;
 const MOVE_THRESHOLD_SQ = 0.12 * 0.12;
 const YAW_THRESHOLD = 0.04;
+const COLLAPSE_ANIM_MS = 180;
+
+function drawMapFrame(
+  canvas: HTMLCanvasElement | null,
+  base: HTMLCanvasElement | null,
+  pxSize: number,
+  curX: number,
+  curZ: number,
+  curYaw: number,
+  target: { x: number; z: number; until: number } | null
+) {
+  if (!canvas || !base) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const toPx = (val: number) => ((val + HALF_WORLD) / WORLD_SIZE) * pxSize;
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(base, 0, 0, pxSize, pxSize);
+
+  if (target && Date.now() < target.until) {
+    const tx = toPx(target.x);
+    const tz = toPx(target.z);
+    const radiusScale = pxSize / MINI_PX;
+    ctx.strokeStyle = "#18181b";
+    ctx.lineWidth = Math.max(2.5, 3 * radiusScale);
+    ctx.beginPath();
+    ctx.arc(tx, tz, 4.8 * radiusScale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#f97316";
+    ctx.lineWidth = Math.max(1.5, 1.8 * radiusScale);
+    ctx.beginPath();
+    ctx.arc(tx, tz, 4.8 * radiusScale, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const px = toPx(curX);
+  const pz = toPx(curZ);
+  const arrowScale = pxSize / MINI_PX;
+  ctx.save();
+  ctx.translate(px, pz);
+  ctx.rotate(-curYaw + Math.PI);
+
+  ctx.fillStyle = "#2d3a2f";
+  ctx.beginPath();
+  ctx.moveTo(0, -6.5 * arrowScale);
+  ctx.lineTo(5 * arrowScale, 5 * arrowScale);
+  ctx.lineTo(0, 2.5 * arrowScale);
+  ctx.lineTo(-5 * arrowScale, 5 * arrowScale);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#f28b42";
+  ctx.beginPath();
+  ctx.moveTo(0, -4.5 * arrowScale);
+  ctx.lineTo(3.5 * arrowScale, 3.5 * arrowScale);
+  ctx.lineTo(0, 1.5 * arrowScale);
+  ctx.lineTo(-3.5 * arrowScale, 3.5 * arrowScale);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
 
 export const MiniMap: React.FC<MiniMapProps> = ({
   playerX,
@@ -40,11 +162,27 @@ export const MiniMap: React.FC<MiniMapProps> = ({
   juroWorldPosRef,
   juroYawRef,
   onNavigateToPoint,
+  onActivateLandmarkPin,
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const miniCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const expandedCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const baseTerrainRef = useRef<HTMLCanvasElement | null>(null);
   const clickedTargetRef = useRef<{ x: number; z: number; until: number } | null>(null);
   const forceRedrawRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+
+  const landmarkPins = useMemo(() => getMapLandmarkPins(), []);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   // Pre-render static terrain, island outline, grid, and landmark dots once
   useEffect(() => {
@@ -87,141 +225,49 @@ export const MiniMap: React.FC<MiniMapProps> = ({
     }
 
     const baked = document.createElement("canvas");
-    baked.width = MAP_PX;
-    baked.height = MAP_PX;
+    baked.width = EXPANDED_PX;
+    baked.height = EXPANDED_PX;
     const ctx = baked.getContext("2d");
     if (!ctx) return;
 
-    const toPx = (val: number) => ((val + HALF_WORLD) / WORLD_SIZE) * MAP_PX;
-
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(terrainOff, 0, 0, MAP_PX, MAP_PX);
+    ctx.drawImage(terrainOff, 0, 0, EXPANDED_PX, EXPANDED_PX);
 
     // Circular island outline ring
     ctx.strokeStyle = "#3a4c38";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(MAP_PX / 2, MAP_PX / 2, (ISLAND_RADIUS / WORLD_SIZE) * MAP_PX, 0, Math.PI * 2);
+    ctx.arc(
+      EXPANDED_PX / 2,
+      EXPANDED_PX / 2,
+      (ISLAND_RADIUS / WORLD_SIZE) * EXPANDED_PX,
+      0,
+      Math.PI * 2
+    );
     ctx.stroke();
 
     // Subtle soft grid lines (3x3 grid)
-    ctx.strokeStyle = "rgba(58, 76, 56, 0.1)";
-    ctx.lineWidth = 1;
-    for (let p = 36; p < MAP_PX; p += 36) {
+    ctx.strokeStyle = "rgba(58, 76, 56, 0.12)";
+    ctx.lineWidth = 1.5;
+    const step = EXPANDED_PX / 4;
+    for (let p = step; p < EXPANDED_PX; p += step) {
       ctx.beginPath();
       ctx.moveTo(p, 0);
-      ctx.lineTo(p, MAP_PX);
+      ctx.lineTo(p, EXPANDED_PX);
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(0, p);
-      ctx.lineTo(MAP_PX, p);
+      ctx.lineTo(EXPANDED_PX, p);
       ctx.stroke();
     }
 
-    // Storybook Landmarks
-    for (const lm of LANDMARKS) {
-      const lx = Math.round(toPx(lm.position.x));
-      const lz = Math.round(toPx(lm.position.z));
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(lx, lz, 3.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = lm.color;
-      ctx.beginPath();
-      ctx.arc(lx, lz, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Interactive Mushroom Trampoline Marker
-    const tx = Math.round(toPx(JURO_TRAMPOLINE_POS.x));
-    const tz = Math.round(toPx(JURO_TRAMPOLINE_POS.z));
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(tx, tz, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#f43f5e";
-    ctx.beginPath();
-    ctx.arc(tx, tz, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Kebun Lembah (3D Farm) Marker
-    const fx = Math.round(toPx(JURO_FARM_POS.x));
-    const fz = Math.round(toPx(JURO_FARM_POS.z));
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(fx, fz, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#22c55e";
-    ctx.beginPath();
-    ctx.arc(fx, fz, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
     baseTerrainRef.current = baked;
+    forceRedrawRef.current = true;
   }, []);
 
-  // Throttled RAF loop (~20fps) when live refs are active and viewport is not paused
+  // Throttled RAF loop (~20fps) updating compact & expanded map canvases
   useEffect(() => {
-    if (isPaused) return;
-
-    const toPx = (val: number) => ((val + HALF_WORLD) / WORLD_SIZE) * MAP_PX;
-
-    const drawOverlay = (curX: number, curZ: number, curYaw: number) => {
-      const canvas = canvasRef.current;
-      const base = baseTerrainRef.current;
-      if (!canvas || !base) return;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      ctx.drawImage(base, 0, 0, MAP_PX, MAP_PX);
-
-      const target = clickedTargetRef.current;
-      if (target && Date.now() < target.until) {
-        const tx = toPx(target.x);
-        const tz = toPx(target.z);
-        ctx.strokeStyle = "#18181b";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(tx, tz, 4.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = "#f97316";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(tx, tz, 4.5, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (target) {
-        clickedTargetRef.current = null;
-      }
-
-      // Explorer / Juro Directional Chevron Arrow (dark outline with orange body)
-      const px = toPx(curX);
-      const pz = toPx(curZ);
-      ctx.save();
-      ctx.translate(px, pz);
-      ctx.rotate(-curYaw + Math.PI);
-
-      // Dark background chevron
-      ctx.fillStyle = "#2d3a2f";
-      ctx.beginPath();
-      ctx.moveTo(0, -6.5);
-      ctx.lineTo(5, 5);
-      ctx.lineTo(0, 2.5);
-      ctx.lineTo(-5, 5);
-      ctx.closePath();
-      ctx.fill();
-
-      // Orange inner chevron
-      ctx.fillStyle = "#f28b42";
-      ctx.beginPath();
-      ctx.moveTo(0, -4.5);
-      ctx.lineTo(3.5, 3.5);
-      ctx.lineTo(0, 1.5);
-      ctx.lineTo(-3.5, 3.5);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.restore();
-    };
+    if (isPaused && !isExpanded) return;
 
     let animId = 0;
     let lastX = Number.NaN;
@@ -237,17 +283,40 @@ export const MiniMap: React.FC<MiniMapProps> = ({
         const curZ = juroWorldPosRef?.current ? juroWorldPosRef.current.z : playerZ;
         const curYaw = juroYawRef?.current !== undefined ? juroYawRef.current : yaw;
 
+        if (clickedTargetRef.current && Date.now() >= clickedTargetRef.current.until) {
+          clickedTargetRef.current = null;
+          forceRedrawRef.current = true;
+        }
+
         const dx = curX - lastX;
         const dz = curZ - lastZ;
         const moved =
           needsInitialDraw ||
           forceRedrawRef.current ||
-          (clickedTargetRef.current !== null && Date.now() >= clickedTargetRef.current.until) ||
           dx * dx + dz * dz >= MOVE_THRESHOLD_SQ ||
           Math.abs(curYaw - lastYaw) >= YAW_THRESHOLD;
 
         if (moved) {
-          drawOverlay(curX, curZ, curYaw);
+          drawMapFrame(
+            miniCanvasRef.current,
+            baseTerrainRef.current,
+            MINI_PX,
+            curX,
+            curZ,
+            curYaw,
+            clickedTargetRef.current
+          );
+          if (isExpanded) {
+            drawMapFrame(
+              expandedCanvasRef.current,
+              baseTerrainRef.current,
+              EXPANDED_PX,
+              curX,
+              curZ,
+              curYaw,
+              clickedTargetRef.current
+            );
+          }
           lastX = curX;
           lastZ = curZ;
           lastYaw = curYaw;
@@ -256,7 +325,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
         }
       }
 
-      if (juroWorldPosRef || juroYawRef) {
+      if (juroWorldPosRef || juroYawRef || isExpanded) {
         animId = requestAnimationFrame(tick);
       }
     };
@@ -266,45 +335,202 @@ export const MiniMap: React.FC<MiniMapProps> = ({
     return () => {
       if (animId) cancelAnimationFrame(animId);
     };
-  }, [playerX, playerZ, yaw, isPaused, juroWorldPosRef, juroYawRef]);
+  }, [playerX, playerZ, yaw, isPaused, isExpanded, juroWorldPosRef, juroYawRef]);
+
+  const collapseMap = useCallback((immediate = false) => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (immediate) {
+      setIsClosing(false);
+      setIsExpanded(false);
+      return;
+    }
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      setIsExpanded(false);
+    }, COLLAPSE_ANIM_MS);
+  }, []);
+
+  const openExpandedMap = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    soundEffects.playPop();
+    setIsClosing(false);
+    setIsExpanded(true);
+    forceRedrawRef.current = true;
+  }, []);
+
+  const navigateFromExpandedMap = useCallback(
+    (target: { x: number; z: number }, pinId?: string) => {
+      clickedTargetRef.current = {
+        x: target.x,
+        z: target.z,
+        until: Date.now() + 2600,
+      };
+      forceRedrawRef.current = true;
+      soundEffects.playClick();
+      if (
+        pinId &&
+        onActivateLandmarkPin &&
+        (pinId === "trampoline" ||
+          pinId === "lounge" ||
+          pinId === "overlook" ||
+          pinId === "notice_board")
+      ) {
+        onActivateLandmarkPin(pinId, target);
+      } else {
+        onNavigateToPoint?.(target);
+      }
+      collapseMap(false);
+    },
+    [onNavigateToPoint, onActivateLandmarkPin, collapseMap]
+  );
+
+  // Close expanded map on Escape
+  useEffect(() => {
+    if (!isExpanded) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        soundEffects.playDismiss();
+        collapseMap(false);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [isExpanded, collapseMap]);
+
+  const expandedModal =
+    isExpanded && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Peta Lembah Interaktif"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => {
+          soundEffects.playDismiss();
+          collapseMap(false);
+        }}
+        className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-charcoal/55 animate-fade-in select-none"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`ui-wood-shell w-full max-w-[376px] rounded-[14px] overflow-hidden ${
+            isClosing ? "animate-map-collapse" : "animate-map-expand"
+          }`}
+        >
+          <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-6 h-6 rounded-[5px] bg-[#5B3618] border border-[#3E2411] flex items-center justify-center shrink-0">
+                <RpgFootprintsIcon size={14} className="text-[#FDE68A]" />
+              </span>
+              <h2 className="font-sans text-xs font-bold uppercase text-[#FFFBEB] tracking-wide truncate">
+                Peta Lembah
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playDismiss();
+                collapseMap(false);
+              }}
+              aria-label="Tutup peta"
+              className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] dark:text-white cursor-pointer"
+            >
+              <RpgCloseIcon size={13} />
+            </button>
+          </div>
+
+          <div className="ui-parchment-well m-2 rounded-[10px] p-2.5 flex flex-col gap-2">
+            <div className="relative w-full aspect-square rounded-[8px] border-2 border-[#3E2411] shadow-[inset_0_2px_0_rgba(24,24,27,0.2)] overflow-hidden bg-[#b8d6ea]">
+              <canvas
+                ref={expandedCanvasRef}
+                width={EXPANDED_PX}
+                height={EXPANDED_PX}
+                onClick={(e) => {
+                  if (!onNavigateToPoint) return;
+                  e.stopPropagation();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const target = clientPointToWorld(e.clientX, e.clientY, rect);
+                  navigateFromExpandedMap(target);
+                }}
+                className={`w-full h-full block ${
+                  onNavigateToPoint ? "cursor-crosshair" : "cursor-default"
+                }`}
+                aria-label="Peta besar, klik tujuan untuk menggerakkan Juro"
+              />
+
+              {/* Interactive SVG Landmark Pins */}
+              {onNavigateToPoint &&
+                landmarkPins.map((pin) => (
+                  <button
+                    key={pin.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigateFromExpandedMap(pin.target, pin.id);
+                    }}
+                    style={{
+                      left: `${pin.leftPct}%`,
+                      top: `${pin.topPct}%`,
+                    }}
+                    className="rpg-slot absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-[6px] bg-[#FDFBF7]/95 hover:bg-[#FFF5E9] hover:border-juro-orange text-charcoal border-2 border-[#3E2411] shadow-[0_2px_0_#241409] flex items-center justify-center cursor-pointer hover:scale-110"
+                    title={pin.label}
+                    aria-label={pin.label}
+                  >
+                    <LandmarkPinSvg id={pin.id} />
+                  </button>
+                ))}
+            </div>
+
+            <p className="font-sans text-[11px] font-semibold text-[#5C3D23] dark:text-neutral-300 text-center">
+              Klik area peta atau lokasi untuk menggerakkan Juro.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
 
   return (
-    <div className="relative rounded-[6px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] p-1 shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] select-none pointer-events-auto">
-      <div className="relative border border-charcoal/40 dark:border-[#232328] rounded-[3px] overflow-hidden">
-        <canvas
-          ref={canvasRef}
-          width={MAP_PX}
-          height={MAP_PX}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            if (!onNavigateToPoint) return;
-            e.stopPropagation();
-            const rect = e.currentTarget.getBoundingClientRect();
-            const target = clientPointToWorld(e.clientX, e.clientY, rect);
-            clickedTargetRef.current = {
-              x: target.x,
-              z: target.z,
-              until: Date.now() + 2600,
-            };
-            forceRedrawRef.current = true;
-            soundEffects.playClick();
-            onNavigateToPoint(target);
-          }}
-          className={`w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] block ${
-            onNavigateToPoint ? "cursor-pointer" : "cursor-default"
-          }`}
-          title={onNavigateToPoint ? "Klik peta untuk menggerakkan Juro" : "Peta lembah"}
-          aria-label={onNavigateToPoint ? "Peta lembah, klik untuk menggerakkan Juro" : "Peta lembah"}
-        />
-        {/* Corner Radar Brackets */}
-        <span aria-hidden="true" className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t-2 border-l-2 border-charcoal/60" />
-        <span aria-hidden="true" className="pointer-events-none absolute top-0.5 right-0.5 w-1.5 h-1.5 border-t-2 border-r-2 border-charcoal/60" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 left-0.5 w-1.5 h-1.5 border-b-2 border-l-2 border-charcoal/60" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b-2 border-r-2 border-charcoal/60" />
-      </div>
-      <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-sans text-[10px] font-bold text-charcoal bg-[#FDFBF7] border-2 border-charcoal px-1 rounded-[2px] leading-none">
-        U
-      </span>
-    </div>
+    <>
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          openExpandedMap();
+        }}
+        title="Klik untuk memperbesar peta lembah"
+        aria-label="Perbesar peta lembah"
+        className="rpg-slot relative rounded-[8px] border-2 border-[#3E2411] dark:border-[#4A3728] bg-[#8B5A2B] dark:bg-[#231914] p-1 shadow-[0_3px_0_#241409] dark:shadow-[0_3px_0_#000000] hover:border-juro-orange select-none pointer-events-auto cursor-pointer"
+      >
+        <div className="relative border border-[#3E2411] dark:border-[#232328] rounded-[4px] overflow-hidden">
+          <canvas
+            ref={miniCanvasRef}
+            width={MINI_PX}
+            height={MINI_PX}
+            className="w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] block"
+          />
+          {/* Corner Radar Brackets */}
+          <span aria-hidden="true" className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t-2 border-l-2 border-[#3E2411]/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute top-0.5 right-0.5 w-1.5 h-1.5 border-t-2 border-r-2 border-[#3E2411]/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 left-0.5 w-1.5 h-1.5 border-b-2 border-l-2 border-[#3E2411]/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b-2 border-r-2 border-[#3E2411]/70" />
+        </div>
+        <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-sans text-[10px] font-bold text-[#FEF3C7] bg-[#3E2411] border border-[#D97706] px-1.5 rounded-[3px] leading-none">
+          U
+        </span>
+      </button>
+
+      {expandedModal &&
+        (typeof document !== "undefined"
+          ? createPortal(expandedModal, document.body)
+          : expandedModal)}
+    </>
   );
 };

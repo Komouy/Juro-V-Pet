@@ -639,6 +639,229 @@ body {
   animation: ui-scale-up 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes ui-map-expand {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, -28px, 0) scale(0.32);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ui-map-collapse {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(28px, -28px, 0) scale(0.32);
+  }
+}
+
+.animate-map-expand {
+  animation: ui-map-expand 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-map-collapse {
+  animation: ui-map-collapse 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Realistic Crafted Materials (Wood, Stone, Parchment, Brass, Canvas Awnings) */
+.ui-wood-shell {
+  background-color: #8B5A2B;
+  border: 3px solid #3E2411;
+  box-shadow: 0 8px 0 #241409, inset 0 2px 0 rgba(255, 243, 214, 0.22);
+}
+
+.dark .ui-wood-shell {
+  background-color: #231914;
+  border-color: #4A3728;
+  box-shadow: 0 8px 0 #090604, inset 0 2px 0 rgba(255, 255, 255, 0.08);
+}
+
+.ui-wood-header {
+  background: linear-gradient(180deg, #A06935 0%, #7D4F24 100%);
+  border-bottom: 3px solid #3E2411;
+  box-shadow: inset 0 2px 0 rgba(254, 243, 199, 0.24);
+}
+
+.dark .ui-wood-header {
+  background: linear-gradient(180deg, #32231A 0%, #1E140F 100%);
+  border-bottom-color: #4A3728;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.07);
+}
+
+.ui-stone-shell {
+  background-color: #2C2927;
+  border: 3px solid #18181B;
+  box-shadow: 0 8px 0 #0B0A09, inset 0 2px 0 rgba(255, 255, 255, 0.1);
+}
+
+.ui-stone-header {
+  background: linear-gradient(180deg, #3D3834 0%, #262321 100%);
+  border-bottom: 3px solid #18181B;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.1);
+}
+
+.ui-parchment-well {
+  background-color: #F5EFE2;
+  border: 2px solid rgba(139, 90, 43, 0.45);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.dark .ui-parchment-well {
+  background-color: #121216;
+  border-color: #2F2924;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.04);
+}
+
+.ui-brass-rivet {
+  background: linear-gradient(180deg, #FDE047 0%, #D97706 65%, #92400E 100%);
+  border: 1.5px solid #3E2411;
+  box-shadow: 0 1px 0 rgba(24, 24, 27, 0.45);
+}
+
+.ui-awning-warung {
+  background: repeating-linear-gradient(
+    90deg,
+    #C2410C 0 22px,
+    #FDFBF7 22px 44px
+  );
+  border-bottom: 2px solid #3E2411;
+  box-shadow: inset 0 -2px 0 rgba(24, 24, 27, 0.16);
+}
+
+.ui-awning-flora {
+  background: repeating-linear-gradient(
+    90deg,
+    #15803D 0 20px,
+    #FEF3C7 20px 40px
+  );
+  border-bottom: 2px solid #14532D;
+  box-shadow: inset 0 -2px 0 rgba(20, 83, 45, 0.2);
+}
+
+.ui-bar-gloss {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.08) 48%,
+    rgba(0, 0, 0, 0.1) 100%
+  );
+}
+
+/* Tactile Shelf Card Lift & Press */
+.ui-shelf-card {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ui-shelf-card:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.ui-shelf-card:active {
+  transform: translate3d(0, 1px, 0);
+}
+
+/* Realistic GPU-Composited Animations */
+@keyframes ui-gentle-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+.animate-ui-bob {
+  animation: ui-gentle-bob 2.8s ease-in-out infinite;
+}
+
+@keyframes ui-radar-pulse {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.animate-ui-radar {
+  animation: ui-radar-pulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes ui-stamp-seal {
+  0% {
+    opacity: 0;
+    transform: scale(1.38) rotate(-10deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-ui-stamp {
+  animation: ui-stamp-seal 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ui-ember-flicker {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.animate-ember-flicker {
+  animation: ui-ember-flicker 1.2s ease-in-out infinite;
+}
+
+@keyframes ui-steam-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.85);
+  }
+  35% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(2px, -16px, 0) scale(1.15);
+  }
+}
+
+.animate-steam-rise {
+  animation: ui-steam-rise 1.6s ease-out infinite;
+}
+
+@keyframes ui-water-ripple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.animate-water-ripple {
+  animation: ui-water-ripple 1.4s ease-out infinite;
+}
+
 /* Respect user motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -646,5 +869,9 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .ui-shelf-card:hover,
+  .ui-shelf-card:active {
+    transform: none;
   }
 }

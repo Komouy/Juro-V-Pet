@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create, type StoreApi, type UseBoundStore } from "zustand";
 import {
   findMilestoneTier,
   type MilestoneCategoryId,
@@ -113,6 +113,7 @@ export interface MilestoneState {
 
   recordActivity: (targetType: string, amount?: number) => void;
   mergePartnerCounters: (incoming: Partial<MilestoneCounters>) => void;
+  mergeClaimedTiers: (incomingIds: unknown) => void;
   getCombinedCount: (category: MilestoneCategoryId) => number;
   claimTier: (tierId: string) => boolean;
   resetMilestones: () => void;
@@ -120,7 +121,8 @@ export interface MilestoneState {
 
 const initial = loadStoredMilestoneData();
 
-export const useMilestoneStore = create<MilestoneState>((set, get) => ({
+export const useMilestoneStore: UseBoundStore<StoreApi<MilestoneState>> = create<MilestoneState>(
+  (set, get) => ({
   localCounters: initial.localCounters,
   partnerCounters: initial.partnerCounters,
   claimedTierIds: initial.claimedTierIds,
@@ -170,6 +172,23 @@ export const useMilestoneStore = create<MilestoneState>((set, get) => ({
 
     saveStoredMilestoneData(nextData);
     set({ partnerCounters: merged });
+  },
+
+  mergeClaimedTiers: (incomingIds) => {
+    if (!Array.isArray(incomingIds)) return;
+    const valid = incomingIds.filter((id): id is string => typeof id === "string" && id.length > 0);
+    if (valid.length === 0) return;
+
+    const { localCounters, partnerCounters, claimedTierIds } = get();
+    const merged = Array.from(new Set([...claimedTierIds, ...valid]));
+    if (merged.length === claimedTierIds.length) return;
+
+    saveStoredMilestoneData({
+      localCounters,
+      partnerCounters,
+      claimedTierIds: merged,
+    });
+    set({ claimedTierIds: merged });
   },
 
   getCombinedCount: (category) => {

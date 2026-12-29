@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import * as THREE from "three";
-import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 import {
-  JURO_CAMPFIRE_POS,
-  JURO_SEED_NPC_ENTRY_POS,
-  getFarmPlotWorldPos,
-} from "../../../engine/world/mapTerrain";
+  dispatchControlIntent,
+  emitGroundTarget,
+} from "../../../application/services/interactionDispatcher";
+import {
+  resolveFarmPlotEntryPoint,
+  resolveLandmarkEntryPoint,
+  type ControlIntent,
+} from "../../../core/controls/controlIntents";
+import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import type { WalkCommand } from "../../../features/character/JuroModel";
 import { useGameStore } from "../../../stores/gameStore";
+import { useJournalStore } from "../../../stores/journalStore";
 import { usePetStore } from "../../../stores/petStore";
 import type { ActiveTray } from "./viewportConstants";
 
@@ -83,10 +88,9 @@ export function useViewportLandmarkMenus({
     cancelPendingFarmWalk();
   }, [cancelPendingFarmWalk]);
 
-  const walkJuroThenPrepare = useCallback(
+  const walkJuroThenOpenUi = useCallback(
     (
-      targetX: number,
-      targetZ: number,
+      intent: ControlIntent,
       arriveRadius: number,
       onArrive: () => void
     ) => {
@@ -110,15 +114,28 @@ export function useViewportLandmarkMenus({
         farmArrivalTimerRef.current = null;
       }
 
+      let target: { x: number; z: number } = { x: 0, z: 0 };
+      if (intent.type === "interact_farm_plot") {
+        target = resolveFarmPlotEntryPoint(intent.plotId);
+      } else if (intent.type === "interact_landmark") {
+        target = resolveLandmarkEntryPoint(intent.landmarkId);
+      } else if (intent.type === "interact_visitor") {
+        target = { x: intent.x, z: intent.z };
+      }
+
       const curNow = juroWorldPosRef.current;
-      if (Math.hypot(curNow.x - targetX, curNow.z - targetZ) <= arriveRadius) {
+      if (Math.hypot(curNow.x - target.x, curNow.z - target.z) <= arriveRadius) {
         onArrive();
         soundEffects.playPop();
         return;
       }
 
-      setWalkCommand({ x: targetX, z: targetZ, nonce: Date.now() });
-      soundEffects.playClick();
+      emitGroundTarget(target.x, target.z);
+      dispatchControlIntent(intent, {
+        currentPos: curNow,
+        arriveRadius,
+        onWalkTo: (x, z, nonce) => setWalkCommand({ x, z, nonce }),
+      });
 
       const startedAt = Date.now();
       let lastX = curNow.x;
@@ -127,14 +144,14 @@ export function useViewportLandmarkMenus({
 
       farmArrivalTimerRef.current = window.setInterval(() => {
         const cur = juroWorldPosRef.current;
-        const dist = Math.hypot(cur.x - targetX, cur.z - targetZ);
+        const dist = Math.hypot(cur.x - target.x, cur.z - target.z);
         if (Math.hypot(cur.x - lastX, cur.z - lastZ) > 0.06) {
           lastX = cur.x;
           lastZ = cur.z;
           lastProgressAt = Date.now();
         }
-        const isStalled = Date.now() - lastProgressAt > 1600;
-        const isTimedOut = Date.now() - startedAt > 15000;
+        const isStalled = Date.now() - lastProgressAt > 1400;
+        const isTimedOut = Date.now() - startedAt > 12000;
         if (dist <= arriveRadius || isStalled || isTimedOut) {
           if (farmArrivalTimerRef.current !== null) {
             window.clearInterval(farmArrivalTimerRef.current);
@@ -143,7 +160,7 @@ export function useViewportLandmarkMenus({
           onArrive();
           soundEffects.playPop();
         }
-      }, 120);
+      }, 60);
     },
     [
       isFishingOpenRef,
@@ -162,31 +179,51 @@ export function useViewportLandmarkMenus({
   const handleFarmPlotClick = useCallback(
     (plotId: number) => {
       closeAllNpcAndCampfireMenus();
-      const plotPos = getFarmPlotWorldPos(plotId);
-      walkJuroThenPrepare(plotPos.x, plotPos.z, 2.1, () => {
-        setSelectedFarmPlotId(plotId);
-      });
+      walkJuroThenOpenUi(
+        { type: "interact_farm_plot", plotId },
+        2.3,
+        () => setSelectedFarmPlotId(plotId)
+      );
     },
-    [walkJuroThenPrepare, closeAllNpcAndCampfireMenus]
+    [walkJuroThenOpenUi, closeAllNpcAndCampfireMenus]
   );
 
   const handleStartSeedShop = useCallback(() => {
     cancelPendingFarmWalk();
     setIsSeedNpcMenuOpen(false);
     useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
-    walkJuroThenPrepare(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z, 2.2, () => {
-      onOpenSeedShop();
-    });
-  }, [cancelPendingFarmWalk, walkJuroThenPrepare, onOpenSeedShop]);
+    walkJuroThenOpenUi(
+      { type: "interact_landmark", landmarkId: "seed_npc", immediateMenu: false },
+      2.3,
+      () => onOpenSeedShop()
+    );
+  }, [cancelPendingFarmWalk, walkJuroThenOpenUi, onOpenSeedShop]);
 
   const handleStartCampfire = useCallback(() => {
     cancelPendingFarmWalk();
     setIsCampfireMenuOpen(false);
     useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
-    walkJuroThenPrepare(JURO_CAMPFIRE_POS.x + 2.2, JURO_CAMPFIRE_POS.z, 2.1, () => {
-      onOpenCampfire();
-    });
-  }, [cancelPendingFarmWalk, walkJuroThenPrepare, onOpenCampfire]);
+    walkJuroThenOpenUi(
+      { type: "interact_landmark", landmarkId: "campfire", immediateMenu: false },
+      2.2,
+      () => onOpenCampfire()
+    );
+  }, [cancelPendingFarmWalk, walkJuroThenOpenUi, onOpenCampfire]);
+
+  const handleStartNoticeBoard = useCallback(() => {
+    cancelPendingFarmWalk();
+    closeBuiltInLandmarkMenus();
+    useGameStore
+      .getState()
+      .addLog("interaction", "Juro berjalan memeriksa Papan Pengumuman Lembah.");
+    walkJuroThenOpenUi(
+      { type: "interact_landmark", landmarkId: "notice_board", immediateMenu: false },
+      1.85,
+      () => {
+        useJournalStore.getState().openJournal("orders", true);
+      }
+    );
+  }, [cancelPendingFarmWalk, closeBuiltInLandmarkMenus, walkJuroThenOpenUi]);
 
   const handleStartVisitorTrade = useCallback(
     (visitor: VisitorSpec) => {
@@ -195,9 +232,13 @@ export function useViewportLandmarkMenus({
       useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
       const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
       const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
-      walkJuroThenPrepare(standX, standZ, 2.0, () => onOpenVisitor(visitor));
+      walkJuroThenOpenUi(
+        { type: "interact_visitor", visitorId: visitor.id, x: standX, z: standZ },
+        2.1,
+        () => onOpenVisitor(visitor)
+      );
     },
-    [cancelPendingFarmWalk, walkJuroThenPrepare, onOpenVisitor]
+    [cancelPendingFarmWalk, walkJuroThenOpenUi, onOpenVisitor]
   );
 
   const toggleLandmarkMenu = useCallback(
@@ -345,6 +386,7 @@ export function useViewportLandmarkMenus({
     handleFarmPlotClick,
     handleStartSeedShop,
     handleStartCampfire,
+    handleStartNoticeBoard,
     handleStartVisitorTrade,
     handleCampfireClick,
     handleSeedNpcClick,

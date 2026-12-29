@@ -56,10 +56,10 @@ export const RECIPE_CATALOG: CookingRecipe[] = [
   },
   {
     id: "honey-pumpkin-soup",
-    name: "Sup Labu Madu",
+    name: "Sup Labu",
     description: "Sup labu kental penghangat malam di lembah.",
     heatProfile: "medium",
-    ingredients: [{ kind: "crop", seedId: "honey-pumpkin", qty: 1, label: "Labu Madu" }],
+    ingredients: [{ kind: "crop", seedId: "honey-pumpkin", qty: 1, label: "Labu" }],
     sellPrice: 140,
     hungerRestore: 52,
     happinessRestore: 34,

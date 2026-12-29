@@ -6,6 +6,7 @@ import {
   RpgDiamondIcon,
   RpgFoodIcon,
   RpgGemIcon,
+  RpgHomeIcon,
   RpgPaletteIcon,
   RpgPickaxeIcon,
   RpgPotionIcon,
@@ -20,10 +21,26 @@ import { ShopSkinsTab } from "../components/shop/ShopSkinsTab";
 import { ShopCrystalTab } from "../components/shop/ShopCrystalTab";
 import { ShopPickaxeTab } from "../components/shop/ShopPickaxeTab";
 import { ShopPotionTab } from "../components/shop/ShopPotionTab";
+import { ShopWarungTab } from "../components/shop/ShopWarungTab";
 import { useGameStore } from "../stores/gameStore";
 import { usePetStore } from "../stores/petStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import { useMilestoneStore } from "../stores/milestoneStore";
+import { useValleyOrderStore } from "../stores/valleyOrderStore";
+import { useCookingStore } from "../stores/cookingStore";
+import { useSocialRitualStore } from "../stores/socialRitualStore";
+import { upgradeWarungPakKoko } from "../application/useCases/warungUseCases";
+import { fulfillKokoDailyRequest } from "../application/useCases/socialRitualUseCases";
+import { getLocalDateKey } from "../domain/pet/circadianSchedule";
+import {
+  evaluateKokoRequestStock,
+  getKokoDailyNote,
+  getKokoDailyRequest,
+} from "../domain/social/npcDailyEngine";
+import {
+  evaluateWarungUpgrade,
+  getEffectiveCrystalSellPrice,
+} from "../domain/economy/warungUpgrades";
 import {
   CRYSTAL_CATALOG,
   type CrystalId,
@@ -32,9 +49,9 @@ import {
 import { soundEffects } from "../engine/audio/soundEffects";
 import type { CareActionType } from "../types/caregiver";
 
-type ShopTab = "food" | "toy" | "skins" | "potion" | "sell" | "tools";
+type ShopTab = "food" | "toy" | "skins" | "potion" | "sell" | "tools" | "upgrade";
 
-const VALID_TABS: ShopTab[] = ["food", "toy", "skins", "potion", "sell", "tools"];
+const VALID_TABS: ShopTab[] = ["food", "toy", "skins", "potion", "sell", "tools", "upgrade"];
 
 const SHOPKEEPER_GREETINGS: Record<ShopTab, string> = {
   food: "Silakan pilih camilan hangat untuk menjaga energi Juro.",
@@ -43,6 +60,7 @@ const SHOPKEEPER_GREETINGS: Record<ShopTab, string> = {
   skins: "Coba warna tubuh dan topi baru agar penampilan Juro makin unik.",
   sell: "Tunjukkan kristal hasil tambangmu, saya siap menukarnya dengan koin.",
   tools: "Tingkatkan kekuatan beliung untuk menembus lapisan batu yang lebih dalam.",
+  upgrade: "Renovasi warung memberi diskon camilan serta harga jual kristal lebih tinggi.",
 };
 
 const ShopkeeperPortrait: React.FC = () => (
@@ -72,6 +90,7 @@ export const ShopPage: React.FC = () => {
   const {
     coins,
     crystals,
+    caughtFish,
     foodInventory,
     potionInventory,
     ownedToys,
@@ -79,6 +98,7 @@ export const ShopPage: React.FC = () => {
     activeSkin,
     unlockedHats,
     activeHat,
+    warungLevel,
     pickaxeLevel,
     buyFood,
     buyPotion,
@@ -150,9 +170,36 @@ export const ShopPage: React.FC = () => {
     }
   };
 
-  const totalCrystals = CRYSTAL_CATALOG.reduce((acc, c) => acc + (crystals[c.id] ?? 0), 0);
-  const totalCrystalValue = CRYSTAL_CATALOG.reduce(
-    (acc, c) => acc + (crystals[c.id] ?? 0) * c.sellPrice,
+  const valleyPoints = useValleyOrderStore((s) => s.valleyPoints);
+  const cookedInventory = useCookingStore((s) => s.cookedInventory);
+  const completedNpcRequests = useSocialRitualStore((s) => s.completedNpcRequests);
+  const warungEval = evaluateWarungUpgrade(warungLevel, coins, valleyPoints);
+  const dateKey = getLocalDateKey();
+  const kokoNote = getKokoDailyNote(dateKey);
+  const kokoRequest = getKokoDailyRequest(dateKey);
+  const kokoRequestDone = completedNpcRequests.includes(`${dateKey}:koko`);
+  const kokoStock = evaluateKokoRequestStock(kokoRequest, {
+    cookedInventory,
+    caughtFish,
+    crystals,
+  });
+
+  const handleFulfillKokoRequest = () => {
+    const res = fulfillKokoDailyRequest(dateKey);
+    if (!res.ok) {
+      soundEffects.playError();
+      return;
+    }
+    triggerWalletPulse();
+    triggerCoinGain(res.coinsEarned);
+  };
+
+  const totalCrystals = CRYSTAL_CATALOG.filter((c) => c.id !== "diamond").reduce(
+    (acc, c) => acc + (crystals[c.id] ?? 0),
+    0
+  );
+  const totalCrystalValue = CRYSTAL_CATALOG.filter((c) => c.id !== "diamond").reduce(
+    (acc, c) => acc + (crystals[c.id] ?? 0) * getEffectiveCrystalSellPrice(c.id, c.sellPrice, warungLevel),
     0
   );
 
@@ -161,7 +208,7 @@ export const ShopPage: React.FC = () => {
       ok: buyFood(foodId, qty),
       sound: "cash",
       pulse: true,
-      logText: `Membeli ${qty}× ${name} di Toko (-${unitPrice * qty} koin).`,
+      logText: `Membeli ${qty}× ${name} di Warung (-${unitPrice * qty} koin).`,
       careAction: "shop",
       coinDelta: -(unitPrice * qty),
     });
@@ -191,7 +238,7 @@ export const ShopPage: React.FC = () => {
       ok: unlockHat(hatId),
       sound: "unlock",
       pulse: true,
-      logText: `Membeli ${name} di Toko (-${price} koin).`,
+      logText: `Membeli ${name} di Warung (-${price} koin).`,
       careAction: "shop",
       coinDelta: -price,
     });
@@ -201,7 +248,7 @@ export const ShopPage: React.FC = () => {
       ok: unlockSkin(skinId),
       sound: "unlock",
       pulse: true,
-      logText: `Membeli paket skin ${name} di Toko (-${diamondCost} Kristal Berlian).`,
+      logText: `Membeli paket skin ${name} di Warung (-${diamondCost} Kristal Berlian).`,
       careAction: "shop",
     });
 
@@ -251,15 +298,22 @@ export const ShopPage: React.FC = () => {
       coinDelta: -price,
     });
 
-  const handleBuyPotion = (potion: StatPotionItem) =>
+  const handleBuyPotion = (potion: StatPotionItem, effectivePrice: number) =>
     commitTransaction({
       ok: buyPotion(potion.id),
       sound: "cash",
       pulse: true,
-      logText: `Membeli ${potion.name} di Toko (-${potion.price} koin).`,
+      logText: `Membeli ${potion.name} di Warung (-${effectivePrice} koin).`,
       careAction: "shop",
-      coinDelta: -potion.price,
+      coinDelta: -effectivePrice,
     });
+
+  const handleUpgradeWarung = () => {
+    const res = upgradeWarungPakKoko();
+    if (res.ok) {
+      triggerWalletPulse();
+    }
+  };
 
   const handleUsePotion = (potion: StatPotionItem) => {
     const ok = consumePotion(potion.id);
@@ -285,60 +339,116 @@ export const ShopPage: React.FC = () => {
   };
 
   return (
-    <section className="w-full px-3.5 sm:px-6 py-4 sm:py-5 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 flex items-center justify-between gap-2">
-        <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <RpgShopIcon size={19} />
-          <span>Toko</span>
-        </h1>
+    <section className="w-full space-y-3.5 sm:space-y-4">
+      {/* Striped Warung Awning Canopy + Oak Counter Header */}
+      <div className="overflow-hidden border-b-2 border-[#3E2411]">
+        <div aria-hidden="true" className="ui-awning-warung h-2.5 w-full" />
+        <div className="px-3.5 sm:px-6 py-3 bg-[#EAE0CC] dark:bg-[#1A1410] flex items-center justify-between gap-2">
+          <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-[#2D1A0E] dark:text-white tracking-wide flex items-center gap-2 shrink-0">
+            <span className="w-8 h-8 rounded-[7px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#3E2411] shadow-[0_2px_0_#241409] flex items-center justify-center shrink-0">
+              <RpgShopIcon size={18} />
+            </span>
+            <span>Warung</span>
+          </h1>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-          <div
-            className={`relative inline-flex items-center gap-2 sm:gap-2.5 px-2 sm:px-2.5 py-1 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] font-mono-hud text-xs sm:text-sm font-bold transition-transform ${
-              walletPulse ? "animate-wallet-pop text-juro-orange" : "text-charcoal dark:text-white"
-            }`}
-          >
-            <span className="inline-flex items-center gap-1.5" title="Koin">
-              <RpgCoinIcon size={15} />
-              <span>{coins}</span>
-            </span>
-            <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#232328]" aria-hidden="true" />
-            <span className="inline-flex items-center gap-1.5" title="Kristal Berlian">
-              <RpgDiamondIcon size={15} />
-              <span>{crystals.diamond ?? 0}</span>
-            </span>
-            <span className="w-0.5 h-3.5 bg-charcoal/25 dark:bg-[#232328]" aria-hidden="true" />
-            <span className="inline-flex items-center gap-1.5" title="Total Kristal">
-              <RpgGemIcon size={15} />
-              <span>{totalCrystals}</span>
-            </span>
-            <CoinGainBadge event={coinGain} />
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                navigate("/topup");
+              }}
+              title="Top Up Berlian (Segera Hadir)"
+              aria-label={`Saldo: ${coins} Koin dan ${crystals.diamond ?? 0} Berlian`}
+              className={`console-btn-bevel relative inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs sm:text-sm font-bold hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
+                walletPulse ? "animate-wallet-pop text-[#FDE047]" : "text-[#FEF3C7]"
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5" title="Koin">
+                <RpgCoinIcon size={15} />
+                <span>{coins}</span>
+              </span>
+              <span className="w-0.5 h-3.5 bg-[#D97706]/50" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 text-sky-300" title="Kristal Berlian">
+                <RpgDiamondIcon size={15} />
+                <span>{crystals.diamond ?? 0}</span>
+              </span>
+              <CoinGainBadge event={coinGain} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playDismiss();
+                navigate("/");
+              }}
+              className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#241409] inline-flex items-center justify-center text-[#3E2411] hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
+              aria-label="Tutup dan kembali ke Home"
+              title="Kembali ke Home"
+            >
+              <RpgCloseIcon size={15} />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundEffects.playDismiss();
-              navigate("/");
-            }}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
-            aria-label="Tutup dan kembali ke Home"
-            title="Kembali ke Home"
-          >
-            <RpgCloseIcon size={15} />
-          </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-3 px-3 py-2 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B]">
-        <ShopkeeperPortrait />
-        <div className="min-w-0">
-          <div className="font-sans text-xs font-bold uppercase tracking-wide text-charcoal dark:text-white">
-            Pak Koko · Penjaga Warung
+      <div className="px-3.5 sm:px-6 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
+      <div className="ui-shelf-card px-3 py-2.5 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#3E2411]/80 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.65),0_3px_0_#241409] space-y-2">
+        <div className="flex items-center gap-3">
+          <div className="animate-ui-bob shrink-0">
+            <ShopkeeperPortrait />
           </div>
-          <p className="font-sans text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
-            {SHOPKEEPER_GREETINGS[activeTab]}
-          </p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="font-sans text-xs font-bold uppercase tracking-wide text-[#2D1A0E] dark:text-white">
+                Pak Koko · Penjaga Warung
+              </div>
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#1A1C23] border border-[#3E2411]/45 font-mono-hud text-[10px] font-bold uppercase text-[#5C3D23] dark:text-neutral-200 whitespace-nowrap">
+                Lv.{warungLevel} · {warungEval.currentTier.name}
+              </span>
+            </div>
+            <p className="font-sans text-xs text-[#5C3D23] dark:text-neutral-300 leading-snug">
+              {SHOPKEEPER_GREETINGS[activeTab]}
+            </p>
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-[#8B5A2B]/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-sans text-[11px] font-bold text-[#2D1A0E]">
+                Permintaan Harian: {kokoRequest.itemName} ×{kokoRequest.qty}
+              </span>
+              <span className="font-mono-hud text-[10px] font-bold text-[#5C3D23] inline-flex items-center gap-1">
+                <span>+{kokoRequest.rewardCoins} koin</span>
+                <span aria-hidden="true">·</span>
+                <span>+{kokoRequest.rewardValleyPoints}P</span>
+                <span aria-hidden="true">·</span>
+                <span>+1 {kokoRequest.bonusFoodName}</span>
+              </span>
+            </div>
+            <p className="font-sans text-[10px] text-[#6B4E33] leading-snug truncate">
+              {kokoNote}
+            </p>
+          </div>
+          {kokoRequestDone ? (
+            <span className="animate-ui-stamp shrink-0 px-2 py-1 rounded-[5px] bg-[#EAE0CC] border border-[#3E2411]/55 font-sans text-[10px] font-bold uppercase text-[#3E2411]">
+              Selesai
+            </span>
+          ) : (
+            <button
+              type="button"
+              disabled={!kokoStock.canFulfill}
+              onClick={handleFulfillKokoRequest}
+              className={`rpg-slot shrink-0 px-2.5 py-1.5 rounded-[6px] border-2 font-sans text-[10px] font-bold uppercase whitespace-nowrap ${
+                kokoStock.canFulfill
+                  ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409] cursor-pointer"
+                  : "bg-[#EFE9DC] text-[#6B5744] border-[#8B5A2B]/35 cursor-not-allowed"
+              }`}
+            >
+              {kokoStock.canFulfill ? "Penuhi" : `Kurang ${kokoStock.missingCount}`}
+            </button>
+          )}
         </div>
       </div>
 
@@ -361,13 +471,24 @@ export const ShopPage: React.FC = () => {
               badge: totalCrystals > 0 ? `${totalCrystals}` : undefined,
             },
             { value: "tools", label: "Beliung", icon: RpgPickaxeIcon },
+            {
+              value: "upgrade",
+              label: "Renovasi",
+              icon: RpgHomeIcon,
+              badge: warungEval.canUpgrade ? "Siap" : undefined,
+            },
           ]}
         />
       </div>
 
       <div className="w-full min-h-[340px]">
         {activeTab === "food" && (
-          <ShopFoodTab coins={coins} foodInventory={foodInventory} onBuyFood={handleBuyFood} />
+          <ShopFoodTab
+            coins={coins}
+            foodInventory={foodInventory}
+            warungLevel={warungLevel}
+            onBuyFood={handleBuyFood}
+          />
         )}
         {activeTab === "toy" && (
           <ShopToyTab coins={coins} ownedToys={ownedToys} onBuyToy={handleBuyToy} />
@@ -376,6 +497,7 @@ export const ShopPage: React.FC = () => {
           <ShopPotionTab
             coins={coins}
             potionInventory={potionInventory}
+            warungLevel={warungLevel}
             onBuyPotion={handleBuyPotion}
             onUsePotion={handleUsePotion}
           />
@@ -399,6 +521,7 @@ export const ShopPage: React.FC = () => {
             crystals={crystals}
             totalCrystals={totalCrystals}
             totalCrystalValue={totalCrystalValue}
+            warungLevel={warungLevel}
             onSellCrystal={handleSellCrystal}
             onSellAll={handleSellAll}
             onGoToMine={() => navigate("/mine")}
@@ -411,6 +534,15 @@ export const ShopPage: React.FC = () => {
             onUpgradePickaxe={handleUpgradePickaxe}
           />
         )}
+        {activeTab === "upgrade" && (
+          <ShopWarungTab
+            coins={coins}
+            warungLevel={warungLevel}
+            valleyPoints={valleyPoints}
+            onUpgradeWarung={handleUpgradeWarung}
+          />
+        )}
+      </div>
       </div>
     </section>
   );

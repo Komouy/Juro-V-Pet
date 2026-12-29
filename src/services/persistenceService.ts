@@ -19,6 +19,8 @@ import { useMilestoneStore } from "../stores/milestoneStore";
 import { usePersonalityStore } from "../stores/personalityStore";
 import { useCookingStore } from "../stores/cookingStore";
 import { useVisitorStore } from "../stores/visitorStore";
+import { useValleyOrderStore } from "../stores/valleyOrderStore";
+import { useSocialRitualStore } from "../stores/socialRitualStore";
 import {
   safeNum,
   sanitizeFarmSnapshot,
@@ -26,6 +28,7 @@ import {
   sanitizeMilestoneRecord,
   sanitizePersonalityRecord,
 } from "../domain/validators/saveSanitizers";
+import { sanitizeWarungLevel } from "../domain/economy/warungUpgrades";
 import {
   CRYSTAL_CATALOG,
   DEFAULT_CRYSTALS,
@@ -216,6 +219,7 @@ class PersistenceService {
           foodInventory: sanitizeFoodInventory(savedGame.foodInventory),
           potionInventory: sanitizePotionInventory(savedGame.potionInventory),
           ownedToys: sanitizeOwnedToys(savedGame.ownedToys),
+          warungLevel: sanitizeWarungLevel(savedGame.warungLevel),
           unlockedSkins,
           activeSkin,
           unlockedHats,
@@ -364,6 +368,7 @@ class PersistenceService {
         foodInventory: game.foodInventory,
         potionInventory: game.potionInventory,
         ownedToys: game.ownedToys,
+        warungLevel: game.warungLevel,
         pickaxeLevel: game.pickaxeLevel,
         deepestFloor: game.deepestFloor,
         claimedEvolutionRewards: game.claimedEvolutionRewards,
@@ -496,6 +501,13 @@ class PersistenceService {
       personality,
       cooking: useCookingStore.getState().cookedInventory,
       visitorTrades: useVisitorStore.getState().tradedDates,
+      valleyOrders: {
+        dateKey: useValleyOrderStore.getState().dateKey,
+        orders: useValleyOrderStore.getState().orders,
+        valleyPoints: useValleyOrderStore.getState().valleyPoints,
+        completedOrdersTotal: useValleyOrderStore.getState().completedOrdersTotal,
+      },
+      socialRitual: useSocialRitualStore.getState().getPersistedSnapshot(),
     };
 
     return JSON.stringify(payload, null, 2);
@@ -594,6 +606,7 @@ class PersistenceService {
           foodInventory: sanitizeFoodInventory(data.game.foodInventory),
           potionInventory: sanitizePotionInventory(data.game.potionInventory),
           ownedToys: sanitizeOwnedToys(data.game.ownedToys),
+          warungLevel: sanitizeWarungLevel(data.game.warungLevel),
           pickaxeLevel: Math.round(safeNum(data.game.pickaxeLevel, 1, 1, 5)),
           deepestFloor,
           claimedEvolutionRewards: Array.isArray(data.game.claimedEvolutionRewards)
@@ -627,6 +640,7 @@ class PersistenceService {
           foodInventory: sanitizedGame.foodInventory!,
           potionInventory: sanitizedGame.potionInventory!,
           ownedToys: sanitizedGame.ownedToys!,
+          warungLevel: sanitizeWarungLevel(sanitizedGame.warungLevel),
           unlockedSkins,
           activeSkin,
           unlockedHats,
@@ -709,6 +723,14 @@ class PersistenceService {
         useVisitorStore.getState().hydrateVisitorTrades(data.visitorTrades);
       }
 
+      if (data.valleyOrders && typeof data.valleyOrders === "object") {
+        useValleyOrderStore.getState().hydrateOrders(data.valleyOrders);
+      }
+
+      if (data.socialRitual && typeof data.socialRitual === "object") {
+        useSocialRitualStore.getState().hydrateSocialRitual(data.socialRitual);
+      }
+
       return true;
     } catch {
       return false;
@@ -753,6 +775,7 @@ class PersistenceService {
       foodInventory: { ...DEFAULT_FOOD_INVENTORY },
       potionInventory: { ...DEFAULT_POTION_INVENTORY },
       ownedToys: [...DEFAULT_OWNED_TOYS],
+      warungLevel: 1,
       unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],
       activeSkin: "classic-orange",
       unlockedHats: [...DEFAULT_UNLOCKED_HATS],
@@ -773,6 +796,8 @@ class PersistenceService {
     usePersonalityStore.getState().resetPersonality();
     useCookingStore.getState().resetCooking();
     useVisitorStore.getState().resetVisitorTrades();
+    useValleyOrderStore.getState().resetOrders();
+    useSocialRitualStore.getState().resetSocialRitual();
     clearLegacyKeys();
     setPetMemories([]);
     clearChatHistory();

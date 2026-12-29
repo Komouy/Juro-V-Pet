@@ -17,12 +17,7 @@ export interface VisitorSpec {
   rotationY: number;
   requestKind: "epic_or_legendary_fish" | "any_dish";
   requestLabel: string;
-  rewardCoins: number;
-  rewardCrystal?: {
-    id: "amber" | "emerald" | "amethyst";
-    amount: number;
-    label: string;
-  };
+  rewardDiamonds: number;
 }
 
 /**
@@ -44,8 +39,7 @@ export const VISITOR_CATALOG: VisitorSpec[] = [
     ),
     requestKind: "epic_or_legendary_fish",
     requestLabel: "Ikan Epik / Legendaris",
-    rewardCoins: 140,
-    rewardCrystal: { id: "amethyst", amount: 1, label: "Ametis" },
+    rewardDiamonds: 3,
   },
   {
     id: "season-traveler",
@@ -60,9 +54,8 @@ export const VISITOR_CATALOG: VisitorSpec[] = [
       JURO_CAMPFIRE_POS.z - JURO_VISITOR_TRAVELER_POS.z
     ),
     requestKind: "any_dish",
-    requestLabel: "Hidangan",
-    rewardCoins: 85,
-    rewardCrystal: { id: "emerald", amount: 1, label: "Zamrud" },
+    requestLabel: "Hidangan Apapun",
+    rewardDiamonds: 2,
   },
 ];
 

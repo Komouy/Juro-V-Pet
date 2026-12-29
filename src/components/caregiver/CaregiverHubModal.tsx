@@ -175,7 +175,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
   return (
     <div className="flex flex-col min-h-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3 mb-3 shrink-0">
+      <div className="flex items-center justify-between border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-3 mb-3 shrink-0">
         <div className="flex items-center gap-2">
           <RpgUsersIcon size={17} />
           <div>
@@ -302,7 +302,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
 
           {/* Status Kemitraan */}
           {isPaired ? (
-            <div className="p-3 rounded-[4px] bg-emerald-50/80 dark:bg-emerald-950/30 border-2 border-emerald-700 dark:border-emerald-700 space-y-2.5">
+            <div className="p-3 rounded-[6px] bg-[#FFF5E9] dark:bg-[#231B16] border-2 border-juro-orange shadow-[0_2px_0_#C2410C] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
@@ -467,9 +467,11 @@ export const CaregiverHubModal: React.FC<CaregiverHubModalProps> = ({ isOpen, on
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] p-5 max-h-[85vh] overflow-y-auto animate-scale-up"
+        className="ui-wood-shell relative w-full max-w-md rounded-[14px] p-1.5 max-h-[85vh] overflow-y-auto animate-scale-up"
       >
-        <CaregiverHubPanel onClose={onClose} />
+        <div className="ui-parchment-well rounded-[10px] p-4">
+          <CaregiverHubPanel onClose={onClose} />
+        </div>
       </div>
     </div>,
     document.body

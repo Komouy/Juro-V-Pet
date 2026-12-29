@@ -46,17 +46,21 @@ export const CaregiverOnboardingModal: React.FC<CaregiverOnboardingModalProps> =
 
   return createPortal(
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-charcoal/65 select-none animate-fade-in">
-      <div className="relative w-full max-w-sm rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[6px_6px_0_#18181B] dark:shadow-[6px_6px_0_#000000] p-6 animate-scale-up">
-        <div className="text-center mb-5">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] rounded-[6px] mb-3 shadow-[0_2px_0_#18181B]">
-            <RpgUserIcon size={26} />
-          </div>
-          <h2 className="font-sans text-sm sm:text-base font-bold uppercase text-charcoal dark:text-white">
+      <div className="ui-wood-shell relative w-full max-w-sm rounded-[14px] overflow-hidden animate-scale-up">
+        <div className="ui-wood-header px-5 py-3 flex items-center justify-center gap-2">
+          <h2 className="font-sans text-sm sm:text-base font-bold uppercase tracking-wide text-[#FFFBEB]">
             Lembah Juro
           </h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        <div className="ui-parchment-well m-2 rounded-[10px] p-5">
+          <div className="text-center mb-4">
+            <div className="animate-ui-bob inline-flex items-center justify-center w-12 h-12 bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-[#3E2411] dark:border-[#232328] rounded-[8px] shadow-[0_2px_0_#241409]">
+              <RpgUserIcon size={26} />
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <PixelInput
             id="caregiver-name"
             label="Namamu"
@@ -80,7 +84,8 @@ export const CaregiverOnboardingModal: React.FC<CaregiverOnboardingModalProps> =
             size="md"
             className="w-full"
           />
-        </form>
+          </form>
+        </div>
       </div>
     </div>,
     document.body

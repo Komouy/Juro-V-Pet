@@ -1,5 +1,6 @@
 import React from "react";
 import { POTION_CATALOG, type StatPotionItem } from "../../data/economyCatalog";
+import { getEffectiveConsumablePrice } from "../../domain/economy/warungUpgrades";
 import { Card } from "../ui/Card";
 import { RpgCoinIcon } from "../ui/JuroRpgIcons";
 import { PotionIllustration } from "./PotionIllustration";
@@ -7,7 +8,8 @@ import { PotionIllustration } from "./PotionIllustration";
 export interface ShopPotionTabProps {
   coins: number;
   potionInventory: Record<string, number>;
-  onBuyPotion: (potion: StatPotionItem) => void;
+  warungLevel?: number;
+  onBuyPotion: (potion: StatPotionItem, effectivePrice: number) => void;
   onUsePotion: (potion: StatPotionItem) => void;
 }
 
@@ -17,47 +19,49 @@ export interface ShopPotionTabProps {
 export const ShopPotionTab: React.FC<ShopPotionTabProps> = ({
   coins,
   potionInventory,
+  warungLevel = 1,
   onBuyPotion,
   onUsePotion,
 }) => (
   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
     {POTION_CATALOG.map((potion) => {
       const owned = potionInventory[potion.id] ?? 0;
-      const canBuy = coins >= potion.price;
+      const effectivePrice = getEffectiveConsumablePrice(potion.price, warungLevel);
+      const canBuy = coins >= effectivePrice;
 
       return (
         <Card
           key={potion.id}
           shadowOffset="sm"
-          className="p-4 flex flex-col justify-between gap-3.5"
+          className="ui-shelf-card p-4 flex flex-col justify-between gap-3.5 group"
         >
           <div className="flex flex-col items-center text-center gap-2.5">
-            <div className="w-16 h-16 rounded-[8px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center">
+            <div className="w-16 h-16 rounded-[10px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-[#3E2411]/80 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)] flex items-center justify-center transition-transform duration-150 group-hover:scale-105">
               <PotionIllustration potion={potion} size={46} />
             </div>
 
             <div>
               <div className="flex items-baseline justify-center gap-1.5">
-                <h3 className="text-sm font-bold text-charcoal dark:text-white leading-tight">
+                <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white leading-tight">
                   {potion.name}
                 </h3>
                 {owned > 0 && (
-                  <span className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
+                  <span className="font-mono-hud text-[11px] font-bold text-[#6B4B32] dark:text-neutral-400 shrink-0">
                     ×{owned}
                   </span>
                 )}
               </div>
-              <p className="font-mono-hud text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 mt-1">
+              <p className="font-mono-hud text-[11px] font-semibold text-[#5C3D23] dark:text-neutral-400 mt-1">
                 {potion.shortEffect}
               </p>
             </div>
           </div>
 
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex items-center gap-2">
+          <div className="pt-3 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328] flex items-center gap-2">
             <button
               type="button"
               disabled={!canBuy}
-              onClick={() => onBuyPotion(potion)}
+              onClick={() => onBuyPotion(potion, effectivePrice)}
               className={`console-btn-bevel flex-1 h-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-[4px] border-2 font-sans text-[11px] font-bold uppercase leading-none ${
                 canBuy
                   ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
@@ -65,7 +69,7 @@ export const ShopPotionTab: React.FC<ShopPotionTabProps> = ({
               }`}
             >
               <RpgCoinIcon size={13} />
-              <span className="font-mono-hud">{potion.price}</span>
+              <span className="font-mono-hud">{effectivePrice}</span>
             </button>
 
             {owned > 0 && (

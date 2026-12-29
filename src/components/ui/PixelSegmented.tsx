@@ -113,9 +113,8 @@ export function PixelSegmented<T extends string = string>({
               <RpgChevronDownIcon
                 size={16}
                 strokeWidth={2.4}
-                className={`text-charcoal dark:text-neutral-200 transition-transform duration-150 ${
-                  dropdownOpen ? "rotate-180 text-juro-orange" : ""
-                }`}
+                className={`text-charcoal dark:text-neutral-200 transition-transform duration-150 ${dropdownOpen ? "rotate-180 text-juro-orange" : ""
+                  }`}
               />
             </span>
           </button>
@@ -123,7 +122,7 @@ export function PixelSegmented<T extends string = string>({
           {dropdownOpen && (
             <div
               role="listbox"
-              aria-label="Pilih kategori toko"
+              aria-label="Pilih kategori Warung"
               className="absolute left-0 right-0 top-full mt-2 bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] rounded-[6px] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#000000] p-1.5 z-40 flex flex-col gap-0.5 animate-tray-enter select-none"
             >
               {options.map((opt) => {
@@ -136,11 +135,10 @@ export function PixelSegmented<T extends string = string>({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => handleSelect(opt.value)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[4px] text-left transition-colors cursor-pointer ${
-                      isSelected
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[4px] text-left transition-colors cursor-pointer ${isSelected
                         ? "bg-juro-orange text-white border border-charcoal"
                         : "hover:bg-[#EFE9DC] dark:hover:bg-[#09090B] text-charcoal dark:text-neutral-100"
-                    }`}
+                      }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {OptIcon && (
@@ -160,11 +158,10 @@ export function PixelSegmented<T extends string = string>({
                     <span className="flex items-center gap-2 shrink-0">
                       {(opt.badge || opt.summary) && (
                         <span
-                          className={`font-mono-hud text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] border leading-none ${
-                            isSelected
+                          className={`font-mono-hud text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] border leading-none ${isSelected
                               ? "bg-[#FDFBF7] text-charcoal border-charcoal"
                               : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-600 dark:text-neutral-300 border-charcoal/25 dark:border-[#232328]"
-                          }`}
+                            }`}
                         >
                           {opt.badge ?? opt.summary}
                         </span>
@@ -180,17 +177,15 @@ export function PixelSegmented<T extends string = string>({
 
       {/* Segmented Tab Strip (Desktop / Default) */}
       <div
-        className={`rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] p-1 border-2 border-charcoal dark:border-[#232328] shadow-[inset_0_2px_0_rgba(24,24,27,0.08)] ${
-          mobileDropdown ? "hidden sm:grid sm:grid-flow-col sm:auto-cols-fr gap-1 w-full" : ""
-        } ${
-          !mobileDropdown && fullWidth
+        className={`rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] p-1 border-2 border-charcoal dark:border-[#232328] shadow-[inset_0_2px_0_rgba(24,24,27,0.08)] ${mobileDropdown ? "hidden sm:grid sm:grid-flow-col sm:auto-cols-fr gap-1 w-full" : ""
+          } ${!mobileDropdown && fullWidth
             ? "grid grid-flow-col auto-cols-fr gap-1 w-full overflow-x-auto"
             : !mobileDropdown && fullWidthOnMobile
-            ? "grid grid-flow-col auto-cols-fr gap-1 w-full sm:inline-flex sm:w-fit sm:flex-nowrap overflow-x-auto"
-            : !mobileDropdown
-            ? "inline-flex flex-nowrap items-center gap-1 w-fit max-w-full overflow-x-auto shrink-0"
-            : ""
-        }`}
+              ? "grid grid-flow-col auto-cols-fr gap-1 w-full sm:inline-flex sm:w-fit sm:flex-nowrap overflow-x-auto"
+              : !mobileDropdown
+                ? "inline-flex flex-nowrap items-center gap-1 w-fit max-w-full overflow-x-auto shrink-0"
+                : ""
+          }`}
       >
         {options.map((opt) => {
           const isSelected = opt.value === value;
@@ -204,10 +199,9 @@ export function PixelSegmented<T extends string = string>({
                 inline-flex items-center justify-center whitespace-nowrap cursor-pointer min-w-0
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange
                 ${sizeClasses[size]}
-                ${
-                  isSelected
-                    ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] dark:border-[#18181B]"
-                    : "bg-transparent border-2 border-transparent text-charcoal/70 dark:text-neutral-400 hover:text-charcoal hover:bg-[#FDFBF7]/60 dark:hover:text-white dark:hover:bg-[#121216]"
+                ${isSelected
+                  ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] dark:border-[#18181B]"
+                  : "bg-transparent border-2 border-transparent text-charcoal/70 dark:text-neutral-400 hover:text-charcoal hover:bg-[#FDFBF7]/60 dark:hover:text-white dark:hover:bg-[#121216]"
                 }
               `}
             >
@@ -216,10 +210,9 @@ export function PixelSegmented<T extends string = string>({
                 <span
                   className={`
                     font-mono-hud text-[10px] px-1.5 py-0.5 rounded-[2px] border shrink-0 font-bold leading-none
-                    ${
-                      isSelected
-                        ? "bg-[#FDFBF7] text-charcoal border-charcoal"
-                        : "bg-charcoal/10 dark:bg-[#121216] text-charcoal dark:text-neutral-200 border-charcoal/25 dark:border-[#232328]"
+                    ${isSelected
+                      ? "bg-[#FDFBF7] text-charcoal border-charcoal"
+                      : "bg-charcoal/10 dark:bg-[#121216] text-charcoal dark:text-neutral-200 border-charcoal/25 dark:border-[#232328]"
                     }
                   `}
                 >

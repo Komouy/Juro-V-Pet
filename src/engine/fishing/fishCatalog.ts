@@ -76,8 +76,8 @@ export const FISH_CATALOG: FishSpecies[] = [
   {
     id: "pelangi-air-terjun",
     name: "Ikan Pelangi Air Terjun",
-    rarity: "Sangat Langka",
-    rarityVariant: "good",
+    rarity: "Epik",
+    rarityVariant: "charcoal",
     behavior: "floater",
     difficulty: 64,
     sellPrice: 56,

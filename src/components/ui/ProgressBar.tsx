@@ -40,26 +40,32 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         </span>
       </div>
 
-      {/* Segmented 10-Cell Handheld Matrix Bar */}
+      {/* Segmented 10-Cell Backlit Gauge Bar */}
       <div
         role="progressbar"
         aria-valuenow={safeValue}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label}
-        className="h-3.5 w-full rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] p-[2px] grid grid-cols-10 gap-[2px]"
+        className="relative h-4 w-full rounded-[5px] border-2 border-charcoal dark:border-[#232328] bg-[#E5DEC9] dark:bg-[#09090B] shadow-[inset_0_2px_0_rgba(24,24,27,0.12)] p-[2px] grid grid-cols-10 gap-[2px] overflow-hidden"
       >
         {Array.from({ length: TOTAL_SEGMENTS }, (_, idx) => {
           const isFilled = idx < filledSegments;
           return (
             <span
               key={idx}
-              className={`h-full rounded-[1px] transition-colors duration-200 ${
-                isFilled ? color : "bg-charcoal/12 dark:bg-white/10"
+              className={`h-full rounded-[1.5px] transition-all duration-200 ${
+                isFilled
+                  ? `${color} shadow-[inset_0_1.5px_0_rgba(255,255,255,0.42)] scale-y-100`
+                  : "bg-charcoal/12 dark:bg-white/10 scale-y-90"
               }`}
             />
           );
         })}
+        <span
+          aria-hidden="true"
+          className="ui-bar-gloss pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-55"
+        />
       </div>
     </div>
   );

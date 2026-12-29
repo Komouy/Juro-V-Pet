@@ -2,18 +2,23 @@ import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { getVisitorDateKey, type VisitorSpec } from "../../data/visitorCatalog";
 import {
+  getVisitorDailyDialogue,
+  resolveVisitorAffinityTier,
+} from "../../domain/social/npcDailyEngine";
+import {
   countVisitorOfferItems,
   peekVisitorOfferItemName,
   useVisitorStore,
 } from "../../stores/visitorStore";
+import { useSocialRitualStore } from "../../stores/socialRitualStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useCookingStore } from "../../stores/cookingStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import {
   RpgCloseIcon,
   RpgCoinIcon,
+  RpgDiamondIcon,
   RpgFishIcon,
-  RpgGemIcon,
   RpgMealBowlIcon,
 } from "../ui/JuroRpgIcons";
 
@@ -78,6 +83,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
   useCookingStore((s) => s.cookedInventory);
   const tradedDates = useVisitorStore((s) => s.tradedDates);
   const tradeWithVisitor = useVisitorStore((s) => s.tradeWithVisitor);
+  const visitorAffinity = useSocialRitualStore((s) => s.visitorAffinity);
 
   useEffect(() => {
     if (!visitor) return;
@@ -98,6 +104,9 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
   const available = countVisitorOfferItems(visitor);
   const offerItemName = available >= 1 ? peekVisitorOfferItemName(visitor) : null;
   const canTrade = !alreadyTraded && available >= 1;
+  const affinityCount = visitorAffinity[visitor.id] ?? 0;
+  const affinityTier = resolveVisitorAffinityTier(affinityCount);
+  const dailyDialogue = getVisitorDailyDialogue(visitor.id, dateKey, alreadyTraded);
 
   const handleTrade = () => {
     if (!canTrade) return;
@@ -107,7 +116,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
 
   const content = (
     <div
-      className="fixed inset-0 z-[125] flex items-center justify-center p-3 bg-black/55 select-none"
+      className="fixed inset-0 z-[125] flex items-center justify-center p-3 bg-black/55 select-none animate-fade-in"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -120,31 +129,42 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={visitor.name}
-        className="w-full max-w-[310px] rounded-[12px] bg-[#FDFBF7] border-[3px] border-charcoal shadow-[0_8px_0_#18181B] overflow-hidden"
+        className="ui-wood-shell w-full max-w-[322px] rounded-[16px] overflow-hidden animate-scale-up"
       >
-        <div className="px-3.5 py-2.5 bg-[#EFE9DC] border-b-2 border-charcoal flex items-center justify-between gap-2">
-          <h2 className="font-sans text-xs font-bold uppercase tracking-wide text-charcoal truncate">
-            {visitor.name}
-          </h2>
+        <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center gap-2">
+            <h2 className="font-sans text-xs font-bold uppercase tracking-wide text-[#FFFBEB] truncate">
+              {visitor.name}
+            </h2>
+            <span className="shrink-0 px-1.5 py-0.5 rounded-[4px] bg-[#3E2411] border border-[#D97706]/80 font-mono-hud text-[9px] font-bold uppercase text-[#FDE68A] whitespace-nowrap">
+              {affinityTier.title}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => {
               soundEffects.playDismiss();
               onClose();
             }}
-            className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal cursor-pointer"
+            className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] cursor-pointer"
             aria-label="Tutup"
           >
             <RpgCloseIcon size={13} />
           </button>
         </div>
 
-        <div className="p-4 flex flex-col items-center gap-4">
-          <VisitorArt id={visitor.id} />
+        <div className="ui-parchment-well m-2 rounded-[10px] p-3.5 flex flex-col items-center gap-3">
+          <div className="animate-ui-bob">
+            <VisitorArt id={visitor.id} />
+          </div>
+
+          <p className="w-full rounded-[8px] bg-[#FDFBF7] border-2 border-[#8B5A2B]/40 px-3 py-2 font-sans text-[11px] leading-snug text-[#4A2E16] text-center">
+            {dailyDialogue}
+          </p>
 
           {/* Retro Inventory Barter Row: Offer Slot -> Reward Slot */}
           <div className="w-full flex items-center justify-center gap-2">
-            <div className="flex-1 min-w-0 rounded-[6px] bg-[#EFE9DC] border-2 border-charcoal shadow-[inset_0_2px_0_rgba(24,24,27,0.08)] px-2.5 py-2 flex items-center gap-2">
+            <div className="flex-1 min-w-0 rounded-[8px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] px-2.5 py-2 flex items-center gap-2">
               <div className="shrink-0 flex items-center justify-center">
                 {visitor.requestKind === "epic_or_legendary_fish" ? (
                   <RpgFishIcon size={18} />
@@ -192,17 +212,22 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
               />
             </svg>
 
-            <div className="shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-charcoal shadow-[inset_0_2px_0_rgba(24,24,27,0.06)] px-2.5 py-2 flex items-center justify-center gap-2">
-              <span className="inline-flex items-center gap-1 font-mono-hud text-xs font-bold text-charcoal">
-                <RpgCoinIcon size={13} />
-                {visitor.rewardCoins}
-              </span>
-              {visitor.rewardCrystal && (
-                <span className="inline-flex items-center gap-0.5 font-mono-hud text-xs font-bold text-charcoal">
-                  <RpgGemIcon size={13} />
-                  {visitor.rewardCrystal.amount}
+            <div className="shrink-0 rounded-[8px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] px-3 py-2 flex flex-col items-center justify-center gap-0.5">
+              <div className="flex items-center gap-1.5">
+                <RpgDiamondIcon size={14} />
+                <span className="font-mono-hud text-xs font-bold text-[#2D1A0E]">
+                  {visitor.rewardDiamonds}
                 </span>
-              )}
+              </div>
+              <div className="flex items-center gap-1.5 font-mono-hud text-[9px] font-bold text-[#5C3D23]">
+                {affinityTier.bonusCoins > 0 && (
+                  <span className="inline-flex items-center gap-0.5">
+                    <RpgCoinIcon size={10} />
+                    <span>+{affinityTier.bonusCoins}</span>
+                  </span>
+                )}
+                <span>+{affinityTier.bonusValleyPoints}P</span>
+              </div>
             </div>
           </div>
 
@@ -210,12 +235,12 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
             type="button"
             disabled={!canTrade}
             onClick={handleTrade}
-            className={`rpg-slot w-full py-2.5 rounded-[8px] border-2 border-charcoal font-sans text-xs font-bold uppercase ${
+            className={`rpg-slot w-full py-2.5 rounded-[8px] border-2 border-[#3E2411] font-sans text-xs font-bold uppercase ${
               alreadyTraded
-                ? "bg-emerald-100 text-emerald-800 border-emerald-700 cursor-default"
+                ? "animate-ui-stamp bg-[#EAE0CC] text-[#3E2411] border-[#3E2411]/55 cursor-default"
                 : canTrade
-                ? "bg-juro-orange text-white shadow-[0_3px_0_#18181B] cursor-pointer"
-                : "bg-neutral-200 text-neutral-500 cursor-not-allowed"
+                ? "bg-juro-orange text-white shadow-[0_3px_0_#241409] cursor-pointer"
+                : "bg-[#EAE0CC]/70 text-neutral-500 border-[#8B5A2B]/35 cursor-not-allowed"
             }`}
           >
             {alreadyTraded ? "Sudah Ditukar" : "Tukar"}

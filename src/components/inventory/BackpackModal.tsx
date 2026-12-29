@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   RpgBackpackIcon,
   RpgCloseIcon,
   RpgCoinIcon,
   RpgCrownIcon,
-  RpgEvolutionIcon,
+  RpgDiamondIcon,
   RpgFishIcon,
   RpgFoodIcon,
   RpgGemIcon,
@@ -34,6 +34,7 @@ import { DishIllustration } from "../cooking/DishIllustration";
 import { CropIllustration } from "../farm/CropIllustration";
 import { MUTATION_CATALOG, SEED_CATALOG, getSeedById } from "../../data/farmCatalog";
 import { calculateCropSellPrice } from "../../domain/farm/farmRules";
+import { getEffectiveCrystalSellPrice } from "../../domain/economy/warungUpgrades";
 import type { FoodItem, ToyItem } from "../../types/pet";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { SkinIllustration } from "../items/SkinIllustration";
@@ -64,6 +65,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   onPlayToy,
   onFeedFish,
 }) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<BackpackTab>("hats");
   const [styleSubTab, setStyleSubTab] = useState<"hats" | "skins">("skins");
   const [rawSelectedId, setSelectedId] = useState<string | null>(null);
@@ -89,6 +91,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     ownedToys,
     caughtFish,
     crystals,
+    warungLevel,
     equipSkin,
     equipHat,
     sellFish,
@@ -131,7 +134,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     [caughtFish]
   );
   const ownedCrystalList = useMemo(
-    () => CRYSTAL_CATALOG.filter((c) => (crystals[c.id] ?? 0) > 0),
+    () => CRYSTAL_CATALOG.filter((c) => c.id !== "diamond" && (crystals[c.id] ?? 0) > 0),
     [crystals]
   );
 
@@ -317,7 +320,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     0
   );
   const totalCrystalValue = ownedCrystalList.reduce(
-    (sum, c) => sum + (crystals[c.id] ?? 0) * c.sellPrice,
+    (sum, c) => sum + (crystals[c.id] ?? 0) * getEffectiveCrystalSellPrice(c.id, c.sellPrice, warungLevel),
     0
   );
 
@@ -327,35 +330,35 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     count: number;
     icon: React.ReactNode;
   }> = [
-    { id: "hats", label: "Gaya", count: ownedHatList.length + ownedSkinList.length, icon: <RpgCrownIcon size={16} /> },
-    {
-      id: "food",
-      label: "Makan",
-      count:
-        ownedFoodList.reduce((s, f) => s + (foodInventory[f.id] ?? 0), 0) +
-        ownedDishList.reduce((s, d) => s + (cookedInventory[d.id] ?? 0), 0),
-      icon: <RpgFoodIcon size={17} />,
-    },
-    { id: "toys", label: "Main", count: ownedToyList.length, icon: <RpgToyIcon size={17} /> },
-    {
-      id: "fish",
-      label: "Ikan",
-      count: ownedFishList.reduce((s, f) => s + (caughtFish[f.id]?.count ?? 0), 0),
-      icon: <RpgFishIcon size={16} />,
-    },
-    {
-      id: "crystals",
-      label: "Kristal",
-      count: ownedCrystalList.reduce((s, c) => s + (crystals[c.id] ?? 0), 0),
-      icon: <RpgGemIcon size={16} />,
-    },
-    {
-      id: "farm",
-      label: "Kebun",
-      count: ownedFarmItems.reduce((s, item) => s + item.qty, 0),
-      icon: <RpgSproutIcon size={16} />,
-    },
-  ];
+      { id: "hats", label: "Gaya", count: ownedHatList.length + ownedSkinList.length, icon: <RpgCrownIcon size={16} /> },
+      {
+        id: "food",
+        label: "Makan",
+        count:
+          ownedFoodList.reduce((s, f) => s + (foodInventory[f.id] ?? 0), 0) +
+          ownedDishList.reduce((s, d) => s + (cookedInventory[d.id] ?? 0), 0),
+        icon: <RpgFoodIcon size={17} />,
+      },
+      { id: "toys", label: "Main", count: ownedToyList.length, icon: <RpgToyIcon size={17} /> },
+      {
+        id: "fish",
+        label: "Ikan",
+        count: ownedFishList.reduce((s, f) => s + (caughtFish[f.id]?.count ?? 0), 0),
+        icon: <RpgFishIcon size={16} />,
+      },
+      {
+        id: "crystals",
+        label: "Kristal",
+        count: ownedCrystalList.reduce((s, c) => s + (crystals[c.id] ?? 0), 0),
+        icon: <RpgGemIcon size={16} />,
+      },
+      {
+        id: "farm",
+        label: "Kebun",
+        count: ownedFarmItems.reduce((s, item) => s + item.qty, 0),
+        icon: <RpgSproutIcon size={16} />,
+      },
+    ];
 
   // Build normalized slot cards for active pocket
   const activeCount =
@@ -364,14 +367,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         ? ownedSkinList.length
         : ownedHatList.length
       : activeTab === "food"
-      ? ownedDishList.length + ownedFoodList.length
-      : activeTab === "toys"
-      ? ownedToyList.length
-      : activeTab === "fish"
-      ? ownedFishList.length
-      : activeTab === "crystals"
-      ? ownedCrystalList.length
-      : ownedFarmItems.length;
+        ? ownedDishList.length + ownedFoodList.length
+        : activeTab === "toys"
+          ? ownedToyList.length
+          : activeTab === "fish"
+            ? ownedFishList.length
+            : activeTab === "crystals"
+              ? ownedCrystalList.length
+              : ownedFarmItems.length;
 
   const emptySlotCount = Math.max(0, MIN_BAG_SLOTS - activeCount);
 
@@ -426,7 +429,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
               className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold"
             >
               <RpgShopIcon size={15} />
-              <span>Toko</span>
+              <span>Warung</span>
             </Link>
           </div>
         );
@@ -479,11 +482,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
               type="button"
               disabled={isEquipped}
               onClick={() => handleEquipSkin(skin.id, skin.name)}
-              className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold ${
-                isEquipped
+              className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold ${isEquipped
                   ? "bg-amber-400 text-charcoal cursor-default"
                   : "bg-juro-orange text-white cursor-pointer"
-              }`}
+                }`}
             >
               {isEquipped ? "Aktif" : "Pakai"}
             </button>
@@ -507,9 +509,8 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
           <button
             type="button"
             onClick={() => handleEquipHat(hat.id, hat.name)}
-            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer ${
-              isEquipped ? "bg-amber-400 text-charcoal" : "bg-juro-orange text-white"
-            }`}
+            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer ${isEquipped ? "bg-amber-400 text-charcoal" : "bg-juro-orange text-white"
+              }`}
           >
             {isEquipped && hat.id !== "hat-none" ? "Lepas" : isEquipped ? "Aktif" : "Pakai"}
           </button>
@@ -771,6 +772,11 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
 
     const crystal = ownedCrystalList.find((c) => c.id === selectedId);
     if (!crystal) return null;
+    const effectiveSellPrice = getEffectiveCrystalSellPrice(
+      crystal.id,
+      crystal.sellPrice,
+      warungLevel
+    );
     return (
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -785,7 +791,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
               <RarityStars rarity={crystal.rarity} size="sm" />
             </div>
             <div className="font-mono-hud text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-              {crystal.sellPrice} koin / unit
+              {effectiveSellPrice} koin / unit
             </div>
           </div>
         </div>
@@ -798,7 +804,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
             <RpgCoinIcon size={14} />
             <span>Jual</span>
           </button>
-          {totalCrystalValue > crystal.sellPrice && (
+          {totalCrystalValue > effectiveSellPrice && (
             <button
               type="button"
               onClick={handleSellAllCrystals}
@@ -817,13 +823,13 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     activeTab === "hats"
       ? styleSubTab === "skins"
         ? ownedSkinList.map((s) => ({
-            id: `skin::${s.id}`,
-            equipped: activeSkin === s.id,
-            name: s.name,
-          }))
+          id: `skin::${s.id}`,
+          equipped: activeSkin === s.id,
+          name: s.name,
+        }))
         : ownedHatList.map((h) => ({ id: h.id, equipped: activeHat === h.id, name: h.name }))
       : activeTab === "food"
-      ? [
+        ? [
           ...ownedDishList.map((d) => ({
             id: `dish::${d.id}`,
             qty: cookedInventory[d.id] ?? 0,
@@ -831,13 +837,13 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
           })),
           ...ownedFoodList.map((f) => ({ id: f.id, qty: foodInventory[f.id] ?? 0, name: f.name })),
         ]
-      : activeTab === "toys"
-      ? ownedToyList.map((t) => ({ id: t.id, name: t.name }))
-      : activeTab === "fish"
-      ? ownedFishList.map((f) => ({ id: f.id, qty: caughtFish[f.id]?.count ?? 0, name: f.name }))
-      : activeTab === "crystals"
-      ? ownedCrystalList.map((c) => ({ id: c.id, qty: crystals[c.id] ?? 0, name: c.name }))
-      : ownedFarmItems.map((item) => ({ id: item.id, qty: item.qty, name: item.name }));
+        : activeTab === "toys"
+          ? ownedToyList.map((t) => ({ id: t.id, name: t.name }))
+          : activeTab === "fish"
+            ? ownedFishList.map((f) => ({ id: f.id, qty: caughtFish[f.id]?.count ?? 0, name: f.name }))
+            : activeTab === "crystals"
+              ? ownedCrystalList.map((c) => ({ id: c.id, qty: crystals[c.id] ?? 0, name: c.name }))
+              : ownedFarmItems.map((item) => ({ id: item.id, qty: item.qty, name: item.name }));
 
   const modalContent = (
     <div
@@ -872,28 +878,34 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <Link
-                to="/evolution"
+              {/* Combined Coin & Diamond Wallet Button -> Top Up Page */}
+              <button
+                type="button"
                 onClick={() => {
                   soundEffects.playClick();
                   onClose();
+                  navigate("/topup");
                 }}
-                className="rpg-slot inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] font-sans text-[11px] font-bold uppercase text-[#3E2411] hover:text-juro-orange cursor-pointer"
-                title="Buka halaman Evolusi"
-              >
-                <RpgEvolutionIcon size={14} />
-                <span>Evolusi</span>
-              </Link>
-              {/* Coin Pouch */}
-              <div
-                className={`relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] font-mono-hud text-xs font-bold text-[#FEF3C7] transition-transform ${
-                  walletPulse ? "animate-wallet-pop" : ""
+                title="Top Up Berlian (Segera Hadir)"
+                aria-label={`Saldo: ${coins} Koin dan ${crystals.diamond ?? 0} Berlian`}
+                className={`console-btn-bevel relative inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold text-[#FEF3C7] hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
+                  walletPulse ? "animate-wallet-pop text-[#FDE047]" : ""
                 }`}
               >
-                <RpgCoinIcon size={15} />
-                <span>{coins}</span>
+                <span className="inline-flex items-center gap-1.5" aria-label={`${coins} Koin`}>
+                  <RpgCoinIcon size={15} />
+                  <span>{coins}</span>
+                </span>
+                <span className="w-0.5 h-3.5 bg-[#D97706]/50" aria-hidden="true" />
+                <span
+                  className="inline-flex items-center gap-1.5 text-sky-300"
+                  aria-label={`${crystals.diamond ?? 0} Berlian`}
+                >
+                  <RpgDiamondIcon size={14} />
+                  <span>{crystals.diamond ?? 0}</span>
+                </span>
                 <CoinGainBadge event={coinGain} />
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -935,11 +947,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                   }}
                   title={pocket.label}
                   aria-label={pocket.label}
-                  className={`rpg-slot w-full min-w-0 inline-flex items-center justify-center gap-1 px-1 py-1.5 rounded-[8px] border-2 text-[11px] font-bold cursor-pointer ${
-                    active
+                  className={`rpg-slot w-full min-w-0 inline-flex items-center justify-center gap-1 px-1 py-1.5 rounded-[8px] border-2 text-[11px] font-bold cursor-pointer ${active
                       ? "bg-[#8B5A2B] dark:bg-juro-orange text-[#FFFBEB] border-[#3E2411] dark:border-charcoal shadow-[0_2px_0_#3E2411]"
                       : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328] hover:border-[#8B5A2B]"
-                  }`}
+                    }`}
                 >
                   <span className="inline-flex items-center justify-center shrink-0">{pocket.icon}</span>
                   <span className="hidden sm:inline truncate">{pocket.label}</span>
@@ -958,11 +969,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                     soundEffects.playClick();
                     setStyleSubTab("skins");
                   }}
-                  className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${
-                    styleSubTab === "skins"
+                  className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${styleSubTab === "skins"
                       ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]"
                       : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
-                  }`}
+                    }`}
                 >
                   Skin
                 </button>
@@ -972,11 +982,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                     soundEffects.playClick();
                     setStyleSubTab("hats");
                   }}
-                  className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${
-                    styleSubTab === "hats"
+                  className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${styleSubTab === "hats"
                       ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]"
                       : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
-                  }`}
+                    }`}
                 >
                   Topi
                 </button>
@@ -995,11 +1004,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                     }}
                     title={item.name}
                     aria-label={item.name}
-                    className={`rpg-slot relative aspect-square rounded-[10px] border-2 flex items-center justify-center p-1.5 cursor-pointer ${
-                      isSelected
+                    className={`rpg-slot relative aspect-square rounded-[10px] border-2 flex items-center justify-center p-1.5 cursor-pointer ${isSelected
                         ? "bg-[#FFF6EB] dark:bg-[#261C15] border-juro-orange shadow-[0_3px_0_#C2410C]"
                         : "bg-[#FDFBF7] dark:bg-[#09090B] border-[#C7B293] dark:border-[#232328] shadow-[inset_0_2px_0_rgba(139,90,43,0.12)] hover:border-[#8B5A2B]"
-                    }`}
+                      }`}
                   >
                     <span className="rpg-slot-icon inline-flex items-center justify-center">
                       {renderSlotVisual(item.id)}

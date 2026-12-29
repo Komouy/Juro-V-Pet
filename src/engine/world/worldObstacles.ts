@@ -5,6 +5,7 @@ import {
   JURO_BED_POS,
   JURO_BENCH_POS,
   JURO_CAMPFIRE_POS,
+  JURO_NOTICE_BOARD_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
   JURO_VISITOR_FOX_POS,
@@ -47,12 +48,12 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
   { x: -15.35, z: 1.35, radius: 0.58, topY: 4.6 },
 
   // Pos Pandang Selatan Park Bench (5 circles across 4.0-wide bench) & Telescope
-  { x: 4.40, z: 20.6, radius: 0.58, topY: 3.8, tag: "bench" },
-  { x: 5.20, z: 20.6, radius: 0.60, topY: 3.8, tag: "bench" },
-  { x: 6.00, z: 20.6, radius: 0.65, topY: 3.8, tag: "bench" },
-  { x: 6.80, z: 20.6, radius: 0.60, topY: 3.8, tag: "bench" },
-  { x: 7.60, z: 20.6, radius: 0.58, topY: 3.8, tag: "bench" },
-  { x: 3.4, z: 19.8, radius: 0.48, topY: 3.8 },
+  { x: 1.40, z: 24.1, radius: 0.58, topY: 3.8, tag: "bench" },
+  { x: 2.20, z: 24.1, radius: 0.60, topY: 3.8, tag: "bench" },
+  { x: 3.00, z: 24.1, radius: 0.65, topY: 3.8, tag: "bench" },
+  { x: 3.80, z: 24.1, radius: 0.60, topY: 3.8, tag: "bench" },
+  { x: 4.60, z: 24.1, radius: 0.58, topY: 3.8, tag: "bench" },
+  { x: 0.4, z: 23.3, radius: 0.48, topY: 3.8 },
 
   // Bouncy Mushroom Trampoline (North-West grassy clearing)
   { x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, radius: 1.25, topY: 3.0, tag: "trampoline" },
@@ -61,6 +62,14 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
   { x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z, radius: 0.95, topY: 2.2 },
   { x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z - 1.75, radius: 0.72, topY: 1.8 },
   { x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z + 1.75, radius: 0.72, topY: 1.8 },
+
+  // Papan Pengumuman Lembah (wooden bulletin board posts & frame along central riverbank)
+  ...[-0.65, 0, 0.65].map((offset) => ({
+    x: Number((JURO_NOTICE_BOARD_POS.x + Math.cos(JURO_NOTICE_BOARD_POS.rotationY) * offset).toFixed(2)),
+    z: Number((JURO_NOTICE_BOARD_POS.z - Math.sin(JURO_NOTICE_BOARD_POS.rotationY) * offset).toFixed(2)),
+    radius: offset === 0 ? 0.52 : 0.44,
+    topY: 2.5,
+  })),
 
   // Kios Bibi Flora (Seed NPC beside Farm)
   { x: JURO_SEED_NPC_POS.x, z: JURO_SEED_NPC_POS.z, radius: 1.75, topY: 3.8 },
@@ -92,11 +101,11 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
     };
   }),
 
-  // Lantern posts (moved clear of open canal bank and front bench view)
+  // Lantern posts (moved clear of open canal bank, front farm clearing, and front bench view)
   { x: -7.9, z: 2.9, radius: 0.28, topY: 3.2 },
-  { x: 2.6, z: -7.8, radius: 0.28, topY: 3.2 },
+  { x: 2.72, z: -16.59, radius: 0.28, topY: 3.2 },
   { x: 13.0, z: 3.4, radius: 0.28, topY: 3.2 },
-  { x: 9.4, z: 20.2, radius: 0.28, topY: 3.2 },
+  { x: 6.4, z: 23.7, radius: 0.28, topY: 3.2 },
 
   // Rustic Fences (3-circle span along each fence's actual rotation)
   ...FENCE_SPECS.flatMap((f) =>
@@ -114,8 +123,8 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
   { x: -5.4, z: -17.5, radius: 0.62, topY: 2.5 },
   { x: 10.6, z: -21.2, radius: 0.65, topY: 2.5 },
 
-  // Dermaga Sungai side lantern post (clear of pier walkway)
-  { x: 14.9, z: 18.9, radius: 0.32, topY: 3.2 },
+  // Dermaga Sungai side lantern post (clear of widened 6m pier walkway)
+  { x: 15.65, z: 20.35, radius: 0.32, topY: 3.2 },
 ];
 
 const PROP_CELL_SIZE = 4.0;
@@ -376,7 +385,7 @@ export function pickScenicWaypoint(
     } else if (bias === "bed") {
       candidate = { x: -11.5 + (Math.random() - 0.5) * 0.8, z: 4.0 + (Math.random() - 0.5) * 0.8 };
     } else if (bias === "bench") {
-      candidate = { x: 6.0 + (Math.random() - 0.5) * 0.8, z: 18.5 + (Math.random() - 0.5) * 0.8 };
+      candidate = { x: 3.0 + (Math.random() - 0.5) * 0.8, z: 21.8 + (Math.random() - 0.5) * 0.8 };
     } else if (bias === "trampoline") {
       candidate = {
         x: JURO_TRAMPOLINE_POS.x + 1.45 + (Math.random() - 0.5) * 0.4,

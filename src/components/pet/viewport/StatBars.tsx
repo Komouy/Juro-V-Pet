@@ -1,13 +1,23 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   RpgChevronRightIcon,
   RpgDropletIcon,
+  RpgEvolutionIcon,
   RpgFoodIcon,
   RpgHeartIcon,
   RpgMoonIcon,
 } from "../../ui/JuroRpgIcons";
 import { soundEffects } from "../../../engine/audio/soundEffects";
-import { ONE_BAR_STAT_THRESHOLD, isStatAtOneBar } from "../../../domain/pet/circadianSchedule";
+import {
+  ONE_BAR_STAT_THRESHOLD,
+  getLocalDateKey,
+  isStatAtOneBar,
+} from "../../../domain/pet/circadianSchedule";
+import { RITUAL_STEPS } from "../../../data/dailyRitualCatalog";
+import { getDailyWishForDate } from "../../../domain/pet/dailyRitualEngine";
+import { useSocialRitualStore } from "../../../stores/socialRitualStore";
+import { useUIStore } from "../../../stores/uiStore";
 
 export interface StatBarsProps {
   name: string;
@@ -132,6 +142,15 @@ export const StatBars: React.FC<StatBarsProps> = ({
   onToggleStatDetails,
   onOpenTray,
 }) => {
+  const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
+  const completedSteps = useSocialRitualStore((s) => s.completedSteps);
+  const ritualDateKey = useSocialRitualStore((s) => s.dateKey);
+  const wishCompleted = useSocialRitualStore((s) => s.wishCompleted);
+  const ritualStreak = useSocialRitualStore((s) => s.ritualStreak);
+  const todayKey = getLocalDateKey();
+  const activeCompletedSteps = ritualDateKey === todayKey ? completedSteps : [];
+  const activeWishDone = ritualDateKey === todayKey && wishCompleted;
+  const todayWish = getDailyWishForDate(todayKey);
   const compactStats = [
     {
       key: "hunger" as const,
@@ -171,10 +190,15 @@ export const StatBars: React.FC<StatBarsProps> = ({
     },
   ];
 
+  const bottomPosClass =
+    actionMenuStyle === "dock"
+      ? "bottom-[76px] md:bottom-3.5 left-2.5 sm:left-3"
+      : "bottom-2.5 sm:bottom-3.5 left-2.5 sm:left-3";
+
   return (
-    <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 z-20 pointer-events-none">
+    <div className={`absolute ${bottomPosClass} z-20 pointer-events-none`}>
       <div className="relative pointer-events-auto">
-        {/* Compact Handheld Cartridge Status Strip */}
+        {/* Compact Handheld Brass & Wood Status Strip */}
         <button
           type="button"
           onClick={() => {
@@ -183,16 +207,18 @@ export const StatBars: React.FC<StatBarsProps> = ({
           }}
           aria-expanded={showStatDetails}
           aria-label="Lihat detail status Juro"
-          className="console-btn-bevel h-9 inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 rounded-[5px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] hover:border-juro-orange transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
+          className="console-btn-bevel h-9.5 inline-flex items-center gap-1.5 sm:gap-2 px-2.5 rounded-[8px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.75),0_3px_0_#241409] dark:shadow-[0_3px_0_#000000] hover:border-juro-orange hover:-translate-y-[1px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
         >
           {/* Emotive Slime Pixel Avatar */}
-          <SlimeEmotionAvatar
-            currentState={currentState}
-            hunger={hunger}
-            energy={energy}
-            happiness={happiness}
-            cleanliness={cleanliness}
-          />
+          <span className="animate-ui-bob inline-flex items-center justify-center">
+            <SlimeEmotionAvatar
+              currentState={currentState}
+              hunger={hunger}
+              energy={energy}
+              happiness={happiness}
+              cleanliness={cleanliness}
+            />
+          </span>
 
           {compactStats.map((stat) => {
             const Icon = stat.icon;
@@ -211,16 +237,16 @@ export const StatBars: React.FC<StatBarsProps> = ({
                   strokeWidth={2.3}
                   className={`${isLow ? "text-rose-600" : stat.iconColor} shrink-0`}
                 />
-                <div className="w-5 sm:w-7 h-2.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/50 dark:border-[#232328] p-[1px] grid grid-cols-4 gap-[1px]">
+                <div className="relative w-5 sm:w-7 h-2.5 rounded-[2.5px] bg-[#DFD5C1] dark:bg-[#09090B] border border-[#3E2411]/60 dark:border-[#232328] p-[1px] grid grid-cols-4 gap-[1px] overflow-hidden">
                   {Array.from({ length: MINI_SEGMENTS }, (_, idx) => (
                     <span
                       key={idx}
-                      className={`h-full rounded-[1px] ${
+                      className={`h-full rounded-[1px] transition-colors duration-200 ${
                         idx < filled
                           ? isLow
-                            ? "bg-rose-500"
-                            : stat.barColor
-                          : "bg-charcoal/12 dark:bg-white/10"
+                            ? "bg-rose-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+                            : `${stat.barColor} shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]`
+                          : "bg-[#3E2411]/12 dark:bg-white/10"
                       }`}
                     />
                   ))}
@@ -230,86 +256,167 @@ export const StatBars: React.FC<StatBarsProps> = ({
           })}
         </button>
 
-        {/* Tap-to-Peek Console LCD Readout Popover */}
+        {/* Tap-to-Peek Crafted Wood & Parchment Readout Popover */}
         {showStatDetails && (
-          <div className="animate-tray-enter absolute top-11 left-0 w-64 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#000000] p-3 space-y-2.5">
-            <div
-              className="absolute -top-2 left-4 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 border-l-2 border-t-2 border-charcoal dark:border-[#232328] pointer-events-none"
-              aria-hidden="true"
-            />
-
-            <div className="flex items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328]">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <SlimeEmotionAvatar
-                  currentState={currentState}
-                  hunger={hunger}
-                  energy={energy}
-                  happiness={happiness}
-                  cleanliness={cleanliness}
-                />
-                <span className="font-sans text-xs font-bold text-charcoal dark:text-white truncate uppercase">
-                  {name} · Lv.{level}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              {compactStats.map((stat) => {
-                const Icon = stat.icon;
-                const isLow = stat.value <= ONE_BAR_STAT_THRESHOLD;
-                const filled = Math.round(
-                  (Math.max(0, Math.min(100, stat.value)) / 100) * DETAIL_SEGMENTS
-                );
-                return (
-                  <button
-                    key={stat.key}
-                    type="button"
-                    onClick={() => {
-                      if (onOpenTray) {
-                        onOpenTray(stat.trayAction);
-                      }
-                    }}
-                    className="w-full flex items-center gap-2 p-1 rounded-[4px] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer text-left transition-colors group"
-                    title={`Klik untuk aksi ${stat.label}`}
-                  >
-                    <div className="flex items-center gap-1.5 w-16 shrink-0">
-                      <Icon
-                        size={13}
-                        strokeWidth={2.2}
-                        className={isLow ? "text-rose-600 shrink-0" : `${stat.iconColor} shrink-0`}
-                      />
-                      <span className="text-xs font-semibold text-charcoal dark:text-neutral-200 truncate">
-                        {stat.label}
-                      </span>
-                    </div>
-                    <div className="flex-1 h-2.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/60 dark:border-[#232328] p-[1px] grid grid-cols-8 gap-[1px]">
-                      {Array.from({ length: DETAIL_SEGMENTS }, (_, idx) => (
-                        <span
-                          key={idx}
-                          className={`h-full rounded-[1px] ${
-                            idx < filled
-                              ? isLow
-                                ? "bg-rose-500"
-                                : stat.barColor
-                              : "bg-charcoal/12 dark:bg-white/10"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <span
-                      className={`font-mono-hud text-xs font-bold w-8 text-right shrink-0 ${
-                        isLow ? "text-rose-600" : "text-charcoal dark:text-neutral-200"
-                      }`}
-                    >
-                      {stat.value}%
-                    </span>
-                    <RpgChevronRightIcon
-                      size={12}
-                      className="text-neutral-400 group-hover:text-juro-orange transition-colors shrink-0"
+          <div className="animate-tray-enter ui-wood-shell absolute bottom-11 left-0 w-64 rounded-[12px] p-1.5">
+            <div className="ui-parchment-well rounded-[8px] p-2.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328]">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="animate-ui-bob inline-flex items-center">
+                    <SlimeEmotionAvatar
+                      currentState={currentState}
+                      hunger={hunger}
+                      energy={energy}
+                      happiness={happiness}
+                      cleanliness={cleanliness}
                     />
-                  </button>
-                );
-              })}
+                  </span>
+                  <span className="font-sans text-xs font-bold text-[#2D1A0E] dark:text-white truncate uppercase">
+                    {name} · Lv.{level}
+                  </span>
+                </div>
+                <Link
+                  to="/evolution"
+                  onClick={() => {
+                    soundEffects.playClick();
+                    onToggleStatDetails();
+                  }}
+                  className="rpg-slot inline-flex items-center gap-1 px-2 py-1 rounded-[5px] bg-[#FDFBF7] hover:bg-[#FFF5E9] dark:bg-[#1E1E24] dark:hover:bg-[#2A2A32] border-2 border-[#3E2411] dark:border-[#3F424E] shadow-[0_2px_0_#241409] font-sans text-[10px] font-bold uppercase text-[#2D1A0E] dark:text-white hover:text-juro-orange shrink-0 cursor-pointer"
+                  title="Buka halaman Evolusi"
+                >
+                  <RpgEvolutionIcon size={13} />
+                  <span>Evolusi</span>
+                </Link>
+              </div>
+
+              <div className="space-y-1.5">
+                {compactStats.map((stat) => {
+                  const Icon = stat.icon;
+                  const isLow = stat.value <= ONE_BAR_STAT_THRESHOLD;
+                  const filled = Math.round(
+                    (Math.max(0, Math.min(100, stat.value)) / 100) * DETAIL_SEGMENTS
+                  );
+                  return (
+                    <button
+                      key={stat.key}
+                      type="button"
+                      onClick={() => {
+                        if (onOpenTray) {
+                          onOpenTray(stat.trayAction);
+                        }
+                      }}
+                      className="w-full flex items-center gap-2 p-1 rounded-[5px] hover:bg-[#8B5A2B]/10 dark:hover:bg-white/5 cursor-pointer text-left transition-colors group"
+                      title={`Klik untuk aksi ${stat.label}`}
+                    >
+                      <div className="flex items-center gap-1.5 w-16 shrink-0">
+                        <Icon
+                          size={13}
+                          strokeWidth={2.2}
+                          className={isLow ? "text-rose-600 shrink-0" : `${stat.iconColor} shrink-0`}
+                        />
+                        <span className="text-xs font-semibold text-[#2D1A0E] dark:text-neutral-200 truncate">
+                          {stat.label}
+                        </span>
+                      </div>
+                      <div className="relative flex-1 h-3 rounded-[3px] bg-[#DFD5C1] dark:bg-[#09090B] border border-[#3E2411]/60 dark:border-[#232328] p-[1px] grid grid-cols-8 gap-[1px] overflow-hidden">
+                        {Array.from({ length: DETAIL_SEGMENTS }, (_, idx) => (
+                          <span
+                            key={idx}
+                            className={`h-full rounded-[1px] transition-colors duration-200 ${
+                              idx < filled
+                                ? isLow
+                                  ? "bg-rose-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]"
+                                  : `${stat.barColor} shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]`
+                                : "bg-[#3E2411]/12 dark:bg-white/10"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span
+                        className={`font-mono-hud text-xs font-bold w-8 text-right shrink-0 ${
+                          isLow ? "text-rose-600" : "text-[#2D1A0E] dark:text-neutral-200"
+                        }`}
+                      >
+                        {stat.value}%
+                      </span>
+                      <RpgChevronRightIcon
+                        size={12}
+                        className="text-[#8B5A2B]/70 group-hover:text-juro-orange group-hover:translate-x-0.5 transition-all shrink-0"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Ritme & Keinginan Harian Juro (Ringkas, tanpa rasio pecahan) */}
+              <div className="pt-2 border-t-2 border-[#8B5A2B]/25 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-[#5C3D23]">
+                    Ritme Harian
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-[#EFE9DC] border border-[#8B5A2B]/40 font-mono-hud text-[9px] font-bold uppercase text-[#3E2411] whitespace-nowrap">
+                    {ritualStreak > 0 ? `Hari ke-${ritualStreak}` : "Hari Baru"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1">
+                  {RITUAL_STEPS.map((step) => {
+                    const done = activeCompletedSteps.includes(step.id);
+                    return (
+                      <div
+                        key={step.id}
+                        className={`px-1.5 py-1 rounded-[5px] border flex items-center justify-center gap-1 ${
+                          done
+                            ? "bg-[#15803D] text-white border-[#14532D]"
+                            : "bg-[#EFE9DC] text-[#5C3D23] border-[#8B5A2B]/35"
+                        }`}
+                        title={step.description}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            done ? "bg-[#FEF08A]" : "bg-[#8B5A2B]/40"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="font-sans text-[10px] font-bold leading-none truncate">
+                          {step.shortLabel}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-[6px] bg-[#FDFBF7] border border-[#8B5A2B]/40 px-2 py-1.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-sans text-[9px] font-bold uppercase text-[#8B5A2B] leading-none">
+                      Keinginan Juro
+                    </div>
+                    <div className="font-sans text-[10px] font-semibold text-[#2D1A0E] leading-tight truncate mt-0.5">
+                      {todayWish.title}
+                    </div>
+                  </div>
+                  {activeWishDone ? (
+                    <span className="shrink-0 px-1.5 py-0.5 rounded-[4px] bg-[#EAE0CC] border border-[#3E2411]/45 font-sans text-[9px] font-bold uppercase text-[#3E2411]">
+                      Terpenuhi
+                    </span>
+                  ) : todayWish.trayShortcut && onOpenTray ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEffects.playClick();
+                        onOpenTray(todayWish.trayShortcut!);
+                      }}
+                      className="rpg-slot shrink-0 px-2 py-0.5 rounded-[4px] bg-juro-orange text-white border border-[#3E2411] font-sans text-[9px] font-bold uppercase cursor-pointer"
+                    >
+                      Ajak
+                    </button>
+                  ) : (
+                    <span className="shrink-0 font-mono-hud text-[9px] font-bold text-[#8B5A2B]">
+                      +{todayWish.rewardCoins}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         )}

@@ -497,7 +497,20 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     const liveAttributes = livePetStore.getAttributes();
     const liveMood = livePetStore.getMood();
 
-    if (isHeadingToBedRef?.current) {
+    if (isPartner) {
+      const partnerCurrentState: PetBehaviorState =
+        !isPartnerOnline || partnerState === "sleep"
+          ? "sleep"
+          : isBouncingOnTrampoline
+          ? "happy"
+          : isSittingOnBench || isFishingOnPier
+          ? "idle"
+          : partnerState ?? "idle";
+      if (fsm.currentState !== partnerCurrentState) {
+        fsm.transitionTo(partnerCurrentState, true);
+      }
+      fsm.stateDuration = 999.0;
+    } else if (isHeadingToBedRef?.current) {
       if (fsm.currentState !== "wander") {
         fsm.transitionTo("wander", true);
         setBehaviorState("wander");
@@ -546,13 +559,6 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       }
       fsm.stateDuration = 999.0;
       fsm.timeInState = 0;
-    } else if (isPartner) {
-      const partnerCurrentState: PetBehaviorState =
-        !isPartnerOnline || partnerState === "sleep" ? "sleep" : partnerState ?? "idle";
-      if (fsm.currentState !== partnerCurrentState) {
-        fsm.transitionTo(partnerCurrentState, true);
-      }
-      fsm.stateDuration = 999.0;
     } else {
       const activeState = fsm.update(delta, liveAttributes, liveMood);
       if (activeState !== storeState) {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { findPath, getGlobalNavGrid, hasLineOfSight, worldToGrid } from "../src/engine/world/pathfinding";
 import {
   JURO_BED_POS,
@@ -25,7 +25,7 @@ describe("Tahap 3 Movement: Obstacle Avoidance & MiniMap Click Navigation", () =
       // Across WARUNG plaza
       { from: { x: 11.0, z: 3.0 }, to: { x: 20.5, z: -3.5 } },
       // Around Api Unggun
-      { from: { x: JURO_CAMPFIRE_POS.x - 3.0, z: JURO_CAMPFIRE_POS.z }, to: { x: JURO_CAMPFIRE_POS.x + 3.0, z: JURO_CAMPFIRE_POS.z } },
+      { from: { x: JURO_CAMPFIRE_POS.x - 2.0, z: JURO_CAMPFIRE_POS.z }, to: { x: JURO_CAMPFIRE_POS.x + 3.0, z: JURO_CAMPFIRE_POS.z } },
       // Around Bukit Santai bed
       { from: { x: JURO_BED_POS.x + 4.0, z: JURO_BED_POS.z - 2.5 }, to: { x: JURO_BED_POS.x - 3.5, z: JURO_BED_POS.z + 2.5 } },
       // Into Kebun Lembah front entrance
@@ -67,7 +67,8 @@ describe("Tahap 3 Movement: Obstacle Avoidance & MiniMap Click Navigation", () =
     expect(Math.hypot(corner.x, corner.z)).toBeLessThanOrEqual(WALKABLE_RADIUS + 0.01);
   });
 
-  it("navigates Juro when clicking on the MiniMap canvas", () => {
+  it("expands MiniMap on click, navigates Juro when clicking the expanded map, and auto-collapses", () => {
+    vi.useFakeTimers();
     const onNavigateToPoint = vi.fn();
     render(
       <MiniMap
@@ -78,25 +79,38 @@ describe("Tahap 3 Movement: Obstacle Avoidance & MiniMap Click Navigation", () =
       />
     );
 
-    const canvas = screen.getByLabelText("Peta lembah, klik untuk menggerakkan Juro");
-    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+    fireEvent.click(screen.getByRole("button", { name: /Perbesar peta lembah/i }));
+
+    const expandedDialog = screen.getByRole("dialog", { name: /Peta Lembah Interaktif/i });
+    expect(expandedDialog).toBeTruthy();
+
+    const expandedCanvas = screen.getByLabelText(
+      /Peta besar, klik tujuan untuk menggerakkan Juro/i
+    );
+    vi.spyOn(expandedCanvas, "getBoundingClientRect").mockReturnValue({
       left: 0,
       top: 0,
-      width: 88,
-      height: 88,
-      right: 88,
-      bottom: 88,
+      width: 320,
+      height: 320,
+      right: 320,
+      bottom: 320,
       x: 0,
       y: 0,
       toJSON: () => ({}),
     });
 
-    fireEvent.click(canvas, { clientX: 66, clientY: 22 });
+    fireEvent.click(expandedCanvas, { clientX: 240, clientY: 80 });
 
     expect(onNavigateToPoint).toHaveBeenCalledTimes(1);
     const [pt] = onNavigateToPoint.mock.calls[0];
     expect(pt.x).toBeGreaterThan(10);
     expect(pt.z).toBeLessThan(-10);
     expect(Math.hypot(pt.x, pt.z)).toBeLessThanOrEqual(WALKABLE_RADIUS + 0.01);
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole("dialog", { name: /Peta Lembah Interaktif/i })).toBeNull();
+    vi.useRealTimers();
   });
 });

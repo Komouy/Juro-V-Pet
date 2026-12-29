@@ -98,6 +98,8 @@ function saveStoredDailyData(data: StoredDailyData): void {
   }
 }
 
+export type JournalTabId = "daily" | "orders" | "milestones";
+
 export interface JournalState {
   currentDate: string;
   dailyQuests: ActiveDailyQuest[];
@@ -105,11 +107,14 @@ export interface JournalState {
   careStreakCount: number;
   lastCareDate: string | null;
   isJournalOpen: boolean;
+  activeTab: JournalTabId;
+  openedViaNoticeBoard: boolean;
 
   // Backward compatibility getter
   completedQuestIds: string[];
 
-  openJournal: () => void;
+  openJournal: (tab?: JournalTabId, viaNoticeBoard?: boolean) => void;
+  setActiveTab: (tab: JournalTabId) => void;
   closeJournal: () => void;
   checkAndRefreshDailyQuests: () => void;
 
@@ -138,18 +143,28 @@ export const useJournalStore = create<JournalState>((set, get) => ({
   careStreakCount: Math.max(0, Math.floor(Number(initialData.careStreakCount ?? 0) || 0)),
   lastCareDate: typeof initialData.lastCareDate === "string" ? initialData.lastCareDate : null,
   isJournalOpen: false,
+  activeTab: "daily",
+  openedViaNoticeBoard: false,
 
   completedQuestIds: initialData.quests.filter((q) => q.isClaimed).map((q) => q.id),
 
-  openJournal: () => {
+  openJournal: (tab, viaNoticeBoard = false) => {
     get().checkAndRefreshDailyQuests();
     soundEffects.playPop();
-    set({ isJournalOpen: true });
+    set({
+      isJournalOpen: true,
+      activeTab: tab ?? "daily",
+      openedViaNoticeBoard: viaNoticeBoard,
+    });
+  },
+
+  setActiveTab: (tab) => {
+    set({ activeTab: tab });
   },
 
   closeJournal: () => {
     soundEffects.playDismiss();
-    set({ isJournalOpen: false });
+    set({ isJournalOpen: false, openedViaNoticeBoard: false });
   },
 
   checkAndRefreshDailyQuests: () => {

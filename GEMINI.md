@@ -1,10 +1,10 @@
 # Standar Pengembangan & Panduan Sistem Juro Living (GEMINI.md)
 
-Dokumen ini berisi standar mutlak dan protokol kerja untuk pengembangan, pemeliharaan, serta penambahan fitur dalam proyek **Juro Living**. Semua modifikasi kode sumber, aset, dan sistem wajib mematuhi aturan di bawah ini secara konsisten.
+Dokumen ini berisi standar mutlak dan proWarungl kerja untuk pengembangan, pemeliharaan, serta penambahan fitur dalam proyek **Juro Living**. Semua modifikasi kode sumber, aset, dan sistem wajib mematuhi aturan di bawah ini secara konsisten.
 
 ---
 
-## 1. Protokol Keterhubungan & Konsistensi Sistem (System Integration & Consistency)
+## 1. ProWarungl Keterhubungan & Konsistensi Sistem (System Integration & Consistency)
 
 Setiap kali melakukan modifikasi, pergeseran posisi, penambahan, atau penghapusan objek 3D, landmark, atau fitur gameplay, seluruh komponen sistem yang terkait **WAJIB** diperbarui secara terpadu dalam satu siklus:
 
@@ -53,6 +53,10 @@ Desain antarmuka Juro Living mengusung gaya retro pixel art bernuansa hangat, fu
      - Tidak di log konsol atau log riwayat aktivitas.
      - Tidak di pesan asisten atau respons AI.
    - Gunakan tipografi bersih, badge indikator status, atau ikon SVG/Lucide resmi.
+5. **DILARANG MENAMPILKAN RASIO PECAHAN `X/Y` PADA UI**:
+   - Jangan gunakan label rasio mentah seperti `7/7`, `0/1`, `2/12`, atau `Stamina 12/20` di antarmuka pengguna; gunakan bilah/titik progres visual, label status (`Siap` / `Kurang N`), jumlah tunggal (`×N`), atau angka utama saja.
+6. **EKSKLUSIVITAS KLAIM DI PAPAN PENGUMUMAN**:
+   - Klaim hadiah Misi Harian, pengiriman Pesanan Lembah, dan klaim Tonggak hanya diizinkan melalui interaksi 3D di **Papan Pengumuman** (Juro berjalan menuju papan); tombol di bawah peta hanya membuka tampilan pratinjau.
 
 ---
 
@@ -61,7 +65,7 @@ Desain antarmuka Juro Living mengusung gaya retro pixel art bernuansa hangat, fu
 Tata bahasa dalam proyek Juro Living membedakan secara tegas antara sistem software dan karakter pet virtual:
 
 1. **Sistem, Antarmuka & Log Pengasuh (Clean Software Copywriting)**:
-   - Menu, tombol, panel pengaturan, katalog toko, inventori, dan **log riwayat pengasuh** wajib menggunakan Bahasa Indonesia baku, bersih, formal, dan profesional seperti software modern pada umumnya.
+   - Menu, tombol, panel pengaturan, katalog Warung, inventori, dan **log riwayat pengasuh** wajib menggunakan Bahasa Indonesia baku, bersih, formal, dan profesional seperti software modern pada umumnya.
    - Dilarang menyelipkan kata-kata alay, baby-talk, atau emoji di bagian sistem.
    - Contoh log & notifikasi pengasuh:
      - *"Memberikan [nama makanan] kepada Juro."*

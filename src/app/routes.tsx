@@ -47,6 +47,9 @@ const EvolutionPage = lazyWithRetry(() =>
 const SettingsPage = lazyWithRetry(() =>
   import("../pages/SettingsPage").then((m) => ({ default: m.SettingsPage }))
 );
+const TopUpPage = lazyWithRetry(() =>
+  import("../pages/TopUpPage").then((m) => ({ default: m.TopUpPage }))
+);
 
 const PageLoader: React.FC = () => (
   <div className="flex flex-col items-center justify-center py-16 gap-3">
@@ -144,6 +147,10 @@ export const router = createBrowserRouter([
       {
         path: "settings",
         element: withSuspense(SettingsPage),
+      },
+      {
+        path: "topup",
+        element: withSuspense(TopUpPage),
       },
       {
         path: "*",

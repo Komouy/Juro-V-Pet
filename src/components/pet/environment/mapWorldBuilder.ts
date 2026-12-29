@@ -3,6 +3,7 @@ import type { PixelTextureSet } from "./pixelTextures";
 import { buildTerrainAndWater } from "./terrainBuilder";
 import { buildLandmarks } from "./landmarkBuilder";
 import { buildPropsAndRain } from "./propBuilder";
+import { sanitizeWarungLevel } from "../../../domain/economy/warungUpgrades";
 import {
   createWorldBuildContext,
   type BuiltWorld,
@@ -28,8 +29,9 @@ export function buildRetroWorld(
   const rainCount = Math.max(40, opts.rainCount ?? 260);
   const terrainSegments = opts.terrainSegments ?? 96;
   const isSnowWorld = Boolean(opts.isSnowWorld);
+  const warungLevel = sanitizeWarungLevel(opts.warungLevel);
 
-  const ctx = createWorldBuildContext(scene, textures, shadowsEnabled, maxPointLights);
+  const ctx = createWorldBuildContext(scene, textures, shadowsEnabled, maxPointLights, warungLevel);
   const { terrainMesh, waterMesh, waterfall, kois } = buildTerrainAndWater(
     ctx,
     terrainSegments,

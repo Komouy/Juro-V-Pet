@@ -46,10 +46,15 @@ describe("Economy, Mining & Shop System", () => {
     });
   });
 
-  it("collects mined crystals and sells them for coins", () => {
+  it("collects mined crystals and sells them for coins while preserving premium diamonds", () => {
     const store = useGameStore.getState();
     store.addCrystal("quartz", 3); // 3 * 10 = 30
     store.addCrystal("emerald", 1); // 1 * 52 = 52
+    store.addCrystal("diamond", 6); // premium currency, preserved on sellAllCrystals
+
+    const diamondInfo = CRYSTAL_CATALOG.find((c) => c.id === "diamond");
+    const amethystInfo = CRYSTAL_CATALOG.find((c) => c.id === "amethyst");
+    expect(diamondInfo!.sellPrice).toBeGreaterThan(amethystInfo!.sellPrice * 5);
 
     const earnedSingle = useGameStore.getState().sellCrystal("quartz", 2);
     expect(earnedSingle).toBe(20);
@@ -57,10 +62,11 @@ describe("Economy, Mining & Shop System", () => {
     expect(useGameStore.getState().crystals.quartz).toBe(1);
 
     const earnedAll = useGameStore.getState().sellAllCrystals();
-    expect(earnedAll).toBe(62); // 10 + 52
+    expect(earnedAll).toBe(62); // 10 + 52 (diamond excluded)
     expect(useGameStore.getState().coins).toBe(132);
     expect(useGameStore.getState().crystals.quartz).toBe(0);
     expect(useGameStore.getState().crystals.emerald).toBe(0);
+    expect(useGameStore.getState().crystals.diamond).toBe(6);
   });
 
   it("buys consumable food stock and decrements stock when feeding Juro", () => {
@@ -309,12 +315,12 @@ describe("Economy, Mining & Shop System", () => {
     expect(diamondInfo?.rarity).toBe("Legendaris");
     expect(DEFAULT_CRYSTALS.diamond).toBe(0);
 
-    // Diamond never drops on Floor 1-2, and drops rarely starting on Floor 3+
+    // Diamond never drops in the mine (earned from Visitors, Cooking, and Fishing Treasure)
     expect(rollCrystalForFloor(1, () => 0.001)).not.toBe("diamond");
     expect(rollCrystalForFloor(2, () => 0.001)).not.toBe("diamond");
-    expect(rollCrystalForFloor(3, () => 0.01)).toBe("diamond");
-    expect(rollCrystalForFloor(4, () => 0.04)).toBe("diamond");
-    expect(rollCrystalForFloor(5, () => 0.07)).toBe("diamond");
+    expect(rollCrystalForFloor(3, () => 0.001)).not.toBe("diamond");
+    expect(rollCrystalForFloor(4, () => 0.001)).not.toBe("diamond");
+    expect(rollCrystalForFloor(5, () => 0.001)).not.toBe("diamond");
 
     // Mine board containing a diamond tile passes validation
     const diamondBoard = generateMineFloor(4);

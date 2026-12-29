@@ -3,9 +3,11 @@ import { getVisitorDateKey, type VisitorSpec } from "../data/visitorCatalog";
 import { sanitizeVisitorTradedDates } from "../domain/validators/saveSanitizers";
 import { useGameStore } from "./gameStore";
 import { useCookingStore } from "./cookingStore";
+import { useValleyOrderStore } from "./valleyOrderStore";
+import { useSocialRitualStore } from "./socialRitualStore";
+import { resolveVisitorAffinityTier } from "../domain/social/npcDailyEngine";
 import { getFishById } from "../engine/fishing/fishCatalog";
 import {
-  earnCoins,
   emitFeedback,
   recordActivityProgress,
   recordUnifiedCareAction,
@@ -116,14 +118,18 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
         : consumeOneDish();
     if (!consumed) return false;
 
-    earnCoins(visitor.rewardCoins, `visitor_trade:${visitor.id}`);
-    if (visitor.rewardCrystal) {
-      useGameStore.getState().addCrystal(
-        visitor.rewardCrystal.id,
-        visitor.rewardCrystal.amount
-      );
-      recordActivityProgress("crystal", visitor.rewardCrystal.amount);
+    const currentAffinity = useSocialRitualStore.getState().getVisitorAffinityCount(visitor.id);
+    const affinityTier = resolveVisitorAffinityTier(currentAffinity);
+
+    useGameStore.getState().addCrystal("diamond", visitor.rewardDiamonds);
+    if (affinityTier.bonusCoins > 0) {
+      useGameStore.getState().addCoins(affinityTier.bonusCoins);
     }
+    if (affinityTier.bonusValleyPoints > 0) {
+      useValleyOrderStore.getState().addValleyPoints(affinityTier.bonusValleyPoints);
+    }
+    useSocialRitualStore.getState().incrementVisitorAffinity(visitor.id);
+    recordActivityProgress("crystal", visitor.rewardDiamonds);
 
     const nextDates = [...get().tradedDates, tradeKey].slice(-60);
     saveTradedDates(nextDates);
@@ -131,17 +137,19 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
 
     soundEffects.playUnlock();
     emitFeedback({
-      text: visitor.rewardCrystal
-        ? `+${visitor.rewardCoins} Koin · +${visitor.rewardCrystal.amount} ${visitor.rewardCrystal.label}`
-        : `+${visitor.rewardCoins} Koin`,
-      type: "coins",
-      colorClass: "bg-[#FEFCE8] text-amber-700",
-      iconType: "coin",
+      text:
+        affinityTier.bonusCoins > 0
+          ? `+${visitor.rewardDiamonds} Berlian · +${affinityTier.bonusCoins} Koin`
+          : `+${visitor.rewardDiamonds} Berlian`,
+      type: "crystal",
+      colorClass: "bg-[#ECFEFF] text-cyan-700",
+      iconType: "crystal",
     });
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",
-      description: `Menukar 1 ${visitor.requestLabel.toLowerCase()} dengan ${visitor.name}.`,
+      description: `Menukar 1 ${visitor.requestLabel.toLowerCase()} dengan ${visitor.name} (${affinityTier.title}).`,
+      statChanges: affinityTier.bonusCoins > 0 ? { coins: affinityTier.bonusCoins } : undefined,
     });
     return true;
   },

@@ -38,6 +38,7 @@ export interface GameSaveRecord {
   foodInventory?: Record<string, number>;
   potionInventory?: Record<string, number>;
   ownedToys?: string[];
+  warungLevel?: number;
   pickaxeLevel?: number;
   deepestFloor?: number;
   claimedEvolutionRewards?: number[];

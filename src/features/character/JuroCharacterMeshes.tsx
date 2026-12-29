@@ -121,6 +121,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
       <group
         ref={refs.groupRef}
         position={[0, -0.1, 0]}
+        rotation={[0, -Math.PI * 0.75, 0]}
       >
         {/* Invisible Comfortable Hitbox (Radius 1.85) — handles all pointer raycasting cleanly */}
         <mesh

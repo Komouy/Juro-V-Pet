@@ -26,7 +26,7 @@ export const PixelInput: React.FC<PixelInputProps> = ({
   hint,
   isSuccess,
   compact = false,
-  hideCounter = false,
+  hideCounter: _hideCounter = false,
   onClear,
   value,
   maxLength,
@@ -51,22 +51,14 @@ export const PixelInput: React.FC<PixelInputProps> = ({
 
   return (
     <div className="space-y-1.5 w-full select-none">
-      {/* Label & Cartridge Character Counter */}
-      {(label || (maxLength && !hideCounter)) && (
+      {label && (
         <div className="flex items-center justify-between gap-2">
-          {label && (
-            <label
-              htmlFor={inputId}
-              className="font-sans text-[11px] font-bold uppercase tracking-wide text-charcoal dark:text-neutral-200 cursor-pointer"
-            >
-              {label}
-            </label>
-          )}
-          {maxLength && !hideCounter && (
-            <span className="font-mono-hud text-[11px] font-semibold px-1.5 py-0.5 rounded-[2px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/25 dark:border-[#232328] text-charcoal/75 dark:text-neutral-400">
-              {String(currentLength).padStart(2, "0")}/{maxLength}
-            </span>
-          )}
+          <label
+            htmlFor={inputId}
+            className="font-sans text-[11px] font-bold uppercase tracking-wide text-charcoal dark:text-neutral-200 cursor-pointer"
+          >
+            {label}
+          </label>
         </div>
       )}
 

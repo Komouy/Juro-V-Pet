@@ -115,8 +115,8 @@ export const SEED_CATALOG: SeedSpec[] = [
   },
   {
     id: "honey-pumpkin",
-    name: "Benih Labu Madu",
-    cropName: "Labu Madu",
+    name: "Benih Labu",
+    cropName: "Labu",
     rarity: "Langka",
     seedPrice: 35,
     sellPrice: 80,

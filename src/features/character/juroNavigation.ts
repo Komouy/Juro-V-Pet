@@ -190,19 +190,25 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
 
   const currGroundY = getWalkableSurfaceY(spring.position.x, spring.position.z);
   const restY = currGroundY + currentBottomOffset;
-  const faceCameraYaw = Math.atan2(
-    camera.position.x - spring.position.x,
-    camera.position.z - spring.position.z
-  );
 
   let crawlScale = { x: 1, y: 1, z: 1 };
   if (isPartner && partnerPose && currentState !== "sleep") {
     jumpRef.current.active = false;
-    const targetGroundY = getTerrainHeightAt(partnerPose.x, partnerPose.z);
+    const rawGroundY = getTerrainHeightAt(partnerPose.x, partnerPose.z);
+    const targetGroundY = resolveLandmarkSurfaceY(
+      partnerPose.x,
+      partnerPose.z,
+      rawGroundY,
+      currentState,
+      isSittingOnBench,
+      isBouncingOnTrampoline
+    );
     const targetBaseY = targetGroundY + currentBottomOffset;
     const isMoving =
-      currentState === "wander" ||
-      Math.hypot(partnerPose.x - spring.position.x, partnerPose.z - spring.position.z) > 0.06;
+      !isFishingOnPier &&
+      !isSittingOnBench &&
+      (currentState === "wander" ||
+        Math.hypot(partnerPose.x - spring.position.x, partnerPose.z - spring.position.z) > 0.06);
 
     if (isMoving) {
       const hopWave = Math.sin(t * 14.5);
@@ -214,6 +220,10 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
         z: 1.0 - boing * 0.5,
       };
       spring.target.set(partnerPose.x, targetBaseY + hopArc, partnerPose.z);
+    } else if (isBouncingOnTrampoline) {
+      const bounceWave = Math.max(0, Math.sin(t * 6.8));
+      const bounceY = targetBaseY + Math.pow(bounceWave, 0.85) * 1.25 * motionScale;
+      spring.target.set(partnerPose.x, bounceY, partnerPose.z);
     } else if (currentState === "happy") {
       const bounceY = targetBaseY + Math.abs(Math.sin(t * 7)) * 0.24 * motionScale;
       spring.target.set(partnerPose.x, bounceY, partnerPose.z);
@@ -275,6 +285,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       waypointQueueRef,
       lastFsmWanderRef,
       myBedSlot,
+      myBenchSlot,
       myPierSlot,
       isHeadingToBedRef,
       isHeadingToBenchRef,
@@ -282,7 +293,6 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       isHeadingToTrampolineRef,
       isBouncingOnTrampoline,
       isHeadingToPierRef,
-      faceCameraYaw,
     });
   } else {
     jumpRef.current.active = false;
@@ -307,7 +317,6 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       isBouncingOnTrampoline,
       isFishingOnPier,
       isBlowingBubbles,
-      faceCameraYaw,
     });
   }
 

@@ -282,9 +282,9 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
     <div
       className={`animate-tray-enter absolute ${
         isDockMode ? "bottom-[88px] sm:bottom-[96px]" : "bottom-4 sm:bottom-6"
-      } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#000000] p-3.5 select-none`}
+      } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-[12px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_5px_0_#241409] dark:shadow-[0_5px_0_#000000] p-3.5 select-none`}
     >
-      <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2 mb-2.5">
+      <div className="flex items-center justify-between border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-2 mb-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <RpgChatIcon size={18} />
           <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white truncate">

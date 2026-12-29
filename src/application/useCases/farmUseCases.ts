@@ -8,6 +8,7 @@ import {
   recordUnifiedCareAction,
   restorePetFromFood,
 } from "./careUseCases";
+import { triggerJuroDailyRitual } from "./dailyRitualTrigger";
 
 export function onSeedPurchased(spec: SeedSpec, qty: number, cost: number): void {
   recordUnifiedCareAction({
@@ -80,6 +81,7 @@ export function onAllCropsSold(total: number): void {
 export function onCropFedToJuro(spec: SeedSpec): void {
   restorePetFromFood(spec.hungerRestore, spec.happinessRestore, spec.xpReward);
   recordActivityProgress("feed", 1, undefined, true);
+  triggerJuroDailyRitual("feed");
   recordUnifiedCareAction({
     actionType: "feed",
     fallbackLogType: "feed",

@@ -361,17 +361,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const flipInGood = simView !== null && isFlipInGoodZone(simView.flipCursor);
   const flipZoneQuality = simView !== null ? getFlipZoneQuality(simView.flipCursor) : "miss";
 
-  const heatStatusLabel =
-    simView && activeHeatSpec
-      ? simView.isScorching
-        ? "Terlalu Panas"
-        : simView.inIdealZone
-        ? "Bara Pas"
-        : simView.heat < activeHeatSpec.idealMin
-        ? "Kipas Bara"
-        : "Redakan Api"
-      : "";
-
   const content = (
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center p-2.5 sm:p-4 bg-black/60 select-none"
@@ -388,30 +377,32 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
         aria-label="Api Unggun"
         data-testid="campfire-modal"
         data-cooking-phase={simView?.phase ?? "menu"}
-        className="w-full max-w-md max-h-[88vh] flex flex-col rounded-[10px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] overflow-hidden"
+        className="ui-wood-shell w-full max-w-md max-h-[88vh] flex flex-col rounded-[16px] overflow-hidden animate-scale-up"
       >
-        {/* Header */}
-        <div className="px-4 py-3 bg-[#EFE9DC] dark:bg-[#1A1A20] border-b-2 border-charcoal flex items-center justify-between gap-2">
+        {/* Wooden Hearth Header */}
+        <div className="ui-wood-header px-4 py-3 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <RpgFoodIcon size={20} />
-            <h2 className="font-sans text-sm font-bold uppercase text-charcoal dark:text-white truncate">
+            <span className="w-8 h-8 rounded-[7px] bg-[#5B3618] border-2 border-[#3E2411] flex items-center justify-center shrink-0">
+              <RpgFoodIcon size={18} />
+            </span>
+            <h2 className="font-sans text-sm font-bold uppercase text-[#FFFBEB] truncate">
               Api Unggun
             </h2>
             {cookStreak > 0 && (
-              <span className="font-mono-hud text-[11px] font-bold text-juro-orange whitespace-nowrap">
+              <span className="font-mono-hud text-[11px] font-bold text-[#FDE047] whitespace-nowrap">
                 · Rentetan {cookStreak}
               </span>
             )}
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="inline-flex items-center gap-1 font-mono-hud text-xs font-bold tabular-nums text-charcoal dark:text-neutral-100">
-              <RpgCoinIcon size={14} />
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#3E2411] border-2 border-[#D97706] font-mono-hud text-xs font-bold tabular-nums text-[#FEF3C7]">
+              <RpgCoinIcon size={13} />
               <span>{coins}</span>
             </span>
             <button
               type="button"
               onClick={handleClose}
-              className="rpg-slot w-8 h-8 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal dark:text-white cursor-pointer"
+              className="rpg-slot w-8 h-8 rounded-[7px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] dark:text-white cursor-pointer"
               aria-label="Tutup"
             >
               <RpgCloseIcon size={14} />
@@ -419,20 +410,15 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
           </div>
         </div>
 
-        {/* Interactive Multi-Stage Campfire Cooking View */}
+        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] overflow-hidden">
+
+        {/* Interactive Multi-Stage Campfire Cooking View — minimal, animation-first */}
         {activeRecipe && simView && activeHeatSpec ? (
-          <div className="p-4 sm:p-5 flex flex-col items-center gap-3.5 bg-[#F5EFE2] dark:bg-[#16161B] overflow-y-auto">
-            {/* Step header — clean unboxed metadata */}
+          <div className="p-3.5 sm:p-4 flex flex-col items-center gap-3 bg-[#F5EFE2] dark:bg-[#16161B] overflow-y-auto">
+            {/* Compact header: recipe name + cancel */}
             <div className="w-full flex items-center justify-between gap-2 text-xs font-bold">
               <span className="text-charcoal dark:text-white truncate">{activeRecipe.name}</span>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
-                  {simView.phase === "heat"
-                    ? `Tahap 1/2 · ${activeHeatSpec.label}`
-                    : simView.phase === "flip"
-                    ? `Tahap 2/2 · Balik ${Math.min(simView.flipCount + 1, simView.totalFlips)}/${simView.totalFlips}`
-                    : "Selesai"}
-                </span>
                 {simView.phase !== "done" && (
                   <button
                     type="button"
@@ -440,7 +426,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       soundEffects.playDismiss();
                       clearActiveMinigame();
                     }}
-                    className="px-1.5 py-0.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/40 text-[10px] font-bold uppercase text-charcoal dark:text-neutral-200 hover:border-charcoal cursor-pointer"
+                    className="px-2 py-0.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/40 text-[10px] font-bold uppercase text-charcoal dark:text-neutral-200 hover:border-charcoal cursor-pointer"
                   >
                     Batal
                   </button>
@@ -459,63 +445,35 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   phase={simView.phase}
                 />
 
-                {/* PHASE 1: HEAT MANAGEMENT */}
+                {/* PHASE 1: HEAT MANAGEMENT — pure visual gauges */}
                 {simView.phase === "heat" && (
-                  <div className="w-full space-y-3">
-                    {/* Doneness progress */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span className="text-neutral-600 dark:text-neutral-400">Kematangan</span>
-                        <span className="font-mono-hud tabular-nums text-charcoal dark:text-neutral-100">
-                          {Math.round(simView.doneness * 100)}%
-                        </span>
-                      </div>
+                  <div className="w-full space-y-2.5">
+                    <div
+                      role="progressbar"
+                      aria-label="Kematangan masakan"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(simView.doneness * 100)}
+                      data-testid="cooking-doneness-meter"
+                      className="w-full h-2.5 rounded-[4px] bg-[#E5DEC9] dark:bg-[#09090B] border-2 border-charcoal overflow-hidden"
+                    >
                       <div
-                        role="progressbar"
-                        aria-label="Kematangan masakan"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={Math.round(simView.doneness * 100)}
-                        data-testid="cooking-doneness-meter"
-                        className="w-full h-3 rounded-[4px] bg-[#E5DEC9] dark:bg-[#09090B] border-2 border-charcoal overflow-hidden"
-                      >
-                        <div
-                          style={{ transform: `scaleX(${simView.doneness})` }}
-                          className="h-full w-full origin-left bg-emerald-500"
-                        />
-                      </div>
+                        style={{ transform: `scaleX(${simView.doneness})` }}
+                        className="h-full w-full origin-left bg-emerald-500"
+                      />
                     </div>
 
-                    {/* Ember Heat Gauge */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span
-                          className={
-                            simView.isScorching
-                              ? "text-rose-700 dark:text-rose-400"
-                              : simView.inIdealZone
-                              ? "text-emerald-700 dark:text-emerald-400"
-                              : "text-amber-700 dark:text-amber-400"
-                          }
-                        >
-                          {heatStatusLabel}
-                        </span>
-                        <span className="font-mono-hud tabular-nums text-neutral-600 dark:text-neutral-400">
-                          Suhu {Math.round(simView.heat)}
-                        </span>
-                      </div>
-
-                      <div
-                        role="progressbar"
-                        aria-label="Suhu bara api unggun"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={Math.round(simView.heat)}
-                        data-testid="cooking-heat-meter"
-                        data-in-ideal={simView.inIdealZone ? "true" : "false"}
-                        data-scorching={simView.isScorching ? "true" : "false"}
-                        className="relative w-full h-7 rounded-[6px] bg-[#2D1A0E] border-2 border-charcoal overflow-hidden"
-                      >
+                    <div
+                      role="progressbar"
+                      aria-label="Suhu bara api unggun"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(simView.heat)}
+                      data-testid="cooking-heat-meter"
+                      data-in-ideal={simView.inIdealZone ? "true" : "false"}
+                      data-scorching={simView.isScorching ? "true" : "false"}
+                      className="relative w-full h-6 rounded-[6px] bg-[#2D1A0E] border-2 border-charcoal overflow-hidden"
+                    >
                         {/* Ideal Ember Band */}
                         <div
                           aria-hidden="true"
@@ -540,7 +498,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           style={{ left: `clamp(4px, ${simView.heat}%, calc(100% - 4px))` }}
                         />
                       </div>
-                    </div>
 
                     <button
                       type="button"
@@ -588,43 +545,22 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   </div>
                 )}
 
-                {/* PHASE 2: RHYTHMIC SKILLET FLIP */}
+                {/* PHASE 2: RHYTHMIC SKILLET FLIP — minimal pips + bar */}
                 {simView.phase === "flip" && (
-                  <div className="w-full space-y-3">
-                    <div className="h-5 flex items-center justify-between text-xs font-bold">
-                      <span
-                        className={
-                          flipInPerfect
-                            ? "text-emerald-700 dark:text-emerald-400"
-                            : flipInGood
-                            ? "text-amber-700 dark:text-amber-400"
-                            : "text-neutral-600 dark:text-neutral-400"
-                        }
-                      >
-                        {flipInPerfect
-                          ? "Tepat Sempurna!"
-                          : flipInGood
-                          ? "Pas!"
-                          : "Arahkan ke tengah"}
-                      </span>
-                      {simView.lastFlipQuality && (
+                  <div className="w-full space-y-2.5">
+                    <div className="flex items-center justify-center gap-1.5">
+                      {Array.from({ length: simView.totalFlips }).map((_, idx) => (
                         <span
-                          className={`font-mono-hud text-[11px] font-bold ${
-                            simView.lastFlipQuality === "perfect"
-                              ? "text-emerald-700 dark:text-emerald-400"
-                              : simView.lastFlipQuality === "good"
-                              ? "text-amber-700 dark:text-amber-400"
-                              : "text-rose-600 dark:text-rose-400"
+                          key={idx}
+                          className={`w-2.5 h-2.5 rounded-[2px] border border-charcoal ${
+                            idx < simView.flipCount
+                              ? "bg-emerald-500"
+                              : idx === simView.flipCount
+                              ? "bg-juro-orange"
+                              : "bg-[#E5DEC9] dark:bg-[#09090B]"
                           }`}
-                        >
-                          Balik 1:{" "}
-                          {simView.lastFlipQuality === "perfect"
-                            ? "Sempurna"
-                            : simView.lastFlipQuality === "good"
-                            ? "Pas"
-                            : "Meleset"}
-                        </span>
-                      )}
+                        />
+                      ))}
                     </div>
 
                     <div
@@ -714,7 +650,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                         ·
                       </span>
                       <span className="font-mono-hud text-sm font-bold tabular-nums text-charcoal dark:text-neutral-200">
-                        {simView.outcome.score}/100
+                        Skor {simView.outcome.score}
                       </span>
                     </div>
 
@@ -799,17 +735,17 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
         ) : (
           <>
             {/* Navigation Tabs */}
-            <div className="px-4 py-2 border-b-2 border-dashed border-charcoal/15 dark:border-neutral-800 grid grid-cols-2 gap-2 bg-[#FDFBF7] dark:bg-[#121216]">
+            <div className="px-3.5 py-2 border-b-2 border-[#8B5A2B]/25 dark:border-neutral-800 grid grid-cols-2 gap-2 bg-[#EAE0CC]/70 dark:bg-[#121216]">
               <button
                 type="button"
                 onClick={() => {
                   soundEffects.playTab();
                   setTab("cook");
                 }}
-                className={`py-1.5 rounded-[6px] border-2 border-charcoal font-sans text-xs font-bold uppercase cursor-pointer ${
+                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
                   tab === "cook"
-                    ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] dark:bg-[#1C1C22] text-charcoal dark:text-neutral-200"
+                    ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409]"
+                    : "bg-[#FDFBF7] dark:bg-[#1C1C22] text-[#5C3D23] dark:text-neutral-200 border-[#8B5A2B]/40"
                 }`}
               >
                 Masak
@@ -820,10 +756,10 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   soundEffects.playTab();
                   setTab("dishes");
                 }}
-                className={`py-1.5 rounded-[6px] border-2 border-charcoal font-sans text-xs font-bold uppercase cursor-pointer ${
+                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
                   tab === "dishes"
-                    ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] dark:bg-[#1C1C22] text-charcoal dark:text-neutral-200"
+                    ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409]"
+                    : "bg-[#FDFBF7] dark:bg-[#1C1C22] text-[#5C3D23] dark:text-neutral-200 border-[#8B5A2B]/40"
                 }`}
               >
                 Hidangan{ownedDishes.length > 0 ? ` (${ownedDishes.length})` : ""}
@@ -839,7 +775,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   return (
                     <div
                       key={recipe.id}
-                      className="p-2.5 rounded-[8px] bg-[#F5EFE2] dark:bg-[#1A1A20] border-2 border-charcoal/80 dark:border-[#2C2C34] flex items-center gap-3"
+                      className="ui-shelf-card p-2.5 rounded-[8px] bg-[#FDFBF7] dark:bg-[#1A1A20] border-2 border-[#8B5A2B]/65 dark:border-[#2C2C34] shadow-[0_2px_0_#3E2411] flex items-center gap-3 group"
                     >
                       <div className="w-11 h-11 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
                         <DishIllustration id={recipe.id} size={32} />
@@ -873,16 +809,14 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                             return (
                               <span
                                 key={`${recipe.id}-${ing.label}`}
+                                title={`Tersedia: ${have}`}
                                 className={
                                   ok
                                     ? "text-charcoal dark:text-neutral-200"
                                     : "text-neutral-400 dark:text-neutral-500"
                                 }
                               >
-                                {ing.label}{" "}
-                                <span className="font-mono-hud tabular-nums">
-                                  {have}/{ing.qty}
-                                </span>
+                                {ing.label} ×{ing.qty}
                               </span>
                             );
                           })}
@@ -959,6 +893,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );

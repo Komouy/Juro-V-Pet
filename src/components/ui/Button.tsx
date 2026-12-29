@@ -63,9 +63,9 @@ export const Button: React.FC<ButtonProps> = ({
       onClick={handleClick}
       disabled={disabled || loading}
       className={`
-        console-btn-bevel relative inline-flex items-center justify-center rounded-[4px] border-2
+        group console-btn-bevel relative inline-flex items-center justify-center rounded-[6px] border-2
         font-sans font-bold uppercase tracking-wide
-        cursor-pointer select-none
+        cursor-pointer select-none hover:-translate-y-[1px]
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange focus-visible:ring-offset-1
         disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0
         ${sizeStyles[size]}
@@ -75,9 +75,15 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {loading ? (
-        <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent animate-spin" />
+        <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
       ) : (
-        Icon && <Icon size={size === "sm" ? 14 : size === "lg" ? 17 : 15} strokeWidth={2.2} />
+        Icon && (
+          <Icon
+            size={size === "sm" ? 14 : size === "lg" ? 17 : 15}
+            strokeWidth={2.2}
+            className="transition-transform duration-150 group-hover:scale-110 shrink-0"
+          />
+        )
       )}
       <span className="leading-none">{label}</span>
     </button>

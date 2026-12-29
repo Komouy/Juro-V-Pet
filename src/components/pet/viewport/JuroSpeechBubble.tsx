@@ -159,26 +159,26 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
       }}
       className="absolute top-0 left-0 z-35 pointer-events-auto will-change-transform select-none"
     >
-      <div className="relative animate-tray-enter p-3 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000]">
+      <div className="relative animate-tray-enter p-3 rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.72),0_4px_0_#241409] dark:shadow-[0_4px_0_#000000]">
         {/* Dynamic Pointer Tail */}
         {isPlacedAbove ? (
           <div
             ref={tailRef}
             style={{ left: `${initialTailLeft}px` }}
-            className="absolute -bottom-2 -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 border-r-2 border-b-2 border-charcoal dark:border-[#232328] pointer-events-none"
+            className="absolute -bottom-2 -translate-x-1/2 w-3 h-3 bg-[#F5EFE2] dark:bg-[#121216] rotate-45 border-r-2 border-b-2 border-[#3E2411] dark:border-[#4A3728] pointer-events-none"
             aria-hidden="true"
           />
         ) : (
           <div
             ref={tailRef}
             style={{ left: `${initialTailLeft}px` }}
-            className="absolute -top-2 -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 border-l-2 border-t-2 border-charcoal dark:border-[#232328] pointer-events-none"
+            className="absolute -top-2 -translate-x-1/2 w-3 h-3 bg-[#F5EFE2] dark:bg-[#121216] rotate-45 border-l-2 border-t-2 border-[#3E2411] dark:border-[#4A3728] pointer-events-none"
             aria-hidden="true"
           />
         )}
 
         {/* Header Bar */}
-        <div className="flex items-center justify-between gap-3 pb-1.5 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] mb-2">
+        <div className="flex items-center justify-between gap-3 pb-1.5 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] mb-2">
           <span className="font-sans text-xs font-bold uppercase text-juro-orange">
             {petName}
           </span>
@@ -186,7 +186,7 @@ export const JuroSpeechBubble: React.FC<JuroSpeechBubbleProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-neutral-500 hover:text-charcoal dark:hover:text-white p-0.5 rounded-[3px] transition-colors cursor-pointer"
+            className="text-[#5C3D23] hover:text-charcoal dark:hover:text-white p-0.5 rounded-[4px] transition-colors cursor-pointer"
             aria-label="Tutup pesan"
           >
             <RpgCloseIcon size={14} />

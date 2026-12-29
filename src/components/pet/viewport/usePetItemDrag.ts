@@ -7,6 +7,7 @@ import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { useJournalStore } from "../../../stores/journalStore";
 import { useMilestoneStore } from "../../../stores/milestoneStore";
 import { useFloatingFeedbackStore } from "../../../stores/floatingFeedbackStore";
+import { triggerJuroDailyRitual } from "../../../application/useCases/dailyRitualTrigger";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import type { FishSpecies } from "../../../engine/fishing/fishCatalog";
 import type { FoodItem, ToyItem } from "../../../types/pet";
@@ -113,6 +114,7 @@ export function usePetItemDrag({
       );
       setActiveTray("none");
       useJournalStore.getState().recordProgress("feed", 1);
+      triggerJuroDailyRitual("feed");
       triggerInteractionSpeech("feed", { food });
     },
     [consumeFood, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
@@ -163,6 +165,7 @@ export function usePetItemDrag({
       }
       setActiveTray("none");
       useJournalStore.getState().recordProgress("feed", 1);
+      triggerJuroDailyRitual("feed");
       triggerInteractionSpeech("feed", { food: fishFood });
     },
     [consumeFish, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
@@ -199,6 +202,7 @@ export function usePetItemDrag({
       );
       setActiveTray("none");
       useMilestoneStore.getState().recordActivity("play", 1);
+      triggerJuroDailyRitual("play");
       triggerInteractionSpeech("play", { toy });
     },
     [playWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
@@ -231,6 +235,7 @@ export function usePetItemDrag({
     hadMeaningfulSoapRef.current = false;
     setSoapBadgePercent(0);
     useJournalStore.getState().recordProgress("bath", 1);
+    triggerJuroDailyRitual("bath");
     triggerInteractionSpeech("bath_rinse");
   }, [clean, addLog, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]);
 

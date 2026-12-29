@@ -18,6 +18,7 @@ import {
   recordUnifiedCareAction,
   restorePetFromFood,
 } from "../application/useCases/careUseCases";
+import { triggerJuroDailyRitual } from "../application/useCases/dailyRitualTrigger";
 
 const COOKING_STORAGE_KEY = "juro_cooked_dishes_v1";
 
@@ -134,6 +135,7 @@ export interface CookingState {
   cookRecipe: (recipeId: RecipeId, options?: CookRecipeOptions) => boolean;
   feedDishToJuro: (recipeId: RecipeId) => boolean;
   sellDish: (recipeId: RecipeId, qty?: number) => number;
+  consumeDish: (recipeId: RecipeId, qty?: number) => boolean;
   consumeAnyDish: () => boolean;
   peekLowestValueOwnedDish: () => CookingRecipe | null;
   hydrateCooking: (raw: unknown) => void;
@@ -213,6 +215,7 @@ export const useCookingStore = create<CookingState>((set, get) => ({
 
     restorePetFromFood(recipe.hungerRestore, recipe.happinessRestore, recipe.xpReward);
     recordActivityProgress("feed", 1, undefined, true);
+    triggerJuroDailyRitual("feed");
     recordUnifiedCareAction({
       actionType: "feed",
       fallbackLogType: "feed",
@@ -263,6 +266,20 @@ export const useCookingStore = create<CookingState>((set, get) => ({
       (a, b) => a.sellPrice - b.sellPrice
     );
     return owned[0] ?? null;
+  },
+
+  consumeDish: (recipeId, qty = 1) => {
+    const safeQty = Math.floor(qty);
+    if (!Number.isFinite(safeQty) || safeQty <= 0) return false;
+    const owned = get().cookedInventory[recipeId] ?? 0;
+    if (owned < safeQty) return false;
+    const next = {
+      ...get().cookedInventory,
+      [recipeId]: owned - safeQty,
+    };
+    saveCooked(next);
+    set({ cookedInventory: next });
+    return true;
   },
 
   consumeAnyDish: () => {

@@ -64,13 +64,13 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
       className={`absolute z-40 pointer-events-auto -translate-x-1/2 ${isNearTop ? "translate-y-2" : "-translate-y-full"
         }`}
     >
-      <div className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] max-w-[calc(100vw-20px)] sm:max-w-none">
+      <div className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.72),0_5px_0_#241409] dark:shadow-[0_4px_0_#000000] max-w-[calc(100vw-20px)] sm:max-w-none">
         <div
           ref={tailRef}
           style={{ left: "50%" }}
-          className={`absolute -translate-x-1/2 w-3 h-3 bg-[#FDFBF7] dark:bg-[#121216] rotate-45 pointer-events-none transition-[left] duration-75 ${isNearTop
-              ? "-top-2 border-l-2 border-t-2 border-charcoal dark:border-[#232328]"
-              : "-bottom-2 border-r-2 border-b-2 border-charcoal dark:border-[#232328]"
+          className={`absolute -translate-x-1/2 w-3 h-3 bg-[#F5EFE2] dark:bg-[#121216] rotate-45 pointer-events-none transition-[left] duration-75 ${isNearTop
+              ? "-top-2 border-l-2 border-t-2 border-[#3E2411] dark:border-[#4A3728]"
+              : "-bottom-2 border-r-2 border-b-2 border-[#3E2411] dark:border-[#4A3728]"
             }`}
           aria-hidden="true"
         />

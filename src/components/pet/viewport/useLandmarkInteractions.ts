@@ -8,6 +8,8 @@ import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { useJournalStore } from "../../../stores/journalStore";
 import { useMilestoneStore } from "../../../stores/milestoneStore";
 import { domainEvents } from "../../../core/events/domainEvents";
+import { dispatchControlIntent } from "../../../application/services/interactionDispatcher";
+import { triggerJuroDailyRitual } from "../../../application/useCases/dailyRitualTrigger";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import {
   JURO_BED_POS,
@@ -15,7 +17,6 @@ import {
   JURO_BENCH_SLOT_1,
   JURO_SHOP_POS,
   JURO_TRAMPOLINE_POS,
-  clampToCircularWorld,
   getFishingPierTarget,
 } from "../../../engine/world/mapTerrain";
 import type { WalkCommand } from "../../../features/character/JuroModel";
@@ -53,7 +54,7 @@ export function useLandmarkInteractions({
   wakeCooldownUntilRef,
   isNightSleep: _isNightSleep,
   now,
-  onPetClick,
+  onPetClick: _onPetClick,
   setWalkCommand,
   setActiveTray,
   setShowStatDetails,
@@ -98,6 +99,7 @@ export function useLandmarkInteractions({
       sleep();
       soundEffects.playSleep();
       useMilestoneStore.getState().recordActivity("sleep", 1);
+      triggerJuroDailyRitual("sleep");
       domainEvents.emit("pet:slept", { energy: 35 });
       addLog("sleep", "Juro sampai di sofa tidurnya dan mulai tidur lelap.");
       useCaregiverStore.getState().recordAction(
@@ -208,12 +210,8 @@ export function useLandmarkInteractions({
   ]);
 
   const handleBedClick = useCallback(() => {
-    if (currentState === "sleep") {
-      onPetClick();
-    } else {
-      handleToggleSleep();
-    }
-  }, [currentState, onPetClick, handleToggleSleep]);
+    handleToggleSleep();
+  }, [handleToggleSleep]);
 
   const startLandmarkPovTransition = useCallback(
     (kind: "shop" | "mine") => {
@@ -266,9 +264,9 @@ export function useLandmarkInteractions({
           lastZ = cur.z;
           lastProgressAt = nowMs;
         }
-        const isStalled = elapsed >= 1500 && nowMs - lastProgressAt >= 2000;
+        const isStalled = elapsed >= 1200 && nowMs - lastProgressAt >= 1500;
         const isTimedOut = elapsed >= 15000;
-        if ((elapsed >= 450 && dist <= 1.45) || isStalled || isTimedOut) {
+        if ((elapsed >= 380 && dist <= 1.75) || isStalled || isTimedOut) {
           cancelPovTransition();
           navigate(route);
         }
@@ -313,6 +311,7 @@ export function useLandmarkInteractions({
     setIsSittingOnBench(true);
     soundEffects.playPlop();
     useJournalStore.getState().recordProgress("bench", 1);
+    triggerJuroDailyRitual("bench");
     addLog("interaction", "Juro duduk dengan santai di kursi taman sambil menikmati pemandangan.");
     usePetStore.setState((s) => ({
       energy: Math.min(100, s.energy + 10),
@@ -325,24 +324,6 @@ export function useLandmarkInteractions({
       "Bangku Taman"
     );
   }, [addLog, isHeadingToBenchRef]);
-
-  const handleBenchClick = useCallback(() => {
-    setShowStatDetails(false);
-    setActiveTray("none");
-    setIsChatOpen(false);
-    closeJuroMenu();
-    setIsTrampolineMenuOpen(false);
-    setIsPierMenuOpen(false);
-
-    if (isBenchMenuOpen) {
-      soundEffects.playDismiss();
-      setIsBenchMenuOpen(false);
-      return;
-    }
-
-    soundEffects.playPop();
-    setIsBenchMenuOpen(true);
-  }, [isBenchMenuOpen, setShowStatDetails, setActiveTray, setIsChatOpen, closeJuroMenu]);
 
   const handleSitOnBench = useCallback(() => {
     onCancelCustomWalk?.();
@@ -381,14 +362,39 @@ export function useLandmarkInteractions({
     setIsSittingOnBench(false);
     isHeadingToBenchRef.current = false;
     soundEffects.playPlop();
-    setWalkCommand({ x: 6.0, z: 18.2, nonce: Date.now() });
+    setWalkCommand({ x: 3.0, z: 21.1, nonce: Date.now() });
     addLog("interaction", "Juro berdiri dari kursi taman dan kembali menjelajah.");
   }, [addLog, isHeadingToBenchRef, setWalkCommand]);
+
+  const handleBenchClick = useCallback(() => {
+    setShowStatDetails(false);
+    setActiveTray("none");
+    setIsChatOpen(false);
+    closeJuroMenu();
+    setIsTrampolineMenuOpen(false);
+    setIsPierMenuOpen(false);
+    setIsBenchMenuOpen(false);
+
+    if (isSittingOnBench) {
+      handleStandFromBench();
+    } else {
+      handleSitOnBench();
+    }
+  }, [
+    isSittingOnBench,
+    handleStandFromBench,
+    handleSitOnBench,
+    setShowStatDetails,
+    setActiveTray,
+    setIsChatOpen,
+    closeJuroMenu,
+  ]);
 
   const handleTrampolineArrival = useCallback(() => {
     setIsBouncingOnTrampoline(true);
     soundEffects.playBoing();
     useJournalStore.getState().recordProgress("trampoline", 1);
+    triggerJuroDailyRitual("trampoline");
     addLog("play", "Juro sampai di trampolin jamur dan mulai melatih ketangkasannya.");
     usePetStore.setState((s) => ({
       happiness: Math.min(100, s.happiness + 15),
@@ -401,24 +407,6 @@ export function useLandmarkInteractions({
       "Trampolin Jamur"
     );
   }, [addLog]);
-
-  const handleTrampolineClick = useCallback(() => {
-    setShowStatDetails(false);
-    setActiveTray("none");
-    setIsChatOpen(false);
-    closeJuroMenu();
-    setIsBenchMenuOpen(false);
-    setIsPierMenuOpen(false);
-
-    if (isTrampolineMenuOpen) {
-      soundEffects.playDismiss();
-      setIsTrampolineMenuOpen(false);
-      return;
-    }
-
-    soundEffects.playPop();
-    setIsTrampolineMenuOpen(true);
-  }, [isTrampolineMenuOpen, setShowStatDetails, setActiveTray, setIsChatOpen, closeJuroMenu]);
 
   const handleStartBounce = useCallback(() => {
     onCancelCustomWalk?.();
@@ -465,6 +453,30 @@ export function useLandmarkInteractions({
     });
     addLog("interaction", "Juro selesai bermain trampolin dan melangkah kembali ke padang rumput.");
   }, [addLog, isHeadingToTrampolineRef, setWalkCommand]);
+
+  const handleTrampolineClick = useCallback(() => {
+    setShowStatDetails(false);
+    setActiveTray("none");
+    setIsChatOpen(false);
+    closeJuroMenu();
+    setIsBenchMenuOpen(false);
+    setIsPierMenuOpen(false);
+    setIsTrampolineMenuOpen(false);
+
+    if (isBouncingOnTrampoline) {
+      handleStopBounce();
+    } else {
+      handleStartBounce();
+    }
+  }, [
+    isBouncingOnTrampoline,
+    handleStopBounce,
+    handleStartBounce,
+    setShowStatDetails,
+    setActiveTray,
+    setIsChatOpen,
+    closeJuroMenu,
+  ]);
 
   const handleFishingPierClick = useCallback(() => {
     setShowStatDetails(false);
@@ -586,9 +598,13 @@ export function useLandmarkInteractions({
       if (isSittingOnBench) setIsSittingOnBench(false);
       if (isBouncingOnTrampoline) setIsBouncingOnTrampoline(false);
 
-      const { x, z } = clampToCircularWorld(point.x, point.z);
-      soundEffects.playHop();
-      setWalkCommand({ x, z, nonce: Date.now() });
+      dispatchControlIntent(
+        { type: "walk_to_point", x: point.x, z: point.z, source: "ground" },
+        {
+          currentPos: juroWorldPosRef.current,
+          onWalkTo: (x, z, nonce) => setWalkCommand({ x, z, nonce }),
+        }
+      );
     },
     [
       onCancelCustomWalk,
@@ -603,6 +619,7 @@ export function useLandmarkInteractions({
       isHeadingToPierRef,
       isSittingOnBench,
       isBouncingOnTrampoline,
+      juroWorldPosRef,
       setWalkCommand,
     ]
   );

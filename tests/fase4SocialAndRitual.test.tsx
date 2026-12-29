@@ -1,0 +1,277 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import React from "react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, screen, cleanup } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import {
+  getFloraDailyDialogue,
+  getFloraDailyRequest,
+  getKokoDailyNote,
+  getKokoDailyRequest,
+  getVisitorDailyDialogue,
+  resolveVisitorAffinityTier,
+} from "../src/domain/social/npcDailyEngine";
+import {
+  computeNextRitualStreak,
+  getDailyWishForDate,
+  pickRitualReactionSpeech,
+} from "../src/domain/pet/dailyRitualEngine";
+import {
+  fulfillFloraDailyRequest,
+  fulfillKokoDailyRequest,
+  triggerJuroDailyRitual,
+} from "../src/application/useCases/socialRitualUseCases";
+import { useSocialRitualStore } from "../src/stores/socialRitualStore";
+import { useFarmStore } from "../src/stores/farmStore";
+import { useGameStore } from "../src/stores/gameStore";
+import { useCookingStore } from "../src/stores/cookingStore";
+import { useValleyOrderStore } from "../src/stores/valleyOrderStore";
+import { useVisitorStore } from "../src/stores/visitorStore";
+import { usePetStore } from "../src/stores/petStore";
+import { domainEvents } from "../src/core/events/domainEvents";
+import { persistenceService } from "../src/services/persistenceService";
+import { VISITOR_CATALOG } from "../src/data/visitorCatalog";
+import { DEFAULT_CRYSTALS, DEFAULT_FOOD_INVENTORY } from "../src/data/economyCatalog";
+import { getLocalDateKey } from "../src/domain/pet/circadianSchedule";
+import { SeedShopModal } from "../src/components/farm/SeedShopModal";
+import { ShopPage } from "../src/pages/ShopPage";
+import { VisitorTradeModal } from "../src/components/visitors/VisitorTradeModal";
+import { StatBars } from "../src/components/pet/viewport/StatBars";
+
+vi.mock("../src/engine/audio/soundEffects", () => ({
+  soundEffects: {
+    playClick: vi.fn(),
+    playPop: vi.fn(),
+    playDismiss: vi.fn(),
+    playCash: vi.fn(),
+    playError: vi.fn(),
+    playUnlock: vi.fn(),
+    playLevelUp: vi.fn(),
+    playEquip: vi.fn(),
+    playTab: vi.fn(),
+    playToggle: vi.fn(),
+  },
+}));
+
+describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
+  const today = getLocalDateKey();
+
+  beforeEach(() => {
+    localStorage.clear();
+    useSocialRitualStore.getState().resetSocialRitual(today);
+    useFarmStore.getState().resetFarm();
+    useCookingStore.getState().resetCooking();
+    useVisitorStore.getState().resetVisitorTrades();
+    useValleyOrderStore.getState().resetOrders(today);
+    useGameStore.setState({
+      coins: 100,
+      crystals: { ...DEFAULT_CRYSTALS },
+      caughtFish: {},
+      foodInventory: { ...DEFAULT_FOOD_INVENTORY },
+      warungLevel: 1,
+    });
+    usePetStore.setState({
+      level: 3,
+      xp: 0,
+      xpToNextLevel: 100,
+      affection: 50,
+      hunger: 70,
+      energy: 75,
+      happiness: 80,
+      cleanliness: 80,
+      currentState: "idle",
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    domainEvents.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("rotates Bibi Flora dialogue deterministically and fulfills daily crop request without X/Y ratios", () => {
+    const req = getFloraDailyRequest(today);
+    expect(getFloraDailyDialogue(today)).toBe(getFloraDailyDialogue(today));
+
+    const { unmount } = render(<SeedShopModal isOpen={true} onClose={vi.fn()} />);
+    expect(screen.getByText(getFloraDailyDialogue(today))).toBeTruthy();
+    expect(screen.getByRole("button", { name: `Kurang ${req.qty}` })).toBeTruthy();
+    expect(document.body.textContent ?? "").not.toMatch(/\d+\s*\/\s*\d+/);
+    unmount();
+
+    // Provide enough harvested crop of the requested seed
+    useFarmStore.setState((s) => ({
+      cropInventory: {
+        ...s.cropInventory,
+        [`${req.seedId}:normal`]: {
+          key: `${req.seedId}:normal`,
+          seedId: req.seedId,
+          mutation: "normal",
+          count: req.qty,
+        },
+      },
+    }));
+
+    const prevBonusSeed = useFarmStore.getState().seedInventory[req.bonusSeedId] ?? 0;
+    const res = fulfillFloraDailyRequest(today);
+    expect(res.ok).toBe(true);
+    expect(res.coinsEarned).toBe(req.rewardCoins);
+    expect(res.valleyPointsEarned).toBe(req.rewardValleyPoints);
+    expect(useGameStore.getState().coins).toBe(100 + req.rewardCoins);
+    expect(useValleyOrderStore.getState().valleyPoints).toBe(req.rewardValleyPoints);
+    expect(useFarmStore.getState().seedInventory[req.bonusSeedId]).toBe(
+      prevBonusSeed + req.bonusSeedQty
+    );
+
+    // Cannot fulfill twice on the same day
+    expect(fulfillFloraDailyRequest(today).ok).toBe(false);
+  });
+
+  it("renders Pak Koko daily request in ShopPage while preserving greeting and fulfilling supply reward", () => {
+    const req = getKokoDailyRequest(today);
+
+    render(
+      <MemoryRouter initialEntries={["/shop"]}>
+        <ShopPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("Pak Koko · Penjaga Warung")).toBeTruthy();
+    expect(
+      screen.getByText("Silakan pilih camilan hangat untuk menjaga energi Juro.")
+    ).toBeTruthy();
+    expect(screen.getByText(getKokoDailyNote(today))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Pesanan$/i })).toBeNull();
+
+    // Stock the exact requested item
+    if (req.itemKind === "dish") {
+      useCookingStore.setState((s) => ({
+        cookedInventory: { ...s.cookedInventory, [req.itemId]: req.qty },
+      }));
+    } else if (req.itemKind === "fish") {
+      useGameStore.setState({
+        caughtFish: { [req.itemId]: { count: req.qty, bestWeight: 1.4 } },
+      });
+    } else {
+      useGameStore.setState((s) => ({
+        crystals: { ...s.crystals, [req.itemId]: req.qty },
+      }));
+    }
+
+    const prevFood = useGameStore.getState().foodInventory[req.bonusFoodId] ?? 0;
+    const res = fulfillKokoDailyRequest(today);
+    expect(res.ok).toBe(true);
+    expect(useGameStore.getState().coins).toBe(100 + req.rewardCoins);
+    expect(useValleyOrderStore.getState().valleyPoints).toBe(req.rewardValleyPoints);
+    expect(useGameStore.getState().foodInventory[req.bonusFoodId]).toBe(
+      prevFood + req.bonusFoodQty
+    );
+  });
+
+  it("displays visitor daily dialogue and affinity tier while granting bonus coins and valley points on trade", () => {
+    const fox = VISITOR_CATALOG.find((v) => v.id === "lantern-fox")!;
+    expect(resolveVisitorAffinityTier(0).title).toBe("Tamu Baru");
+    expect(resolveVisitorAffinityTier(1).title).toBe("Kenalan Lembah");
+    expect(resolveVisitorAffinityTier(3).title).toBe("Sahabat Lembah");
+    expect(resolveVisitorAffinityTier(6).title).toBe("Mitra Setia");
+
+    useSocialRitualStore.setState((s) => ({
+      visitorAffinity: { ...s.visitorAffinity, "lantern-fox": 1 },
+    }));
+
+    const { unmount } = render(<VisitorTradeModal visitor={fox} onClose={vi.fn()} />);
+    expect(screen.getByText("Kenalan Lembah")).toBeTruthy();
+    expect(screen.getByText(getVisitorDailyDialogue("lantern-fox", today, false))).toBeTruthy();
+    unmount();
+
+    useGameStore.setState({
+      caughtFish: { "koi-mistis": { count: 1, bestWeight: 3.2 } },
+    });
+
+    const ok = useVisitorStore.getState().tradeWithVisitor(fox, today);
+    expect(ok).toBe(true);
+    expect(useGameStore.getState().crystals.diamond).toBe(fox.rewardDiamonds);
+    expect(useGameStore.getState().coins).toBe(125); // 100 base + 25 Kenalan Lembah bonus
+    expect(useValleyOrderStore.getState().valleyPoints).toBe(15);
+    expect(useSocialRitualStore.getState().getVisitorAffinityCount("lantern-fox")).toBe(2);
+  });
+
+  it("tracks Juro daily rituals, wish speech by level, streak, StatBars UI, export/import, and pairing merge", async () => {
+    const wish = getDailyWishForDate(today);
+    const spokenLines: string[] = [];
+    const unsub = domainEvents.on("pet:ritual_speech", ({ text }) => spokenLines.push(text));
+
+    expect(pickRitualReactionSpeech(wish, 2)).toBe(wish.speechEarly);
+    expect(pickRitualReactionSpeech(wish, 7)).toBe(wish.speechMid);
+    expect(pickRitualReactionSpeech(wish, 12)).toBe(wish.speechMature);
+    expect(computeNextRitualStreak(2, "2026-12-28", "2026-12-29")).toBe(3);
+    expect(computeNextRitualStreak(4, "2026-12-20", "2026-12-29")).toBe(1);
+
+    // Complete all 3 ritual pillars + today's wish
+    triggerJuroDailyRitual("feed", today);
+    triggerJuroDailyRitual("bath", today);
+    triggerJuroDailyRitual("play", today);
+    if (!useSocialRitualStore.getState().wishCompleted) {
+      triggerJuroDailyRitual(wish.trigger, today);
+    }
+
+    unsub();
+
+    const state = useSocialRitualStore.getState();
+    expect(state.completedSteps.sort()).toEqual(["bond", "fresh", "meal"]);
+    expect(state.wishCompleted).toBe(true);
+    expect(state.ritualStreak).toBe(1);
+    expect(spokenLines).toEqual([wish.speechEarly]);
+    expect(useGameStore.getState().coins).toBeGreaterThan(100);
+
+    // Verify StatBars popover renders Ritme Harian cleanly with zero .rotate-45 and zero X/Y ratios
+    const { container } = render(
+      <MemoryRouter>
+        <StatBars
+          name="Juro"
+          level={3}
+          hunger={80}
+          energy={80}
+          happiness={80}
+          cleanliness={80}
+          currentState="idle"
+          showStatDetails={true}
+          onToggleStatDetails={vi.fn()}
+          onOpenTray={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText("Ritme Harian")).toBeTruthy();
+    expect(screen.getByText("Hari ke-1")).toBeTruthy();
+    expect(screen.getByText("Terpenuhi")).toBeTruthy();
+    expect(container.querySelector(".rotate-45")).toBeNull();
+    expect(container.textContent ?? "").not.toMatch(/\d+\s*\/\s*\d+/);
+
+    // Verify Pairing monotonic merge
+    useSocialRitualStore.getState().mergeRemoteSocialRitual({
+      dateKey: today,
+      completedSteps: ["meal"],
+      wishCompleted: false,
+      allStepsBonusGranted: false,
+      ritualStreak: 5,
+      lastFullRitualDate: today,
+      completedNpcRequests: [`${today}:flora`],
+      visitorAffinity: { "lantern-fox": 4, "season-traveler": 2 },
+    });
+    expect(useSocialRitualStore.getState().ritualStreak).toBe(5);
+    expect(useSocialRitualStore.getState().completedNpcRequests).toContain(`${today}:flora`);
+    expect(useSocialRitualStore.getState().getVisitorAffinityCount("lantern-fox")).toBe(4);
+
+    // Verify export/import roundtrip
+    const exported = await persistenceService.exportSaveFile();
+    await persistenceService.resetAll();
+    expect(useSocialRitualStore.getState().ritualStreak).toBe(0);
+
+    const importedOk = await persistenceService.importSaveFile(exported);
+    expect(importedOk).toBe(true);
+    expect(useSocialRitualStore.getState().ritualStreak).toBe(5);
+    expect(useSocialRitualStore.getState().getVisitorAffinityCount("lantern-fox")).toBe(4);
+    expect(useSocialRitualStore.getState().hasCompletedNpcRequest("flora", today)).toBe(true);
+  });
+});

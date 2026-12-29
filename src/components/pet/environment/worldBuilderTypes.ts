@@ -75,6 +75,7 @@ export interface WorldBuildOptions {
   maxPointLights?: number;
   rainCount?: number;
   isSnowWorld?: boolean;
+  warungLevel?: number;
 }
 
 export interface PointLightCandidate {
@@ -88,6 +89,7 @@ export interface WorldBuildContext {
   textures: PixelTextureSet;
   shadowsEnabled: boolean;
   maxPointLights: number;
+  warungLevel: number;
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T;
   trackMat: <T extends THREE.Material>(m: T) => T;
   trackTex: <T extends THREE.Texture>(t: T) => T;
@@ -119,7 +121,8 @@ export function createWorldBuildContext(
   scene: THREE.Group,
   textures: PixelTextureSet,
   shadowsEnabled: boolean,
-  maxPointLights: number
+  maxPointLights: number,
+  warungLevel = 1
 ): WorldBuildContext {
   const disposables: Array<{ dispose: () => void }> = [];
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
@@ -203,6 +206,7 @@ export function createWorldBuildContext(
     textures,
     shadowsEnabled,
     maxPointLights,
+    warungLevel,
     trackGeo,
     trackMat,
     trackTex,

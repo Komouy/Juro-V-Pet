@@ -1,5 +1,7 @@
 import type { CrystalId } from "../data/economyCatalog";
 import type { MilestoneCategoryId } from "../data/valleyMilestonesCatalog";
+import type { ValleyOrderPersistedState } from "../domain/economy/valleyOrders";
+import type { DailyRitualPersistedState } from "../domain/pet/dailyRitualEngine";
 import type { PetMemoryItem } from "../services/petMemoryService";
 
 /**
@@ -80,9 +82,14 @@ export interface SharedJuroState {
   crystals?: Record<CrystalId, number>;
   caughtFish?: Record<string, { count: number; bestWeight: number }>;
   pickaxeLevel?: number;
+  warungLevel?: number;
   deepestFloor?: number;
   foodInventory?: Record<string, number>;
+  potionInventory?: Record<string, number>;
   ownedToys?: string[];
+  valleyOrders?: ValleyOrderPersistedState;
+  claimedMilestoneTiers?: string[];
+  socialRitual?: DailyRitualPersistedState;
   memories?: PetMemoryItem[];
   lastUpdated: number;
   updatedByCaregiverId?: string;
@@ -115,6 +122,9 @@ export interface PartnerPetState {
   position?: { x: number; y: number; z: number };
   walkTarget?: { x: number; z: number };
   yaw?: number;
+  isFishing?: boolean;
+  isSittingOnBench?: boolean;
+  isBouncingOnTrampoline?: boolean;
   milestoneCounters?: Partial<Record<MilestoneCategoryId, number>>;
   lastUpdated: number;
 }

@@ -1,9 +1,17 @@
-import { describe, it, expect, beforeEach } from "vitest";
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
 import { VALLEY_TOUR_STEPS } from "../src/data/valleyTourSteps";
+import { ValleyTourHUD } from "../src/components/pet/viewport/ValleyTourHUD";
 import { ISLAND_RADIUS } from "../src/engine/world/mapTerrain";
 import { useUIStore } from "../src/stores/uiStore";
 
 describe("Valley Guided Tour", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
     useUIStore.setState({
       hasSeenValleyTour: false,
@@ -12,13 +20,27 @@ describe("Valley Guided Tour", () => {
     });
   });
 
-  it("covers all 7 core landmarks inside the playable island radius", () => {
+  it("covers all core HUD, 3D landmarks, and object UI steps inside the playable island radius", () => {
     const ids = VALLEY_TOUR_STEPS.map((s) => s.id);
-    expect(ids).toEqual(["bed", "trampoline", "campfire", "farm", "shop", "fishing", "mine"]);
+    expect(ids).toEqual([
+      "ui_hud",
+      "bed",
+      "trampoline",
+      "overlook",
+      "campfire",
+      "farm",
+      "bibi_flora",
+      "notice_board",
+      "shop",
+      "fishing",
+      "mine",
+      "visitors",
+    ]);
 
     for (const step of VALLEY_TOUR_STEPS) {
       const dist = Math.hypot(step.targetPos[0], step.targetPos[2]);
       expect(dist).toBeLessThan(ISLAND_RADIUS);
+      expect(step.hint.trim().length).toBeGreaterThan(15);
     }
   });
 
@@ -40,5 +62,27 @@ describe("Valley Guided Tour", () => {
     expect(useUIStore.getState().isValleyTourActive).toBe(false);
     expect(useUIStore.getState().hasSeenValleyTour).toBe(true);
     expect(useUIStore.getState().valleyTourStep).toBe(0);
+  });
+
+  it("renders ValleyTourHUD with miniature visual UI preview and without X/Y ratio counters", () => {
+    const mineIdx = VALLEY_TOUR_STEPS.findIndex((s) => s.id === "mine");
+    render(
+      React.createElement(ValleyTourHUD, {
+        stepIndex: mineIdx,
+        onPrev: vi.fn(),
+        onNext: vi.fn(),
+        onSkip: vi.fn(),
+      })
+    );
+
+    const mineStep = VALLEY_TOUR_STEPS[mineIdx];
+    expect(screen.getByText(mineStep.title)).toBeTruthy();
+    expect(screen.getByText(mineStep.hint)).toBeTruthy();
+    expect(screen.getByTestId("valley-tour-preview")).toBeTruthy();
+    expect(screen.getByText(/^Stamina$/i)).toBeTruthy();
+    expect(screen.queryByText(/Pratinjau/i)).toBeNull();
+    expect(
+      screen.queryByText(new RegExp(`^${VALLEY_TOUR_STEPS.length}/${VALLEY_TOUR_STEPS.length}$`))
+    ).toBeNull();
   });
 });

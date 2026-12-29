@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { RpgCloseIcon, RpgCoinIcon, RpgFishIcon, RpgResetIcon } from "../ui/JuroRpgIcons";
+import { RpgCloseIcon, RpgCoinIcon, RpgFishIcon, RpgGemIcon, RpgResetIcon } from "../ui/JuroRpgIcons";
 import {
   rollFishWeight,
   type FishSpecies,
@@ -13,7 +13,6 @@ import {
   computeFishingRewards,
   createFishingSimulation,
   getCastZone,
-  getCastZoneLabel,
   isCastOvercast,
   isCastSweetSpot,
   resolveCastPower,
@@ -69,7 +68,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 }) => {
   const [stage, setStage] = useState<FishingStage>("ready");
   const [castPower, setCastPower] = useState<number>(0);
-  const [activeCastZone, setActiveCastZone] = useState<CastZone>("medium");
   const [streak, setStreak] = useState<number>(0);
   const [nibbleActive, setNibbleActive] = useState<boolean>(false);
   const [biteRemainingRatio, setBiteRemainingRatio] = useState<number>(1);
@@ -180,7 +178,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 
       const zone = getCastZone(power);
       activeCastZoneRef.current = zone;
-      setActiveCastZone(zone);
       castPowerRef.current = power;
       setCastPower(power);
       soundEffects.playFishCast();
@@ -338,9 +335,14 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       if (bonusCoins > 0) {
         useGameStore.getState().addCoins(bonusCoins, true);
       }
-      if (rewards.treasureLoot?.diamondAwarded) {
-        useGameStore.getState().addCrystal("diamond", 1);
-        useMilestoneStore.getState().recordActivity("crystal", 1);
+      if (rewards.treasureLoot) {
+        const { crystalReward, diamondAwarded } = rewards.treasureLoot;
+        useGameStore.getState().addCrystal(crystalReward.id, crystalReward.amount);
+        useMilestoneStore.getState().recordActivity("crystal", crystalReward.amount);
+        if (diamondAwarded) {
+          useGameStore.getState().addCrystal("diamond", 1);
+          useMilestoneStore.getState().recordActivity("crystal", 1);
+        }
       }
 
       useJournalStore.getState().recordProgress("fishing", 1, fish.id);
@@ -354,9 +356,9 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       });
 
       const treasureNote = rewards.treasureLoot
-        ? rewards.treasureLoot.diamondAwarded
-          ? ` serta menemukan Peti Harta (+${rewards.treasureLoot.coins} koin, +1 Berlian)`
-          : ` serta menemukan Peti Harta (+${rewards.treasureLoot.coins} koin)`
+        ? ` serta menemukan Peti Harta (+${rewards.treasureLoot.coins} koin, +${rewards.treasureLoot.crystalReward.amount} ${rewards.treasureLoot.crystalReward.label}${
+            rewards.treasureLoot.diamondAwarded ? ", +1 Berlian" : ""
+          })`
         : "";
       const logText = `Berhasil memancing ${fish.name} (${weight.toFixed(1)} kg)${treasureNote} di Dermaga Sungai.`;
       useGameStore.getState().addLog("interaction", logText);
@@ -681,76 +683,44 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       data-testid="fishing-overlay"
       data-fishing-stage={stage}
     >
-      {/* STAGE: READY & CHARGING — Compact Launch Card with Hold-to-Charge Cast Power */}
+      {/* STAGE: READY & CHARGING — Ultra-Compact Cast Bar + Hold Button */}
       {(stage === "ready" || stage === "charging") && (
         <div
-          className={`pointer-events-auto absolute ${bottomAnchorClass} left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[304px]`}
+          className={`pointer-events-auto absolute ${bottomAnchorClass} left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[260px]`}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div className="rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] p-3.5 flex flex-col gap-3">
+          <div className="rounded-[6px] bg-[#FDFBF7]/95 dark:bg-[#121216]/95 border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] p-2.5 flex flex-col gap-2">
             <div className="w-full flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <RpgFishIcon size={16} />
-                <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white whitespace-nowrap">
-                  Pemancingan
-                </span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <RpgFishIcon size={14} />
                 {streak > 0 && (
                   <span className="font-mono-hud text-[11px] font-bold text-juro-orange whitespace-nowrap">
-                    · Rentetan {streak}
+                    x{streak}
                   </span>
                 )}
               </div>
               <button
                 type="button"
                 onClick={handleClose}
-                className="p-1 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+                className="p-0.5 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
                 aria-label="Tutup dermaga"
               >
-                <RpgCloseIcon size={14} />
+                <RpgCloseIcon size={13} />
               </button>
             </div>
 
             {/* Cast Depth Power Meter */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold">
-                <span
-                  className={
-                    isCastSweet
-                      ? "text-emerald-700 dark:text-emerald-400 font-bold"
-                      : isCastOver
-                      ? "text-rose-600 dark:text-rose-400 font-bold"
-                      : "text-neutral-600 dark:text-neutral-400"
-                  }
-                >
-                  {stage === "charging"
-                    ? isCastOver
-                      ? "Kelewat Batas"
-                      : getCastZoneLabel(castZonePreview)
-                    : "Tahan untuk Arus Dalam"}
-                </span>
-                <span
-                  className={`font-mono-hud font-bold tabular-nums ${
-                    isCastSweet
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : isCastOver
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-charcoal dark:text-neutral-200"
-                  }`}
-                >
-                  {stage === "charging" ? `${castPowerPct}%` : "Tahan / Spasi"}
-                </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-label="Kekuatan lemparan kail"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={castPowerPct}
-                data-testid="fishing-cast-meter"
-                data-cast-zone={stage === "charging" ? castZonePreview : "idle"}
-                data-cast-sweet={isCastSweet ? "true" : "false"}
-                className="relative h-4 w-full rounded-[3px] bg-[#E5DEC9] dark:bg-[#1F1F24] border-2 border-charcoal overflow-hidden"
-              >
+            <div
+              role="progressbar"
+              aria-label="Kekuatan lemparan kail"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={castPowerPct}
+              data-testid="fishing-cast-meter"
+              data-cast-zone={stage === "charging" ? castZonePreview : "idle"}
+              data-cast-sweet={isCastSweet ? "true" : "false"}
+              className="relative h-4 w-full rounded-[3px] bg-[#E5DEC9] dark:bg-[#1F1F24] border-2 border-charcoal overflow-hidden"
+            >
                 {/* Medium Zone Marker Divider */}
                 <div
                   aria-hidden="true"
@@ -801,7 +771,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                   />
                 )}
               </div>
-            </div>
 
             <button
               type="button"
@@ -818,7 +787,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 beginCastCharge("pointer", e.pointerId);
               }}
               onPointerUp={(e) => {
-                e.stopPropagation();
                 try {
                   if (e.currentTarget.hasPointerCapture(e.pointerId)) {
                     e.currentTarget.releasePointerCapture(e.pointerId);
@@ -829,7 +797,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 releaseCastCharge("pointer", e.pointerId);
               }}
               onPointerCancel={(e) => {
-                e.stopPropagation();
                 releaseCastCharge("pointer", e.pointerId);
               }}
               onClick={(e) => {
@@ -877,28 +844,13 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             biteRemainingRatio={biteRemainingRatio}
           />
 
-          <div className="mt-2 flex flex-col items-center gap-0.5 text-center">
-            <span className="font-sans text-xs font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              {stage === "bite"
-                ? "Ketuk sekarang!"
-                : nibbleActive
-                ? "Riak kecil..."
-                : getCastZoneLabel(activeCastZone)}
-            </span>
-          </div>
-
-          {/* Discrete cancel button in bottom corner so player is never trapped waiting */}
-          <button
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              resetToReady();
-            }}
-            className={`pointer-events-auto absolute ${bottomAnchorClass} right-4 px-3 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white cursor-pointer`}
-          >
-            Tarik
-          </button>
+          {(stage === "bite" || nibbleActive) && (
+            <div className="mt-2 flex flex-col items-center gap-0.5 text-center">
+              <span className="font-sans text-xs font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                {stage === "bite" ? "Ketuk sekarang!" : "Riak kecil..."}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -909,8 +861,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             e.stopPropagation();
             isPressingRef.current = true;
           }}
-          onPointerUp={(e) => {
-            e.stopPropagation();
+          onPointerUp={() => {
             isPressingRef.current = false;
           }}
           onPointerCancel={() => {
@@ -923,15 +874,11 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         >
           {/* Floating Treasure Captured Callout (clean unboxed text with crisp outline shadow) */}
           <div className="h-6 mb-1.5 flex items-center justify-center pointer-events-none">
-            {treasureNotice ? (
+            {treasureNotice && (
               <span className="font-sans text-xs font-extrabold uppercase text-[#FEF08A] drop-shadow-[0_2px_0_#18181B]">
                 Peti Harta Didapat!
               </span>
-            ) : simView.isPerfect ? (
-              <span className="font-sans text-[11px] font-bold uppercase text-white/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                {getCastZoneLabel(activeCastZone)}
-              </span>
-            ) : null}
+            )}
           </div>
 
           {/* Warm Wood & Parchment Tackle Case Frame */}
@@ -1038,31 +985,29 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               </div>
             </div>
           </div>
-
-          {/* Flat borderless inline control hint */}
-          <p className="mt-2.5 font-sans text-[11px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] pointer-events-none">
-            Tahan layar atau Spasi untuk mengangkat bar
-          </p>
         </div>
       )}
 
-      {/* STAGE: CAUGHT — Crisp Catch Summary with Streak, Record & Treasure Loot */}
+      {/* STAGE: CAUGHT — Tactile Wooden Tackle Catch Summary */}
       {stage === "caught" && (
-        <div className="h-full w-full flex items-center justify-center p-4 pointer-events-none">
+        <div className="h-full w-full flex items-center justify-center p-4 pointer-events-none animate-fade-in">
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full max-w-[324px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
+            className="ui-wood-shell pointer-events-auto w-full max-w-[330px] rounded-[14px] p-1.5 animate-scale-up"
           >
+            <div className="ui-parchment-well rounded-[10px] p-4 flex flex-col items-center text-center gap-3">
             <div className="flex items-center gap-2">
               <RarityStars rarity={activeFish.rarity} size="md" />
               {isNewRecord && (
-                <span className="font-sans text-[11px] font-bold uppercase text-juro-orange">
+                <span className="animate-ui-stamp font-sans text-[11px] font-bold uppercase text-juro-orange">
                   Rekor Baru
                 </span>
               )}
             </div>
 
-            <FishIllustration fishId={activeFish.id} size={58} />
+            <div className="animate-ui-bob">
+              <FishIllustration fishId={activeFish.id} size={58} />
+            </div>
 
             <div className="space-y-1">
               <h3 className="font-sans text-sm font-bold text-charcoal dark:text-white">
@@ -1092,28 +1037,23 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               </div>
 
               {/* Clean unboxed bonus summary line */}
-              {lastRewards && (
+              {lastRewards && lastRewards.perfectBonusXp > 0 && (
                 <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">
-                  {lastRewards.perfectBonusXp > 0 && (
-                    <span className="text-emerald-700 dark:text-emerald-400">Sempurna</span>
-                  )}
-                  {lastRewards.deepCastBonusXp > 0 && <span>Arus Dalam</span>}
-                  {streak >= 2 && (
-                    <span className="text-juro-orange">
-                      Rentetan {streak}
-                      {lastRewards.streakBonusCoins > 0 ? ` (+${lastRewards.streakBonusCoins})` : ""}
-                    </span>
-                  )}
+                  <span className="text-emerald-700 dark:text-emerald-400">Sempurna</span>
                 </div>
               )}
             </div>
 
             {/* Bonus Treasure Chest Loot Row */}
             {lastRewards?.treasureLoot && (
-              <div className="w-full pt-2 border-t border-dashed border-charcoal/20 dark:border-neutral-700 flex items-center justify-center gap-2 text-xs font-bold text-charcoal dark:text-neutral-100">
+              <div className="w-full pt-2 border-t border-charcoal/20 dark:border-neutral-700 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-bold text-charcoal dark:text-neutral-100">
                 <TreasureChestSvg size={18} captured />
                 <span className="font-mono-hud text-amber-700 dark:text-amber-400">
                   +{lastRewards.treasureLoot.coins} koin
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono-hud text-purple-700 dark:text-purple-300">
+                  · <RpgGemIcon size={13} /> +{lastRewards.treasureLoot.crystalReward.amount}{" "}
+                  {lastRewards.treasureLoot.crystalReward.label}
                 </span>
                 {lastRewards.treasureLoot.diamondAwarded && (
                   <span className="inline-flex items-center gap-1 font-mono-hud text-sky-600 dark:text-sky-400">
@@ -1160,17 +1100,19 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 <span>Selesai</span>
               </button>
             </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* STAGE: MISSED — Compact Retry Prompt */}
+      {/* STAGE: MISSED — Compact Wooden Tackle Prompt */}
       {stage === "missed" && (
-        <div className="h-full w-full flex items-center justify-center p-4 pointer-events-none">
+        <div className="h-full w-full flex items-center justify-center p-4 pointer-events-none animate-fade-in">
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full max-w-[290px] rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_6px_0_#18181B] p-4 flex flex-col items-center text-center gap-3"
+            className="ui-wood-shell pointer-events-auto w-full max-w-[300px] rounded-[14px] p-1.5 animate-scale-up"
           >
+            <div className="ui-parchment-well rounded-[10px] p-4 flex flex-col items-center text-center gap-3">
             <h3 className="font-sans text-xs font-bold uppercase text-rose-700 dark:text-rose-300">
               {missTitle}
             </h3>
@@ -1191,6 +1133,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               >
                 <span>Tutup</span>
               </button>
+            </div>
             </div>
           </div>
         </div>

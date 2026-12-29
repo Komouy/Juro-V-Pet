@@ -22,7 +22,6 @@ import {
   RpgPlayIcon,
   RpgResetIcon,
   RpgShareIcon,
-  RpgSlidersIcon,
   RpgUploadIcon,
   RpgUserIcon,
 } from "../components/ui/JuroRpgIcons";
@@ -31,9 +30,7 @@ export const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
   const { name } = usePetStore();
   const {
-    soundEnabled,
     actionMenuStyle,
-    toggleSound,
     setActionMenuStyle,
   } = useUIStore();
   const [draftName, setDraftName] = useState<string | null>(null);
@@ -177,10 +174,12 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3.5 flex items-center justify-between gap-3">
-        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <RpgGearIcon size={19} />
+    <section className="w-full space-y-4">
+      <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
+          <span className="w-8 h-8 rounded-[7px] bg-[#5B3618] border-2 border-[#3E2411] flex items-center justify-center shrink-0">
+            <RpgGearIcon size={18} />
+          </span>
           <span>Pengaturan</span>
         </h1>
         <button
@@ -189,7 +188,7 @@ export const SettingsPage: React.FC = () => {
             soundEffects.playDismiss();
             navigate("/");
           }}
-          className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+          className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
           aria-label="Tutup dan kembali ke Home"
           title="Kembali ke Home"
         >
@@ -197,7 +196,7 @@ export const SettingsPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
+      <div className="px-4 sm:px-6 pb-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
         {/* Column 1: Profil & Perawat + Aplikasi Android */}
         <div className="space-y-3.5">
           {/* Profil & Perawat (2P Pairing & Buku Harian) */}
@@ -215,7 +214,7 @@ export const SettingsPage: React.FC = () => {
                 </h2>
               </div>
 
-              <div className="pt-3 border-t-2 border-dashed border-charcoal/15">
+              <div className="pt-3 border-t-2 border-[#8B5A2B]/20">
                 <div className="font-mono-hud flex items-center gap-2 text-xs text-neutral-500">
                   <span>Juro-Virtual-Pet.apk</span>
                   <span>·</span>
@@ -231,7 +230,7 @@ export const SettingsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 flex flex-wrap items-center gap-2">
+            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 flex flex-wrap items-center gap-2">
               <Button
                 label="Unduh APK"
                 icon={RpgDownloadIcon}
@@ -250,7 +249,7 @@ export const SettingsPage: React.FC = () => {
           </Card>
         </div>
 
-        {/* Column 2: Nama Juro + Suara + Gaya Menu Interaksi + Notifikasi + Cadangan Data */}
+        {/* Column 2: Nama Juro + Gaya Menu Interaksi + Notifikasi + Cadangan Data */}
         <div className="space-y-3.5">
           {/* Pet Name */}
           <Card shadowOffset="sm" className="p-4">
@@ -276,22 +275,6 @@ export const SettingsPage: React.FC = () => {
                 disabled={!canSaveName && !savedSuccess}
               />
             </form>
-          </Card>
-
-          {/* Preferences */}
-          <Card shadowOffset="sm" className="p-4">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal mb-3.5 flex items-center gap-2">
-              <RpgSlidersIcon size={17} />
-              <span>Suara</span>
-            </h2>
-
-            <div className="space-y-4">
-              <PixelSwitch
-                label="Efek Suara"
-                checked={soundEnabled}
-                onChange={toggleSound}
-              />
-            </div>
           </Card>
 
           {/* Interaction Style */}
@@ -362,7 +345,7 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 space-y-1.5">
+            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 space-y-1.5">
               <PixelSwitch
                 label="Pengingat"
                 checked={notifEnabled}
@@ -403,7 +386,7 @@ export const SettingsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-semibold text-charcoal flex items-center gap-1.5">
                 <RpgPlayIcon size={15} />
                 <span>Animasi Pembuka</span>
@@ -430,7 +413,7 @@ export const SettingsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-semibold text-rose-600 flex items-center gap-1.5">
                 <RpgResetIcon size={14} />
                 <span>Reset Progres</span>

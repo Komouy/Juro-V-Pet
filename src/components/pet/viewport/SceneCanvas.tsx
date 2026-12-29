@@ -70,6 +70,7 @@ interface SceneCanvasProps {
   partnerPet: PartnerPetState | null;
   onOpenShop: () => void;
   onOpenMine: () => void;
+  onOpenNoticeBoard?: () => void;
   isCampfireMenuOpen?: boolean;
   onOpenCampfire?: () => void;
   onStartCampfire?: () => void;
@@ -305,6 +306,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   partnerPet,
   onOpenShop,
   onOpenMine,
+  onOpenNoticeBoard,
   isCampfireMenuOpen = false,
   onOpenCampfire,
   onStartCampfire,
@@ -560,6 +562,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           introProgressRef={introProgressRef}
           onOpenShop={isIntroPlaying ? undefined : onOpenShop}
           onOpenMine={isIntroPlaying ? undefined : onOpenMine}
+          onOpenNoticeBoard={isIntroPlaying ? undefined : onOpenNoticeBoard}
           isCampfireMenuOpen={!isIntroPlaying && isCampfireMenuOpen}
           onOpenCampfire={isIntroPlaying ? undefined : onOpenCampfire}
           onStartCampfire={onStartCampfire}
@@ -675,6 +678,9 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
                 partnerName={activePartnerPet.name}
                 caregiverName={activePartnerPet.ownerName}
                 showCaregiverNameplate={isPaired}
+                isFishingOnPier={Boolean(activePartnerPet.isFishing)}
+                isSittingOnBench={Boolean(activePartnerPet.isSittingOnBench)}
+                isBouncingOnTrampoline={Boolean(activePartnerPet.isBouncingOnTrampoline)}
                 isRaining={isRaining}
                 sphereSegments={graphicsProfile.juroSphereSegs}
                 usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}

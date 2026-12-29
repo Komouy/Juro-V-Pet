@@ -18,6 +18,7 @@ import {
   parseStrictPositiveInt,
   toPositiveInt,
 } from "../../domain/validators/economyValidators";
+import { getEffectiveCrystalSellPrice } from "../../domain/economy/warungUpgrades";
 import { emitCoinEarned, type GameSliceCreator, type MiningSlice } from "./types";
 
 export const createMiningSlice: GameSliceCreator<MiningSlice> = (set, get) => ({
@@ -42,6 +43,20 @@ export const createMiningSlice: GameSliceCreator<MiningSlice> = (set, get) => ({
     }));
   },
 
+  consumeCrystal: (id, amount = 1) => {
+    const qty = parseStrictPositiveInt(amount);
+    if (qty === null) return false;
+    const owned = get().crystals[id] ?? 0;
+    if (owned < qty) return false;
+    set((s) => ({
+      crystals: {
+        ...s.crystals,
+        [id]: Math.max(0, (s.crystals[id] ?? 0) - qty),
+      },
+    }));
+    return true;
+  },
+
   sellCrystal: (id, amount = 1) => {
     const requested = toPositiveInt(amount);
     if (requested <= 0) return 0;
@@ -52,7 +67,8 @@ export const createMiningSlice: GameSliceCreator<MiningSlice> = (set, get) => ({
     if (sellQty <= 0) return 0;
 
     const crystal = getCrystalById(id);
-    const earned = sellQty * crystal.sellPrice;
+    const unitPrice = getEffectiveCrystalSellPrice(id, crystal.sellPrice, state.warungLevel);
+    const earned = sellQty * unitPrice;
 
     set((s) => ({
       coins: s.coins + earned,
@@ -71,15 +87,19 @@ export const createMiningSlice: GameSliceCreator<MiningSlice> = (set, get) => ({
     let totalEarned = 0;
 
     for (const c of CRYSTAL_CATALOG) {
+      if (c.id === "diamond") continue;
       const qty = state.crystals[c.id] ?? 0;
-      totalEarned += qty * c.sellPrice;
+      totalEarned += qty * getEffectiveCrystalSellPrice(c.id, c.sellPrice, state.warungLevel);
     }
 
     if (totalEarned <= 0) return 0;
 
     set((s) => ({
       coins: s.coins + totalEarned,
-      crystals: { ...DEFAULT_CRYSTALS },
+      crystals: {
+        ...DEFAULT_CRYSTALS,
+        diamond: s.crystals.diamond ?? 0,
+      },
     }));
 
     emitCoinEarned(totalEarned);

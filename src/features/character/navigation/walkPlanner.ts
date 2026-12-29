@@ -254,7 +254,7 @@ export function checkLandmarkArrivals({
       spring.position.x - targetBench.x,
       spring.position.z - targetBench.z
     );
-    if (distToBench < 0.35) {
+    if (distToBench < 0.65) {
       jumpRef.current.active = false;
       spring.position.x = targetBench.x;
       spring.position.z = targetBench.z;
@@ -371,8 +371,14 @@ export function resolveLandmarkSurfaceY(
   const isBouncingOnTrampolineNear =
     isBouncingOnTrampoline &&
     Math.hypot(x - JURO_TRAMPOLINE_POS.x, z - JURO_TRAMPOLINE_POS.z) < 0.65;
+  const dxPier = x - JURO_FISHING_PIER_POS.x;
+  const dzPier = z - JURO_FISHING_PIER_POS.z;
+  const cosPier = Math.cos(JURO_FISHING_PIER_POS.rotY);
+  const sinPier = Math.sin(JURO_FISHING_PIER_POS.rotY);
+  const localPierX = dxPier * cosPier - dzPier * sinPier;
+  const localPierZ = dxPier * sinPier + dzPier * cosPier;
   const isOnFishingPierDeck =
-    Math.hypot(x - JURO_FISHING_PIER_POS.x, z - JURO_FISHING_PIER_POS.z) < 1.85;
+    Math.abs(localPierX) <= 3.05 && Math.abs(localPierZ) <= 1.38;
 
   if (isSittingOnBenchNear) return JURO_BENCH_POS.seatY + shadowPad;
   if (isBouncingOnTrampolineNear) return JURO_TRAMPOLINE_POS.surfaceY + trampolineOffset + shadowPad;

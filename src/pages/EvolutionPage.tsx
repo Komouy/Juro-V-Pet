@@ -126,7 +126,7 @@ export const EvolutionPage: React.FC = () => {
           },
           {
             label: "250 Koin",
-            detail: "Modal belanja toko",
+            detail: "Modal belanja Warung",
             previewType: "coin" as const,
           },
         ],
@@ -165,11 +165,13 @@ export const EvolutionPage: React.FC = () => {
   ];
 
   return (
-    <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
-      {/* Compact Console Header */}
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-3.5 flex items-center justify-between gap-3">
-        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <RpgEvolutionIcon size={19} />
+    <section className="w-full space-y-4">
+      {/* Wooden Header */}
+      <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
+          <span className="w-8 h-8 rounded-[7px] bg-[#5B3618] border-2 border-[#3E2411] flex items-center justify-center shrink-0">
+            <RpgEvolutionIcon size={18} />
+          </span>
           <span>Evolusi</span>
         </h1>
         <div className="flex items-center gap-2.5">
@@ -179,7 +181,7 @@ export const EvolutionPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="rpg-slot w-8 h-8 rounded-[6px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+            className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali"
           >
@@ -187,6 +189,8 @@ export const EvolutionPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <div className="px-4 sm:px-6 pb-5 space-y-4">
 
       {/* Live 3D Juro Preview & Progress Level Card */}
       <Card shadowOffset="sm" variant="warm" className="p-4 space-y-3.5">
@@ -213,8 +217,8 @@ export const EvolutionPage: React.FC = () => {
 
       {/* Section: Wujud Fisik */}
       <div className="space-y-3.5">
-        <div className="flex items-center justify-between border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-2.5">
-          <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white">
+        <div className="flex items-center justify-between border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-2.5">
+          <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-[#2D1A0E] dark:text-white">
             Wujud Fisik
           </h2>
         </div>
@@ -227,23 +231,24 @@ export const EvolutionPage: React.FC = () => {
                 key={stage.stageName}
                 shadowOffset="sm"
                 variant={stage.current ? "warm" : "default"}
-                className={`p-4 flex flex-col justify-between gap-3.5 transition-all ${
-                  stage.current
+                className={`ui-shelf-card p-4 flex flex-col justify-between gap-3.5 transition-all ${stage.current
                     ? "border-juro-orange"
                     : !isUnlocked
-                    ? "opacity-80"
-                    : ""
-                }`}
+                      ? "opacity-80"
+                      : ""
+                  }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
-                      <StageEmblem stage={stage.num} unlocked={isUnlocked} />
+                      <div className={stage.current ? "animate-ui-bob" : ""}>
+                        <StageEmblem stage={stage.num} unlocked={isUnlocked} />
+                      </div>
                       <div className="min-w-0">
                         <span className="font-mono-hud text-xs text-neutral-600 dark:text-neutral-400 block">
                           {stage.levelRange}
                         </span>
-                        <h3 className="text-sm font-bold text-charcoal dark:text-white mt-0.5 truncate">
+                        <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white mt-0.5 truncate">
                           {stage.stageName}
                         </h3>
                       </div>
@@ -252,13 +257,12 @@ export const EvolutionPage: React.FC = () => {
 
                   {/* Physical perks list */}
                   {stage.perks.length > 0 && (
-                    <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-1.5">
+                    <div className="pt-3 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328] space-y-1.5">
                       {stage.perks.map((perk) => (
                         <div
                           key={perk}
-                          className={`text-xs ${
-                            isUnlocked ? "text-charcoal font-medium" : "text-neutral-500"
-                          }`}
+                          className={`text-xs ${isUnlocked ? "text-charcoal font-medium" : "text-neutral-500"
+                            }`}
                         >
                           - {perk}
                         </div>
@@ -316,20 +320,20 @@ export const EvolutionPage: React.FC = () => {
                     </div>
 
                     {stage.reward.claimed ? (
-                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#1A1C23] border-2 border-charcoal dark:border-[#3F424E] text-charcoal dark:text-neutral-100 font-sans text-[11px] font-bold uppercase select-none">
+                      <div className="animate-ui-stamp w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[5px] bg-[#EFE9DC] dark:bg-[#1A1C23] border-2 border-[#3E2411]/60 dark:border-[#3F424E] text-[#2D1A0E] dark:text-neutral-100 font-sans text-[11px] font-bold uppercase select-none">
                         <span>Hadiah Selesai Diklaim</span>
                       </div>
                     ) : stage.reward.canClaim ? (
                       <button
                         type="button"
                         onClick={() => handleClaim(stage.reward!.stageNum)}
-                        className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-xs font-bold uppercase cursor-pointer"
+                        className="rpg-slot w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[6px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-[#3E2411] shadow-[0_2px_0_#241409] font-sans text-xs font-bold uppercase cursor-pointer"
                       >
                         <RpgGiftIcon size={14} />
                         <span>Klaim Hadiah</span>
                       </button>
                     ) : (
-                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/20 text-neutral-500 font-sans text-[10px] font-bold uppercase select-none">
+                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] border border-[#3E2411]/25 text-neutral-500 font-sans text-[10px] font-bold uppercase select-none">
                         <RpgLockIcon size={13} />
                         <span>Buka di Level {stage.num === 2 ? "5" : "10"}</span>
                       </div>
@@ -340,6 +344,7 @@ export const EvolutionPage: React.FC = () => {
             );
           })}
         </div>
+      </div>
       </div>
     </section>
   );

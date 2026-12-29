@@ -21,20 +21,20 @@ export const ShopToyTab: React.FC<ShopToyTabProps> = ({ coins, ownedToys, onBuyT
       const canBuy = !isOwned && coins >= toy.price;
 
       return (
-        <Card key={toy.id} shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
+        <Card key={toy.id} shadowOffset="sm" className="ui-shelf-card p-4 flex flex-col justify-between gap-3 group">
           <div className="flex items-start gap-3">
-            <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-[7px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-[#3E2411]/75 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
               <ItemIllustration id={toy.id} size={34} />
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">{toy.name}</h3>
-              <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 mt-1">
+              <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">{toy.name}</h3>
+              <p className="font-mono-hud text-[11px] text-[#5C3D23] dark:text-neutral-400 mt-1">
                 +{toy.happinessGain} Senang · +{toy.affectionGain} Sayang · +{toy.xpReward} XP
               </p>
             </div>
           </div>
 
-          <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] flex items-center justify-between gap-2">
+          <div className="pt-3 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328] flex items-center justify-between gap-2">
             <span
               className={`font-mono-hud text-xs font-bold ${
                 isOwned ? "text-emerald-600 dark:text-emerald-400" : "text-juro-orange"

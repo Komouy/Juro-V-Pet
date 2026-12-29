@@ -196,17 +196,26 @@ export const CampfireSkilletScene: React.FC<CampfireSkilletSceneProps> = ({
         className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
       >
-        {/* Subtle pixel ember specks around the hearth */}
-        <g fill={isScorching ? "#EF4444" : "#F59E0B"} fillOpacity={inIdealZone || isScorching ? 0.85 : 0.45}>
+        {/* Subtle animated pixel ember specks around the hearth */}
+        <g
+          className="animate-ember-flicker"
+          style={{ transformOrigin: "44px 48px" }}
+          fill={isScorching ? "#EF4444" : "#F59E0B"}
+          fillOpacity={inIdealZone || isScorching ? 0.9 : 0.45}
+        >
           <rect x="26" y={tossActive ? 34 : 38} width="2" height="2" />
           <rect x="60" y={tossActive ? 32 : 36} width="2" height="2" />
           <rect x="30" y="48" width="2" height="2" />
           <rect x="56" y="46" width="2" height="2" />
         </g>
 
-        {/* Rising steam or dark scorch smoke */}
+        {/* Rising animated steam or dark scorch smoke */}
         {(inIdealZone || isScorching || phase === "flip") && (
-          <g fill={isScorching ? "#52525B" : "#FFFFFF"} fillOpacity={isScorching ? 0.7 : 0.85}>
+          <g
+            className="animate-steam-rise"
+            fill={isScorching ? "#52525B" : "#FFFFFF"}
+            fillOpacity={isScorching ? 0.72 : 0.85}
+          >
             <rect x="33" y={tossActive ? 4 : 8} width="3" height="6" />
             <rect x="43" y={tossActive ? 2 : 5} width="3" height="7" />
             <rect x="52" y={tossActive ? 5 : 9} width="3" height="6" />

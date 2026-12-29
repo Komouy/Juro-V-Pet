@@ -26,6 +26,7 @@ import {
   getPickaxeTier,
   type CrystalId,
 } from "../data/economyCatalog";
+import { getEffectiveCrystalSellPrice } from "../domain/economy/warungUpgrades";
 import {
   MAX_MINING_STAMINA,
   MINE_DIG_COOLDOWN_MS,
@@ -92,6 +93,7 @@ export const MiningPage: React.FC = () => {
   const {
     coins,
     crystals,
+    warungLevel,
     pickaxeLevel,
     deepestFloor,
     miningStamina,
@@ -291,7 +293,6 @@ export const MiningPage: React.FC = () => {
       if (
         crystal.id === "emerald" ||
         crystal.id === "amethyst" ||
-        crystal.id === "diamond" ||
         result.gotBonus
       ) {
         triggerBoardShake();
@@ -305,7 +306,6 @@ export const MiningPage: React.FC = () => {
       if (
         crystal.id === "emerald" ||
         crystal.id === "amethyst" ||
-        crystal.id === "diamond" ||
         result.gotBonus
       ) {
         useCaregiverStore.getState().recordAction(
@@ -347,8 +347,8 @@ export const MiningPage: React.FC = () => {
     });
   };
 
-  const estimatedValue = CRYSTAL_CATALOG.reduce(
-    (acc, c) => acc + (crystals[c.id] ?? 0) * c.sellPrice,
+  const estimatedValue = CRYSTAL_CATALOG.filter((c) => c.id !== "diamond").reduce(
+    (acc, c) => acc + (crystals[c.id] ?? 0) * getEffectiveCrystalSellPrice(c.id, c.sellPrice, warungLevel),
     0
   );
 
@@ -379,21 +379,23 @@ export const MiningPage: React.FC = () => {
   );
 
   return (
-    <section className="w-full px-4 sm:px-6 py-4 sm:py-5 space-y-4">
-      {/* Compact Console Header */}
-      <div className="border-b-2 border-dashed border-charcoal/20 dark:border-[#3F424E] pb-3.5 flex items-center justify-between gap-3">
-        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-charcoal dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-          <RpgPickaxeIcon size={19} />
+    <section className="w-full space-y-4">
+      {/* Compact Stone Cavern Header */}
+      <div className="ui-stone-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FDFBF7] tracking-wide flex items-center gap-2 shrink-0">
+          <span className="w-8 h-8 rounded-[7px] bg-[#1C1917] border-2 border-[#4A4E5E] flex items-center justify-center shrink-0">
+            <RpgPickaxeIcon size={18} />
+          </span>
           <span>Tambang</span>
         </h1>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <span className="h-[38px] inline-flex items-center justify-center gap-1.5 px-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] font-mono-hud text-xs sm:text-sm font-bold text-charcoal dark:text-white leading-none">
+          <span className="h-[36px] inline-flex items-center justify-center gap-1.5 px-3 rounded-full bg-[#3E2411] border-2 border-[#D97706] shadow-[0_2px_0_#000000] font-mono-hud text-xs sm:text-sm font-bold text-[#FEF3C7] leading-none">
             <RpgCoinIcon size={15} />
             <span>{coins}</span>
           </span>
           <Link to="/shop?tab=sell" className="inline-flex">
-            <Button label="Jual" icon={RpgShopIcon} size="sm" variant="primary" className="h-[38px]" />
+            <Button label="Jual" icon={RpgShopIcon} size="sm" variant="accent" className="h-[36px]" />
           </Link>
           <button
             type="button"
@@ -401,7 +403,7 @@ export const MiningPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="console-btn-bevel w-[38px] h-[38px] rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 transition-colors cursor-pointer"
+            className="rpg-slot w-[36px] h-[36px] rounded-[7px] border-2 border-[#4A4E5E] bg-[#FDFBF7] dark:bg-[#101114] shadow-[0_2px_0_#000000] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
@@ -409,6 +411,8 @@ export const MiningPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <div className="px-4 sm:px-6 pb-5 space-y-4">
 
       {/* Main Split Layout: 5x5 Dig Grid (Left) + Crystal Pouch & Pickaxe Info (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
@@ -424,9 +428,7 @@ export const MiningPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2 font-mono-hud text-xs">
                 <span className="font-bold text-charcoal dark:text-neutral-200 flex items-center gap-1.5">
                   <RpgEnergyBoltIcon size={14} />
-                  <span>
-                    Stamina {miningStamina}/{MAX_MINING_STAMINA}
-                  </span>
+                  <span>Stamina {miningStamina}</span>
                 </span>
                 {miningStamina < MAX_MINING_STAMINA && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
@@ -438,39 +440,40 @@ export const MiningPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Segmented 10-Cell Stamina Matrix */}
-            <div className="w-full h-3.5 rounded-[4px] border-2 border-charcoal dark:border-[#3F424E] bg-[#EFE9DC] dark:bg-[#101114] p-[2px] grid grid-cols-10 gap-[2px]">
+            {/* Segmented 10-Cell Glossy Stamina Matrix */}
+            <div className="relative w-full h-4 rounded-[5px] border-2 border-[#3E2411] dark:border-[#3F424E] bg-[#DFD5C1] dark:bg-[#101114] shadow-[inset_0_2px_0_rgba(24,24,27,0.12)] p-[2px] grid grid-cols-10 gap-[2px] overflow-hidden">
               {Array.from({ length: 10 }, (_, idx) => {
                 const filledCount = Math.round((staminaPercent / 100) * 10);
                 const isFilled = idx < filledCount;
                 return (
                   <span
                     key={idx}
-                    className={`h-full rounded-[1px] transition-colors duration-200 ${
-                      isFilled
+                    className={`h-full rounded-[1.5px] transition-all duration-200 ${isFilled
                         ? miningStamina <= 4
-                          ? "bg-rose-500"
-                          : "bg-amber-400"
+                          ? "bg-rose-500 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.4)]"
+                          : "bg-amber-400 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.45)]"
                         : "bg-charcoal/12 dark:bg-white/10"
-                    }`}
+                      }`}
                   />
                 );
               })}
+              <span aria-hidden="true" className="ui-bar-gloss pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-50" />
             </div>
           </Card>
 
           {/* 5x5 Digging Shaft with Micro Screen-Shake & Floor Descent Animation */}
           <Card
             shadowOffset="md"
-            className="p-4 bg-[#1C1917] dark:bg-[#101114] border-charcoal dark:border-[#4A4E5E] overflow-visible"
+            variant="stone"
+            className="p-4 border-charcoal dark:border-[#4A4E5E] overflow-visible"
           >
             <div
               className={
                 boardShakePhase === 1
                   ? "animate-mine-board-shake"
                   : boardShakePhase === 2
-                  ? "animate-mine-board-shake-alt"
-                  : ""
+                    ? "animate-mine-board-shake-alt"
+                    : ""
               }
             >
               <div
@@ -724,31 +727,25 @@ export const MiningPage: React.FC = () => {
         <div className="lg:col-span-5 space-y-3.5">
           {/* Crystal Pouch Card */}
           <Card shadowOffset="sm" className="p-4 space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#3F424E]">
-              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white flex items-center gap-2">
+            <div className="flex items-center justify-between pb-2.5 border-b-2 border-[#8B5A2B]/20 dark:border-[#3F424E]">
+              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-[#2D1A0E] dark:text-white flex items-center gap-2">
                 <RpgGemIcon size={16} />
                 <span>Kantong Kristal</span>
               </h2>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              {CRYSTAL_CATALOG.map((c) => {
+              {CRYSTAL_CATALOG.filter((c) => c.id !== "diamond").map((c) => {
                 const count = crystals[c.id] ?? 0;
                 const locked = mineFloor < c.minFloor && count === 0;
                 const isPopping = highlightedCrystal === c.id;
-                const isDiamond = c.id === "diamond";
                 return (
                   <div
                     key={c.id}
-                    className={`p-2.5 rounded-[4px] border-2 bg-[#EFE9DC] dark:bg-[#101114] flex items-center justify-between gap-2.5 transition-all ${
-                      isDiamond ? "col-span-2" : ""
-                    } ${
-                      isPopping
+                    className={`ui-shelf-card p-2.5 rounded-[7px] border-2 bg-[#EFE9DC] dark:bg-[#101114] flex items-center justify-between gap-2.5 transition-all ${isPopping
                         ? "animate-mine-pouch border-juro-orange"
-                        : isDiamond
-                        ? "border-cyan-600/80 dark:border-cyan-400/60"
-                        : "border-charcoal/75 dark:border-[#3F424E]"
-                    } ${locked ? "opacity-55" : ""}`}
+                        : "border-[#3E2411]/65 dark:border-[#3F424E]"
+                      } ${locked ? "opacity-55" : ""}`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-10 h-10 rounded-[3px] bg-[#FDFBF7] dark:bg-[#1E2028] border border-charcoal/40 dark:border-[#3F424E] flex items-center justify-center shrink-0">
@@ -759,7 +756,7 @@ export const MiningPage: React.FC = () => {
                           {c.name.replace("Kristal ", "")}
                         </p>
                         <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400">
-                          {c.sellPrice} koin
+                          {getEffectiveCrystalSellPrice(c.id, c.sellPrice, warungLevel)} koin
                         </p>
                       </div>
                     </div>
@@ -771,13 +768,13 @@ export const MiningPage: React.FC = () => {
               })}
             </div>
 
-            <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#3F424E]">
+            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 dark:border-[#3F424E]">
               <Link to="/shop?tab=sell" className="block">
                 <Button
                   label={
                     estimatedValue > 0
-                      ? `Jual Kristal di Toko`
-                      : "Buka Pasar Kristal di Toko"
+                      ? `Jual Kristal di Warung`
+                      : "Buka Pasar Kristal di Warung"
                   }
                   icon={RpgShopIcon}
                   size="sm"
@@ -789,7 +786,7 @@ export const MiningPage: React.FC = () => {
           </Card>
 
           {/* Compact Active Pickaxe Row */}
-          <Card variant="warm" shadowOffset="sm" className="p-4">
+          <Card variant="warm" shadowOffset="sm" className="ui-shelf-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] flex items-center justify-center shrink-0">
@@ -818,6 +815,7 @@ export const MiningPage: React.FC = () => {
             </div>
           </Card>
         </div>
+      </div>
       </div>
     </section>
   );

@@ -31,21 +31,18 @@ const VALID_ROCKS = new Set<string>(["dirt", "stone", "deep"]);
 export function rollCrystalForFloor(floor: number, rng: () => number = Math.random): CrystalId {
   const r = rng();
   if (floor >= 5) {
-    if (r < 0.08) return "diamond";
-    if (r < 0.28) return "amethyst";
-    if (r < 0.58) return "emerald";
+    if (r < 0.24) return "amethyst";
+    if (r < 0.56) return "emerald";
     if (r < 0.84) return "amber";
     return "quartz";
   }
   if (floor >= 4) {
-    if (r < 0.05) return "diamond";
-    if (r < 0.25) return "amethyst";
-    if (r < 0.56) return "emerald";
-    if (r < 0.83) return "amber";
+    if (r < 0.22) return "amethyst";
+    if (r < 0.54) return "emerald";
+    if (r < 0.82) return "amber";
     return "quartz";
   }
   if (floor === 3) {
-    if (r < 0.025) return "diamond";
     if (r < 0.14) return "amethyst";
     if (r < 0.44) return "emerald";
     if (r < 0.77) return "amber";

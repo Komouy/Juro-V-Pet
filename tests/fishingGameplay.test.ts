@@ -137,9 +137,14 @@ describe("Enhanced Fishing Gameplay Physics & Rewards", () => {
     expect(summary.treasureLoot).not.toBeNull();
     expect(summary.treasureLoot!.coins).toBeGreaterThan(40);
     expect(summary.treasureLoot!.diamondAwarded).toBe(true);
+    expect(summary.treasureLoot!.crystalReward.amount).toBeGreaterThanOrEqual(1);
 
     const commonNoDiamond = rollTreasureLoot(FISH_CATALOG[0], "shallow", () => 0.95);
     expect(commonNoDiamond.diamondAwarded).toBe(false);
     expect(commonNoDiamond.coins).toBeGreaterThan(20);
+    expect(["quartz", "amber", "emerald", "amethyst"]).toContain(
+      commonNoDiamond.crystalReward.id
+    );
+    expect(commonNoDiamond.crystalReward.amount).toBeGreaterThanOrEqual(1);
   });
 });

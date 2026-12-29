@@ -11,8 +11,16 @@ import {
 } from "../../data/farmCatalog";
 import { calculateCropSellPrice } from "../../domain/farm/farmRules";
 import { getNextRefreshMs } from "../../domain/farm/seedStockEngine";
+import { getLocalDateKey } from "../../domain/pet/circadianSchedule";
+import {
+  evaluateFloraRequestStock,
+  getFloraDailyDialogue,
+  getFloraDailyRequest,
+} from "../../domain/social/npcDailyEngine";
+import { fulfillFloraDailyRequest } from "../../application/useCases/socialRitualUseCases";
 import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
+import { useSocialRitualStore } from "../../stores/socialRitualStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 
 export interface SeedShopModalProps {
@@ -36,6 +44,20 @@ function formatReadableDuration(ms: number): string {
   return `${mins} mnt ${secs} dtk`;
 }
 
+const BibiFloraPortrait: React.FC = () => (
+  <svg viewBox="0 0 40 40" width={36} height={36} className="shrink-0" aria-hidden="true">
+    <rect x="2" y="2" width="36" height="36" rx="6" fill="#EFE9DC" stroke="#3E2411" strokeWidth="2" />
+    <ellipse cx="20" cy="24" rx="10.5" ry="9" fill="#FDEBD0" stroke="#3E2411" strokeWidth="1.8" />
+    <path d="M12 29 C14 25, 26 25, 28 29 L28 34 L12 34 Z" fill="#15803D" stroke="#3E2411" strokeWidth="1.5" />
+    <ellipse cx="20" cy="15.5" rx="14" ry="4" fill="#D97706" stroke="#3E2411" strokeWidth="1.6" />
+    <path d="M12 15.5 C13 9, 27 9, 28 15.5 Z" fill="#F59E0B" stroke="#3E2411" strokeWidth="1.6" />
+    <circle cx="27" cy="12" r="2.6" fill="#F43F5E" stroke="#3E2411" strokeWidth="1.2" />
+    <circle cx="16.5" cy="22" r="1.4" fill="#18181B" />
+    <circle cx="23.5" cy="22" r="1.4" fill="#18181B" />
+    <path d="M17.5 24.8 Q20 26.8 22.5 24.8" fill="none" stroke="#18181B" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
+
 /**
  * Bibi Flora's rotating seed shop & crop exchange modal (Grow A Garden style 5-minute restock).
  */
@@ -49,6 +71,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
   const sellCrop = useFarmStore((s) => s.sellCrop);
   const sellAllCrops = useFarmStore((s) => s.sellAllCrops);
   const feedCropToJuro = useFarmStore((s) => s.feedCropToJuro);
+  const completedNpcRequests = useSocialRitualStore((s) => s.completedNpcRequests);
 
   const [activeTab, setActiveTab] = useState<"seeds" | "crops">("seeds");
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -90,6 +113,20 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
   const stock = getAvailableNpcStock(nowMs);
   const refreshMs = getNextRefreshMs(nowMs);
   const cropEntries = Object.values(cropInventory);
+  const dateKey = getLocalDateKey(nowMs);
+  const floraDialogue = getFloraDailyDialogue(dateKey);
+  const floraRequest = getFloraDailyRequest(dateKey);
+  const floraDone = completedNpcRequests.includes(`${dateKey}:flora`);
+  const floraStock = evaluateFloraRequestStock(floraRequest, cropInventory);
+
+  const handleFulfillFloraRequest = () => {
+    const res = fulfillFloraDailyRequest(dateKey);
+    if (!res.ok) {
+      soundEffects.playError();
+      return;
+    }
+    triggerSaleFeedback(res.coinsEarned);
+  };
 
   const triggerSaleFeedback = (amount: number) => {
     if (amount <= 0) return;
@@ -127,15 +164,16 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       }}
     >
       <div
-        className="w-full max-w-md rounded-[12px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_8px_0_#18181B] dark:shadow-[0_8px_0_#000000] flex flex-col max-h-[min(86dvh,calc(100dvh-2rem))] overflow-hidden animate-scale-up"
+        className="ui-wood-shell w-full max-w-md rounded-[16px] flex flex-col max-h-[min(86dvh,calc(100dvh-2rem))] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="px-4 py-3 border-b-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] flex items-center justify-between gap-2 shrink-0">
+        <div aria-hidden="true" className="ui-awning-flora h-2.5 w-full shrink-0" />
+        <header className="ui-wood-header px-4 py-3 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <h2 className="font-sans text-sm font-bold uppercase tracking-wide text-charcoal dark:text-white leading-tight">
+            <h2 className="font-sans text-sm font-bold uppercase tracking-wide text-[#FFFBEB] leading-tight">
               Bibi Flora
             </h2>
-            <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mt-0.5">
+            <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-medium text-[#FDE68A] mt-0.5">
               <RpgClockIcon size={12} />
               <span>Restok {formatCountdown(refreshMs)}</span>
             </div>
@@ -143,8 +181,8 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
 
           <div className="flex items-center gap-2 shrink-0">
             <span
-              className={`relative h-[34px] inline-flex items-center gap-1.5 px-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] font-mono-hud text-xs font-bold leading-none transition-transform ${
-                walletPulse ? "animate-wallet-pop text-juro-orange" : "text-charcoal dark:text-white"
+              className={`relative h-[34px] inline-flex items-center gap-1.5 px-3 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold leading-none transition-transform ${
+                walletPulse ? "animate-wallet-pop text-[#FDE047]" : "text-[#FEF3C7]"
               }`}
             >
               <RpgCoinIcon size={14} />
@@ -157,7 +195,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                 soundEffects.playDismiss();
                 onClose();
               }}
-              className="rpg-slot w-[34px] h-[34px] rounded-[6px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] text-charcoal dark:text-white shadow-[0_2px_0_#18181B] inline-flex items-center justify-center cursor-pointer"
+              className="rpg-slot w-[34px] h-[34px] rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] text-[#3E2411] dark:text-white shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center cursor-pointer"
               aria-label="Tutup kios benih"
             >
               <RpgCloseIcon size={15} />
@@ -165,18 +203,67 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
           </div>
         </header>
 
+        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] overflow-hidden">
+        {/* Daily Botanical Dialogue & Small Request Strip */}
+        <div className="px-3.5 py-2.5 border-b-2 border-[#8B5A2B]/25 bg-[#F7F1E3] space-y-2 shrink-0">
+          <div className="flex items-start gap-2.5">
+            <BibiFloraPortrait />
+            <p className="font-sans text-[11px] leading-snug text-[#4A2E16] flex-1">
+              {floraDialogue}
+            </p>
+          </div>
+          <div className="ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#8B5A2B]/55 bg-[#FDFBF7] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-[6px] border border-[#8B5A2B]/45 bg-[#EFE9DC] flex items-center justify-center shrink-0">
+                <CropIllustration seedId={floraRequest.seedId} variant="crop" size={24} />
+              </div>
+              <div className="min-w-0">
+                <div className="font-sans text-[11px] font-bold text-[#2D1A0E] truncate">
+                  {floraRequest.cropName} ×{floraRequest.qty}
+                </div>
+                <div className="font-mono-hud text-[10px] font-medium text-[#5C3D23] flex flex-wrap items-center gap-x-1.5 leading-tight">
+                  <span className="inline-flex items-center gap-0.5 font-bold text-[#2D1A0E]">
+                    <RpgCoinIcon size={10} />
+                    <span>+{floraRequest.rewardCoins}</span>
+                  </span>
+                  <span>+{floraRequest.rewardValleyPoints}P</span>
+                  <span className="truncate">+{floraRequest.bonusSeedQty} {floraRequest.bonusSeedName}</span>
+                </div>
+              </div>
+            </div>
+            {floraDone ? (
+              <span className="animate-ui-stamp shrink-0 px-2 py-1 rounded-[5px] bg-[#EAE0CC] border border-[#3E2411]/55 font-sans text-[10px] font-bold uppercase text-[#3E2411]">
+                Selesai
+              </span>
+            ) : (
+              <button
+                type="button"
+                disabled={!floraStock.canFulfill}
+                onClick={handleFulfillFloraRequest}
+                className={`rpg-slot shrink-0 px-2.5 py-1.5 rounded-[6px] border-2 font-sans text-[10px] font-bold uppercase whitespace-nowrap ${
+                  floraStock.canFulfill
+                    ? "bg-[#15803D] text-white border-[#14532D] shadow-[0_2px_0_#14532D] cursor-pointer"
+                    : "bg-[#EFE9DC] text-[#6B5744] border-[#8B5A2B]/35 cursor-not-allowed"
+                }`}
+              >
+                {floraStock.canFulfill ? "Serahkan" : `Kurang ${floraStock.missingCount}`}
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Equal-width Tab Switcher */}
-        <div className="px-4 py-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] grid grid-cols-2 gap-2 shrink-0">
+        <div className="px-3.5 py-2.5 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] bg-[#EAE0CC]/70 dark:bg-[#121216] grid grid-cols-2 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
               soundEffects.playClick();
               setActiveTab("seeds");
             }}
-            className={`rpg-slot py-2 rounded-[6px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer ${
+            className={`rpg-slot py-2 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer ${
               activeTab === "seeds"
-                ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B]"
-                : "bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-neutral-300 border-charcoal/35 dark:border-[#232328]"
+                ? "bg-[#15803D] text-white border-[#14532D] shadow-[0_2px_0_#14532D]"
+                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
             }`}
           >
             Beli Benih
@@ -187,17 +274,17 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               soundEffects.playClick();
               setActiveTab("crops");
             }}
-            className={`rpg-slot py-2 rounded-[6px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer ${
+            className={`rpg-slot py-2 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer ${
               activeTab === "crops"
-                ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B]"
-                : "bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-neutral-300 border-charcoal/35 dark:border-[#232328]"
+                ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409]"
+                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
             }`}
           >
             Hasil Panen
           </button>
         </div>
 
-        <div className="p-3 sm:p-4 overflow-y-auto space-y-2.5 flex-1">
+        <div className="p-3 sm:p-3.5 overflow-y-auto space-y-2.5 flex-1">
           {activeTab === "seeds" ? (
             SEED_CATALOG.map((seed) => {
               const avail = stock[seed.id] ?? 0;
@@ -208,7 +295,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               return (
                 <div
                   key={seed.id}
-                  className="px-3 py-2.5 rounded-[8px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] flex items-center justify-between gap-3"
+                  className="ui-shelf-card px-3 py-2.5 rounded-[8px] border-2 border-[#8B5A2B]/65 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#3E2411] flex items-center justify-between gap-3 group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
@@ -356,6 +443,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               })}
             </>
           )}
+        </div>
         </div>
       </div>
     </div>

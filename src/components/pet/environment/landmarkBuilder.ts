@@ -3,6 +3,7 @@ import {
   FENCE_SPECS,
   JURO_CAMPFIRE_POS,
   JURO_FISHING_PIER_POS,
+  JURO_NOTICE_BOARD_POS,
   JURO_TRAMPOLINE_POS,
   LANDMARKS,
   STUMP_SPECS,
@@ -169,7 +170,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
   // --- A. LAMPU TEPI JALUR & KANAL ---
   // Kedua lampu dipindahkan ke tepi jalur setapak agar area kanal terbuka untuk mengambang di air
   createLantern(-7.9, groundHeightAt(-7.9, 2.9), 2.9, true, 4);
-  createLantern(2.6, groundHeightAt(2.6, -7.8), -7.8, true, 3);
+  createLantern(2.72, groundHeightAt(2.72, -16.59), -16.59, true, 3);
 
   // --- B. GERBANG TEROWONGAN (TAMBANG) ---
   {
@@ -202,10 +203,38 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       tunnel.add(boulder);
     }
 
-    const voidMat = trackMat(new THREE.MeshBasicMaterial({ color: "#242b35" }));
-    const caveVoid = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.4, 3.1, 1.6)), voidMat);
-    caveVoid.position.set(0, 1.2, -2.1);
+    const voidMat = trackMat(new THREE.MeshBasicMaterial({ color: "#141821" }));
+    const caveVoid = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.5, 3.1, 2.2)), voidMat);
+    caveVoid.position.set(0, 1.15, -1.85);
     tunnel.add(caveVoid);
+
+    // Structured inner stone walls & ceiling lining so terrain never pokes into the tunnel
+    const innerStoneMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: "#4b5563", roughness: 0.92, flatShading: true })
+    );
+    const innerTimberMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: "#78492a", roughness: 0.86 })
+    );
+    for (const sx of [-1.72, 1.72]) {
+      const innerWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 3.1, 2.2)), innerStoneMat);
+      innerWall.position.set(sx, 1.15, -0.95);
+      tunnel.add(innerWall);
+    }
+    const innerCeiling = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.6, 0.35, 2.2)), innerStoneMat);
+    innerCeiling.position.set(0, 2.72, -0.95);
+    tunnel.add(innerCeiling);
+
+    // Inner wooden mine support frame
+    for (const bz of [-0.65, -1.35]) {
+      for (const sx of [-1.46, 1.46]) {
+        const post = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 2.85, 0.18)), innerTimberMat);
+        post.position.set(sx, 1.1, bz);
+        tunnel.add(post);
+      }
+      const beam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.15, 0.2, 0.2)), innerTimberMat);
+      beam.position.set(0, 2.52, bz);
+      tunnel.add(beam);
+    }
 
     const pillarGeo = trackGeo(new THREE.BoxGeometry(0.85, 3.3, 1.2));
     for (const sx of [-2.0, 2.0]) {
@@ -239,7 +268,19 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       lanternBulbs.push(bulb);
     }
 
-    // --- Glowing Crystal Clusters growing from cave walls ---
+    // --- Stone ledges + Crystal Clusters anchored cleanly on tunnel walls ---
+    const ledgeOffsets: Array<[number, number, number]> = [
+      [-1.36, -0.35, -0.22],
+      [1.36, -0.35, -0.22],
+      [-1.34, -0.35, -0.98],
+      [1.34, -0.35, -0.98],
+    ];
+    for (const [lx, ly, lz] of ledgeOffsets) {
+      const ledge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.54, 0.56, 0.56)), innerStoneMat);
+      ledge.position.set(lx, ly, lz);
+      tunnel.add(ledge);
+    }
+
     const caveCrystalSpecs: Array<{
       x: number;
       y: number;
@@ -250,16 +291,16 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       color: string;
       emissive: string;
     }> = [
-      // Left cave wall crystal cluster
-      { x: -1.48, y: 0.42, z: -0.1, rx: 0.14, rz: -0.35, s: 0.56, color: "#38bdf8", emissive: "#0284c7" },
-      { x: -1.52, y: 0.22, z: 0.14, rx: -0.08, rz: -0.48, s: 0.38, color: "#a855f7", emissive: "#7e22ce" },
-      // Right cave wall crystal cluster
-      { x: 1.48, y: 0.44, z: -0.12, rx: 0.12, rz: 0.35, s: 0.58, color: "#10b981", emissive: "#059669" },
-      { x: 1.52, y: 0.24, z: 0.12, rx: -0.1, rz: 0.48, s: 0.4, color: "#f59e0b", emissive: "#d97706" },
-      // Deeper cave crystal clusters
-      { x: -1.38, y: 0.35, z: -0.78, rx: 0.08, rz: -0.3, s: 0.46, color: "#38bdf8", emissive: "#0ea5e9" },
-      { x: 1.38, y: 0.38, z: -0.78, rx: -0.06, rz: 0.3, s: 0.48, color: "#c084fc", emissive: "#9333ea" },
-    ];
+        // Left stone ledge crystal cluster (Emerald & Amethyst)
+        { x: -1.34, y: 0.1, z: -0.22, rx: 0.1, rz: -0.24, s: 0.48, color: "#10b981", emissive: "#059669" },
+        { x: -1.24, y: 0.02, z: -0.08, rx: -0.08, rz: -0.38, s: 0.34, color: "#a855f7", emissive: "#7e22ce" },
+        // Right stone ledge crystal cluster (Amber & Quartz)
+        { x: 1.34, y: 0.1, z: -0.22, rx: 0.1, rz: 0.24, s: 0.5, color: "#f59e0b", emissive: "#d97706" },
+        { x: 1.24, y: 0.02, z: -0.08, rx: -0.08, rz: 0.38, s: 0.34, color: "#e2e8f0", emissive: "#94a3b8" },
+        // Deeper stone ledge crystal clusters
+        { x: -1.32, y: 0.1, z: -0.98, rx: 0.06, rz: -0.22, s: 0.42, color: "#c084fc", emissive: "#9333ea" },
+        { x: 1.32, y: 0.1, z: -0.98, rx: -0.06, rz: 0.22, s: 0.44, color: "#34d399", emissive: "#059669" },
+      ];
     const sharedCrystalGeo = trackGeo(new THREE.OctahedronGeometry(0.42, 0));
     for (const cs of caveCrystalSpecs) {
       const crystalMat = trackMat(
@@ -403,10 +444,13 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     rootGroup.add(lounge);
   }
 
-  // --- D. WARUNG (TOKO) ---
+  // --- D. WARUNG (Warung) ---
   {
+    const warungLevel = ctx.warungLevel ?? 1;
     const plazaY = groundHeightAt(14.2, 1.7);
     const cafe = new THREE.Group();
+    cafe.name = "warung-pak-koko";
+    cafe.userData = { landmarkId: "cafe", warungLevel };
     cafe.position.set(16.5, plazaY, 0.7);
     // Rotate 90 deg left from -PI/6 so storefront faces straight toward the mine tunnel & path
     cafe.rotation.y = (-Math.PI / 6) - (Math.PI / 2);
@@ -561,29 +605,29 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       kind: "bottle" | "jar" | "box";
       color: string;
     }> = [
-      // Upper back rack items (inside Warung)
-      { x: -0.92, y: 2.17, z: 0.48, kind: "bottle", color: "#38bdf8" },
-      { x: -0.58, y: 2.14, z: 0.48, kind: "jar", color: "#fbbf24" },
-      { x: -0.22, y: 2.13, z: 0.48, kind: "box", color: "#fb7185" },
-      { x: 0.22, y: 2.17, z: 0.48, kind: "bottle", color: "#34d399" },
-      { x: 0.58, y: 2.14, z: 0.48, kind: "jar", color: "#c084fc" },
-      { x: 0.92, y: 2.13, z: 0.48, kind: "box", color: "#f97316" },
-      // Lower back rack items (inside Warung)
-      { x: -0.88, y: 1.57, z: 0.48, kind: "box", color: "#4ade80" },
-      { x: -0.5, y: 1.6, z: 0.48, kind: "bottle", color: "#f43f5e" },
-      { x: 0.5, y: 1.57, z: 0.48, kind: "jar", color: "#fde047" },
-      { x: 0.88, y: 1.6, z: 0.48, kind: "bottle", color: "#60a5fa" },
-      // Side interior shelf items
-      { x: -1.68, y: 1.78, z: 1.15, kind: "jar", color: "#fbbf24" },
-      { x: -1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#fb7185" },
-      { x: 1.68, y: 1.77, z: 1.15, kind: "box", color: "#38bdf8" },
-      { x: 1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#4ade80" },
-      // Countertop items beside Pak Koko (at window edges)
-      { x: -1.24, y: 1.38, z: 2.26, kind: "jar", color: "#fde047" },
-      { x: -0.96, y: 1.36, z: 2.26, kind: "box", color: "#f43f5e" },
-      { x: 0.98, y: 1.36, z: 2.26, kind: "box", color: "#38bdf8" },
-      { x: 1.24, y: 1.4, z: 2.26, kind: "bottle", color: "#34d399" },
-    ];
+        // Upper back rack items (inside Warung)
+        { x: -0.92, y: 2.17, z: 0.48, kind: "bottle", color: "#38bdf8" },
+        { x: -0.58, y: 2.14, z: 0.48, kind: "jar", color: "#fbbf24" },
+        { x: -0.22, y: 2.13, z: 0.48, kind: "box", color: "#fb7185" },
+        { x: 0.22, y: 2.17, z: 0.48, kind: "bottle", color: "#34d399" },
+        { x: 0.58, y: 2.14, z: 0.48, kind: "jar", color: "#c084fc" },
+        { x: 0.92, y: 2.13, z: 0.48, kind: "box", color: "#f97316" },
+        // Lower back rack items (inside Warung)
+        { x: -0.88, y: 1.57, z: 0.48, kind: "box", color: "#4ade80" },
+        { x: -0.5, y: 1.6, z: 0.48, kind: "bottle", color: "#f43f5e" },
+        { x: 0.5, y: 1.57, z: 0.48, kind: "jar", color: "#fde047" },
+        { x: 0.88, y: 1.6, z: 0.48, kind: "bottle", color: "#60a5fa" },
+        // Side interior shelf items
+        { x: -1.68, y: 1.78, z: 1.15, kind: "jar", color: "#fbbf24" },
+        { x: -1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#fb7185" },
+        { x: 1.68, y: 1.77, z: 1.15, kind: "box", color: "#38bdf8" },
+        { x: 1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#4ade80" },
+        // Countertop items beside Pak Koko (at window edges)
+        { x: -1.24, y: 1.38, z: 2.26, kind: "jar", color: "#fde047" },
+        { x: -0.96, y: 1.36, z: 2.26, kind: "box", color: "#f43f5e" },
+        { x: 0.98, y: 1.36, z: 2.26, kind: "box", color: "#38bdf8" },
+        { x: 1.24, y: 1.4, z: 2.26, kind: "bottle", color: "#34d399" },
+      ];
     const bottleGeo = trackGeo(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8));
     const jarGeo = trackGeo(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 8));
     const boxGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.14, 0.16));
@@ -714,6 +758,215 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     cafeSign.position.set(0, 2.92, 2.56);
     cafe.add(cafeSign);
 
+    // --- Progressive 3D Warung Upgrades (staying strictly inside the plinth footprint) ---
+    if (warungLevel >= 2) {
+      const tier2Group = new THREE.Group();
+      tier2Group.name = "warung-tier-2";
+
+      const soilMat = trackMat(new THREE.MeshStandardMaterial({ color: "#4e342e", roughness: 0.92 }));
+      const leafMat = trackMat(new THREE.MeshStandardMaterial({ color: "#16a34a", roughness: 0.78 }));
+      const flowerColors = ["#f97316", "#facc15", "#fb7185"];
+      const planterBoxGeo = trackGeo(new THREE.BoxGeometry(0.84, 0.3, 0.38));
+      const soilGeo = trackGeo(new THREE.BoxGeometry(0.74, 0.08, 0.28));
+      const bushGeo = trackGeo(new THREE.SphereGeometry(0.14, 8, 6));
+      const blossomGeo = trackGeo(new THREE.SphereGeometry(0.065, 8, 6));
+
+      for (const px of [-2.05, 2.05]) {
+        const planter = new THREE.Group();
+        planter.position.set(px, 0.5, 2.34);
+
+        const box = new THREE.Mesh(planterBoxGeo, woodMat);
+        box.castShadow = shadowsEnabled;
+        planter.add(box);
+
+        const soil = new THREE.Mesh(soilGeo, soilMat);
+        soil.position.y = 0.14;
+        planter.add(soil);
+
+        [-0.22, 0, 0.22].forEach((bx, idx) => {
+          const bush = new THREE.Mesh(bushGeo, leafMat);
+          bush.position.set(bx, 0.22, 0);
+          bush.scale.set(1.0, 0.85, 0.9);
+          planter.add(bush);
+
+          const bloomMat = trackMat(
+            new THREE.MeshStandardMaterial({ color: flowerColors[idx % flowerColors.length], roughness: 0.6 })
+          );
+          const bloom = new THREE.Mesh(blossomGeo, bloomMat);
+          bloom.position.set(bx, 0.34, 0.03);
+          planter.add(bloom);
+        });
+
+        tier2Group.add(planter);
+      }
+
+      const brassCapMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: "#eab308", metalness: 0.65, roughness: 0.3 })
+      );
+      const bracketGeo = trackGeo(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 6));
+      const capGeo = trackGeo(new THREE.ConeGeometry(0.13, 0.1, 8));
+      const hangingBulbGeo = trackGeo(new THREE.SphereGeometry(0.09, 8, 8));
+
+      for (const lx of [-1.62, 1.62]) {
+        const bracket = new THREE.Mesh(bracketGeo, darkIronMat);
+        bracket.position.set(lx, 2.32, 2.64);
+        tier2Group.add(bracket);
+
+        const cap = new THREE.Mesh(capGeo, brassCapMat);
+        cap.position.set(lx, 2.24, 2.64);
+        tier2Group.add(cap);
+
+        const hangingBulb = new THREE.Mesh(hangingBulbGeo, bulbMat);
+        hangingBulb.position.set(lx, 2.13, 2.64);
+        lanternBulbs.push(hangingBulb);
+        tier2Group.add(hangingBulb);
+      }
+
+      cafe.add(tier2Group);
+    }
+
+    if (warungLevel >= 3) {
+      const tier3Group = new THREE.Group();
+      tier3Group.name = "warung-tier-3";
+
+      // Standing wooden chalkboard menu on left terrace (within plinth |x|<=2.6)
+      const menuGroup = new THREE.Group();
+      menuGroup.position.set(-2.42, 0.35, 1.78);
+      menuGroup.rotation.y = Math.PI / 8;
+
+      const boardFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 0.92, 0.56)), woodMat);
+      boardFrame.position.y = 0.46;
+      boardFrame.castShadow = shadowsEnabled;
+      menuGroup.add(boardFrame);
+
+      const slateMat = trackMat(new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.9 }));
+      const slateFace = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.03, 0.72, 0.44)), slateMat);
+      slateFace.position.set(0.055, 0.48, 0);
+      menuGroup.add(slateFace);
+
+      const chalkMat = trackMat(new THREE.MeshBasicMaterial({ color: "#fef3c7" }));
+      for (const cy of [0.64, 0.49, 0.34]) {
+        const line = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.015, 0.045, 0.28)), chalkMat);
+        line.position.set(0.072, cy, 0);
+        menuGroup.add(line);
+      }
+      tier3Group.add(menuGroup);
+
+      // Oak merchant barrel & citrus crate on right terrace
+      const barrelGroup = new THREE.Group();
+      barrelGroup.position.set(2.4, 0.35, 1.78);
+
+      const barrel = new THREE.Mesh(
+        trackGeo(new THREE.CylinderGeometry(0.24, 0.22, 0.58, 10)),
+        woodMat
+      );
+      barrel.position.y = 0.29;
+      barrel.castShadow = shadowsEnabled;
+      barrelGroup.add(barrel);
+
+      for (const hy of [0.14, 0.44]) {
+        const hoop = new THREE.Mesh(
+          trackGeo(new THREE.CylinderGeometry(0.246, 0.246, 0.05, 10)),
+          darkIronMat
+        );
+        hoop.position.y = hy;
+        barrelGroup.add(hoop);
+      }
+
+      const citrusMat = trackMat(new THREE.MeshStandardMaterial({ color: "#f97316", roughness: 0.42 }));
+      const citrusGeo = trackGeo(new THREE.SphereGeometry(0.085, 8, 6));
+      for (const [cx, cy, cz] of [
+        [-0.08, 0.64, -0.04],
+        [0.08, 0.64, -0.04],
+        [0, 0.64, 0.08],
+        [0, 0.74, 0.01],
+      ] as const) {
+        const orange = new THREE.Mesh(citrusGeo, citrusMat);
+        orange.position.set(cx, cy, cz);
+        barrelGroup.add(orange);
+      }
+      tier3Group.add(barrelGroup);
+
+      // Awning pennant bunting along front edge
+      const flagColors = ["#ea580c", "#fef3c7", "#15803d"];
+      const flagGeo = trackGeo(new THREE.ConeGeometry(0.11, 0.22, 3));
+      for (let i = 0; i < 7; i++) {
+        const fx = -1.35 + i * 0.45;
+        const flagMat = trackMat(
+          new THREE.MeshStandardMaterial({ color: flagColors[i % flagColors.length], roughness: 0.65 })
+        );
+        const flag = new THREE.Mesh(flagGeo, flagMat);
+        flag.position.set(fx, 2.24, 3.32);
+        flag.rotation.z = Math.PI;
+        tier3Group.add(flag);
+      }
+
+      // Golden brass trim bars framing cafeSign
+      const goldTrimMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: "#eab308", metalness: 0.7, roughness: 0.25 })
+      );
+      for (const ty of [3.25, 2.59]) {
+        const trimBar = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.26, 0.06, 0.2)), goldTrimMat);
+        trimBar.position.set(0, ty, 2.58);
+        tier3Group.add(trimBar);
+      }
+
+      cafe.add(tier3Group);
+    }
+
+    if (warungLevel >= 4) {
+      const tier4Group = new THREE.Group();
+      tier4Group.name = "warung-tier-4";
+
+      const goldMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: "#facc15",
+          emissive: "#d97706",
+          emissiveIntensity: 0.45,
+          metalness: 0.75,
+          roughness: 0.22,
+        })
+      );
+
+      // Grand golden spire & diamond crest atop roof finial
+      const spireCollar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 8)), goldMat);
+      spireCollar.position.set(0, 5.88, 0);
+      tier4Group.add(spireCollar);
+
+      const spireShaft = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.1, 0.38, 8)), goldMat);
+      spireShaft.position.set(0, 6.1, 0);
+      tier4Group.add(spireShaft);
+
+      const crest = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.18, 0)), goldMat);
+      crest.position.set(0, 6.42, 0);
+      crest.scale.set(0.95, 1.35, 0.95);
+      tier4Group.add(crest);
+
+      // Terracotta-and-gold welcome mat on front plinth step
+      const matBase = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(1.8, 0.04, 0.34)),
+        trackMat(new THREE.MeshStandardMaterial({ color: "#b91c1c", roughness: 0.9 }))
+      );
+      matBase.position.set(0, 0.36, 2.44);
+      tier4Group.add(matBase);
+
+      const matBorder = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.56, 0.046, 0.2)), goldMat);
+      matBorder.position.set(0, 0.36, 2.44);
+      tier4Group.add(matBorder);
+
+      // Pak Koko Master Merchant gold badge & cap band
+      const capBand = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.262, 0.275, 0.045, 14)), goldMat);
+      capBand.position.set(0, 1.83, 1.45);
+      tier4Group.add(capBand);
+
+      const merchantBadge = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 10)), goldMat);
+      merchantBadge.rotation.x = Math.PI / 2;
+      merchantBadge.position.set(0.11, 1.44, 1.77);
+      tier4Group.add(merchantBadge);
+
+      cafe.add(tier4Group);
+    }
+
     registerPointLight(2, cafe, "#ffc46e", 1.6, 22, 1.25, 0, 2.6, 3.6);
     createGroundLightPool(cafe, 0, 0.14, 4.1, 0.34, true);
 
@@ -724,9 +977,9 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
   // --- E. POS PANDANG SELATAN (BENCH) ---
   {
-    const ovY = groundHeightAt(6.0, 20.0);
+    const ovY = groundHeightAt(3.0, 23.5);
     const overlook = new THREE.Group();
-    overlook.position.set(6.0, ovY, 20.0);
+    overlook.position.set(3.0, ovY, 23.5);
 
     const bench = new THREE.Group();
     bench.position.set(0, 0, 0.6);
@@ -830,7 +1083,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     overlook.add(scopeGroup);
 
     rootGroup.add(overlook);
-    createLantern(9.4, groundHeightAt(9.4, 20.2), 20.2, true, 5);
+    createLantern(6.4, groundHeightAt(6.4, 23.7), 23.7, true, 5);
   }
 
   // --- F. TRAMPOLIN JAMUR ---
@@ -880,10 +1133,10 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     const crateMat = trackMat(new THREE.MeshStandardMaterial({ color: "#b57d47", roughness: 0.8 }));
     const bambooMat = trackMat(new THREE.MeshStandardMaterial({ color: "#caa24e", roughness: 0.58 }));
 
-    // 6 Support pilings anchored into riverbed/shore (widened 3.8m deck for dual-Juro fishing)
+    // 6 Support pilings anchored into riverbed/shore (widened 6.0m deck for dual-Juro pairing fishing)
     const pilingGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.13, 1.85, 8));
-    for (const px of [-1.78, 0, 1.78]) {
-      for (const pz of [-0.95, 0.95]) {
+    for (const px of [-2.82, 0, 2.82]) {
+      for (const pz of [-1.06, 1.06]) {
         const piling = new THREE.Mesh(pilingGeo, woodMat);
         piling.position.set(px, -0.38, pz);
         piling.castShadow = shadowsEnabled;
@@ -892,11 +1145,11 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       }
     }
 
-    // Wooden plank deck (length 2.4m along local Z pointing out over river, width 3.85m)
-    const plankGeo = trackGeo(new THREE.BoxGeometry(3.85, 0.12, 0.34));
-    for (let i = 0; i < 6; i++) {
+    // Wooden plank deck (length 2.55m along local Z pointing out over river, width 6.0m for 2 Juros)
+    const plankGeo = trackGeo(new THREE.BoxGeometry(6.0, 0.12, 0.34));
+    for (let i = 0; i < 7; i++) {
       const plank = new THREE.Mesh(plankGeo, plankMat);
-      plank.position.set(0, JURO_FISHING_PIER_POS.deckY - 0.04, -0.95 + i * 0.38);
+      plank.position.set(0, JURO_FISHING_PIER_POS.deckY - 0.04, -1.08 + i * 0.36);
       plank.castShadow = shadowsEnabled;
       plank.receiveShadow = shadowsEnabled;
       plank.userData.landmarkId = "fishing_pier";
@@ -904,8 +1157,8 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     }
 
     // Stringer beams under widened deck
-    const beamGeo = trackGeo(new THREE.BoxGeometry(0.14, 0.14, 2.35));
-    for (const bx of [-1.62, 0, 1.62]) {
+    const beamGeo = trackGeo(new THREE.BoxGeometry(0.14, 0.14, 2.55));
+    for (const bx of [-2.58, -0.86, 0.86, 2.58]) {
       const beam = new THREE.Mesh(beamGeo, woodMat);
       beam.position.set(bx, JURO_FISHING_PIER_POS.deckY - 0.14, 0);
       pierGroup.add(beam);
@@ -913,9 +1166,9 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     // Mooring bollards on tip corners + side safety rope post
     const bollardGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.12, 0.62, 8));
-    for (const bx of [-1.78, 1.78]) {
+    for (const bx of [-2.82, 2.82]) {
       const bollard = new THREE.Mesh(bollardGeo, woodMat);
-      bollard.position.set(bx, JURO_FISHING_PIER_POS.deckY + 0.25, 0.96);
+      bollard.position.set(bx, JURO_FISHING_PIER_POS.deckY + 0.25, 1.08);
       bollard.castShadow = shadowsEnabled;
       bollard.userData.landmarkId = "fishing_pier";
       pierGroup.add(bollard);
@@ -923,25 +1176,25 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     // Side rope railing on left edge
     const sidePost = new THREE.Mesh(bollardGeo, woodMat);
-    sidePost.position.set(-1.78, JURO_FISHING_PIER_POS.deckY + 0.25, -0.95);
+    sidePost.position.set(-2.82, JURO_FISHING_PIER_POS.deckY + 0.25, -1.06);
     sidePost.castShadow = shadowsEnabled;
     pierGroup.add(sidePost);
 
-    const railRope = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.035, 0.035, 1.92, 6)), ropeMat);
+    const railRope = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.035, 0.035, 2.14, 6)), ropeMat);
     railRope.rotation.x = Math.PI / 2;
-    railRope.position.set(-1.78, JURO_FISHING_PIER_POS.deckY + 0.45, 0);
+    railRope.position.set(-2.82, JURO_FISHING_PIER_POS.deckY + 0.45, 0);
     pierGroup.add(railRope);
 
-    // Tackle crate + bamboo fishing rod propped on right front corner
+    // Tackle crate + bamboo fishing rod propped on far right front corner (clear of slot 2)
     const crate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.3, 0.34)), crateMat);
-    crate.position.set(1.52, JURO_FISHING_PIER_POS.deckY + 0.15, 0.42);
+    crate.position.set(2.46, JURO_FISHING_PIER_POS.deckY + 0.15, 0.56);
     crate.rotation.y = 0.3;
     crate.castShadow = shadowsEnabled;
     crate.userData.landmarkId = "fishing_pier";
     pierGroup.add(crate);
 
     const rodGroup = new THREE.Group();
-    rodGroup.position.set(1.72, JURO_FISHING_PIER_POS.deckY + 0.38, 0.92);
+    rodGroup.position.set(2.74, JURO_FISHING_PIER_POS.deckY + 0.38, 1.02);
     rodGroup.rotation.set(0.45, 0.12, -0.14);
     const rodPole = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.014, 0.032, 1.65, 6)), bambooMat);
     rodPole.position.y = 0.62;
@@ -956,8 +1209,8 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
     rootGroup.add(pierGroup);
 
-    // Warm pier lantern placed on the grassy bank to the side of the pier entrance
-    createLantern(14.9, groundHeightAt(14.9, 18.9), 18.9, true, 5);
+    // Warm pier lantern placed on the grassy bank clear of the widened left edge
+    createLantern(15.65, groundHeightAt(15.65, 20.35), 20.35, true, 5);
   }
 
   // Attach prioritized point lights within GPU budget
@@ -1212,6 +1465,163 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     rootGroup.add(campfire);
   }
 
+  // --- H2. PAPAN PENGUMUMAN KAYU (Mid-valley riverbank notice & valley orders board) ---
+  {
+    const nbX = JURO_NOTICE_BOARD_POS.x;
+    const nbZ = JURO_NOTICE_BOARD_POS.z;
+    const nbY = groundHeightAt(nbX, nbZ);
+    const noticeBoard = new THREE.Group();
+    noticeBoard.position.set(nbX, nbY, nbZ);
+    noticeBoard.rotation.y = JURO_NOTICE_BOARD_POS.rotationY;
+
+    const corkMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: "#b67c4c", roughness: 0.9 })
+    );
+    const shingleMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: "#7c3f28", roughness: 0.78 })
+    );
+    const postGeo = trackGeo(new THREE.BoxGeometry(0.15, 2.02, 0.15));
+    const plinthGeo = trackGeo(new THREE.BoxGeometry(0.3, 0.1, 0.3));
+
+    // Twin timber support posts on flat stone plinths
+    for (const px of [-0.74, 0.74]) {
+      const plinth = new THREE.Mesh(plinthGeo, stoneMat);
+      plinth.position.set(px, 0.05, 0);
+      plinth.receiveShadow = shadowsEnabled;
+      noticeBoard.add(plinth);
+
+      const post = new THREE.Mesh(postGeo, woodMat);
+      post.position.set(px, 1.01, 0);
+      post.castShadow = shadowsEnabled;
+      post.receiveShadow = shadowsEnabled;
+      noticeBoard.add(post);
+    }
+
+    // Main framed wooden bulletin board panel
+    const backingBoard = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(1.42, 0.96, 0.08)),
+      corkMat
+    );
+    backingBoard.position.set(0, 1.24, 0);
+    backingBoard.castShadow = shadowsEnabled;
+    backingBoard.receiveShadow = shadowsEnabled;
+    noticeBoard.add(backingBoard);
+
+    const railGeo = trackGeo(new THREE.BoxGeometry(1.58, 0.1, 0.14));
+    for (const ry of [0.74, 1.74]) {
+      const rail = new THREE.Mesh(railGeo, woodMat);
+      rail.position.set(0, ry, 0);
+      rail.castShadow = shadowsEnabled;
+      noticeBoard.add(rail);
+    }
+
+    // Pitched shingle rooflet protecting the notice sheets
+    const slopeGeo = trackGeo(new THREE.BoxGeometry(1.82, 0.09, 0.48));
+    for (const side of [-1, 1] as const) {
+      const slope = new THREE.Mesh(slopeGeo, shingleMat);
+      slope.position.set(0, 2.08, side * 0.17);
+      slope.rotation.x = side * 0.42;
+      slope.castShadow = shadowsEnabled;
+      noticeBoard.add(slope);
+    }
+    const ridgeCap = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(1.86, 0.08, 0.12)),
+      woodMat
+    );
+    ridgeCap.position.set(0, 2.18, 0);
+    ridgeCap.castShadow = shadowsEnabled;
+    noticeBoard.add(ridgeCap);
+
+    // Header plaque reading "PESANAN" on crisp pixel canvas texture
+    let headerMat: THREE.MeshStandardMaterial | null = null;
+    if (typeof document !== "undefined") {
+      const pCanvas = document.createElement("canvas");
+      pCanvas.width = 128;
+      pCanvas.height = 32;
+      const pCtx = pCanvas.getContext("2d");
+      if (pCtx) {
+        pCtx.fillStyle = "#3f2616";
+        pCtx.fillRect(0, 0, 128, 32);
+        pCtx.strokeStyle = "#d97706";
+        pCtx.lineWidth = 3;
+        pCtx.strokeRect(2, 2, 124, 28);
+        pCtx.fillStyle = "#fef3c7";
+        pCtx.font = "bold 17px monospace";
+        pCtx.textAlign = "center";
+        pCtx.textBaseline = "middle";
+        pCtx.fillText("PESANAN", 64, 17);
+        const pTex = trackTex(new THREE.CanvasTexture(pCanvas));
+        pTex.colorSpace = THREE.SRGBColorSpace;
+        pTex.magFilter = THREE.NearestFilter;
+        headerMat = trackMat(new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.7 }));
+      }
+    }
+    const headerPlaque = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.92, 0.22, 0.07)),
+      headerMat ?? woodMat
+    );
+    headerPlaque.position.set(0, 1.88, 0.08);
+    noticeBoard.add(headerPlaque);
+
+    // Three pinned parchment notice slips with ink lines & wax pins (visible from front & back)
+    const inkMat = trackMat(new THREE.MeshBasicMaterial({ color: "#52525b" }));
+    const sheetSpecs = [
+      { x: -0.4, y: 1.32, w: 0.34, h: 0.42, rot: 0, paper: "#fbf5e6", pin: "#dc2626" },
+      { x: 0.02, y: 1.24, w: 0.36, h: 0.48, rot: 0, paper: "#fef3c7", pin: "#ea580c" },
+      { x: 0.42, y: 1.3, w: 0.32, h: 0.38, rot: 0, paper: "#f5f5f4", pin: "#16a34a" },
+    ] as const;
+
+    for (const s of sheetSpecs) {
+      const sheetGroup = new THREE.Group();
+      sheetGroup.position.set(s.x, s.y, 0.055);
+      sheetGroup.rotation.z = s.rot;
+
+      const sheetMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: s.paper, roughness: 0.85 })
+      );
+      const sheet = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(s.w, s.h, 0.02)), sheetMat);
+      sheetGroup.add(sheet);
+
+      const pinMat = trackMat(new THREE.MeshBasicMaterial({ color: s.pin }));
+      const pin = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8)), pinMat);
+      pin.rotation.x = Math.PI / 2;
+      pin.position.set(0, s.h * 0.36, 0.015);
+      sheetGroup.add(pin);
+
+      for (const ly of [0.06, -0.04, -0.12]) {
+        const line = new THREE.Mesh(
+          trackGeo(new THREE.BoxGeometry(s.w * 0.68, 0.022, 0.008)),
+          inkMat
+        );
+        line.position.set(0, ly, 0.014);
+        sheetGroup.add(line);
+      }
+
+      noticeBoard.add(sheetGroup);
+    }
+
+    // Small warm side peg & hanging lantern on the right post
+    const peg = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.06, 0.06)), woodMat);
+    peg.position.set(0.88, 1.72, 0.05);
+    noticeBoard.add(peg);
+
+    const miniLampHousing = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.14, 0.18, 0.14)),
+      darkIronMat
+    );
+    miniLampHousing.position.set(0.96, 1.56, 0.05);
+    noticeBoard.add(miniLampHousing);
+
+    const miniBulb = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 0.11, 0.09)), bulbMat);
+    miniBulb.position.set(0.96, 1.55, 0.05);
+    lanternBulbs.push(miniBulb);
+    noticeBoard.add(miniBulb);
+
+    createGroundLightPool(noticeBoard, 0.4, 0.04, 1.35, 0.25, true);
+    disableRaycast(noticeBoard);
+    rootGroup.add(noticeBoard);
+  }
+
   // --- I. INTERACTIVE HITBOXES ---
   const landmarkHitboxes: THREE.Mesh[] = [];
   const hitboxMat = trackMat(new THREE.MeshBasicMaterial({ visible: false }));
@@ -1258,7 +1668,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
   landmarkHitboxes.push(trampHb);
 
   const pierHb = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(4.2, 1.5, 2.7)),
+    trackGeo(new THREE.BoxGeometry(6.3, 1.5, 2.85)),
     hitboxMat
   );
   pierHb.position.set(
@@ -1270,6 +1680,17 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
   pierHb.userData.landmarkId = "fishing_pier";
   rootGroup.add(pierHb);
   landmarkHitboxes.push(pierHb);
+
+  const nbGy = groundHeightAt(JURO_NOTICE_BOARD_POS.x, JURO_NOTICE_BOARD_POS.z);
+  const noticeBoardHb = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(2.05, 2.35, 1.15)),
+    hitboxMat
+  );
+  noticeBoardHb.position.set(JURO_NOTICE_BOARD_POS.x, nbGy + 1.15, JURO_NOTICE_BOARD_POS.z);
+  noticeBoardHb.rotation.y = JURO_NOTICE_BOARD_POS.rotationY;
+  noticeBoardHb.userData.landmarkId = "notice_board";
+  rootGroup.add(noticeBoardHb);
+  landmarkHitboxes.push(noticeBoardHb);
 
   return landmarkHitboxes;
 }

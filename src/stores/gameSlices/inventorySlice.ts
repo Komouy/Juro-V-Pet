@@ -7,12 +7,19 @@ import {
   getPotionById,
 } from "../../data/economyCatalog";
 import { canAfford, parseStrictPositiveInt } from "../../domain/validators/economyValidators";
+import {
+  getEffectiveConsumablePrice,
+  sanitizeWarungLevel,
+} from "../../domain/economy/warungUpgrades";
 import type { GameSliceCreator, InventorySlice } from "./types";
 
 export const createInventorySlice: GameSliceCreator<InventorySlice> = (set, get) => ({
   foodInventory: { ...DEFAULT_FOOD_INVENTORY },
   potionInventory: { ...DEFAULT_POTION_INVENTORY },
   ownedToys: [...DEFAULT_OWNED_TOYS],
+  warungLevel: 1,
+
+  setWarungLevel: (level) => set({ warungLevel: sanitizeWarungLevel(level) }),
 
   buyFood: (foodId, quantity = 1) => {
     const qty = parseStrictPositiveInt(quantity);
@@ -20,8 +27,9 @@ export const createInventorySlice: GameSliceCreator<InventorySlice> = (set, get)
     const item = SHOP_FOODS.find((f) => f.id === foodId);
     if (!item) return false;
 
-    const totalCost = item.price * qty;
     const state = get();
+    const unitPrice = getEffectiveConsumablePrice(item.price, state.warungLevel);
+    const totalCost = unitPrice * qty;
     if (!canAfford(state.coins, totalCost)) return false;
 
     set((s) => ({
@@ -67,10 +75,11 @@ export const createInventorySlice: GameSliceCreator<InventorySlice> = (set, get)
     const potion = getPotionById(potionId);
     if (!potion) return false;
     const state = get();
-    if (!canAfford(state.coins, potion.price)) return false;
+    const effectivePrice = getEffectiveConsumablePrice(potion.price, state.warungLevel);
+    if (!canAfford(state.coins, effectivePrice)) return false;
 
     set((s) => ({
-      coins: s.coins - potion.price,
+      coins: s.coins - effectivePrice,
       potionInventory: {
         ...s.potionInventory,
         [potionId]: (s.potionInventory[potionId] ?? 0) + 1,

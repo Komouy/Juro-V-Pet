@@ -352,9 +352,9 @@ export const CRYSTAL_CATALOG: CrystalInfo[] = [
     name: "Kristal Berlian",
     rarity: "Legendaris",
     rarityVariant: "orange",
-    sellPrice: 280,
+    sellPrice: 1000,
     minFloor: 3,
-    desc: "Permata berlian bening sangat langka untuk menukar paket skin eksklusif di Toko.",
+    desc: "Mata uang berlian langka bernilai tinggi untuk menukar item dan paket skin eksklusif.",
     accentColor: "#06B6D4",
   },
 ];

@@ -278,7 +278,7 @@ export function buildTerrainAndWater(
     const perpZ = tx / tLen;
 
     const progress = i / Math.max(1, sampleCount - 1);
-    const halfWidth = progress > 0.85 ? 2.85 : 2.75;
+    const halfWidth = progress > 0.85 ? 3.15 : 2.85;
 
     const li = i * 2;
     const ri = i * 2 + 1;
@@ -315,12 +315,12 @@ export function buildTerrainAndWater(
 
   const waterMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: textures.waterPixel,
-      color: "#52b6f0",
-      roughness: 0.16,
-      metalness: 0.06,
+      color: "#ecfeff",
+      roughness: 0.08,
+      metalness: 0.05,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.28,
+      depthWrite: false,
     })
   );
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);

@@ -133,20 +133,6 @@ const SingleVisitorMesh: React.FC<{
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
           </mesh>
 
-        {/* Ground contact shadow disc */}
-        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
-          <circleGeometry args={[0.62, 16]} />
-          <meshBasicMaterial color="#18181B" transparent opacity={0.22} depthWrite={false} />
-        </mesh>
-
-        {/* Stepping pavers marking Juro's front greeting spot */}
-        {[0.88, 1.48].map((pz, idx) => (
-          <mesh key={`visitor-paver-${idx}`} position={[0, 0.025, pz]} raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.38, 0.42, 0.05, 8]} />
-            <meshStandardMaterial color="#cfc2ad" roughness={0.92} />
-          </mesh>
-        ))}
-
         {visitor.id === "lantern-fox" ? (
           <group raycast={NOOP_RAYCAST}>
             {/* Tiny Dark Paws resting cleanly on the ground */}
@@ -454,7 +440,7 @@ const SingleVisitorMesh: React.FC<{
               actionIcon={
                 isLanternFox ? <RpgLanternIcon size={15} /> : <RpgMealBowlIcon size={15} />
               }
-              actionLabel={isLanternFox ? "Tukar Ikan" : "Tukar Hidangan"}
+              actionLabel={isLanternFox ? "Tukar Ikan" : "Tukar Masakan"}
               actionColorClass={
                 isLanternFox
                   ? "bg-amber-600 hover:bg-amber-700 text-white"

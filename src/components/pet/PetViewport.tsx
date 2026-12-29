@@ -43,6 +43,7 @@ import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
 import { WorldOverlayHost } from "./viewport/WorldOverlay";
 import { FloatingFeedbackLayer } from "./viewport/FloatingFeedbackLayer";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
+import { triggerJuroDailyRitual } from "../../application/useCases/dailyRitualTrigger";
 import { SceneCanvas } from "./viewport/SceneCanvas";
 import { SceneErrorBoundary } from "./viewport/SceneErrorBoundary";
 import {
@@ -142,6 +143,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const isPaired = Boolean(activeRoomCode);
   const partnerPet = useCaregiverStore((s) => s.partnerPet);
   const openJournal = useJournalStore((s) => s.openJournal);
+  const openJournalPreview = useCallback(() => {
+    openJournal("daily", false);
+  }, [openJournal]);
   const pendingQuestsCount = useJournalStore((s) =>
     s.dailyQuests.reduce((acc, q) => acc + (q.isClaimed ? 0 : 1), 0)
   );
@@ -258,6 +262,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       // Jika diklik 2x atau lebih: muncul +6 Kesayangan, menu tidak berulang muncul/toggle
       if (tapCount >= 2) {
         usePetStore.getState().strokePet();
+        triggerJuroDailyRitual("pet");
         useFloatingFeedbackStore.getState().triggerFeedback({
           text: "+6 Kesayangan",
           type: "affection",
@@ -377,6 +382,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     handleFarmPlotClick,
     handleStartSeedShop,
     handleStartCampfire,
+    handleStartNoticeBoard,
     handleStartVisitorTrade,
     handleCampfireClick,
     handleSeedNpcClick,
@@ -393,6 +399,25 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       landmarks.handleGroundClick(pt);
     },
     [cancelPendingFarmWalk, closeAllNpcAndCampfireMenus, landmarks]
+  );
+
+  const handleActivateLandmarkPin = useCallback(
+    (pinId: string, target: { x: number; z: number }) => {
+      cancelPendingFarmWalk();
+      closeAllNpcAndCampfireMenus();
+      if (pinId === "trampoline") {
+        landmarks.handleTrampolineClick();
+      } else if (pinId === "lounge") {
+        landmarks.handleBedClick();
+      } else if (pinId === "overlook") {
+        landmarks.handleBenchClick();
+      } else if (pinId === "notice_board") {
+        handleStartNoticeBoard();
+      } else {
+        landmarks.handleGroundClick(target);
+      }
+    },
+    [cancelPendingFarmWalk, closeAllNpcAndCampfireMenus, handleStartNoticeBoard, landmarks]
   );
 
   const handleOpenShopExclusive = useCallback(() => {
@@ -492,6 +517,15 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       speech.hideSpeechBubble();
     }
   }, [landmarks.isFishingOpen, isBackpackOpen, speech]);
+
+  // Broadcast live landmark actions (fishing rod, bench sit, trampoline bounce) in Pairing Mode
+  useEffect(() => {
+    useCaregiverStore.getState().setLocalLandmarkActivity({
+      isFishing: landmarks.isFishingOpen,
+      isSittingOnBench: landmarks.isSittingOnBench,
+      isBouncingOnTrampoline: landmarks.isBouncingOnTrampoline,
+    });
+  }, [landmarks.isFishingOpen, landmarks.isSittingOnBench, landmarks.isBouncingOnTrampoline]);
 
   // Keep evolution alerts completely silent and non-intrusive
   useEffect(() => {
@@ -883,7 +917,11 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     [dayTimeWeather, isRaining]
   );
   const totalFoodStock = SHOP_FOODS.reduce((acc, f) => acc + (foodInventory[f.id] ?? 0), 0);
-  const orbitEnabled = !isIntroActive && !isDraggingPet && !dragSystem.isDraggingTool;
+  const orbitEnabled =
+    !isIntroActive &&
+    !isDraggingPet &&
+    !dragSystem.isDraggingTool &&
+    !landmarks.isFishingOpen;
   const isScenePaused =
     isPaused ||
     isTabHidden ||
@@ -924,7 +962,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           juroWorldPosRef={juroWorldPosRef}
           juroYawRef={juroYawRef}
           onNavigateToPoint={handleNavigateFromMap}
-          openJournal={openJournal}
+          onActivateLandmarkPin={handleActivateLandmarkPin}
+          openJournal={openJournalPreview}
           pendingQuestsCount={pendingQuestsCount}
           partnerPet={partnerPet}
         />
@@ -966,6 +1005,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           partnerPet={partnerPet}
           onOpenShop={handleOpenShopExclusive}
           onOpenMine={handleOpenMineExclusive}
+          onOpenNoticeBoard={handleStartNoticeBoard}
           isCampfireMenuOpen={isCampfireMenuOpen}
           onOpenCampfire={handleCampfireClick}
           onStartCampfire={handleStartCampfire}

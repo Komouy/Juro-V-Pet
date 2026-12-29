@@ -5,6 +5,7 @@ export interface DomainEventMap {
   "crop:harvested": { seedId: string; mutation: string };
   "crystal:mined": { crystalId: string; amount: number };
   "pet:slept": { energy: number };
+  "pet:ritual_speech": { text: string };
 }
 
 export type DomainEventName = keyof DomainEventMap;

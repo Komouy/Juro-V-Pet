@@ -111,9 +111,9 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         data-farm-plot-menu="true"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="animate-tray-enter pointer-events-auto select-none w-[200px] p-2.5 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] space-y-2"
+        className="animate-tray-enter pointer-events-auto select-none w-[206px] p-2.5 rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_5px_0_#241409] space-y-2"
       >
-        <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-1.5">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-1.5">
           <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white truncate">
             {!isUnlocked ? "Lahan" : seed ? seed.cropName : "Tanam"}
           </span>
@@ -216,11 +216,12 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                 <span>{progressPct}%</span>
                 <span>{formatShortTime(remainingMs)}</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/40 overflow-hidden">
+              <div className="relative w-full h-2.5 rounded-full bg-[#DFD5C1] dark:bg-[#09090B] border border-[#3E2411]/55 overflow-hidden">
                 <div
                   className="h-full bg-emerald-500 transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
+                <span aria-hidden="true" className="ui-bar-gloss pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-50" />
               </div>
             </div>
             {plot.watered ? (

@@ -4,8 +4,6 @@ import * as THREE from "three";
 import {
   FARM_ROT_Y,
   JURO_SEED_NPC_POS,
-  SEED_NPC_LOCAL_OFFSET,
-  farmLocalToWorld,
   groundHeightAt,
 } from "../../../engine/world/mapTerrain";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
@@ -62,11 +60,9 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
 
     const shared = useMemo(() => {
       const geos = {
-        paver: new THREE.CylinderGeometry(0.46, 0.5, 0.07, 8),
         stallBulb: new THREE.SphereGeometry(0.09, 8, 6),
       };
       const mats = {
-        paver: new THREE.MeshStandardMaterial({ color: "#cfc2ad", roughness: 0.92 }),
         stallBulb: new THREE.MeshBasicMaterial({ color: "#fde047" }),
       };
       return { geos, mats };
@@ -81,15 +77,6 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
 
     const groundY = useMemo(
       () => groundHeightAt(JURO_SEED_NPC_POS.x, JURO_SEED_NPC_POS.z),
-      []
-    );
-
-    const floraWorldPavers = useMemo(
-      () =>
-        [1.65, 2.45, 3.25, 4.05].map((lz) => {
-          const wp = farmLocalToWorld(SEED_NPC_LOCAL_OFFSET.x, lz);
-          return { x: wp.x, y: groundHeightAt(wp.x, wp.z) + 0.035, z: wp.z };
-        }),
       []
     );
 
@@ -300,18 +287,6 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
             </group>
           </group>
         </group>
-
-        {/* World-space stepping stone path connecting Bibi Flora's counter straight to the sandy trail */}
-        {floraWorldPavers.map((paver, idx) => (
-          <mesh
-            key={`flora-world-paver-${idx}`}
-            position={[paver.x, paver.y, paver.z]}
-            geometry={shared.geos.paver}
-            material={shared.mats.paver}
-            receiveShadow={shadowsEnabled}
-            raycast={NOOP_RAYCAST}
-          />
-        ))}
 
         <WorldOverlay
           id="bibi-flora"

@@ -4,6 +4,8 @@ import {
   JURO_CAMPFIRE_POS,
   JURO_FARM_POS,
   JURO_FISHING_PIER_POS,
+  JURO_NOTICE_BOARD_ENTRY_POS,
+  JURO_NOTICE_BOARD_POS,
   JURO_SEED_NPC_ENTRY_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
@@ -211,8 +213,8 @@ export function groundHeightAt(x: number, z: number): number {
   const dLounge = Math.hypot(x + 15.0, z - 4.0);
   const hillLounge = (1 - smoothstep(4.5, 8.2, dLounge)) * 2.3;
 
-  // Hill 2: Pos Pandang Selatan (South Cliff Ledge) centered at (6, 20)
-  const dOverlook = Math.hypot(x - 6.0, z - 20.0);
+  // Hill 2: Pos Pandang Selatan (South Cliff Ledge) centered at (3.0, 23.5)
+  const dOverlook = Math.hypot(x - 3.0, z - 23.5);
   const hillOverlook = (1 - smoothstep(3.6, 6.9, dOverlook)) * 1.75;
 
   // Hill 3: North-East Scenic Cliff Ledge at (19, -15)
@@ -250,6 +252,14 @@ export function groundHeightAt(x: number, z: number): number {
   const campfireFlatten = smoothstep(2.8, 5.2, dCampfire);
   h = h * campfireFlatten + 0.06 * (1 - campfireFlatten);
 
+  const dNoticeBoard = Math.hypot(x - JURO_NOTICE_BOARD_POS.x, z - JURO_NOTICE_BOARD_POS.z);
+  const noticeFlatten = smoothstep(1.8, 3.6, dNoticeBoard);
+  h = h * noticeFlatten + 0.09 * (1 - noticeFlatten);
+
+  // Flatten hilltop terrace for Pos Pandang Selatan so bench, telescope & Juro sit flush without clipping
+  const overlookFlatten = smoothstep(3.4, 6.2, dOverlook);
+  h = h * overlookFlatten + 1.55 * (1 - overlookFlatten);
+
   // Flatten terrace around Kebun Lembah & Kios Bibi Flora so plots sit flush on ground
   const dFarm = Math.hypot(x - JURO_FARM_POS.x, z - JURO_FARM_POS.z);
   const farmFlatten = smoothstep(6.6, 9.8, dFarm);
@@ -259,11 +269,12 @@ export function groundHeightAt(x: number, z: number): number {
   const seedNpcFlatten = smoothstep(3.0, 5.4, dSeedNpc);
   h = h * seedNpcFlatten + 0.08 * (1 - seedNpcFlatten);
 
-  // Carve meandering river basin cleanly through terrain and cliff waterfall lip
+  // Carve meandering river basin cleanly and taper smoothly into natural ground at the end
   const { t: canalT } = distanceToCanalAxis(x, z);
   const innerWidth = canalT > 0.86 ? 2.15 : 1.9;
   const outerWidth = canalT > 0.86 ? 3.45 : 3.05;
-  const canalFactor = 1 - smoothstep(innerWidth, outerWidth, canalDist);
+  const endTaper = 1 - smoothstep(0.9, 1.0, canalT);
+  const canalFactor = (1 - smoothstep(innerWidth, outerWidth, canalDist)) * endTaper;
   if (canalFactor > 0) {
     h = h * (1 - canalFactor) + -1.02 * canalFactor;
   }
@@ -330,6 +341,7 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
 
     if (Math.hypot(x + 16.5, z + 16.5) < 5.6) return true;
     if (Math.hypot(x - JURO_TRAMPOLINE_POS.x, z - JURO_TRAMPOLINE_POS.z) < 3.4) return true;
+    if (x > 7.5 && x < 11.5 && z > 14.5 && z < 21.0) return true;
     return false;
   };
 
@@ -428,11 +440,17 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
       if (Math.hypot(t.x - JURO_SEED_NPC_POS.x, t.z - JURO_SEED_NPC_POS.z) < 5.2) return false;
       if (Math.hypot(t.x - JURO_SEED_NPC_ENTRY_POS.x, t.z - JURO_SEED_NPC_ENTRY_POS.z) < 2.6) return false;
       if (Math.hypot(t.x - JURO_CAMPFIRE_POS.x, t.z - JURO_CAMPFIRE_POS.z) < 3.8) return false;
+      if (Math.hypot(t.x - JURO_NOTICE_BOARD_POS.x, t.z - JURO_NOTICE_BOARD_POS.z) < 3.2) return false;
+      if (Math.hypot(t.x - JURO_NOTICE_BOARD_ENTRY_POS.x, t.z - JURO_NOTICE_BOARD_ENTRY_POS.z) < 2.2) return false;
       if (Math.hypot(t.x - JURO_VISITOR_FOX_POS.x, t.z - JURO_VISITOR_FOX_POS.z) < 2.6) return false;
       if (Math.hypot(t.x - JURO_VISITOR_TRAVELER_POS.x, t.z - JURO_VISITOR_TRAVELER_POS.z) < 2.6) return false;
       return true;
     }),
     rocks: rocks.filter((r) => {
+      // Clear central valley clearing rocks on both sides of the river
+      if (Math.hypot(r.x, r.z) < 13.5) {
+        return false;
+      }
       // Clear fishing pier area
       if (Math.hypot(r.x - JURO_FISHING_PIER_POS.x, r.z - JURO_FISHING_PIER_POS.z) < 5.5) {
         return false;
@@ -448,6 +466,12 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
         return false;
       }
       if (Math.hypot(r.x - JURO_CAMPFIRE_POS.x, r.z - JURO_CAMPFIRE_POS.z) < 3.6) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_NOTICE_BOARD_POS.x, r.z - JURO_NOTICE_BOARD_POS.z) < 3.0) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_NOTICE_BOARD_ENTRY_POS.x, r.z - JURO_NOTICE_BOARD_ENTRY_POS.z) < 2.2) {
         return false;
       }
       if (Math.hypot(r.x - JURO_VISITOR_FOX_POS.x, r.z - JURO_VISITOR_FOX_POS.z) < 2.4) {

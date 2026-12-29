@@ -1,5 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { CrystalId } from "../../data/economyCatalog";
+import type { WarungLevel } from "../../data/warungUpgradeCatalog";
 import type { MineTile } from "../../engine/mining/mineGenerator";
 import { domainEvents } from "../../core/events/domainEvents";
 
@@ -71,6 +72,7 @@ export interface MiningSlice {
   mineTiles: MineTile[];
   mineResetCooldownUntil: number;
   addCrystal: (id: CrystalId, amount?: number) => void;
+  consumeCrystal: (id: CrystalId, amount?: number) => boolean;
   sellCrystal: (id: CrystalId, amount?: number) => number;
   sellAllCrystals: () => number;
   recordFloorReached: (floor: number) => void;
@@ -93,6 +95,8 @@ export interface InventorySlice {
   foodInventory: Record<string, number>;
   potionInventory: Record<string, number>;
   ownedToys: string[];
+  warungLevel: WarungLevel;
+  setWarungLevel: (level: number) => void;
   buyFood: (foodId: string, quantity?: number) => boolean;
   consumeFood: (foodId: string) => boolean;
   buyPotion: (potionId: string) => boolean;

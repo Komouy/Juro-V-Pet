@@ -31,6 +31,8 @@ import {
   type MilestoneTrackSpec,
 } from "../../data/valleyMilestonesCatalog";
 import { type ActiveDailyQuest } from "../../data/dailyQuests";
+import { ValleyOrdersPanel } from "../orders/ValleyOrdersPanel";
+import { useValleyOrderStore } from "../../stores/valleyOrderStore";
 
 export interface CaregiverJournalModalProps {
   isOpen: boolean;
@@ -71,6 +73,9 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   onClose,
 }) => {
   const dailyQuests = useJournalStore((s) => s.dailyQuests);
+  const activeTab = useJournalStore((s) => s.activeTab);
+  const setActiveTab = useJournalStore((s) => s.setActiveTab);
+  const openedViaNoticeBoard = useJournalStore((s) => s.openedViaNoticeBoard);
   const isAllClearClaimed = useJournalStore((s) => s.isAllClearClaimed);
   const claimDailyQuest = useJournalStore((s) => s.claimDailyQuest);
   const claimAllClearBonus = useJournalStore((s) => s.claimAllClearBonus);
@@ -82,7 +87,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   const claimTier = useMilestoneStore((s) => s.claimTier);
   const isPaired = useCaregiverStore((s) => Boolean(s.activeRoomCode));
 
-  const [activeTab, setActiveTab] = useState<"daily" | "milestones">("daily");
+  const refreshOrdersForDate = useValleyOrderStore((s) => s.refreshOrdersForDate);
   const [openHintId, setOpenHintId] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState<string>("");
   const [recentClaimId, setRecentClaimId] = useState<string | null>(null);
@@ -91,6 +96,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     checkAndRefreshDailyQuests();
+    refreshOrdersForDate();
 
     const updateTimer = () => {
       const now = new Date();
@@ -127,7 +133,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
       clearInterval(timer);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, checkAndRefreshDailyQuests, onClose]);
+  }, [isOpen, checkAndRefreshDailyQuests, refreshOrdersForDate, onClose]);
 
   if (!isOpen) return null;
 
@@ -137,6 +143,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   const allQuestsClaimed = totalQuests > 0 && dailyQuests.every((q) => q.isClaimed);
 
   const handleClaimQuest = (questId: string) => {
+    if (!openedViaNoticeBoard) return;
     soundEffects.playCash();
     setRecentClaimId(questId);
     claimDailyQuest(questId);
@@ -144,6 +151,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
   };
 
   const handleClaimChest = () => {
+    if (!openedViaNoticeBoard) return;
     soundEffects.playSuccess();
     setChestOpenedPop(true);
     claimAllClearBonus();
@@ -162,27 +170,38 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
       }}
     >
       <div
-        className="w-full max-w-md rounded-[14px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_8px_0_#18181B] dark:shadow-[0_8px_0_#000000] flex flex-col max-h-[88vh] overflow-hidden animate-scale-up"
+        className="ui-wood-shell relative w-full max-w-lg rounded-[16px] flex flex-col max-h-[88vh] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Bar */}
-        <header className="px-4 py-3 border-b-2 border-charcoal dark:border-[#232328] bg-[#EFE9DC] dark:bg-[#09090B] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] flex items-center justify-center shrink-0">
-              <RpgQuestScrollIcon size={24} />
+        {/* Wooden Notice Board Header Bar with Brass Corner Pins */}
+        <header className="ui-wood-header relative px-4 py-3 flex items-center justify-between shrink-0">
+          <span aria-hidden="true" className="ui-brass-rivet absolute top-2 left-2 w-2 h-2 rounded-full" />
+          <span aria-hidden="true" className="ui-brass-rivet absolute top-2 right-2 w-2 h-2 rounded-full" />
+          <div className="flex items-center gap-2.5 pl-1.5">
+            <div className="w-9 h-9 rounded-[8px] bg-[#5B3618] dark:bg-[#121216] border-2 border-[#3E2411] shadow-inner flex items-center justify-center shrink-0">
+              <RpgQuestScrollIcon size={22} />
             </div>
             <div>
-              <h2 className="font-sans text-sm font-bold uppercase tracking-wide text-charcoal dark:text-white leading-tight">
-                {activeTab === "daily" ? "Misi Harian" : "Tonggak Lembah"}
+              <h2 className="font-sans text-sm font-bold uppercase tracking-wide text-[#FFFBEB] leading-tight">
+                {activeTab === "daily"
+                  ? "Misi Harian"
+                  : activeTab === "orders"
+                  ? "Pesanan Lembah"
+                  : "Tonggak Lembah"}
               </h2>
               {activeTab === "daily" && timeLeft && (
-                <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
+                <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-[#FDE68A]">
                   <RpgClockIcon size={12} />
                   <span>{timeLeft}</span>
                 </div>
               )}
+              {activeTab === "orders" && (
+                <div className="inline-flex items-center gap-1 font-sans text-[11px] font-bold text-[#FDE68A]">
+                  <span>Suplai Lintas Aktivitas</span>
+                </div>
+              )}
               {activeTab === "milestones" && (
-                <div className="inline-flex items-center gap-1.5 font-sans text-[11px] font-bold text-neutral-600 dark:text-neutral-400">
+                <div className="inline-flex items-center gap-1.5 font-sans text-[11px] font-bold text-[#FDE68A]">
                   <RpgUsersIcon size={12} />
                   <span>{isPaired ? "Bersama" : "Solo"}</span>
                 </div>
@@ -196,15 +215,17 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
               soundEffects.playDismiss();
               onClose();
             }}
-            className="rpg-slot w-8 h-8 rounded-[8px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] text-charcoal dark:text-white hover:border-juro-orange shadow-[0_2px_0_#18181B] inline-flex items-center justify-center cursor-pointer"
+            className="rpg-slot w-8 h-8 rounded-[8px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] text-[#3E2411] dark:text-white hover:border-juro-orange shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center cursor-pointer mr-1.5"
             aria-label="Tutup Misi"
           >
             <RpgCloseIcon size={15} />
           </button>
         </header>
 
-        {/* Compact Tab Switcher: Harian | Tonggak */}
-        <div className="px-4 py-2 border-b-2 border-dashed border-charcoal/15 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] grid grid-cols-2 gap-2 shrink-0">
+        {/* Pinned Parchment Compartment */}
+        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] overflow-hidden">
+        {/* Compact Tab Switcher: Harian | Pesanan | Tonggak */}
+        <div className="px-3.5 py-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] bg-[#EAE0CC]/70 dark:bg-[#121216] grid grid-cols-3 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -212,10 +233,10 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
               setOpenHintId(null);
               setActiveTab("daily");
             }}
-            className={`rpg-slot py-1.5 rounded-[6px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
+            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
               activeTab === "daily"
-                ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B]"
-                : "bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-neutral-300 border-charcoal/40 dark:border-[#232328]"
+                ? "bg-[#8B5A2B] dark:bg-juro-orange text-[#FFFBEB] border-[#3E2411] shadow-[0_2px_0_#3E2411]"
+                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
             }`}
           >
             Harian
@@ -225,12 +246,27 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
             onClick={() => {
               soundEffects.playClick();
               setOpenHintId(null);
+              setActiveTab("orders");
+            }}
+            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
+              activeTab === "orders"
+                ? "bg-[#8B5A2B] dark:bg-juro-orange text-[#FFFBEB] border-[#3E2411] shadow-[0_2px_0_#3E2411]"
+                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
+            }`}
+          >
+            Pesanan
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundEffects.playClick();
+              setOpenHintId(null);
               setActiveTab("milestones");
             }}
-            className={`rpg-slot py-1.5 rounded-[6px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
+            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
               activeTab === "milestones"
-                ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B]"
-                : "bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-neutral-300 border-charcoal/40 dark:border-[#232328]"
+                ? "bg-[#8B5A2B] dark:bg-juro-orange text-[#FFFBEB] border-[#3E2411] shadow-[0_2px_0_#3E2411]"
+                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
             }`}
           >
             Tonggak
@@ -239,25 +275,28 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
 
         {/* Visual Progress Track (Daily tab only) */}
         {activeTab === "daily" && (
-          <div className="px-4 py-2.5 border-b-2 border-dashed border-charcoal/15 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] shrink-0">
+          <div className="px-3.5 py-2 border-b-2 border-[#8B5A2B]/20 dark:border-[#232328] bg-[#F5EFE2] dark:bg-[#121216] shrink-0">
             <div
               role="progressbar"
               aria-valuenow={claimedCount}
               aria-valuemin={0}
               aria-valuemax={totalQuests}
-              className="w-full h-2.5 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border-2 border-charcoal dark:border-[#232328] overflow-hidden p-0.5"
+              className="relative w-full h-3 rounded-[4px] bg-[#DFD5C1] dark:bg-[#18181D] border-2 border-[#3E2411] dark:border-[#232328] overflow-hidden"
             >
               <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-juro-orange transition-all duration-500 ease-out"
+                className="h-full bg-juro-orange transition-all duration-300 ease-out"
                 style={{ width: `${progressPercent}%` }}
               />
+              <span aria-hidden="true" className="ui-bar-gloss pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-55" />
             </div>
           </div>
         )}
 
         {/* Modal Body */}
         <div className="p-3 sm:p-4 overflow-y-auto space-y-2.5 flex-1">
-          {activeTab === "milestones" ? (
+          {activeTab === "orders" ? (
+            <ValleyOrdersPanel readOnly={!openedViaNoticeBoard} />
+          ) : activeTab === "milestones" ? (
             VALLEY_MILESTONE_TRACKS.map((track) => {
               const IconComponent = MILESTONE_ICONS[track.iconName];
               const activeTier = getActiveTierForTrack(track, claimedTierIds);
@@ -271,26 +310,26 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
               return (
                 <div
                   key={track.id}
-                  className={`p-3 rounded-[10px] border-2 transition-all duration-200 ${
+                  className={`p-3 rounded-[6px] border-2 transition-colors ${
                     justClaimed ? "animate-quest-pop" : ""
                   } ${
                     isTierClaimed
-                      ? "bg-[#EFE9DC]/55 dark:bg-[#09090B] border-charcoal/30 dark:border-[#232328] opacity-80"
+                      ? "bg-[#EFE9DC]/65 dark:bg-[#09090B] border-charcoal/40 dark:border-[#232328] opacity-80"
                       : isReadyToClaim
-                      ? "bg-[#FFF6EB] dark:bg-[#231B14] border-juro-orange shadow-[0_3px_0_#C2410C]"
+                      ? "bg-[#FFF5E9] dark:bg-[#231B14] border-juro-orange shadow-[0_3px_0_#C2410C]"
                       : "bg-[#FDFBF7] dark:bg-[#09090B] border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div
-                        className={`w-11 h-11 rounded-[10px] border-2 shrink-0 flex items-center justify-center ${
+                        className={`w-10 h-10 rounded-[4px] border-2 shrink-0 flex items-center justify-center ${
                           isReadyToClaim
                             ? "bg-amber-200 dark:bg-amber-950/60 border-juro-orange"
-                            : "bg-[#EFE9DC] dark:bg-[#121216] border-charcoal/40 dark:border-[#232328]"
+                            : "bg-[#EFE9DC] dark:bg-[#121216] border-charcoal/50 dark:border-[#232328]"
                         }`}
                       >
-                        <IconComponent size={22} />
+                        <IconComponent size={20} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -327,12 +366,12 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                           aria-valuenow={Math.min(totalCount, activeTier.target)}
                           aria-valuemin={0}
                           aria-valuemax={activeTier.target}
-                          className="mt-1.5 h-2 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden"
+                          className="mt-1.5 h-2 rounded-[2px] bg-[#EFE9DC] dark:bg-[#18181D] border border-charcoal/50 overflow-hidden"
                         >
                           <div
-                            className={`h-full rounded-full transition-all duration-500 ${
+                            className={`h-full transition-all duration-300 ${
                               isTierClaimed
-                                ? "bg-emerald-500"
+                                ? "bg-amber-500"
                                 : isReadyToClaim
                                 ? "bg-juro-orange"
                                 : "bg-amber-400"
@@ -364,10 +403,10 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
 
                     <div className="shrink-0">
                       {isTierClaimed ? (
-                        <span className="inline-flex items-center px-2 py-1 rounded-[6px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-sans text-[10px] font-bold uppercase">
+                        <span className="animate-ui-stamp inline-flex items-center px-2 py-1 rounded-[6px] border-2 border-[#3E2411]/40 bg-[#EAE0CC] dark:bg-[#1A1C23] text-[#3E2411] dark:text-neutral-200 font-sans text-[10px] font-bold uppercase">
                           Selesai
                         </span>
-                      ) : isReadyToClaim ? (
+                      ) : openedViaNoticeBoard && isReadyToClaim ? (
                         <button
                           type="button"
                           onClick={() => {
@@ -379,7 +418,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                               400
                             );
                           }}
-                          className="rpg-slot px-3 py-2 rounded-[8px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                          className="rpg-slot px-3 py-2 rounded-[8px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-[#3E2411] shadow-[0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                         >
                           Klaim
                         </button>
@@ -400,26 +439,26 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
             return (
               <div
                 key={quest.id}
-                className={`p-3 rounded-[10px] border-2 transition-all duration-200 hover:-translate-y-0.5 ${
+                className={`ui-shelf-card p-3 rounded-[8px] border-2 transition-colors ${
                   justClaimed ? "animate-quest-pop" : ""
                 } ${
                   quest.isClaimed
-                    ? "bg-[#EFE9DC]/55 dark:bg-[#09090B] border-charcoal/30 dark:border-[#232328] opacity-75"
+                    ? "bg-[#EAE0CC]/70 dark:bg-[#09090B] border-[#8B5A2B]/35 dark:border-[#232328] opacity-80"
                     : quest.isCompleted
-                    ? "bg-[#FFF6EB] dark:bg-[#231B14] border-juro-orange shadow-[0_3px_0_#C2410C]"
-                    : "bg-[#FDFBF7] dark:bg-[#09090B] border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B]"
+                    ? "bg-[#FFF5E9] dark:bg-[#231B14] border-juro-orange shadow-[0_3px_0_#C2410C]"
+                    : "bg-[#FDFBF7] dark:bg-[#09090B] border-[#8B5A2B]/55 dark:border-[#232328] shadow-[0_3px_0_#3E2411]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
-                      className={`w-11 h-11 rounded-[10px] border-2 shrink-0 flex items-center justify-center transition-transform duration-200 ${
+                      className={`w-10 h-10 rounded-[4px] border-2 shrink-0 flex items-center justify-center ${
                         quest.isCompleted && !quest.isClaimed
-                          ? "bg-amber-200 dark:bg-amber-950/60 border-juro-orange scale-105"
-                          : "bg-[#EFE9DC] dark:bg-[#121216] border-charcoal/40 dark:border-[#232328]"
+                          ? "bg-amber-200 dark:bg-amber-950/60 border-juro-orange"
+                          : "bg-[#EFE9DC] dark:bg-[#121216] border-charcoal/50 dark:border-[#232328]"
                       }`}
                     >
-                      <IconComponent size={24} />
+                      <IconComponent size={20} />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -464,12 +503,12 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                         aria-valuenow={quest.currentCount}
                         aria-valuemin={0}
                         aria-valuemax={quest.targetCount}
-                        className="mt-1.5 h-2 rounded-full bg-[#E4E4E7] dark:bg-[#18181D] border border-charcoal/30 overflow-hidden"
+                        className="mt-1.5 h-2 rounded-[2px] bg-[#EFE9DC] dark:bg-[#18181D] border border-charcoal/50 overflow-hidden"
                       >
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${
+                          className={`h-full transition-all duration-300 ${
                             quest.isClaimed
-                              ? "bg-emerald-500"
+                              ? "bg-amber-500"
                               : quest.isCompleted
                               ? "bg-juro-orange"
                               : "bg-amber-400"
@@ -493,10 +532,10 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                   {/* Interactive Claim / Status Control */}
                   <div className="shrink-0">
                     {quest.isClaimed ? (
-                      <span className="inline-flex items-center px-2 py-1 rounded-[6px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-sans text-[10px] font-bold uppercase">
+                      <span className="inline-flex items-center px-2 py-1 rounded-[6px] border-2 border-charcoal/40 bg-[#EFE9DC] dark:bg-[#1A1C23] text-charcoal dark:text-neutral-200 font-sans text-[10px] font-bold uppercase">
                         Selesai
                       </span>
-                    ) : quest.isCompleted ? (
+                    ) : openedViaNoticeBoard && quest.isCompleted ? (
                       <button
                         type="button"
                         onClick={() => handleClaimQuest(quest.id)}
@@ -513,21 +552,17 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
 
           {/* Interactive All-Clear Gift Chest */}
           <div
-            className={`mt-2 p-3 rounded-[12px] border-2 flex items-center justify-between gap-3 transition-all ${
+            className={`mt-2 p-3 rounded-[6px] border-2 flex items-center justify-between gap-3 transition-colors ${
               chestOpenedPop ? "animate-quest-pop" : ""
             } ${
               allQuestsClaimed && !isAllClearClaimed
-                ? "bg-[#FFF1DF] dark:bg-[#261C12] border-juro-orange shadow-[0_4px_0_#C2410C]"
+                ? "bg-[#FFF5E9] dark:bg-[#261C12] border-juro-orange shadow-[0_3px_0_#C2410C]"
                 : "bg-[#EFE9DC] dark:bg-[#09090B] border-charcoal dark:border-[#232328]"
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-11 h-11 rounded-[10px] border-2 border-charcoal shrink-0 flex items-center justify-center bg-[#FDFBF7] dark:bg-[#121216] ${
-                  allQuestsClaimed && !isAllClearClaimed ? "animate-quest-chest" : ""
-                }`}
-              >
-                <RpgGiftIcon size={24} />
+              <div className="w-10 h-10 rounded-[4px] border-2 border-charcoal shrink-0 flex items-center justify-center bg-[#FDFBF7] dark:bg-[#121216]">
+                <RpgGiftIcon size={22} />
               </div>
               <div className="min-w-0">
                 <div className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
@@ -545,10 +580,10 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
             </div>
 
             {isAllClearClaimed ? (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-[6px] border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-sans text-[10px] font-bold uppercase shrink-0">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-[6px] border-2 border-charcoal/40 bg-[#EFE9DC] dark:bg-[#1A1C23] text-charcoal dark:text-neutral-200 font-sans text-[10px] font-bold uppercase shrink-0">
                 Selesai
               </span>
-            ) : (
+            ) : openedViaNoticeBoard ? (
               <button
                 type="button"
                 disabled={!allQuestsClaimed}
@@ -561,10 +596,11 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
               >
                 Buka
               </button>
-            )}
+            ) : null}
           </div>
             </>
           )}
+        </div>
         </div>
       </div>
     </div>

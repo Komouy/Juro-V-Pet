@@ -1,10 +1,10 @@
 # Standar Pengembangan & Panduan Sistem Juro Living (GEMINI.md)
 
-Dokumen ini berisi standar mutlak dan protokol kerja untuk pengembangan, pemeliharaan, serta penambahan fitur dalam proyek **Juro Living**. Semua modifikasi kode sumber, aset, dan sistem wajib mematuhi aturan di bawah ini secara konsisten.
+Dokumen ini berisi standar mutlak dan proWarungl kerja untuk pengembangan, pemeliharaan, serta penambahan fitur dalam proyek **Juro Living**. Semua modifikasi kode sumber, aset, dan sistem wajib mematuhi aturan di bawah ini secara konsisten.
 
 ---
 
-## 1. Protokol Keterhubungan & Konsistensi Sistem (System Integration & Consistency)
+## 1. ProWarungl Keterhubungan & Konsistensi Sistem (System Integration & Consistency)
 
 Setiap kali melakukan modifikasi, pergeseran posisi, penambahan, atau penghapusan objek 3D, landmark, atau fitur gameplay, seluruh komponen sistem yang terkait **WAJIB** diperbarui secara terpadu dalam satu siklus:
 
@@ -61,7 +61,7 @@ Desain antarmuka Juro Living mengusung gaya retro pixel art bernuansa hangat, fu
 Tata bahasa dalam proyek Juro Living membedakan secara tegas antara sistem software dan karakter pet virtual:
 
 1. **Sistem, Antarmuka & Log Pengasuh (Clean Software Copywriting)**:
-   - Menu, tombol, panel pengaturan, katalog toko, inventori, dan **log riwayat pengasuh** wajib menggunakan Bahasa Indonesia baku, bersih, formal, dan profesional seperti software modern pada umumnya.
+   - Menu, tombol, panel pengaturan, katalog Warung, inventori, dan **log riwayat pengasuh** wajib menggunakan Bahasa Indonesia baku, bersih, formal, dan profesional seperti software modern pada umumnya.
    - Dilarang menyelipkan kata-kata alay, baby-talk, atau emoji di bagian sistem.
    - Contoh log & notifikasi pengasuh:
      - *"Memberikan [nama makanan] kepada Juro."*

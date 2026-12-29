@@ -1,21 +1,30 @@
 import {
   JURO_BED_POS,
+  JURO_BENCH_POS,
   JURO_CAMPFIRE_POS,
   JURO_FARM_POS,
   JURO_FISHING_PIER_POS,
   JURO_MINE_POS,
+  JURO_NOTICE_BOARD_POS,
+  JURO_SEED_NPC_POS,
   JURO_SHOP_POS,
   JURO_TRAMPOLINE_POS,
+  JURO_VISITOR_FOX_POS,
 } from "../engine/world/mapTerrain";
 
 export type ValleyTourIconName =
+  | "ui_hud"
   | "bed"
   | "trampoline"
+  | "overlook"
   | "campfire"
   | "farm"
+  | "bibi_flora"
+  | "notice_board"
   | "shop"
   | "fishing"
-  | "mine";
+  | "mine"
+  | "visitors";
 
 export interface ValleyTourStep {
   id: string;
@@ -27,13 +36,22 @@ export interface ValleyTourStep {
 }
 
 /**
- * 7-stop guided 3D camera tour shown once after the first-time intro animation.
+ * Guided 3D valley tour pairing concise 1-line tutorials with live visual UI previews
+ * of every page, modal, and 3D landmark in the valley.
  */
 export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
+    id: "ui_hud",
+    title: "HUD, Stat & Kontrol Juro",
+    hint: "Ketuk Juro untuk membuka aksi harian, bilah kiri untuk Stat dan Evolusi, serta Peta Mini untuk berjalan otomatis.",
+    iconName: "ui_hud",
+    targetPos: [0, 0.7, 0],
+    cameraOffset: [10.0, 9.2, 10.5],
+  },
+  {
     id: "bed",
-    title: "Tempat Tidur",
-    hint: "Istirahatkan Juro untuk memulihkan energi.",
+    title: "Tempat Tidur Bukit Santai",
+    hint: "Ketuk sofa di bukit barat atau pilih Tidur agar Juro beristirahat memulihkan energi.",
     iconName: "bed",
     targetPos: [JURO_BED_POS.x, 1.5, JURO_BED_POS.z],
     cameraOffset: [7.5, 6.2, 6.5],
@@ -41,15 +59,23 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
     id: "trampoline",
     title: "Trampolin Jamur",
-    hint: "Ajak Juro melompat agar semakin ceria.",
+    hint: "Ketuk jamur untuk langsung mengajak Juro melompat dan menambah kebahagiaan.",
     iconName: "trampoline",
     targetPos: [JURO_TRAMPOLINE_POS.x, 1.1, JURO_TRAMPOLINE_POS.z],
     cameraOffset: [6.5, 5.8, 7.2],
   },
   {
+    id: "overlook",
+    title: "Pos Pandang Selatan",
+    hint: "Ketuk bangku dekat teleskop lalu pilih Duduk untuk menikmati suasana lembah.",
+    iconName: "overlook",
+    targetPos: [JURO_BENCH_POS.x, 1.8, JURO_BENCH_POS.z],
+    cameraOffset: [-5.5, 5.8, -7.2],
+  },
+  {
     id: "campfire",
-    title: "Api Unggun",
-    hint: "Masak hasil kebun dan ikan menjadi hidangan bernutrisi tinggi.",
+    title: "Api Unggun (Memasak)",
+    hint: "Ketuk api unggun lalu tahan dan lepas tombol Kipas Api untuk menjaga panas di zona hijau.",
     iconName: "campfire",
     targetPos: [JURO_CAMPFIRE_POS.x, 0.9, JURO_CAMPFIRE_POS.z],
     cameraOffset: [6.8, 5.4, -6.2],
@@ -57,15 +83,31 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
     id: "farm",
     title: "Kebun Lembah",
-    hint: "Beli benih dari Bibi Flora, tanam, dan panen.",
+    hint: "Ketuk petak tanah untuk menanam benih, menyiram, dan memanen tanaman bernilai tinggi.",
     iconName: "farm",
     targetPos: [JURO_FARM_POS.x, 0.6, JURO_FARM_POS.z],
     cameraOffset: [9.0, 9.5, 11.0],
   },
   {
+    id: "bibi_flora",
+    title: "Kios Bibi Flora",
+    hint: "Ketuk kios di samping kebun untuk membeli benih tanaman atau menjual hasil panen.",
+    iconName: "bibi_flora",
+    targetPos: [JURO_SEED_NPC_POS.x, 1.2, JURO_SEED_NPC_POS.z],
+    cameraOffset: [-4.8, 5.4, 7.2],
+  },
+  {
+    id: "notice_board",
+    title: "Papan Pengumuman",
+    hint: "Ketuk papan kayu di sebelah Bibi Flora untuk mengklaim Misi, Tonggak, dan mengirim Pesanan Lembah.",
+    iconName: "notice_board",
+    targetPos: [JURO_NOTICE_BOARD_POS.x, 1.2, JURO_NOTICE_BOARD_POS.z],
+    cameraOffset: [-4.5, 5.2, 6.8],
+  },
+  {
     id: "shop",
-    title: "Warung",
-    hint: "Beli makanan, mainan, aksesoris, dan ramuan.",
+    title: "Warung Pak Koko",
+    hint: "Ketuk Warung untuk membeli makanan, mainan, ramuan, skin, beliung, dan menjual kristal.",
     iconName: "shop",
     targetPos: [JURO_SHOP_POS.x + 2.2, 1.2, JURO_SHOP_POS.z - 0.8],
     cameraOffset: [-6.5, 7.2, 9.0],
@@ -73,7 +115,7 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
     id: "fishing",
     title: "Dermaga Memancing",
-    hint: "Tangkap ikan untuk dijual atau dimakan Juro.",
+    hint: "Tahan Lempar Kail hingga zona hijau lalu gulung senar untuk mendapat ikan atau peti Berlian.",
     iconName: "fishing",
     targetPos: [JURO_FISHING_PIER_POS.x, 0.3, JURO_FISHING_PIER_POS.z],
     cameraOffset: [6.5, 6.5, 7.5],
@@ -81,9 +123,17 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
     id: "mine",
     title: "Gerbang Tambang",
-    hint: "Gali batu untuk mendapatkan kristal berharga.",
+    hint: "Masuk ke gua batu dan ketuk petak batu menggunakan Stamina untuk menggali kristal.",
     iconName: "mine",
     targetPos: [JURO_MINE_POS.x - 1.5, 1.2, JURO_MINE_POS.z - 1.5],
     cameraOffset: [8.5, 7.5, 8.5],
+  },
+  {
+    id: "visitors",
+    title: "Tamu Misterius Lembah",
+    hint: "Hampiri Rubah Lentera dan Pengelana Musim untuk menukar tangkapan atau hidangan menjadi Berlian.",
+    iconName: "visitors",
+    targetPos: [JURO_VISITOR_FOX_POS.x, 0.9, JURO_VISITOR_FOX_POS.z],
+    cameraOffset: [-6.5, 6.2, -7.2],
   },
 ];

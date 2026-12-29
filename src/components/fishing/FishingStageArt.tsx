@@ -66,6 +66,15 @@ export const FishingBobberSvg: React.FC<{
 
   return (
     <div className="relative w-24 h-24 flex items-center justify-center">
+      {/* Expanding water ripple aura when fish nibbles or bites */}
+      {(isBite || nibbleActive) && (
+        <span
+          aria-hidden="true"
+          className={`animate-water-ripple pointer-events-none absolute inset-2 rounded-full border-2 ${
+            isBite ? "border-[#FACC15]" : "border-[#BAE6FD]"
+          }`}
+        />
+      )}
       {/* Water ripple & bite countdown ring SVG */}
       <svg
         width={96}

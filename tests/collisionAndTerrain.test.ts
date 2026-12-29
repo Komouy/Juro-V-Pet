@@ -12,12 +12,15 @@ import {
   JURO_BENCH_SLOT_2,
   JURO_TRAMPOLINE_POS,
   JURO_FISHING_PIER_POS,
-  WATER_SURFACE_Y,
+  JURO_SEED_NPC_POS,
+  JURO_NOTICE_BOARD_POS,
+  JURO_NOTICE_BOARD_ENTRY_POS,
+  FARM_ROT_Y,
+  LANDMARKS,
   WATERFALL_MOUTH,
   distanceToCanalAxis,
   distanceToTrail,
   getTerrainHeightAt,
-  groundHeightAt,
   getBridgeElevation,
   isWaterAt,
   isInsideObstacle,
@@ -41,7 +44,7 @@ describe("Terrain & Object Collision Hull System", () => {
     expect(nightstand?.tag).toBeUndefined();
 
     // Bench on Pos Pandang Selatan
-    const bench = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 6.0, o.z - 20.6) < 0.1);
+    const bench = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 3.0, o.z - 24.1) < 0.1);
     expect(bench).toBeDefined();
 
     // Shop at WARUNG
@@ -53,7 +56,7 @@ describe("Terrain & Object Collision Hull System", () => {
     expect(mine).toBeDefined();
 
     // Lantern at Pos Pandang Selatan (moved away from front of bench/sign)
-    const lanternPosPandang = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 9.4, o.z - 20.2) < 0.1);
+    const lanternPosPandang = MAP_OBSTACLES.find((o) => Math.hypot(o.x - 6.4, o.z - 23.7) < 0.1);
     expect(lanternPosPandang).toBeDefined();
   });
 
@@ -312,7 +315,7 @@ describe("Terrain & Object Collision Hull System", () => {
 
     // Moved riverside lanterns act as solid obstacles, while old bridge spot is clear open water
     expect(resolveHorizontalCollisions(-7.9, 2.9, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
-    expect(resolveHorizontalCollisions(2.6, -7.8, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
+    expect(resolveHorizontalCollisions(2.72, -16.59, BASE_GROUND_Y, 0.5).hitObstacle).toBe(true);
     expect(isInsideObstacle(-3.2, -3.2, 0.35)).toBe(false);
   });
 
@@ -321,11 +324,15 @@ describe("Terrain & Object Collision Hull System", () => {
     expect(isWaterAt(5.5, 11.5)).toBe(false);
     expect(isWaterAt(13.5, 6.0)).toBe(false);
 
-    // River terminates right on the island perimeter for the waterfall cascade
+    // River ends cleanly on dry land inside the island (no waterfall cliff edge)
     const mouthR = Math.hypot(WATERFALL_MOUTH.x, WATERFALL_MOUTH.z);
-    expect(mouthR).toBeCloseTo(ISLAND_RADIUS, 1);
-    expect(isWaterAt(WATERFALL_MOUTH.x, WATERFALL_MOUTH.z)).toBe(true);
-    expect(groundHeightAt(WATERFALL_MOUTH.x, WATERFALL_MOUTH.z)).toBeLessThan(WATER_SURFACE_Y);
+    expect(mouthR).toBeLessThan(ISLAND_RADIUS);
+    expect(
+      isWaterAt(
+        WATERFALL_MOUTH.x + WATERFALL_MOUTH.dirX * 3.8,
+        WATERFALL_MOUTH.z + WATERFALL_MOUTH.dirZ * 3.8
+      )
+    ).toBe(false);
 
     // Fishing pier sits inside walkable island perimeter and elevates Juro cleanly on its deck
     expect(Math.hypot(JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.z)).toBeLessThanOrEqual(WALKABLE_RADIUS);
@@ -339,5 +346,31 @@ describe("Terrain & Object Collision Hull System", () => {
       false
     );
     expect(pierDeckY).toBeCloseTo(JURO_FISHING_PIER_POS.deckY, 3);
+  });
+
+  it("places Papan Pengumuman aligned straight beside Bibi Flora with solid collision and clear front entry", () => {
+    expect(LANDMARKS.some((lm) => lm.id === "notice_board")).toBe(true);
+    expect(JURO_NOTICE_BOARD_POS.rotationY).toBe(FARM_ROT_Y);
+    expect(
+      Math.hypot(
+        JURO_NOTICE_BOARD_POS.x - JURO_SEED_NPC_POS.x,
+        JURO_NOTICE_BOARD_POS.z - JURO_SEED_NPC_POS.z
+      )
+    ).toBeCloseTo(2.95, 1);
+    expect(isWaterAt(JURO_NOTICE_BOARD_POS.x, JURO_NOTICE_BOARD_POS.z)).toBe(false);
+    expect(isWaterAt(JURO_NOTICE_BOARD_ENTRY_POS.x, JURO_NOTICE_BOARD_ENTRY_POS.z)).toBe(false);
+
+    // Notice board frame/posts block walking through it, while entry spot stays open
+    expect(
+      resolveHorizontalCollisions(
+        JURO_NOTICE_BOARD_POS.x,
+        JURO_NOTICE_BOARD_POS.z,
+        BASE_GROUND_Y,
+        0.5
+      ).hitObstacle
+    ).toBe(true);
+    expect(
+      isInsideObstacle(JURO_NOTICE_BOARD_ENTRY_POS.x, JURO_NOTICE_BOARD_ENTRY_POS.z, 0.45)
+    ).toBe(false);
   });
 });
