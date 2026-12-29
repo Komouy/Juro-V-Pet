@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Html } from "@react-three/drei";
+import { WorldOverlay } from "../pet/viewport/WorldOverlay";
 import {
   EXTRA_PLOT_UNLOCK_COST,
   MUTATION_CATALOG,
@@ -102,11 +102,10 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
   const ownedSeeds = SEED_CATALOG.filter((s) => (seedInventory[s.id] ?? 0) > 0);
 
   return (
-    <Html
+    <WorldOverlay
+      id={`farm-plot-${plotId}`}
       position={[worldPos.x, baseY + 1.45, worldPos.z]}
-      center
-      zIndexRange={[85, 0]}
-      style={{ pointerEvents: "none" }}
+      zIndex={85}
     >
       <div
         data-farm-plot-menu="true"
@@ -242,6 +241,6 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
           </div>
         )}
       </div>
-    </Html>
+    </WorldOverlay>
   );
 };

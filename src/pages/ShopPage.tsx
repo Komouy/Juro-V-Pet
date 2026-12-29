@@ -23,6 +23,7 @@ import { ShopPotionTab } from "../components/shop/ShopPotionTab";
 import { useGameStore } from "../stores/gameStore";
 import { usePetStore } from "../stores/petStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
+import { useMilestoneStore } from "../stores/milestoneStore";
 import {
   CRYSTAL_CATALOG,
   type CrystalId,
@@ -34,6 +35,28 @@ import type { CareActionType } from "../types/caregiver";
 type ShopTab = "food" | "toy" | "skins" | "potion" | "sell" | "tools";
 
 const VALID_TABS: ShopTab[] = ["food", "toy", "skins", "potion", "sell", "tools"];
+
+const SHOPKEEPER_GREETINGS: Record<ShopTab, string> = {
+  food: "Silakan pilih camilan hangat untuk menjaga energi Juro.",
+  toy: "Mainan pilihan siap membuat Juro semakin ceria di lembah.",
+  potion: "Ramuan racikan lembah membantu memulihkan kondisi Juro dengan cepat.",
+  skins: "Coba warna tubuh dan topi baru agar penampilan Juro makin unik.",
+  sell: "Tunjukkan kristal hasil tambangmu, saya siap menukarnya dengan koin.",
+  tools: "Tingkatkan kekuatan beliung untuk menembus lapisan batu yang lebih dalam.",
+};
+
+const ShopkeeperPortrait: React.FC = () => (
+  <svg viewBox="0 0 40 40" width={36} height={36} className="shrink-0" aria-hidden="true">
+    <rect x="2" y="2" width="36" height="36" rx="6" fill="#EFE9DC" stroke="#18181B" strokeWidth="2" />
+    <ellipse cx="20" cy="24" rx="11.5" ry="9.5" fill="#FB923C" stroke="#18181B" strokeWidth="1.8" />
+    <path d="M12.5 27 C14 23, 26 23, 27.5 27 L27 33 L13 33 Z" fill="#FEF3C7" stroke="#18181B" strokeWidth="1.5" />
+    <path d="M11 16 C12 9.5, 28 9.5, 29 16 Z" fill="#15803D" stroke="#18181B" strokeWidth="1.8" />
+    <rect x="10" y="14.5" width="22" height="3" rx="1.5" fill="#166534" stroke="#18181B" strokeWidth="1.4" />
+    <circle cx="16" cy="21.5" r="1.6" fill="#18181B" />
+    <circle cx="24" cy="21.5" r="1.6" fill="#18181B" />
+    <path d="M17.5 24 Q20 26 22.5 24" fill="none" stroke="#18181B" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
 
 export const ShopPage: React.FC = () => {
   const navigate = useNavigate();
@@ -251,6 +274,7 @@ export const ShopPage: React.FC = () => {
       affection: affection > 0 ? Math.min(100, s.affection + affection) : s.affection,
       happiness: happiness > 0 ? Math.min(100, s.happiness + happiness) : s.happiness,
     }));
+    useMilestoneStore.getState().recordActivity("care", 1);
     commitTransaction({
       ok: true,
       sound: "unlock",
@@ -303,6 +327,18 @@ export const ShopPage: React.FC = () => {
           >
             <RpgCloseIcon size={15} />
           </button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 px-3 py-2 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B]">
+        <ShopkeeperPortrait />
+        <div className="min-w-0">
+          <div className="font-sans text-xs font-bold uppercase tracking-wide text-charcoal dark:text-white">
+            Pak Koko · Penjaga Warung
+          </div>
+          <p className="font-sans text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
+            {SHOPKEEPER_GREETINGS[activeTab]}
+          </p>
         </div>
       </div>
 

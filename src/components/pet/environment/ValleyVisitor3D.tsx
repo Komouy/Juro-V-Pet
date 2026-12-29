@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import * as THREE from "three";
+import { WorldOverlay } from "../viewport/WorldOverlay";
 import {
   getActiveVisitorsForDate,
   type VisitorId,
@@ -436,12 +436,11 @@ const SingleVisitorMesh: React.FC<{
         )}
         </group>
 
-        {/* Anchored 3D Contextual Navigation Card or subtle Nameplate above Visitor (single stable Html root) */}
-        <Html
+        {/* Anchored 3D Contextual Navigation Card or subtle Nameplate above Visitor */}
+        <WorldOverlay
+          id={`visitor-${visitor.id}`}
           position={[visitor.position.x, groundY + (isMenuOpen ? 2.25 : 2.08), visitor.position.z]}
-          center
-          zIndexRange={isMenuOpen ? [80, 0] : [10, 0]}
-          style={{ pointerEvents: "none" }}
+          zIndex={isMenuOpen ? 80 : 12}
         >
           {isMenuOpen ? (
             <LandmarkActionMenuCard
@@ -479,7 +478,7 @@ const SingleVisitorMesh: React.FC<{
               </span>
             </button>
           )}
-        </Html>
+        </WorldOverlay>
       </>
     );
   }

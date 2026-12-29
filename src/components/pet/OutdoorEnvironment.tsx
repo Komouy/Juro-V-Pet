@@ -1,7 +1,7 @@
-import React, { useRef, useMemo, useEffect, useState, useCallback } from "react";
+import React, { useRef, useMemo, useEffect, useCallback } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import * as THREE from "three";
+import { WorldOverlay } from "./viewport/WorldOverlay";
 import {
   RpgArrowUpIcon,
   RpgBenchIcon,
@@ -71,9 +71,7 @@ interface OutdoorEnvironmentProps {
   onFarmPlotClick?: (plotId: number) => void;
   onCloseFarmPlotMenu?: () => void;
   onSeedNpcClick?: () => void;
-  isSeedNpcMenuOpen?: boolean;
   onStartSeedShop?: () => void;
-  onCloseSeedNpcMenu?: () => void;
 }
 
 export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
@@ -111,13 +109,17 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     onFarmPlotClick,
     onCloseFarmPlotMenu,
     onSeedNpcClick,
-    isSeedNpcMenuOpen = false,
     onStartSeedShop,
-    onCloseSeedNpcMenu,
     introActive = false,
     introProgressRef,
   }) => {
     const waterAllPlotsForRain = useFarmStore((s) => s.waterAllPlotsForRain);
+    const handleFarmPlotClick = useCallback(
+      (plotId: number) => {
+        onFarmPlotClick?.(plotId);
+      },
+      [onFarmPlotClick]
+    );
     const campfireGroundY = useMemo(
       () => groundHeightAt(JURO_CAMPFIRE_POS.x, JURO_CAMPFIRE_POS.z),
       []
@@ -128,10 +130,6 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         waterAllPlotsForRain();
       }
     }, [isRainingProp, weather, waterAllPlotsForRain]);
-    const [hoveredLandmark, setHoveredLandmark] = useState<
-      "none" | "bed" | "bench" | "trampoline" | "fishing_pier" | "campfire"
-    >("none");
-
     const gl = useThree((s) => s.gl);
     const worldRef = useRef<BuiltWorld | null>(null);
     const updatedBulbMatsRef = useRef<Set<THREE.Material>>(new Set());
@@ -181,15 +179,6 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         worldRef.current = null;
       };
     }, [built]);
-
-    // Manage mouse cursor on landmark hover
-    useEffect(() => {
-      if (typeof document === "undefined") return;
-      document.body.style.cursor = hoveredLandmark !== "none" ? "pointer" : "auto";
-      return () => {
-        document.body.style.cursor = "auto";
-      };
-    }, [hoveredLandmark]);
 
     // Record pointer down coordinates to distinguish clean tap vs camera orbit/drag
     const pointerDownPosRef = useRef<{ x: number; y: number; time: number; isTouch: boolean } | null>(null);
@@ -282,18 +271,6 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         onGroundClick,
       ]
     );
-
-    const handlePointerOver = useCallback((e: ThreeEvent<PointerEvent>) => {
-      const id = e.object.userData?.landmarkId;
-      if (id === "trampoline" || id === "fishing_pier" || id === "campfire") {
-        e.stopPropagation();
-        setHoveredLandmark(id);
-      }
-    }, []);
-
-    const handlePointerOut = useCallback(() => {
-      setHoveredLandmark("none");
-    }, []);
 
     // Precompute weather/time flags outside useFrame to avoid normalizing strings 60 times/sec
     const weatherFlags = useMemo(() => {
@@ -524,20 +501,14 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           object={group}
           onClick={handleClick}
           onPointerDown={handlePointerDown}
-          onPointerOver={handlePointerOver}
-          onPointerOut={handlePointerOut}
         />
 
-        {/* 3D Farm "Kebun Lembah" + Bibi Flora Seed NPC */}
+        {/* 3D Farm "Kebun Lembah" */}
         {!introActive && (
           <Farm3DGroup
             isPaused={isPaused}
             selectedPlotId={selectedFarmPlotId}
-            onPlotClick={(plotId) => onFarmPlotClick?.(plotId)}
-            onSeedNpcClick={() => onSeedNpcClick?.()}
-            isSeedNpcMenuOpen={isSeedNpcMenuOpen}
-            onStartSeedShop={onStartSeedShop}
-            onCloseSeedNpcMenu={onCloseSeedNpcMenu}
+            onPlotClick={handleFarmPlotClick}
             shadowsEnabled={shadowsEnabled}
           />
         )}
@@ -552,24 +523,12 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           />
         )}
 
-        {/* 3D Contextual Hover Badges for Landmarks */}
-        {hoveredLandmark === "trampoline" && (
-          <Html position={[JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.surfaceY + 0.75, JURO_TRAMPOLINE_POS.z]} center>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400 select-none pointer-events-none whitespace-nowrap">
-              <RpgArrowUpIcon size={13} />
-              Trampolin
-            </div>
-          </Html>
-        )}
-
-
         {/* 3D Contextual Menu for Park Bench at Pos Pandang */}
         {isBenchMenuOpen && (
-          <Html
+          <WorldOverlay
+            id="menu-bench"
             position={[JURO_BENCH_POS.x, JURO_BENCH_POS.seatY + 0.7, JURO_BENCH_POS.z]}
-            center
-            zIndexRange={[80, 0]}
-            style={{ pointerEvents: "none" }}
+            zIndex={80}
           >
             <div
               data-bench-menu="true"
@@ -613,16 +572,15 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 </button>
               )}
             </div>
-          </Html>
+          </WorldOverlay>
         )}
 
         {/* 3D Contextual Menu for Trampoline */}
         {isTrampolineMenuOpen && (
-          <Html
+          <WorldOverlay
+            id="menu-trampoline"
             position={[JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.surfaceY + 0.7, JURO_TRAMPOLINE_POS.z]}
-            center
-            zIndexRange={[80, 0]}
-            style={{ pointerEvents: "none" }}
+            zIndex={80}
           >
             <div
               data-trampoline-menu="true"
@@ -666,16 +624,15 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 </button>
               )}
             </div>
-          </Html>
+          </WorldOverlay>
         )}
 
         {/* 3D Contextual Menu for Fishing Pier */}
         {isPierMenuOpen && (
-          <Html
+          <WorldOverlay
+            id="menu-pier"
             position={[JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.deckY + 0.95, JURO_FISHING_PIER_POS.z]}
-            center
-            zIndexRange={[80, 0]}
-            style={{ pointerEvents: "none" }}
+            zIndex={80}
           >
             <div
               data-pier-menu="true"
@@ -708,16 +665,15 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 Memancing
               </button>
             </div>
-          </Html>
+          </WorldOverlay>
         )}
 
         {/* 3D Contextual Menu for Campfire (Api Unggun) */}
         {isCampfireMenuOpen && (
-          <Html
+          <WorldOverlay
+            id="menu-campfire"
             position={[JURO_CAMPFIRE_POS.x, campfireGroundY + 2.15, JURO_CAMPFIRE_POS.z]}
-            center
-            zIndexRange={[80, 0]}
-            style={{ pointerEvents: "none" }}
+            zIndex={80}
           >
             <LandmarkActionMenuCard
               menuId="campfire"
@@ -730,7 +686,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               actionColorClass="bg-orange-600 hover:bg-orange-700 text-white"
               onAction={() => onStartCampfire?.()}
             />
-          </Html>
+          </WorldOverlay>
         )}
       </group>
     );

@@ -19,6 +19,7 @@ import { ItemIllustration } from "../components/items/ItemIllustration";
 import { useGameStore } from "../stores/gameStore";
 import { useJournalStore } from "../stores/journalStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
+import { domainEvents } from "../core/events/domainEvents";
 import {
   CRYSTAL_CATALOG,
   getCrystalById,
@@ -242,8 +243,6 @@ export const MiningPage: React.FC = () => {
       return;
     }
 
-    useJournalStore.getState().triggerQuestProgress("mining");
-
     // Trigger sharp tile impact shake & bright hit flash
     setShakingTileId(tileId);
     setFlashTileId(tileId);
@@ -266,8 +265,15 @@ export const MiningPage: React.FC = () => {
       return;
     }
 
+    useJournalStore.getState().recordProgress("mining_dig", 1);
+
     if (result.outcome === "crystal") {
       const crystal = getCrystalById(result.crystalId);
+      useJournalStore.getState().recordProgress("mining_crystal", result.qty, result.crystalId);
+      domainEvents.emit("crystal:mined", {
+        crystalId: result.crystalId,
+        amount: result.qty,
+      });
       soundEffects.playCrystalFound();
 
       spawnTileBurst({

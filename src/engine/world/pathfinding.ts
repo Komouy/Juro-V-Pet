@@ -116,19 +116,16 @@ export function buildNavGrid(trees: TreeSpec[], rocks: RockSpec[]): NavGrid {
   };
 
   // Block obstacles from navigation grid with Juro body clearance so A* routes cleanly around objects
-  const J_PAD = 0.32;
+  const J_PAD = 0.48;
   for (const t of trees) blockRadius(t.x, t.z, 0.68 * t.scale + J_PAD);
-  for (const r of rocks) blockRadius(r.x, r.z, 0.72 * r.scale + 0.16);
+  for (const r of rocks) blockRadius(r.x, r.z, 0.72 * r.scale + 0.38);
   for (const s of STUMP_SPECS) blockRadius(s.x, s.z, 0.66 * s.scale + J_PAD);
   for (const f of FENCE_SPECS) blockRadius(f.x, f.z, 1.35 + 0.25);
 
-  // Static key obstacles (excluding mattress, bench seat, trampoline top so Juro can approach them)
+  // Block all static obstacles including bed-frame, bench, and trampoline so free-roam A* never clips them
   for (const obs of MAP_OBSTACLES) {
-    if (obs.tag === "bed-frame" || obs.tag === "bench" || obs.tag === "trampoline") {
-      continue;
-    }
     // Leave generous corridor through the farm entrance gate while solidly blocking fence walls
-    const clearance = obs.tag === "farm-fence" ? 0.24 : J_PAD;
+    const clearance = obs.tag === "farm-fence" ? 0.34 : J_PAD;
     blockRadius(obs.x, obs.z, obs.radius + clearance);
   }
 
@@ -172,17 +169,28 @@ function findNearestWalkable(grid: NavGrid, start: GridPoint): GridPoint | null 
 }
 
 export function hasLineOfSight(grid: NavGrid, a: WorldPoint, b: WorldPoint): boolean {
-  const dist = Math.hypot(b.x - a.x, b.z - a.z);
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.001) return true;
   const steps = Math.ceil(dist * 3.5);
   const maxIdx = grid.size - 1;
+  const sideOffset = 0.3;
+  const perpX = (-dz / dist) * sideOffset;
+  const perpZ = (dx / dist) * sideOffset;
+
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
-    const x = a.x + (b.x - a.x) * t;
-    const z = a.z + (b.z - a.z) * t;
-    const gx = Math.max(0, Math.min(maxIdx, Math.floor(x + HALF_WORLD)));
-    const gz = Math.max(0, Math.min(maxIdx, Math.floor(z + HALF_WORLD)));
-    if (grid.walkable[gz * grid.size + gx] === 0) {
-      return false;
+    const cx = a.x + dx * t;
+    const cz = a.z + dz * t;
+    for (let s = -1; s <= 1; s++) {
+      const px = cx + perpX * s;
+      const pz = cz + perpZ * s;
+      const gx = Math.max(0, Math.min(maxIdx, Math.floor(px + HALF_WORLD)));
+      const gz = Math.max(0, Math.min(maxIdx, Math.floor(pz + HALF_WORLD)));
+      if (grid.walkable[gz * grid.size + gx] === 0) {
+        return false;
+      }
     }
   }
   return true;

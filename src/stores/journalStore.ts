@@ -196,7 +196,7 @@ export const useJournalStore = create<JournalState>((set, get) => ({
       if (!effectiveTypes.includes(quest.targetType)) return quest;
 
       // Cek kecocokan subType jika misi membutuhkan subType tertentu
-      if (quest.subType && subType && quest.subType !== subType) {
+      if (quest.subType && quest.subType !== subType) {
         return quest;
       }
 

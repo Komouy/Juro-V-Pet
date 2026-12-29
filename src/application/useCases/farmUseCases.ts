@@ -1,4 +1,5 @@
 import { MUTATION_CATALOG, type CropMutation, type SeedSpec } from "../../data/farmCatalog";
+import { domainEvents } from "../../core/events/domainEvents";
 import {
   earnCoins,
   emitFeedback,
@@ -44,6 +45,7 @@ export function onPlotHarvested(spec: SeedSpec, mutation: CropMutation): void {
     description: `Memanen ${spec.cropName}${mutLabel} dari Kebun Lembah.`,
   });
   recordActivityProgress("care", 1);
+  domainEvents.emit("crop:harvested", { seedId: spec.id, mutation });
   emitFeedback({
     text: `${spec.cropName}${mutLabel}`,
     type: "affection",

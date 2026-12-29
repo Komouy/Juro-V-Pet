@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { gameEventBus } from "../src/application/events/gameEventBus";
+import { gameEventBus } from "../src/core/events/gameEventBus";
 import { useFarmStore } from "../src/stores/farmStore";
 import { useGameStore } from "../src/stores/gameStore";
 import { usePetStore } from "../src/stores/petStore";

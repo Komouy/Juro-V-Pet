@@ -15,8 +15,8 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
         sessionStorage.removeItem("juro_chunk_retry");
       }
       return module;
-    } catch (err: any) {
-      const msg = err?.message || String(err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       const isChunkError =
         msg.includes("Failed to fetch dynamically imported module") ||
         msg.includes("Importing a module script failed") ||
@@ -50,8 +50,8 @@ const SettingsPage = lazyWithRetry(() =>
 
 const PageLoader: React.FC = () => (
   <div className="flex flex-col items-center justify-center py-16 gap-3">
-    <div className="w-6 h-6 rounded-full border-2 border-juro-orange border-t-transparent animate-spin" />
-    <span className="text-xs sm:text-sm font-medium text-neutral-600 dark:text-neutral-300">
+    <div className="w-6 h-6 rounded-[4px] border-2 border-charcoal bg-juro-orange shadow-[0_2px_0_#18181B] animate-bounce" />
+    <span className="font-sans text-xs font-bold uppercase tracking-wide text-charcoal dark:text-neutral-200">
       Memuat...
     </span>
   </div>
@@ -85,8 +85,8 @@ export const RouteErrorBoundary: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F5F0E4] dark:bg-[#09090B] flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] rounded-[8px] shadow-[0_4px_0_#18181B] dark:shadow-[0_4px_0_#000000] p-6 text-center space-y-4">
-        <div className="w-12 h-12 mx-auto rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-center">
-          <RpgAlertIcon className="text-amber-600 dark:text-amber-400" size={24} />
+        <div className="w-12 h-12 mx-auto rounded-[4px] bg-[#EFE9DC] dark:bg-[#1A1C23] border-2 border-charcoal dark:border-[#3F424E] shadow-[0_2px_0_#18181B] flex items-center justify-center">
+          <RpgAlertIcon className="text-juro-orange" size={24} />
         </div>
         <h1 className="text-base font-bold text-neutral-900 dark:text-white">
           {isChunkError ? "Pembaruan Versi Baru" : "Terjadi Kendala Memuat"}

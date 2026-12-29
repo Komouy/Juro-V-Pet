@@ -12,6 +12,7 @@ import {
   isWaterAt,
   resolveHorizontalCollisions,
 } from "../../engine/world/mapTerrain";
+import { findPath, getGlobalNavGrid } from "../../engine/world/pathfinding";
 import {
   BODY_BOTTOM_LOCAL,
   JURO_COLLISION_RADIUS,
@@ -23,7 +24,11 @@ import {
   type JuroScreenTarget,
 } from "./juroTypes";
 import type { InterpolatedPose } from "../multiplayer/PartnerInterpolationBuffer";
-import { checkLandmarkArrivals, resolveLandmarkSurfaceY } from "./navigation/walkPlanner";
+import {
+  checkLandmarkArrivals,
+  resolveLandmarkSurfaceY,
+  type PierHeadingState,
+} from "./navigation/walkPlanner";
 import { stepStationaryAndPlayState, stepWanderLocomotion } from "./navigation/hopMovement";
 
 export { enqueueWalkPath } from "./navigation/walkPlanner";
@@ -31,6 +36,10 @@ export { enqueueWalkPath } from "./navigation/walkPlanner";
 const _projCenter = new THREE.Vector3();
 const _projEdge = new THREE.Vector3();
 const _wasInWaterMap = new WeakMap<SpringOscillator3D, boolean>();
+const _wanderStallMap = new WeakMap<
+  SpringOscillator3D,
+  { lastX: number; lastZ: number; stallTime: number; repathCount: number }
+>();
 
 interface MovementStepParams {
   t: number;
@@ -57,6 +66,7 @@ interface MovementStepParams {
   lastFsmWanderRef: React.RefObject<THREE.Vector3>;
   blockedTimerRef: React.RefObject<number>;
   bedHeadingTimerRef: React.RefObject<number>;
+  pierHeadingStateRef?: React.RefObject<PierHeadingState>;
   wakeCooldownRef: React.RefObject<number>;
   snoreTimerRef: React.RefObject<number>;
   scrubSoundTimerRef: React.RefObject<number>;
@@ -67,6 +77,7 @@ interface MovementStepParams {
   currentToyBeingPlayed: ToyItem | null;
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
+  myPierSlot?: { x: number; z: number };
   isHeadingToBedRef?: React.RefObject<boolean>;
   onBedArrival?: () => void;
   isHeadingToBenchRef?: React.RefObject<boolean>;
@@ -117,6 +128,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     lastFsmWanderRef,
     blockedTimerRef,
     bedHeadingTimerRef,
+    pierHeadingStateRef,
     wakeCooldownRef,
     snoreTimerRef,
     scrubSoundTimerRef,
@@ -127,6 +139,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     currentToyBeingPlayed,
     myBedSlot,
     myBenchSlot,
+    myPierSlot,
     isHeadingToBedRef,
     onBedArrival,
     isHeadingToBenchRef,
@@ -160,6 +173,8 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       wakeCooldownRef,
       myBedSlot,
       myBenchSlot,
+      myPierSlot,
+      pierHeadingStateRef,
       isHeadingToBedRef,
       onBedArrival,
       isHeadingToBenchRef,
@@ -235,6 +250,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       currentToyBeingPlayed,
       myBedSlot,
       myBenchSlot,
+      myPierSlot,
       isSittingOnBench,
       isBouncingOnTrampoline,
       isFishingOnPier,
@@ -259,11 +275,13 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       waypointQueueRef,
       lastFsmWanderRef,
       myBedSlot,
+      myPierSlot,
       isHeadingToBedRef,
       isHeadingToBenchRef,
       isSittingOnBench,
       isHeadingToTrampolineRef,
       isBouncingOnTrampoline,
+      isHeadingToPierRef,
       faceCameraYaw,
     });
   } else {
@@ -284,6 +302,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       currentToyBeingPlayed,
       myBedSlot,
       myBenchSlot,
+      myPierSlot,
       isSittingOnBench,
       isBouncingOnTrampoline,
       isFishingOnPier,
@@ -323,13 +342,78 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
 
       if (currentState === "wander") {
         blockedTimerRef.current += delta;
-        if (blockedTimerRef.current > 0.4 && !(isHeadingToBedRef?.current ?? false)) {
-          blockedTimerRef.current = 0;
-          fsm.pickNewWanderTarget(spring.position, liveAttributes);
-        }
       }
     } else {
       blockedTimerRef.current = 0;
+    }
+
+    if (
+      !isPartner &&
+      currentState === "wander" &&
+      !isSittingOnBench &&
+      !isBouncingOnTrampoline &&
+      !isFishingOnPier
+    ) {
+      let tracker = _wanderStallMap.get(spring);
+      if (!tracker) {
+        tracker = {
+          lastX: spring.position.x,
+          lastZ: spring.position.z,
+          stallTime: 0,
+          repathCount: 0,
+        };
+        _wanderStallMap.set(spring, tracker);
+      }
+
+      const movedDist = Math.hypot(
+        spring.position.x - tracker.lastX,
+        spring.position.z - tracker.lastZ
+      );
+      if (movedDist >= 0.12) {
+        tracker.lastX = spring.position.x;
+        tracker.lastZ = spring.position.z;
+        tracker.stallTime = 0;
+        tracker.repathCount = 0;
+      } else {
+        tracker.stallTime += delta;
+        const distToGoal = Math.hypot(
+          fsm.wanderTarget.x - spring.position.x,
+          fsm.wanderTarget.z - spring.position.z
+        );
+        if (distToGoal > 0.35 && (tracker.stallTime > 0.65 || blockedTimerRef.current > 0.45)) {
+          tracker.stallTime = 0;
+          blockedTimerRef.current = 0;
+          const isHeadingToLandmark = Boolean(
+            isHeadingToBedRef?.current ||
+              isHeadingToBenchRef?.current ||
+              isHeadingToTrampolineRef?.current ||
+              isHeadingToPierRef?.current
+          );
+          if (tracker.repathCount < 2) {
+            tracker.repathCount += 1;
+            const repath = findPath(
+              getGlobalNavGrid(),
+              { x: spring.position.x, z: spring.position.z },
+              { x: fsm.wanderTarget.x, z: fsm.wanderTarget.z }
+            );
+            if (repath.length > 0) {
+              waypointQueueRef.current = repath;
+            }
+          } else if (!isHeadingToLandmark) {
+            tracker.repathCount = 0;
+            waypointQueueRef.current = [];
+            fsm.pickNewWanderTarget(spring.position, liveAttributes);
+          }
+        }
+      }
+    } else if (!isPartner) {
+      const tracker = _wanderStallMap.get(spring);
+      if (tracker) {
+        tracker.lastX = spring.position.x;
+        tracker.lastZ = spring.position.z;
+        tracker.stallTime = 0;
+        tracker.repathCount = 0;
+      }
     }
   } else {
     blockedTimerRef.current = 0;

@@ -31,6 +31,7 @@ import { useCaregiverStore } from "../../stores/caregiverStore";
 import { useJournalStore } from "../../stores/journalStore";
 import { useMilestoneStore } from "../../stores/milestoneStore";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
+import { domainEvents } from "../../core/events/domainEvents";
 import { RarityStars } from "../ui/RarityStars";
 import { FishIllustration } from "./FishIllustration";
 import { DiamondGemSvg, FishingBobberSvg, TreasureChestSvg } from "./FishingStageArt";
@@ -103,7 +104,9 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
   const nibbleTimerRefs = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const biteExpireTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const biteStartMsRef = useRef<number>(0);
-  const rafRef = useRef<number | null>(null);
+  const chargeRafRef = useRef<number | null>(null);
+  const biteRafRef = useRef<number | null>(null);
+  const reelRafRef = useRef<number | null>(null);
   const lastFrameRef = useRef<number>(0);
   const lastReelTickRef = useRef<number>(0);
   const stageRef = useRef<FishingStage>(stage);
@@ -130,9 +133,17 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       clearTimeout(biteExpireTimerRef.current);
       biteExpireTimerRef.current = null;
     }
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
+    if (chargeRafRef.current !== null) {
+      cancelAnimationFrame(chargeRafRef.current);
+      chargeRafRef.current = null;
+    }
+    if (biteRafRef.current !== null) {
+      cancelAnimationFrame(biteRafRef.current);
+      biteRafRef.current = null;
+    }
+    if (reelRafRef.current !== null) {
+      cancelAnimationFrame(reelRafRef.current);
+      reelRafRef.current = null;
     }
     setNibbleActive(false);
   }, []);
@@ -333,6 +344,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       }
 
       useJournalStore.getState().recordProgress("fishing", 1, fish.id);
+      domainEvents.emit("fish:caught", { fishId: fish.id, weightKg: weight });
       usePetStore.getState().addXP(rewards.totalXp);
       useFloatingFeedbackStore.getState().triggerFeedback({
         text: `+${rewards.totalXp} XP`,
@@ -395,14 +407,14 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         soundEffects.playFishChargeTick(nextCharge.power);
       }
 
-      rafRef.current = requestAnimationFrame(tick);
+      chargeRafRef.current = requestAnimationFrame(tick);
     };
 
-    rafRef.current = requestAnimationFrame(tick);
+    chargeRafRef.current = requestAnimationFrame(tick);
     return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+      if (chargeRafRef.current !== null) {
+        cancelAnimationFrame(chargeRafRef.current);
+        chargeRafRef.current = null;
       }
     };
   }, [stage]);
@@ -415,27 +427,21 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       const remaining = Math.max(0, 1 - elapsed / BITE_REACTION_WINDOW_MS);
       setBiteRemainingRatio(remaining);
       if (remaining > 0 && stageRef.current === "bite") {
-        rafRef.current = requestAnimationFrame(tick);
+        biteRafRef.current = requestAnimationFrame(tick);
       }
     };
-    rafRef.current = requestAnimationFrame(tick);
+    biteRafRef.current = requestAnimationFrame(tick);
     return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+      if (biteRafRef.current !== null) {
+        cancelAnimationFrame(biteRafRef.current);
+        biteRafRef.current = null;
       }
     };
   }, [stage]);
 
   // Reeling 60fps simulation loop
   useEffect(() => {
-    if (stage !== "reeling") {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      return;
-    }
+    if (stage !== "reeling") return;
 
     lastFrameRef.current = performance.now();
 
@@ -486,15 +492,15 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         return;
       }
 
-      rafRef.current = requestAnimationFrame(loop);
+      reelRafRef.current = requestAnimationFrame(loop);
     };
 
-    rafRef.current = requestAnimationFrame(loop);
+    reelRafRef.current = requestAnimationFrame(loop);
 
     return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+      if (reelRafRef.current !== null) {
+        cancelAnimationFrame(reelRafRef.current);
+        reelRafRef.current = null;
       }
     };
   }, [stage, commitCatchSuccess, transitionStage]);

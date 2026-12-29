@@ -252,6 +252,7 @@ export function buildTerrainAndWater(
   const cliffMesh = new THREE.Mesh(cliffGeo, cliffMat);
   cliffMesh.receiveShadow = shadowsEnabled;
   cliffMesh.name = "island-cliff-skirt";
+  disableRaycast(cliffMesh);
   rootGroup.add(cliffMesh);
 
   // 2. Meandering River Ribbon Water + 3D Waterfall + Aquatic Flora & Fauna

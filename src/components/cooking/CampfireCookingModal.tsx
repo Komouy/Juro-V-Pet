@@ -82,6 +82,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const lastSizzleRef = useRef(0);
   const tossTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const committedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const handleFlipActionRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const isCurrentlyFanning = () => fanPointerIdRef.current !== null || fanKeyboardRef.current;
 
@@ -126,8 +132,8 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const handleClose = useCallback(() => {
     clearActiveMinigame();
     soundEffects.playDismiss();
-    onClose();
-  }, [clearActiveMinigame, onClose]);
+    onCloseRef.current();
+  }, [clearActiveMinigame]);
 
   useEffect(() => {
     return () => {
@@ -267,6 +273,10 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
     }
   }, [clearActiveMinigame, commitCookingOutcome, stopLoop]);
 
+  useEffect(() => {
+    handleFlipActionRef.current = handleFlipAction;
+  }, [handleFlipAction]);
+
   const startMinigame = useCallback(
     (id: RecipeId) => {
       const recipe = getRecipeById(id);
@@ -305,7 +315,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
         if (current.phase === "heat") {
           fanKeyboardRef.current = true;
         } else if (current.phase === "flip" && !e.repeat) {
-          handleFlipAction();
+          handleFlipActionRef.current();
         }
       }
     };
@@ -341,7 +351,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
       fanPointerIdRef.current = null;
       fanKeyboardRef.current = false;
     };
-  }, [handleClose, handleFlipAction]);
+  }, [handleClose]);
 
   const ownedDishes = RECIPE_CATALOG.filter((r) => (cookedInventory[r.id] ?? 0) > 0);
   const activeRecipe = activeRecipeId ? getRecipeById(activeRecipeId) : null;

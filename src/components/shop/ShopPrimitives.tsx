@@ -155,14 +155,14 @@ export const ShopStatusStamp: React.FC<ShopStatusStampProps> = ({
 }) => {
   const toneClass =
     tone === "accent"
-      ? "bg-[#FFF5E9] text-juro-orange border-juro-orange/60 dark:bg-[#231B16] dark:text-orange-300 dark:border-juro-orange/50"
+      ? "bg-[#FFF5E9] text-juro-orange border-2 border-juro-orange shadow-[0_2px_0_#C2410C] dark:bg-[#231B16] dark:text-orange-300 dark:border-juro-orange/70"
       : tone === "good"
-      ? "bg-emerald-50 text-emerald-700 border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700/50"
-      : "bg-[#EFE9DC]/80 text-neutral-500 border-charcoal/25 dark:bg-[#09090B] dark:text-neutral-400 dark:border-[#232328]";
+      ? "bg-[#EFE9DC] text-charcoal border-2 border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] dark:bg-[#1A1C23] dark:text-neutral-100 dark:border-[#3F424E]"
+      : "bg-[#E5DEC9]/65 text-neutral-600 border-2 border-charcoal/30 dark:bg-[#09090B] dark:text-neutral-400 dark:border-[#232328]";
 
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 border-dashed font-sans text-[11px] font-bold uppercase leading-none select-none whitespace-nowrap ${toneClass} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] font-sans text-[11px] font-bold uppercase leading-none select-none whitespace-nowrap ${toneClass} ${className}`}
     >
       {Icon && <Icon size={12} strokeWidth={2.5} className="shrink-0" />}
       <span>{label}</span>

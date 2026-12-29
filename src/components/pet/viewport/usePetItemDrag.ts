@@ -5,6 +5,7 @@ import { usePetStore } from "../../../stores/petStore";
 import { useGameStore } from "../../../stores/gameStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { useJournalStore } from "../../../stores/journalStore";
+import { useMilestoneStore } from "../../../stores/milestoneStore";
 import { useFloatingFeedbackStore } from "../../../stores/floatingFeedbackStore";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import type { FishSpecies } from "../../../engine/fishing/fishCatalog";
@@ -197,6 +198,7 @@ export function usePetItemDrag({
         toy.name
       );
       setActiveTray("none");
+      useMilestoneStore.getState().recordActivity("play", 1);
       triggerInteractionSpeech("play", { toy });
     },
     [playWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]

@@ -20,7 +20,7 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
   onUpgradePickaxe,
 }) => (
   <Card shadowOffset="sm" className="overflow-hidden">
-    <div className="divide-y-2 divide-dashed divide-charcoal/15 dark:divide-[#232328]">
+    <div className="divide-y-2 divide-charcoal/15 dark:divide-[#232328]">
       {PICKAXE_TIERS.map((tier) => {
         const isOwned = pickaxeLevel >= tier.level;
         const isActive = pickaxeLevel === tier.level;
@@ -31,23 +31,28 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
           <div
             key={tier.level}
             className={`px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-              isActive ? "bg-[#FFF5E9]/70 dark:bg-[#231B16]/70" : ""
+              isActive ? "bg-[#FFF5E9] dark:bg-[#231B16]" : ""
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span
-                className={`w-9 h-9 rounded-[4px] border-2 font-sans text-[11px] font-bold flex items-center justify-center shrink-0 ${
+              <div
+                className={`w-11 h-11 rounded-[4px] border-2 flex flex-col items-center justify-center shrink-0 select-none ${
                   isActive
-                    ? "bg-juro-orange text-white border-charcoal"
+                    ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B]"
                     : isOwned
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "bg-[#EFE9DC] text-neutral-500 border-charcoal/30 dark:bg-[#09090B] dark:border-[#232328]"
+                    ? "bg-[#EFE9DC] text-charcoal border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] dark:bg-[#1A1C23] dark:text-neutral-100 dark:border-[#3F424E]"
+                    : "bg-[#E5DEC9]/60 text-neutral-500 border-charcoal/35 dark:bg-[#09090B] dark:border-[#232328]"
                 }`}
               >
-                L{tier.level}
-              </span>
+                <span className="font-mono-hud text-[9px] font-bold uppercase leading-none opacity-80">
+                  LV
+                </span>
+                <span className="font-mono-hud text-sm font-bold leading-tight">
+                  {tier.level}
+                </span>
+              </div>
 
-              <div className="w-11 h-11 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">
                 <ItemIllustration id={tier.illustrationId} size={30} />
               </div>
 
@@ -59,7 +64,7 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
               </div>
             </div>
 
-            <div className="pt-2.5 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] sm:pt-0 sm:border-t-0 flex items-center justify-end shrink-0 w-full sm:w-auto">
+            <div className="pt-2.5 border-t-2 border-charcoal/15 dark:border-[#232328] sm:pt-0 sm:border-t-0 flex items-center justify-end shrink-0 w-full sm:w-auto">
               {isActive ? (
                 <ShopStatusStamp label="Aktif" tone="accent" className="w-full sm:w-auto" />
               ) : isOwned ? (

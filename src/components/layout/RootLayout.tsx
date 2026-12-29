@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Navbar } from "./Navbar";
 import { PixelToast } from "../ui/PixelToast";
 import { HomePage } from "../../pages/HomePage";
 
@@ -28,10 +27,6 @@ export const RootLayout: React.FC = () => {
   const isJournalOpen = useJournalStore((s) => s.isJournalOpen);
   const closeJournal = useJournalStore((s) => s.closeJournal);
   const weather = useUIStore((s) => s.weather);
-  const hasSeenIntro = useUIStore((s) => s.hasSeenIntro);
-  const isValleyTourActive = useUIStore((s) => s.isValleyTourActive);
-  const isIntroActive = !isOverlayOpen && !hasSeenIntro;
-  const isFullscreenGuide = isIntroActive || (!isOverlayOpen && isValleyTourActive);
 
   // Seamless BGM switching per view & day/night phase
   useEffect(() => {
@@ -47,9 +42,9 @@ export const RootLayout: React.FC = () => {
     }
   }, [isOverlayOpen, location.pathname, weather]);
 
-  // Close active overlay back to Home when pressing Escape (unless Caregiver modal is open)
+  // Close active overlay back to Home when pressing Escape (unless Caregiver/Journal modal is open)
   useEffect(() => {
-    if (!isOverlayOpen || isHubModalOpen) return;
+    if (!isOverlayOpen || isHubModalOpen || isJournalOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         soundEffects.playDismiss();
@@ -58,11 +53,10 @@ export const RootLayout: React.FC = () => {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOverlayOpen, isHubModalOpen, navigate]);
+  }, [isOverlayOpen, isHubModalOpen, isJournalOpen, navigate]);
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-[#F4EFE6] text-charcoal dark:bg-[#09090B] dark:text-[#F4F4F5] transition-colors duration-150">
-      {!isFullscreenGuide && <Navbar />}
+    <div className="h-dvh pt-[env(safe-area-inset-top)] overflow-hidden flex flex-col bg-[#F4EFE6] text-charcoal dark:bg-[#09090B] dark:text-[#F4F4F5] transition-colors duration-150">
       <PixelToast />
       {isHubModalOpen && (
         <Suspense fallback={null}>

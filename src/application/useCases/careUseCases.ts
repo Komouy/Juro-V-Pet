@@ -6,7 +6,7 @@ import { useMilestoneStore } from "../../stores/milestoneStore";
 import { useFloatingFeedbackStore, type FloatingFeedbackItem } from "../../stores/floatingFeedbackStore";
 import { usePetStore } from "../../stores/petStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { gameEventBus } from "../events/gameEventBus";
+import { gameEventBus } from "../../core/events/gameEventBus";
 
 export interface UnifiedCareActionInput {
   actionType: CareActionType;
@@ -78,6 +78,10 @@ export function restorePetFromFood(
   usePetStore.getState().addXP(xpReward);
 }
 
+type JournalProgressTarget = Parameters<
+  ReturnType<typeof useJournalStore.getState>["recordProgress"]
+>[0];
+
 export function recordActivityProgress(
   targetType: string,
   amount = 1,
@@ -85,7 +89,7 @@ export function recordActivityProgress(
   journalOnly = false
 ): void {
   if (journalOnly) {
-    useJournalStore.getState().recordProgress(targetType as any, amount, subType);
+    useJournalStore.getState().recordProgress(targetType as JournalProgressTarget, amount, subType);
   } else {
     useMilestoneStore.getState().recordActivity(targetType, amount);
   }

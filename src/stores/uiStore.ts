@@ -103,11 +103,9 @@ interface UIState {
   hasSeenValleyTour: boolean;
   isValleyTourActive: boolean;
   valleyTourStep: number;
-  isMobileNavOpen: boolean;
   actionMenuStyle: ActionMenuStyle;
   graphicsQuality: GraphicsQualitySetting;
   toast: UIToast | null;
-  cameraResetNonce: number;
   toggleTheme: () => void;
   toggleWeather: () => void;
   cycleAtmosphere: () => void;
@@ -120,12 +118,10 @@ interface UIState {
   nextValleyTourStep: () => void;
   prevValleyTourStep: () => void;
   finishValleyTour: () => void;
-  setMobileNav: (open: boolean) => void;
   setActionMenuStyle: (style: ActionMenuStyle) => void;
   setGraphicsQuality: (quality: GraphicsQualitySetting) => void;
   showToast: (text: string, tone?: ToastTone) => void;
   clearToast: () => void;
-  triggerCameraReset: () => void;
 }
 
 const getInitialActionMenuStyle = (): ActionMenuStyle => {
@@ -169,11 +165,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   hasSeenValleyTour: getInitialHasSeenValleyTour(),
   isValleyTourActive: false,
   valleyTourStep: 0,
-  isMobileNavOpen: false,
   actionMenuStyle: getInitialActionMenuStyle(),
   graphicsQuality: getInitialGraphicsQuality(),
   toast: null,
-  cameraResetNonce: 0,
   toggleTheme: () => {
     if (typeof document !== "undefined") {
       document.documentElement.classList.remove("dark");
@@ -245,7 +239,6 @@ export const useUIStore = create<UIState>((set, get) => ({
     }
     set({ hasSeenValleyTour: true, isValleyTourActive: false, valleyTourStep: 0 });
   },
-  setMobileNav: (open) => set({ isMobileNavOpen: open }),
   setActionMenuStyle: (style) => {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem("juro_action_menu_style", style);
@@ -267,5 +260,4 @@ export const useUIStore = create<UIState>((set, get) => ({
       },
     }),
   clearToast: () => set({ toast: null }),
-  triggerCameraReset: () => set((s) => ({ cameraResetNonce: s.cameraResetNonce + 1 })),
 }));

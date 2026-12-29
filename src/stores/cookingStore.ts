@@ -9,6 +9,7 @@ import { sanitizeCookedInventory } from "../domain/validators/saveSanitizers";
 import { useFarmStore } from "./farmStore";
 import { useGameStore } from "./gameStore";
 import { getFishById, type FishRarity } from "../engine/fishing/fishCatalog";
+import { domainEvents } from "../core/events/domainEvents";
 import {
   earnCoins,
   emitFeedback,
@@ -178,6 +179,10 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     set({ cookedInventory: next });
 
     recordActivityProgress("cook", 1, undefined, true);
+    domainEvents.emit("dish:cooked", {
+      recipeId,
+      grade: options?.qualityLabel ?? "normal",
+    });
     const qualitySuffix = options?.qualityLabel ? ` (${options.qualityLabel})` : "";
     const extraSuffix = extraPortions > 0 ? ` +${extraPortions} porsi ekstra` : "";
     recordUnifiedCareAction({

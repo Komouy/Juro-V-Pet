@@ -1,32 +1,56 @@
-# React + TypeScript + Vite
+# Juro Living
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**Juro Living** adalah gim peliharaan virtual 3D interaktif bergaya retro pixel art. Pemain merawat Juro di lembah 3D terbuka—memberi makan, bermain, memandikan, bercocok tanam bersama Bibi Flora, memasak di Api Unggun, memancing di Dermaga Sungai, berbelanja di WARUNG, menambang kristal di Gua Tambang, hingga berinteraksi secara real-time dalam mode Pairing (Co-Op).
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Fitur Utama
 
-## React Compiler
+- **Lembah 3D Interaktif**: Jelajah bebas dengan navigasi A* (`pathfinding`), klik tanah atau klik MiniMap, serta transisi kamera POV menuju WARUNG dan Gua Tambang.
+- **Perawatan & Kepribadian Juro**: Sistem kebutuhan (*hunger*, *energy*, *happiness*, *cleanliness*, *affection*), ritme sirkadian, dialog kontekstual, serta evolusi karakter.
+- **Kebun Lembah & Memasak**: Jual-beli benih musiman dengan Bibi Flora, siram dan panen mutasi tanaman, serta olah bahan di Api Unggun dengan kontrol kipas bara dan balik masakan.
+- **Memancing & Tambang Kristal**: Mini-game lempar kail dan tarik ikan di Dermaga Sungai, serta penggalian lantai tambang bertingkat menggunakan stamina dan beliung yang dapat ditingkatkan.
+- **Pairing Mode (Co-Op) & AI Chat**: Sinkronisasi real-time via Firebase RTDB dan obrolan interaktif dengan Juro melalui endpoint Gemini API.
+- **Kualitas Grafis Adaptif**: Profil `auto`, `low`, `balanced`, dan `high` dengan deteksi perangkat mobile maupun desktop.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the Oxlint configuration
+## Menjalankan Proyek
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+Prasyarat: **Node.js 20+** dan **npm**.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+# 1. Pasang dependensi
+npm install
+
+# 2. Jalankan server pengembangan (frontend + API lokal)
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Salin `.env.example` menjadi `.env.local` jika ingin mengaktifkan konfigurasi Firebase atau Gemini API lokal.
+
+---
+
+## Skrip Verifikasi & Build
+
+| Perintah | Fungsi |
+| :--- | :--- |
+| `npm run lint` | Menjalankan pemeriksaan lint dengan `oxlint` |
+| `npm run arch:check` | Memeriksa batas arsitektur & dependensi (`dependency-cruiser`) |
+| `npm test` | Menjalankan seluruh unit test dengan `vitest` |
+| `npm run build` | Memeriksa tipe TypeScript (`tsc -b`) dan membangun bundle produksi (`vite build`) |
+| `npm run cap:build` | Build produksi dan sinkronisasi proyek Android Capacitor |
+
+---
+
+## Struktur Direktori Inti
+
+- `src/app/` — Entry routing dan konfigurasi aplikasi.
+- `src/core/` — Event bus terpusat (`domainEvents`, `gameEventBus`).
+- `src/domain/` — Aturan bisnis murni (pertanian, kognisi, validator, jadwal sirkadian) tanpa ketergantungan UI/store.
+- `src/data/` — Katalog statis (ekonomi, benih, resep, tamu lembah, misi harian, langkah tur).
+- `src/engine/` — Mesin 3D/fisika, audio WebAudio, navigasi A*, generator tambang, dan fisika memancing.
+- `src/features/` — Model karakter Juro, kostum, navigasi, dan adegan intro.
+- `src/stores/` — State management Zustand (`petStore`, `gameStore` + `gameSlices`, `farmStore`, `cookingStore`, `journalStore`, `milestoneStore`, `caregiverStore`).
+- `src/components/` & `src/pages/` — Antarmuka retro pixel, modal aktivitas, dan viewport 3D.
+- `tests/` — Suite pengujian regresi dan integrasi Vitest.

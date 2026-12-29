@@ -27,6 +27,7 @@ import {
   JURO_BENCH_SLOT_1,
   JURO_BENCH_SLOT_2,
   clampToCircularWorld,
+  getFishingPierTarget,
   getTerrainHeightAt,
   resolveHorizontalCollisions,
 } from "../../engine/world/mapTerrain";
@@ -213,6 +214,12 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   const blinkState = useRef({ timer: 0, nextBlink: 2.5, isBlinking: false });
   const blockedTimerRef = useRef(0);
   const bedHeadingTimerRef = useRef(0);
+  const pierHeadingStateRef = useRef({
+    elapsed: 0,
+    stall: 0,
+    lastX: Number.NaN,
+    lastZ: Number.NaN,
+  });
   const snoreTimerRef = useRef(0);
   const scrubSoundTimerRef = useRef(0);
 
@@ -255,8 +262,20 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   const skinPalette = getSkinById(activeSkin);
   const activeHat = skinPalette.hidesHat ? "hat-none" : rawActiveHat;
 
+  const { activeRoomCode, myProfileId, partnerProfileId } = useCaregiverStore(
+    useShallow((s) => ({
+      activeRoomCode: s.activeRoomCode,
+      myProfileId: s.myProfile?.id ?? null,
+      partnerProfileId: s.partnerProfile?.id ?? null,
+    }))
+  );
   const myBedSlot = isPartner ? (initialPosition || JURO_BED_SLOT_2) : JURO_BED_SLOT_1;
   const myBenchSlot = isPartner ? JURO_BENCH_SLOT_2 : JURO_BENCH_SLOT_1;
+  const myPierSlot = getFishingPierTarget(
+    Boolean(activeRoomCode && myProfileId && partnerProfileId),
+    myProfileId,
+    partnerProfileId
+  );
   const fsm = useMemo(() => new BehaviorStateMachine("idle"), []);
   const lastSyncedWanderTargetRef = useRef(new THREE.Vector3(Number.NaN, 0, Number.NaN));
 
@@ -402,6 +421,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       lastFsmWanderRef,
       myBedSlot,
       myBenchSlot,
+      myPierSlot,
       isHeadingToBedRef,
       isHeadingToBenchRef,
       isHeadingToTrampolineRef,
@@ -419,6 +439,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     isHeadingToPierRef,
     myBedSlot,
     myBenchSlot,
+    myPierSlot,
     spring,
   ]);
 
@@ -511,6 +532,20 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       }
       fsm.stateDuration = 999.0;
       fsm.timeInState = 0;
+    } else if (isHeadingToPierRef?.current) {
+      if (fsm.currentState !== "wander") {
+        fsm.transitionTo("wander", true);
+        setBehaviorState("wander");
+      }
+      fsm.stateDuration = 24.0;
+      fsm.timeInState = 0;
+    } else if (isFishingOnPier) {
+      if (fsm.currentState !== "idle") {
+        fsm.transitionTo("idle", true);
+        setBehaviorState("idle");
+      }
+      fsm.stateDuration = 999.0;
+      fsm.timeInState = 0;
     } else if (isPartner) {
       const partnerCurrentState: PetBehaviorState =
         !isPartnerOnline || partnerState === "sleep" ? "sleep" : partnerState ?? "idle";
@@ -591,6 +626,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       lastFsmWanderRef,
       blockedTimerRef,
       bedHeadingTimerRef,
+      pierHeadingStateRef,
       wakeCooldownRef,
       snoreTimerRef,
       scrubSoundTimerRef,
@@ -601,6 +637,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       currentToyBeingPlayed: effectiveToy,
       myBedSlot,
       myBenchSlot,
+      myPierSlot,
       isHeadingToBedRef,
       onBedArrival,
       isHeadingToBenchRef,

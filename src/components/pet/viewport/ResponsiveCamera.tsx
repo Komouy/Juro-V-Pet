@@ -2,14 +2,21 @@ import React, { useEffect, useRef } from "react";
 import { useThree, useFrame } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import { useUIStore } from "../../../stores/uiStore";
 
 export type CameraMode = "follow" | "isometric" | "free";
+
+export interface PovTransitionTarget {
+  kind: "shop" | "mine";
+  lookAtX: number;
+  lookAtY: number;
+  lookAtZ: number;
+}
 
 export interface ResponsiveCameraProps {
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
   targetPosRef?: React.RefObject<THREE.Vector3>;
   cameraMode?: CameraMode;
+  povTransition?: PovTransitionTarget | null;
 }
 
 /**
@@ -23,9 +30,9 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
   controlsRef,
   targetPosRef,
   cameraMode = "follow",
+  povTransition = null,
 }) => {
   const { camera, size } = useThree();
-  const cameraResetNonce = useUIStore((s) => s.cameraResetNonce);
   const lastTargetPos = useRef<THREE.Vector3>(new THREE.Vector3());
 
   // Configure OrbitControls based on active camera mode
@@ -45,7 +52,7 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
     }
   }, [controlsRef, cameraMode]);
 
-  // Initial Framing or Global Camera Reset from Navbar / Focus Button
+  // Initial Framing around Juro
   useEffect(() => {
     const aspect = size.width / Math.max(1, size.height);
     const isPortrait = aspect < 0.85;
@@ -79,7 +86,7 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
     }
 
     if (initPos) lastTargetPos.current.copy(initPos);
-  }, [camera, size.width, size.height, controlsRef, targetPosRef, cameraResetNonce, cameraMode]);
+  }, [camera, size.width, size.height, controlsRef, targetPosRef, cameraMode]);
 
   // Frame loop: continuously track Juro when in "follow" or "isometric" mode
   useFrame((state, delta) => {
@@ -92,6 +99,33 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
       typeof targetPos.z !== "number" ||
       typeof controls.target.x !== "number"
     ) {
+      return;
+    }
+
+    if (povTransition) {
+      const toLandmarkX = povTransition.lookAtX - targetPos.x;
+      const toLandmarkZ = povTransition.lookAtZ - targetPos.z;
+      const dist = Math.hypot(toLandmarkX, toLandmarkZ);
+      const dirX = dist > 0.05 ? toLandmarkX / dist : 0.707;
+      const dirZ = dist > 0.05 ? toLandmarkZ / dist : -0.707;
+
+      const desiredCamX = targetPos.x - dirX * 7.8;
+      const desiredCamY = targetPos.y + 4.2;
+      const desiredCamZ = targetPos.z - dirZ * 7.8;
+
+      const desiredFocusX = THREE.MathUtils.lerp(targetPos.x, povTransition.lookAtX, 0.55);
+      const desiredFocusY = THREE.MathUtils.lerp(targetPos.y + 0.6, povTransition.lookAtY, 0.5);
+      const desiredFocusZ = THREE.MathUtils.lerp(targetPos.z, povTransition.lookAtZ, 0.55);
+
+      const povLerp = Math.min(1, delta * 5.2);
+      state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, desiredCamX, povLerp);
+      state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, desiredCamY, povLerp);
+      state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, desiredCamZ, povLerp);
+
+      controls.target.x = THREE.MathUtils.lerp(controls.target.x, desiredFocusX, povLerp);
+      controls.target.y = THREE.MathUtils.lerp(controls.target.y, desiredFocusY, povLerp);
+      controls.target.z = THREE.MathUtils.lerp(controls.target.z, desiredFocusZ, povLerp);
+      controls.update();
       return;
     }
 

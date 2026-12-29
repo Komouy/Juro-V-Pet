@@ -99,7 +99,7 @@ export const LANDMARKS: Landmark[] = [
     subtitle: "Alun-Alun Timur (Toko)",
     category: "cafe",
     position: { x: 14.2, z: 1.7 },
-    entryPoint: { x: 11.1, z: 3.3 },
+    entryPoint: { x: 12.6, z: -1.55 },
     color: "#e56b55",
     description: "Kafe beratap pastel terakota dengan kios payung jamur merah dan konter belanja makanan/mainan.",
   },
@@ -250,8 +250,8 @@ export const JURO_TRAMPOLINE_POS = {
 } as const;
 
 export const JURO_SHOP_POS = {
-  x: 11.1,
-  z: 3.3,
+  x: 12.6,
+  z: -1.55,
   label: "WARUNG & Kios Jamur",
 } as const;
 
@@ -370,6 +370,22 @@ export const JURO_FISHING_PIER_SLOT_2 = {
   deckY: JURO_FISHING_PIER_POS.deckY,
   label: "Slot Mancing Pet 2 (Kanan)",
 } as const;
+
+/**
+ * Resolves the target spot on the fishing pier (center for solo, distinct left/right slots when paired).
+ */
+export function getFishingPierTarget(
+  isPaired: boolean,
+  myProfileId?: string | null,
+  partnerProfileId?: string | null
+): { x: number; z: number; deckY: number } {
+  if (!isPaired || !myProfileId || !partnerProfileId) {
+    return JURO_FISHING_PIER_POS;
+  }
+  return myProfileId > partnerProfileId
+    ? JURO_FISHING_PIER_SLOT_2
+    : JURO_FISHING_PIER_SLOT_1;
+}
 
 export const RIVER_CONTROL_POINTS: ReadonlyArray<readonly [number, number]> = [
   [-14.2, -14.2],

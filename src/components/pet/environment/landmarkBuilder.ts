@@ -185,12 +185,12 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     );
 
     const boulderOffsets: Array<[number, number, number, number]> = [
-      [0, 2.5, -4.2, 3.6],
-      [-2.8, 1.8, -3.4, 2.5],
-      [2.8, 1.8, -3.4, 2.5],
-      [-1.8, 3.8, -3.8, 2.2],
-      [1.8, 3.8, -3.8, 2.2],
-      [0, 4.4, -4.2, 2.4],
+      [0, 2.6, -5.0, 3.5],
+      [-3.0, 1.8, -3.7, 2.4],
+      [3.0, 1.8, -3.7, 2.4],
+      [-1.9, 3.9, -4.2, 2.2],
+      [1.9, 3.9, -4.2, 2.2],
+      [0, 4.5, -4.6, 2.3],
     ];
     const sharedTunnelBoulderGeo = trackGeo(new THREE.DodecahedronGeometry(1.0, 1));
     for (const [bx, by, bz, br] of boulderOffsets) {
@@ -203,8 +203,8 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     }
 
     const voidMat = trackMat(new THREE.MeshBasicMaterial({ color: "#242b35" }));
-    const caveVoid = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.4, 3.1, 2.8)), voidMat);
-    caveVoid.position.set(0, 1.2, -1.4);
+    const caveVoid = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.4, 3.1, 1.6)), voidMat);
+    caveVoid.position.set(0, 1.2, -2.1);
     tunnel.add(caveVoid);
 
     const pillarGeo = trackGeo(new THREE.BoxGeometry(0.85, 3.3, 1.2));
@@ -237,6 +237,45 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       bulb.position.set(sx, 2.15, 0.94);
       tunnel.add(bulb);
       lanternBulbs.push(bulb);
+    }
+
+    // --- Glowing Crystal Clusters growing from cave walls ---
+    const caveCrystalSpecs: Array<{
+      x: number;
+      y: number;
+      z: number;
+      rx: number;
+      rz: number;
+      s: number;
+      color: string;
+      emissive: string;
+    }> = [
+      // Left cave wall crystal cluster
+      { x: -1.48, y: 0.42, z: -0.1, rx: 0.14, rz: -0.35, s: 0.56, color: "#38bdf8", emissive: "#0284c7" },
+      { x: -1.52, y: 0.22, z: 0.14, rx: -0.08, rz: -0.48, s: 0.38, color: "#a855f7", emissive: "#7e22ce" },
+      // Right cave wall crystal cluster
+      { x: 1.48, y: 0.44, z: -0.12, rx: 0.12, rz: 0.35, s: 0.58, color: "#10b981", emissive: "#059669" },
+      { x: 1.52, y: 0.24, z: 0.12, rx: -0.1, rz: 0.48, s: 0.4, color: "#f59e0b", emissive: "#d97706" },
+      // Deeper cave crystal clusters
+      { x: -1.38, y: 0.35, z: -0.78, rx: 0.08, rz: -0.3, s: 0.46, color: "#38bdf8", emissive: "#0ea5e9" },
+      { x: 1.38, y: 0.38, z: -0.78, rx: -0.06, rz: 0.3, s: 0.48, color: "#c084fc", emissive: "#9333ea" },
+    ];
+    const sharedCrystalGeo = trackGeo(new THREE.OctahedronGeometry(0.42, 0));
+    for (const cs of caveCrystalSpecs) {
+      const crystalMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: cs.color,
+          emissive: cs.emissive,
+          emissiveIntensity: 0.78,
+          roughness: 0.22,
+          metalness: 0.15,
+        })
+      );
+      const crystal = new THREE.Mesh(sharedCrystalGeo, crystalMat);
+      crystal.position.set(cs.x, cs.y, cs.z);
+      crystal.rotation.set(cs.rx, 0.4, cs.rz);
+      crystal.scale.set(cs.s * 0.82, cs.s * 1.65, cs.s * 0.82);
+      tunnel.add(crystal);
     }
     registerPointLight(3, tunnel, "#ffbb5c", 1.2, 15, 1.5, 0, 2.4, 1.4);
 
@@ -381,11 +420,91 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     plinth.receiveShadow = shadowsEnabled;
     cafe.add(plinth);
 
-    const mainBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.8, 2.8, 4.4)), wallMat);
-    mainBody.position.y = 1.75;
-    mainBody.castShadow = shadowsEnabled;
-    mainBody.receiveShadow = shadowsEnabled;
+    const mainBody = new THREE.Group();
     cafe.add(mainBody);
+
+    // Warm cozy interior lining so the hollowed-out Warung reads clearly from outside
+    const interiorWallMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: "#8f5b38",
+        emissive: "#f59e0b",
+        emissiveIntensity: 0.16,
+        roughness: 0.88,
+      })
+    );
+    const interiorFloorMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: "#5c361e", roughness: 0.9 })
+    );
+
+    // Back, left, right walls & ceiling enclosing a true hollow interior room
+    const backWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.8, 2.8, 0.22)), wallMat);
+    backWall.position.set(0, 1.75, -2.09);
+    backWall.castShadow = shadowsEnabled;
+    backWall.receiveShadow = shadowsEnabled;
+    mainBody.add(backWall);
+
+    const backInterior = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(4.36, 2.6, 0.06)),
+      interiorWallMat
+    );
+    backInterior.position.set(0, 1.75, -1.95);
+    mainBody.add(backInterior);
+
+    for (const side of [-1, 1] as const) {
+      const sideWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 2.8, 4.4)), wallMat);
+      sideWall.position.set(side * 2.29, 1.75, 0);
+      sideWall.castShadow = shadowsEnabled;
+      sideWall.receiveShadow = shadowsEnabled;
+      mainBody.add(sideWall);
+
+      const sideInterior = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.06, 2.6, 4.0)),
+        interiorWallMat
+      );
+      sideInterior.position.set(side * 2.15, 1.75, 0);
+      mainBody.add(sideInterior);
+    }
+
+    const ceilingSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.8, 0.2, 4.4)), wallMat);
+    ceilingSlab.position.set(0, 3.05, 0);
+    ceilingSlab.castShadow = shadowsEnabled;
+    mainBody.add(ceilingSlab);
+
+    const interiorFloor = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(4.4, 0.1, 4.0)),
+      interiorFloorMat
+    );
+    interiorFloor.position.set(0, 0.4, 0);
+    mainBody.add(interiorFloor);
+
+    // Front wall with open serving window (x: -1.5..+1.5, y: 1.28..2.52)
+    const frontLower = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.8, 0.93, 0.22)), wallMat);
+    frontLower.position.set(0, 0.815, 2.09);
+    frontLower.castShadow = shadowsEnabled;
+    frontLower.receiveShadow = shadowsEnabled;
+    mainBody.add(frontLower);
+
+    const frontUpper = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.8, 0.63, 0.22)), wallMat);
+    frontUpper.position.set(0, 2.835, 2.09);
+    frontUpper.castShadow = shadowsEnabled;
+    frontUpper.receiveShadow = shadowsEnabled;
+    mainBody.add(frontUpper);
+
+    for (const side of [-1, 1] as const) {
+      const frontSide = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.9, 1.24, 0.22)), wallMat);
+      frontSide.position.set(side * 1.95, 1.9, 2.09);
+      frontSide.castShadow = shadowsEnabled;
+      frontSide.receiveShadow = shadowsEnabled;
+      mainBody.add(frontSide);
+
+      const frameVert = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 1.24, 0.28)), woodMat);
+      frameVert.position.set(side * 1.54, 1.9, 2.09);
+      mainBody.add(frameVert);
+    }
+
+    const frameTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.2, 0.12, 0.28)), woodMat);
+    frameTop.position.set(0, 2.54, 2.09);
+    mainBody.add(frameTop);
 
     const cornerGeo = trackGeo(new THREE.BoxGeometry(0.28, 2.85, 0.28));
     for (const cx of [-2.4, 2.4]) {
@@ -397,14 +516,164 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       }
     }
 
-    const windowGlow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.6, 1.15, 0.16)), bulbMat);
-    windowGlow.position.set(0, 1.85, 2.22);
-    cafe.add(windowGlow);
-    lanternBulbs.push(windowGlow);
+    // Hanging warm lantern inside the ceiling
+    const lanternCord = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.02, 0.02, 0.34, 6)),
+      woodMat
+    );
+    lanternCord.position.set(0, 2.78, 1.05);
+    cafe.add(lanternCord);
 
-    const serviceShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.0, 0.2, 0.72)), woodMat);
-    serviceShelf.position.set(0, 1.2, 2.48);
+    const lanternBulbMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: "#fde68a" })
+    );
+    const interiorLantern = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.13, 10, 8)),
+      lanternBulbMat
+    );
+    interiorLantern.position.set(0, 2.58, 1.05);
+    cafe.add(interiorLantern);
+
+    // Interior wooden display rack behind Pak Koko with bottles, jars & snack boxes
+    const shelfMat = trackMat(new THREE.MeshStandardMaterial({ color: "#6e4023", roughness: 0.84 }));
+    for (const postX of [-1.25, 1.25]) {
+      const rackPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 1.85, 0.12)), shelfMat);
+      rackPost.position.set(postX, 1.38, 0.45);
+      cafe.add(rackPost);
+    }
+    for (const shelfY of [1.45, 2.02]) {
+      const backShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.6, 0.08, 0.34)), shelfMat);
+      backShelf.position.set(0, shelfY, 0.48);
+      cafe.add(backShelf);
+    }
+
+    // Side interior shelves inside the room
+    for (const sx of [-1.68, 1.68]) {
+      const sideShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.45, 0.07, 0.72)), shelfMat);
+      sideShelf.position.set(sx, 1.65, 1.25);
+      cafe.add(sideShelf);
+    }
+
+    const propSpecs: Array<{
+      x: number;
+      y: number;
+      z: number;
+      kind: "bottle" | "jar" | "box";
+      color: string;
+    }> = [
+      // Upper back rack items (inside Warung)
+      { x: -0.92, y: 2.17, z: 0.48, kind: "bottle", color: "#38bdf8" },
+      { x: -0.58, y: 2.14, z: 0.48, kind: "jar", color: "#fbbf24" },
+      { x: -0.22, y: 2.13, z: 0.48, kind: "box", color: "#fb7185" },
+      { x: 0.22, y: 2.17, z: 0.48, kind: "bottle", color: "#34d399" },
+      { x: 0.58, y: 2.14, z: 0.48, kind: "jar", color: "#c084fc" },
+      { x: 0.92, y: 2.13, z: 0.48, kind: "box", color: "#f97316" },
+      // Lower back rack items (inside Warung)
+      { x: -0.88, y: 1.57, z: 0.48, kind: "box", color: "#4ade80" },
+      { x: -0.5, y: 1.6, z: 0.48, kind: "bottle", color: "#f43f5e" },
+      { x: 0.5, y: 1.57, z: 0.48, kind: "jar", color: "#fde047" },
+      { x: 0.88, y: 1.6, z: 0.48, kind: "bottle", color: "#60a5fa" },
+      // Side interior shelf items
+      { x: -1.68, y: 1.78, z: 1.15, kind: "jar", color: "#fbbf24" },
+      { x: -1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#fb7185" },
+      { x: 1.68, y: 1.77, z: 1.15, kind: "box", color: "#38bdf8" },
+      { x: 1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#4ade80" },
+      // Countertop items beside Pak Koko (at window edges)
+      { x: -1.24, y: 1.38, z: 2.26, kind: "jar", color: "#fde047" },
+      { x: -0.96, y: 1.36, z: 2.26, kind: "box", color: "#f43f5e" },
+      { x: 0.98, y: 1.36, z: 2.26, kind: "box", color: "#38bdf8" },
+      { x: 1.24, y: 1.4, z: 2.26, kind: "bottle", color: "#34d399" },
+    ];
+    const bottleGeo = trackGeo(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8));
+    const jarGeo = trackGeo(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 8));
+    const boxGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.14, 0.16));
+    const corkGeo = trackGeo(new THREE.CylinderGeometry(0.038, 0.042, 0.05, 6));
+    const corkMat = trackMat(new THREE.MeshStandardMaterial({ color: "#d6b88d", roughness: 0.85 }));
+
+    for (const p of propSpecs) {
+      const mat = trackMat(new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.38 }));
+      const geo = p.kind === "bottle" ? bottleGeo : p.kind === "jar" ? jarGeo : boxGeo;
+      const item = new THREE.Mesh(geo, mat);
+      item.position.set(p.x, p.y, p.z);
+      cafe.add(item);
+      if (p.kind === "bottle") {
+        const cork = new THREE.Mesh(corkGeo, corkMat);
+        cork.position.set(p.x, p.y + 0.13, p.z);
+        cafe.add(cork);
+      }
+    }
+
+    const serviceShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.2, 0.2, 0.82)), woodMat);
+    serviceShelf.position.set(0, 1.18, 2.2);
     cafe.add(serviceShelf);
+
+    // --- Shopkeeper NPC ("Pak Koko") standing INSIDE behind the counter ---
+    {
+      const keeper = new THREE.Group();
+      keeper.position.set(0, 1.22, 1.45);
+
+      const keeperBodyMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: "#fb923c", roughness: 0.32 })
+      );
+      const apronMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.78 })
+      );
+      const capMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: "#15803d", roughness: 0.7 })
+      );
+      const eyeMat = trackMat(
+        new THREE.MeshBasicMaterial({ color: "#18181b" })
+      );
+      const shineMat = trackMat(
+        new THREE.MeshBasicMaterial({ color: "#ffffff" })
+      );
+      const blushMat = trackMat(
+        new THREE.MeshBasicMaterial({ color: "#fb7185", transparent: true, opacity: 0.68 })
+      );
+
+      // Grounded torso/apron behind the counter
+      const torso = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.28, 0.34, 0.26, 12)), apronMat);
+      torso.position.set(0, 0.13, 0);
+      keeper.add(torso);
+
+      const body = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.36, 16, 12)), keeperBodyMat);
+      body.scale.set(1.08, 0.9, 1.0);
+      body.position.set(0, 0.36, 0);
+      keeper.add(body);
+
+      const smile = new THREE.Mesh(
+        trackGeo(new THREE.TorusGeometry(0.052, 0.013, 6, 10, Math.PI)),
+        eyeMat
+      );
+      smile.position.set(0, 0.33, 0.352);
+      smile.rotation.z = Math.PI;
+      keeper.add(smile);
+
+      const capCrown = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.22, 0.28, 0.15, 14)), capMat);
+      capCrown.position.set(0, 0.66, 0);
+      keeper.add(capCrown);
+
+      const capVisor = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.38, 0.045, 0.2)), capMat);
+      capVisor.position.set(0, 0.6, 0.18);
+      keeper.add(capVisor);
+
+      for (const ex of [-0.125, 0.125]) {
+        const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.042, 8, 6)), eyeMat);
+        eye.position.set(ex, 0.41, 0.33);
+        keeper.add(eye);
+
+        const shine = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.015, 6, 6)), shineMat);
+        shine.position.set(ex + 0.012, 0.425, 0.368);
+        keeper.add(shine);
+
+        const blush = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.05, 8, 6)), blushMat);
+        blush.scale.set(1.2, 0.7, 0.4);
+        blush.position.set(ex * 1.65, 0.33, 0.31);
+        keeper.add(blush);
+      }
+
+      cafe.add(keeper);
+    }
 
     const awning = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.6, 0.18, 1.35)), awningMat);
     awning.position.set(0, 2.42, 2.70);

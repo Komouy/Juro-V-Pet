@@ -257,6 +257,7 @@ export function usePetSpeech({
         return;
       }
       if (
+        usePetStore.getState().currentState === "sleep" ||
         isFishingOpenRef.current ||
         isChatOpenRef.current ||
         isMenuOpenRef.current ||
@@ -285,6 +286,7 @@ export function usePetSpeech({
         let reply = await generateJuroMonologue(context, promptInstruction);
         if (
           speechRequestSeqRef.current !== reqId ||
+          usePetStore.getState().currentState === "sleep" ||
           isFishingOpenRef.current ||
           isChatOpenRef.current
         ) {
@@ -303,7 +305,12 @@ export function usePetSpeech({
           setSpeechBubble((prev) => ({ ...prev, visible: false }));
         }, 7500);
       } catch {
-        if (speechRequestSeqRef.current !== reqId) return;
+        if (
+          speechRequestSeqRef.current !== reqId ||
+          usePetStore.getState().currentState === "sleep"
+        ) {
+          return;
+        }
         const fallback = urgentNeed
           ? urgentNeed.pickFallbackLine(context.level ?? 1, lastSpokenLineRef.current)
           : getContextualFallbackReply(context, promptInstruction);
@@ -361,11 +368,15 @@ export function usePetSpeech({
   // Reactive threshold watcher: Juro speaks up when becoming hungry, sleepy, manja, dirty, or bored
   useEffect(() => {
     return usePetStore.subscribe((state, prevState) => {
-      if (
-        state.currentState === "sleep" ||
-        state.currentState === "eating" ||
-        state.currentState === "play"
-      ) {
+      if (state.currentState === "sleep") {
+        if (prevState.currentState !== "sleep") {
+          ++speechRequestSeqRef.current;
+          isSpeechBusyRef.current = false;
+          hideSpeechBubble();
+        }
+        return;
+      }
+      if (state.currentState === "eating" || state.currentState === "play") {
         return;
       }
 
@@ -380,7 +391,7 @@ export function usePetSpeech({
       lastNeedAlertAtRef.current[crossed] = nowMs;
       void triggerSpontaneousMonologue(crossed);
     });
-  }, [triggerSpontaneousMonologue]);
+  }, [triggerSpontaneousMonologue, hideSpeechBubble]);
 
   const triggerInteractionSpeech = useCallback(
     async (
@@ -388,7 +399,15 @@ export function usePetSpeech({
       detail?: SpeechInteractionDetail
     ) => {
       onDismissBenchMenu();
-      if (isFishingOpen || isSpeechBusyRef.current || speechBubble.isLoading || isChatOpenRef.current) return;
+      if (
+        usePetStore.getState().currentState === "sleep" ||
+        isFishingOpen ||
+        isSpeechBusyRef.current ||
+        speechBubble.isLoading ||
+        isChatOpenRef.current
+      ) {
+        return;
+      }
 
       const now = Date.now();
       const lastTrigger = lastInteractionSpeechAtRef.current[interaction] ?? 0;
@@ -426,7 +445,12 @@ export function usePetSpeech({
 
       try {
         const reply = await generateJuroMonologue(context, promptInstruction);
-        if (speechRequestSeqRef.current !== reqId) return;
+        if (
+          speechRequestSeqRef.current !== reqId ||
+          usePetStore.getState().currentState === "sleep"
+        ) {
+          return;
+        }
 
         setSpeechBubble({ text: reply, isLoading: false, visible: true });
         soundEffects.playPop();
@@ -436,7 +460,12 @@ export function usePetSpeech({
           setSpeechBubble((prev) => ({ ...prev, visible: false }));
         }, 7500);
       } catch {
-        if (speechRequestSeqRef.current !== reqId) return;
+        if (
+          speechRequestSeqRef.current !== reqId ||
+          usePetStore.getState().currentState === "sleep"
+        ) {
+          return;
+        }
         const fallback = getContextualFallbackReply(context, promptInstruction);
         setSpeechBubble({ text: fallback, isLoading: false, visible: true });
         if (speechTimerRef.current) clearTimeout(speechTimerRef.current);

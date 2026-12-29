@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useRef, useState, useEffect, useCallback, useMemo } from "react";
+import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import type {
@@ -12,10 +12,8 @@ import { usePetStore } from "../../stores/petStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useUIStore } from "../../stores/uiStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
-import { CaregiverOnboardingModal } from "../caregiver/CaregiverOnboardingModal";
 import { SHOP_FOODS } from "../../data/economyCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { RpgQuestScrollIcon } from "../ui/JuroRpgIcons";
 import { useJournalStore } from "../../stores/journalStore";
 import {
   isBedtimeHour,
@@ -35,55 +33,33 @@ import {
   type GraphicsTier,
 } from "../../engine/world/graphicsProfile";
 import { type CameraMode } from "./viewport/ResponsiveCamera";
-import { StatBars } from "./viewport/StatBars";
-import { MiniMap } from "./viewport/MiniMap";
+import { ViewportHUD } from "./viewport/ViewportHUD";
+import { ViewportModals } from "./viewport/ViewportModals";
 import { ActionTray } from "./viewport/ActionTray";
 import { ActionDock } from "./viewport/ActionDock";
-const JuroChatModal = lazy(() =>
-  import("./viewport/JuroChatModal").then((m) => ({ default: m.JuroChatModal }))
-);
-import { SoloDockChatBar } from "./viewport/SoloDockChatBar";
 import { PairingChatOverlay } from "./viewport/PairingChatOverlay";
 import { JuroContextMenu } from "./viewport/JuroContextMenu";
 import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
+import { WorldOverlayHost } from "./viewport/WorldOverlay";
 import { FloatingFeedbackLayer } from "./viewport/FloatingFeedbackLayer";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
 import { SceneCanvas } from "./viewport/SceneCanvas";
 import { SceneErrorBoundary } from "./viewport/SceneErrorBoundary";
-const FishingModal = lazy(() =>
-  import("../fishing/FishingModal").then((m) => ({ default: m.FishingModal }))
-);
-const BackpackModal = lazy(() =>
-  import("../inventory/BackpackModal").then((m) => ({ default: m.BackpackModal }))
-);
-const SeedShopModal = lazy(() =>
-  import("../farm/SeedShopModal").then((m) => ({ default: m.SeedShopModal }))
-);
-const CampfireCookingModal = lazy(() =>
-  import("../cooking/CampfireCookingModal").then((m) => ({
-    default: m.CampfireCookingModal,
-  }))
-);
-const VisitorTradeModal = lazy(() =>
-  import("../visitors/VisitorTradeModal").then((m) => ({
-    default: m.VisitorTradeModal,
-  }))
-);
 import {
   VISITOR_CATALOG,
-  type VisitorId,
   type VisitorSpec,
 } from "../../data/visitorCatalog";
 import {
   JURO_CAMPFIRE_POS,
   JURO_SEED_NPC_ENTRY_POS,
-  getFarmPlotWorldPos,
 } from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
 import { ValleyTourHUD } from "./viewport/ValleyTourHUD";
 import { usePetSpeech } from "./viewport/usePetSpeech";
 import { usePetItemDrag } from "./viewport/usePetItemDrag";
 import { useLandmarkInteractions } from "./viewport/useLandmarkInteractions";
+import { useViewportOrbitGesture } from "./viewport/useViewportOrbitGesture";
+import { useViewportLandmarkMenus } from "./viewport/useViewportLandmarkMenus";
 import {
   getEffectiveWeatherPalette,
   getDraggedIllustrationId,
@@ -98,18 +74,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const containerRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControlsImpl>(null);
-  const isCameraDraggingRef = useRef(false);
-  const cameraDragEndTimeRef = useRef(0);
-  const isUserOrbitGestureRef = useRef(false);
-  const didOrbitMoveRef = useRef(false);
-  const orbitStartCamDistRef = useRef(0);
-  const pointerGestureRef = useRef<{
-    x: number;
-    y: number;
-    maxDist: number;
-    isTouch: boolean;
-    dragged: boolean;
-  } | null>(null);
   const lastJuroPointerDownAtRef = useRef(0);
   const juroScreenPosRef = useRef<JuroScreenTarget>({ x: 300, y: 240, radiusPx: 110 });
   const bathStateRef = useRef<BathLiveState>({
@@ -164,7 +128,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const syncAutoWeather = useUIStore((s) => s.syncAutoWeather);
   const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
   const graphicsQuality = useUIStore((s) => s.graphicsQuality);
-  const cameraResetNonce = useUIStore((s) => s.cameraResetNonce);
   const hasSeenIntro = useUIStore((s) => s.hasSeenIntro);
   const markIntroSeen = useUIStore((s) => s.markIntroSeen);
   const hasSeenValleyTour = useUIStore((s) => s.hasSeenValleyTour);
@@ -224,19 +187,10 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
   const [activeVisitor, setActiveVisitor] = useState<VisitorSpec | null>(null);
-  const [isCampfireMenuOpen, setIsCampfireMenuOpen] = useState(false);
-  const [isSeedNpcMenuOpen, setIsSeedNpcMenuOpen] = useState(false);
-  const [openVisitorMenuId, setOpenVisitorMenuId] = useState<VisitorId | null>(null);
-  const [selectedFarmPlotId, setSelectedFarmPlotId] = useState<number | null>(null);
-  const farmArrivalTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (farmArrivalTimerRef.current !== null) {
-        window.clearInterval(farmArrivalTimerRef.current);
-      }
-    };
-  }, []);
+  const cancelPendingFarmWalkRef = useRef<() => void>(() => {});
+  const closeAllNpcAndCampfireMenusRef = useRef<() => void>(() => {});
+  const prepareForCustomWalkRef = useRef<() => void>(() => {});
+  const isCameraDragActiveRef = useRef<() => boolean>(() => false);
 
   const [juroMenu, setJuroMenu] = useState<{
     open: boolean;
@@ -247,89 +201,15 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const juroMenuRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
   const [walkCommand, setWalkCommand] = useState<WalkCommand | null>(null);
-  const lastOutsideDismissedMenuRef = useRef<{ id: string; at: number } | null>(null);
 
-  const closeAllNpcAndCampfireMenus = useCallback(() => {
-    setIsCampfireMenuOpen(false);
-    setIsSeedNpcMenuOpen(false);
-    setOpenVisitorMenuId(null);
-  }, []);
-
-  const cancelPendingFarmWalk = useCallback(() => {
-    if (farmArrivalTimerRef.current !== null) {
-      window.clearInterval(farmArrivalTimerRef.current);
-      farmArrivalTimerRef.current = null;
-    }
-    setSelectedFarmPlotId(null);
-  }, []);
-
-  const handleCloseFarmPlotMenu = useCallback(() => {
-    cancelPendingFarmWalk();
-  }, [cancelPendingFarmWalk]);
-
-  const walkJuroThenOpen = useCallback(
-    (
-      targetX: number,
-      targetZ: number,
-      arriveRadius: number,
-      onArrive: () => void
-    ) => {
-      if (isFishingOpenRef.current) return;
-      setActiveTray("none");
-      setIsChatOpen(false);
-      setJuroMenu((prev) => ({ ...prev, open: false }));
-      setSelectedFarmPlotId(null);
-      closeAllNpcAndCampfireMenus();
-
-      if (usePetStore.getState().currentState === "sleep") {
-        usePetStore.getState().wakeUp();
-        soundEffects.playWakeUp();
-        wakeCooldownUntilRef.current = Date.now() + 180_000;
-        isHeadingToBedRef.current = false;
-      }
-
-      if (farmArrivalTimerRef.current !== null) {
-        window.clearInterval(farmArrivalTimerRef.current);
-        farmArrivalTimerRef.current = null;
-      }
-
-      const curNow = juroWorldPosRef.current;
-      if (Math.hypot(curNow.x - targetX, curNow.z - targetZ) <= arriveRadius) {
-        onArrive();
-        soundEffects.playPop();
-        return;
-      }
-
-      setWalkCommand({ x: targetX, z: targetZ, nonce: Date.now() });
-      soundEffects.playClick();
-
-      const startedAt = Date.now();
-      let lastX = curNow.x;
-      let lastZ = curNow.z;
-      let lastProgressAt = startedAt;
-
-      farmArrivalTimerRef.current = window.setInterval(() => {
-        const cur = juroWorldPosRef.current;
-        const dist = Math.hypot(cur.x - targetX, cur.z - targetZ);
-        if (Math.hypot(cur.x - lastX, cur.z - lastZ) > 0.06) {
-          lastX = cur.x;
-          lastZ = cur.z;
-          lastProgressAt = Date.now();
-        }
-        const isStalled = Date.now() - lastProgressAt > 1600;
-        const isTimedOut = Date.now() - startedAt > 15000;
-        if (dist <= arriveRadius || isStalled || isTimedOut) {
-          if (farmArrivalTimerRef.current !== null) {
-            window.clearInterval(farmArrivalTimerRef.current);
-            farmArrivalTimerRef.current = null;
-          }
-          onArrive();
-          soundEffects.playPop();
-        }
-      }, 120);
-    },
-    [closeAllNpcAndCampfireMenus]
-  );
+  const handleCloseCampfire = useCallback(() => setIsCampfireOpen(false), []);
+  const handleCloseSeedShop = useCallback(() => setIsSeedShopOpen(false), []);
+  const handleCloseVisitor = useCallback(() => setActiveVisitor(null), []);
+  const handleCloseBackpack = useCallback(() => setIsBackpackOpen(false), []);
+  const handleOpenSeedShop = useCallback(() => setIsSeedShopOpen(true), []);
+  const handleOpenCampfire = useCallback(() => setIsCampfireOpen(true), []);
+  const handleCloseChat = useCallback(() => setIsChatOpen(false), []);
+  const handleConsumePendingChat = useCallback(() => setPendingChatMessage(null), []);
 
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [adaptiveTierCap, setAdaptiveTierCap] = useState<GraphicsTier | null>(null);
@@ -356,11 +236,11 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       if (isFishingOpenRef.current) {
         return;
       }
-      if (isCameraDraggingRef.current || Date.now() - cameraDragEndTimeRef.current < 160) {
+      if (isCameraDragActiveRef.current()) {
         return;
       }
-      cancelPendingFarmWalk();
-      closeAllNpcAndCampfireMenus();
+      cancelPendingFarmWalkRef.current();
+      closeAllNpcAndCampfireMenusRef.current();
 
       isHeadingToBedRef.current = false;
       isHeadingToBenchRef.current = false;
@@ -425,8 +305,12 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         soundEffects.playPop();
       }
     },
-    [actionMenuStyle, juroMenu.open, closeJuroMenu, cancelPendingFarmWalk, closeAllNpcAndCampfireMenus]
+    [actionMenuStyle, juroMenu.open, closeJuroMenu]
   );
+
+  const handleCancelCustomWalk = useCallback(() => {
+    cancelPendingFarmWalkRef.current();
+  }, []);
 
   const landmarks = useLandmarkInteractions({
     juroWorldPosRef,
@@ -438,7 +322,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     isNightSleep,
     now,
     onPetClick: handlePetClick,
-    onCancelCustomWalk: cancelPendingFarmWalk,
+    onCancelCustomWalk: handleCancelCustomWalk,
     setWalkCommand,
     setActiveTray,
     setShowStatDetails,
@@ -446,59 +330,104 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     closeJuroMenu,
   });
 
-  const walkJuroThenPrepare = useCallback(
-    (
-      targetX: number,
-      targetZ: number,
-      arriveRadius: number,
-      onArrive: () => void
-    ) => {
-      landmarks.prepareForCustomWalk();
-      walkJuroThenOpen(targetX, targetZ, arriveRadius, onArrive);
-    },
-    [landmarks, walkJuroThenOpen]
-  );
+  const closeBuiltInLandmarkMenus = useCallback(() => {
+    landmarks.setIsBenchMenuOpen(false);
+    landmarks.setIsTrampolineMenuOpen(false);
+    landmarks.setIsPierMenuOpen(false);
+  }, [landmarks]);
 
-  const handleFarmPlotClick = useCallback(
-    (plotId: number) => {
-      closeAllNpcAndCampfireMenus();
-      const plotPos = getFarmPlotWorldPos(plotId);
-      walkJuroThenPrepare(plotPos.x, plotPos.z, 2.1, () => {
-        setSelectedFarmPlotId(plotId);
-      });
-    },
-    [walkJuroThenPrepare, closeAllNpcAndCampfireMenus]
-  );
+  const landmarkMenus = useViewportLandmarkMenus({
+    juroWorldPosRef,
+    isFishingOpenRef,
+    isHeadingToBedRef,
+    wakeCooldownUntilRef,
+    setWalkCommand,
+    setActiveTray,
+    setShowStatDetails,
+    setIsChatOpen,
+    closeJuroMenu,
+    prepareForCustomWalkRef,
+    closeBuiltInLandmarkMenus,
+    onOpenSeedShop: handleOpenSeedShop,
+    onOpenCampfire: handleOpenCampfire,
+    onOpenVisitor: setActiveVisitor,
+  });
 
-  const handleStartSeedShop = useCallback(() => {
-    cancelPendingFarmWalk();
-    setIsSeedNpcMenuOpen(false);
-    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
-    walkJuroThenPrepare(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z, 2.2, () => {
-      setIsSeedShopOpen(true);
-    });
-  }, [cancelPendingFarmWalk, walkJuroThenPrepare]);
+  useEffect(() => {
+    cancelPendingFarmWalkRef.current = landmarkMenus.cancelPendingFarmWalk;
+    closeAllNpcAndCampfireMenusRef.current = landmarkMenus.closeAllNpcAndCampfireMenus;
+    prepareForCustomWalkRef.current = landmarks.prepareForCustomWalk;
+  }, [
+    landmarkMenus.cancelPendingFarmWalk,
+    landmarkMenus.closeAllNpcAndCampfireMenus,
+    landmarks.prepareForCustomWalk,
+  ]);
 
-  const handleStartCampfire = useCallback(() => {
-    cancelPendingFarmWalk();
-    setIsCampfireMenuOpen(false);
-    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
-    walkJuroThenPrepare(JURO_CAMPFIRE_POS.x + 2.2, JURO_CAMPFIRE_POS.z, 2.1, () => {
-      setIsCampfireOpen(true);
-    });
-  }, [cancelPendingFarmWalk, walkJuroThenPrepare]);
+  const {
+    isCampfireMenuOpen,
+    isSeedNpcMenuOpen,
+    openVisitorMenuId,
+    setIsCampfireMenuOpen,
+    setIsSeedNpcMenuOpen,
+    setOpenVisitorMenuId,
+    selectedFarmPlotId,
+    closeAllNpcAndCampfireMenus,
+    cancelPendingFarmWalk,
+    handleCloseFarmPlotMenu,
+    handleFarmPlotClick,
+    handleStartSeedShop,
+    handleStartCampfire,
+    handleStartVisitorTrade,
+    handleCampfireClick,
+    handleSeedNpcClick,
+    handleVisitorClick,
+    handleCloseCampfireMenu,
+    handleCloseSeedNpcMenu,
+    handleCloseVisitorMenu,
+  } = landmarkMenus;
 
-  const handleStartVisitorTrade = useCallback(
-    (visitor: VisitorSpec) => {
+  const handleNavigateFromMap = useCallback(
+    (pt: { x: number; z: number }) => {
       cancelPendingFarmWalk();
-      setOpenVisitorMenuId(null);
-      useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
-      const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
-      const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
-      walkJuroThenPrepare(standX, standZ, 2.0, () => setActiveVisitor(visitor));
+      closeAllNpcAndCampfireMenus();
+      landmarks.handleGroundClick(pt);
     },
-    [cancelPendingFarmWalk, walkJuroThenPrepare]
+    [cancelPendingFarmWalk, closeAllNpcAndCampfireMenus, landmarks]
   );
+
+  const handleOpenShopExclusive = useCallback(() => {
+    closeAllNpcAndCampfireMenus();
+    landmarks.handleOpenShopFromMap();
+  }, [closeAllNpcAndCampfireMenus, landmarks]);
+
+  const handleOpenMineExclusive = useCallback(() => {
+    closeAllNpcAndCampfireMenus();
+    landmarks.handleOpenMineFromMap();
+  }, [closeAllNpcAndCampfireMenus, landmarks]);
+
+  const handleBedClickExclusive = useCallback(() => {
+    closeAllNpcAndCampfireMenus();
+    landmarks.handleBedClick();
+  }, [closeAllNpcAndCampfireMenus, landmarks]);
+
+  const handleBenchClickExclusive = useCallback(() => {
+    closeAllNpcAndCampfireMenus();
+    landmarks.handleBenchClick();
+  }, [closeAllNpcAndCampfireMenus, landmarks]);
+
+  const handleTrampolineClickExclusive = useCallback(() => {
+    closeAllNpcAndCampfireMenus();
+    landmarks.handleTrampolineClick();
+  }, [closeAllNpcAndCampfireMenus, landmarks]);
+
+  const handleFishingPierClickExclusive = useCallback(() => {
+    closeAllNpcAndCampfireMenus();
+    landmarks.handleFishingPierClick();
+  }, [closeAllNpcAndCampfireMenus, landmarks]);
+
+  const handleToggleStatDetails = useCallback(() => {
+    setShowStatDetails((prev) => !prev);
+  }, []);
 
   const handleCloseChatAndMenu = useCallback(() => {
     setIsChatOpen(false);
@@ -516,131 +445,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const handleClosePierMenu = useCallback(() => {
     landmarks.setIsPierMenuOpen(false);
   }, [landmarks]);
-
-  const toggleLandmarkMenu = useCallback(
-    (menuId: string, onToggle: (wasJustDismissed: boolean) => void) => {
-      if (isFishingOpenRef.current) return;
-      setShowStatDetails(false);
-      setActiveTray("none");
-      setIsChatOpen(false);
-      closeJuroMenu();
-      cancelPendingFarmWalk();
-      landmarks.setIsBenchMenuOpen(false);
-      landmarks.setIsTrampolineMenuOpen(false);
-      landmarks.setIsPierMenuOpen(false);
-
-      const dismissed = lastOutsideDismissedMenuRef.current;
-      const wasJustDismissed = Boolean(
-        dismissed && dismissed.id === menuId && Date.now() - dismissed.at < 350
-      );
-      if (wasJustDismissed) {
-        lastOutsideDismissedMenuRef.current = null;
-        soundEffects.playDismiss();
-      }
-      onToggle(wasJustDismissed);
-    },
-    [closeJuroMenu, cancelPendingFarmWalk, landmarks]
-  );
-
-  const handleCampfireClick = useCallback(() => {
-    toggleLandmarkMenu("campfire", (wasJustDismissed) => {
-      setIsSeedNpcMenuOpen(false);
-      setOpenVisitorMenuId(null);
-      if (wasJustDismissed) {
-        setIsCampfireMenuOpen(false);
-        return;
-      }
-      setIsCampfireMenuOpen((prev) => {
-        if (prev) {
-          soundEffects.playDismiss();
-          return false;
-        }
-        soundEffects.playPop();
-        return true;
-      });
-    });
-  }, [toggleLandmarkMenu]);
-
-  const handleSeedNpcClick = useCallback(() => {
-    toggleLandmarkMenu("bibi-flora", (wasJustDismissed) => {
-      setIsCampfireMenuOpen(false);
-      setOpenVisitorMenuId(null);
-      if (wasJustDismissed) {
-        setIsSeedNpcMenuOpen(false);
-        return;
-      }
-      setIsSeedNpcMenuOpen((prev) => {
-        if (prev) {
-          soundEffects.playDismiss();
-          return false;
-        }
-        soundEffects.playPop();
-        return true;
-      });
-    });
-  }, [toggleLandmarkMenu]);
-
-  const handleVisitorClick = useCallback(
-    (visitor: VisitorSpec) => {
-      toggleLandmarkMenu(visitor.id, (wasJustDismissed) => {
-        setIsCampfireMenuOpen(false);
-        setIsSeedNpcMenuOpen(false);
-        if (wasJustDismissed) {
-          setOpenVisitorMenuId(null);
-          return;
-        }
-        setOpenVisitorMenuId((prev) => {
-          if (prev === visitor.id) {
-            soundEffects.playDismiss();
-            return null;
-          }
-          soundEffects.playPop();
-          return visitor.id;
-        });
-      });
-    },
-    [toggleLandmarkMenu]
-  );
-
-  const handleCloseCampfireMenu = useCallback(() => {
-    soundEffects.playDismiss();
-    setIsCampfireMenuOpen(false);
-  }, []);
-
-  const handleCloseSeedNpcMenu = useCallback(() => {
-    soundEffects.playDismiss();
-    setIsSeedNpcMenuOpen(false);
-  }, []);
-
-  const handleCloseVisitorMenu = useCallback(() => {
-    soundEffects.playDismiss();
-    setOpenVisitorMenuId(null);
-  }, []);
-
-  // Dismiss NPC & campfire contextual menus when tapping outside
-  useEffect(() => {
-    const activeMenuId = isCampfireMenuOpen
-      ? "campfire"
-      : isSeedNpcMenuOpen
-      ? "bibi-flora"
-      : openVisitorMenuId;
-    if (!activeMenuId) {
-      return;
-    }
-    const onWindowPointer = (e: Event) => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest?.("[data-landmark-menu]")) return;
-      lastOutsideDismissedMenuRef.current = { id: activeMenuId, at: Date.now() };
-      closeAllNpcAndCampfireMenus();
-    };
-    const timer = setTimeout(() => {
-      window.addEventListener("pointerdown", onWindowPointer);
-    }, 80);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("pointerdown", onWindowPointer);
-    };
-  }, [isCampfireMenuOpen, isSeedNpcMenuOpen, openVisitorMenuId, closeAllNpcAndCampfireMenus]);
 
   const speech = usePetSpeech({
     weather,
@@ -914,100 +718,26 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     };
   }, [juroMenu.open, actionMenuStyle, closeJuroMenu]);
 
-  // Pointer drag vs tap tracking for camera orbit
+  const dismissMenusOnDrag = useCallback(() => {
+    closeBuiltInLandmarkMenus();
+    closeAllNpcAndCampfireMenus();
+    closeJuroMenu();
+  }, [closeBuiltInLandmarkMenus, closeAllNpcAndCampfireMenus, closeJuroMenu]);
+
+  const {
+    isCameraDragActive,
+    handleOrbitStart,
+    handleOrbitChange,
+    handleOrbitEnd,
+  } = useViewportOrbitGesture({
+    containerRef,
+    controlsRef,
+    onDismissMenusOnDrag: dismissMenusOnDrag,
+  });
+
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const onDown = (e: PointerEvent) => {
-      pointerGestureRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        maxDist: 0,
-        isTouch: e.pointerType === "touch",
-        dragged: false,
-      };
-      isCameraDraggingRef.current = false;
-    };
-
-    const onMove = (e: PointerEvent) => {
-      const g = pointerGestureRef.current;
-      if (!g) return;
-      const dist = Math.hypot(e.clientX - g.x, e.clientY - g.y);
-      if (dist > g.maxDist) g.maxDist = dist;
-      const threshold = g.isTouch ? 22 : 12;
-      if (!g.dragged && g.maxDist > threshold) {
-        g.dragged = true;
-        didOrbitMoveRef.current = true;
-        isCameraDraggingRef.current = true;
-        cameraDragEndTimeRef.current = Date.now();
-        landmarks.setIsBenchMenuOpen(false);
-        landmarks.setIsTrampolineMenuOpen(false);
-        landmarks.setIsPierMenuOpen(false);
-        closeAllNpcAndCampfireMenus();
-        closeJuroMenu();
-      }
-    };
-
-    const onUp = () => {
-      if (pointerGestureRef.current?.dragged || didOrbitMoveRef.current) {
-        cameraDragEndTimeRef.current = Date.now();
-      }
-      pointerGestureRef.current = null;
-      isCameraDraggingRef.current = false;
-    };
-
-    el.addEventListener("pointerdown", onDown, { capture: true, passive: true });
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerup", onUp, { passive: true });
-    window.addEventListener("pointercancel", onUp, { passive: true });
-
-    return () => {
-      el.removeEventListener("pointerdown", onDown, { capture: true });
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-  }, [closeJuroMenu, closeAllNpcAndCampfireMenus, landmarks]);
-
-  const handleOrbitStart = useCallback(() => {
-    const controls = controlsRef.current;
-    isUserOrbitGestureRef.current = true;
-    didOrbitMoveRef.current = false;
-    if (controls && controls.object && controls.target) {
-      orbitStartCamDistRef.current = controls.object.position.distanceTo(controls.target);
-    }
-  }, []);
-
-  const handleOrbitChange = useCallback(() => {
-    if (!isUserOrbitGestureRef.current) return;
-    const controls = controlsRef.current;
-    if (!controls || !controls.object || !controls.target) return;
-
-    const currDist = controls.object.position.distanceTo(controls.target);
-    const zoomChanged = Math.abs(currDist - orbitStartCamDistRef.current) > 0.45;
-    const pointerDragged = pointerGestureRef.current?.dragged ?? false;
-
-    if (pointerDragged || zoomChanged) {
-      didOrbitMoveRef.current = true;
-      isCameraDraggingRef.current = true;
-      cameraDragEndTimeRef.current = Date.now();
-      landmarks.setIsBenchMenuOpen(false);
-      landmarks.setIsTrampolineMenuOpen(false);
-      landmarks.setIsPierMenuOpen(false);
-      closeAllNpcAndCampfireMenus();
-      closeJuroMenu();
-    }
-  }, [closeJuroMenu, closeAllNpcAndCampfireMenus, landmarks]);
-
-  const handleOrbitEnd = useCallback(() => {
-    if (didOrbitMoveRef.current) {
-      cameraDragEndTimeRef.current = Date.now();
-    }
-    isUserOrbitGestureRef.current = false;
-    isCameraDraggingRef.current = false;
-    didOrbitMoveRef.current = false;
-  }, []);
+    isCameraDragActiveRef.current = isCameraDragActive;
+  }, [isCameraDragActive]);
 
   const handleDraggingPetChange = useCallback(
     (dragging: boolean) => {
@@ -1082,11 +812,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       );
     }
   }, [currentState, energy, isNightSleep, addLog]);
-
-  useEffect(() => {
-    if (cameraResetNonce === 0) return;
-    controlsRef.current?.reset();
-  }, [cameraResetNonce]);
 
   const isRaining = isRainingWeather(weather, autoRaining);
 
@@ -1167,6 +892,12 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     isCampfireOpen ||
     isChatOpen ||
     activeVisitor !== null;
+  const isSeedNpcLabelHidden =
+    landmarks.isFishingOpen ||
+    isBackpackOpen ||
+    isCampfireOpen ||
+    isSeedShopOpen ||
+    activeVisitor !== null;
 
   return (
     <div
@@ -1177,63 +908,26 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       }`}
     >
       {!isIntroActive && !isValleyTourActive && (
-        <>
-          <StatBars
-            name={name}
-            level={level}
-            hunger={hunger}
-            energy={energy}
-            happiness={happiness}
-            cleanliness={cleanliness}
-            affection={affection}
-            currentState={currentState}
-            showStatDetails={showStatDetails}
-            onToggleStatDetails={() => setShowStatDetails((prev) => !prev)}
-            onOpenTray={handleMenuAction}
-          />
-
-          {/* Top-Right HUD Instrument Column (MiniMap + Jurnal + Partner) */}
-          <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 z-30 pointer-events-auto flex flex-col items-end gap-2">
-            <MiniMap
-              playerX={0}
-              playerZ={0}
-              isPaused={isScenePaused}
-              juroWorldPosRef={juroWorldPosRef}
-              juroYawRef={juroYawRef}
-            />
-
-            <button
-              type="button"
-              onClick={openJournal}
-              className="console-btn-bevel w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] text-charcoal dark:text-neutral-100 hover:border-juro-orange cursor-pointer transition-colors"
-              title="Buka Misi Harian Lembah"
-              aria-label="Buka Misi Harian"
-            >
-              <RpgQuestScrollIcon size={16} />
-              <span className="font-sans text-[10px] font-bold uppercase text-charcoal dark:text-white">
-                Misi
-              </span>
-              {pendingQuestsCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] bg-juro-orange text-white font-mono-hud text-[10px] font-bold leading-none">
-                  {pendingQuestsCount}
-                </span>
-              )}
-            </button>
-
-            {partnerPet && (
-              <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B]">
-                <span
-                  className={`w-2 h-2 rounded-[1px] border border-charcoal shrink-0 ${
-                    partnerPet.isOnline ? "bg-emerald-500" : "bg-neutral-400"
-                  }`}
-                />
-                <span className="font-mono-hud text-[10px] font-bold text-charcoal dark:text-neutral-200 truncate">
-                  {partnerPet.name} · Lv.{partnerPet.level}
-                </span>
-              </div>
-            )}
-          </div>
-        </>
+        <ViewportHUD
+          name={name}
+          level={level}
+          hunger={hunger}
+          energy={energy}
+          happiness={happiness}
+          cleanliness={cleanliness}
+          affection={affection}
+          currentState={currentState}
+          showStatDetails={showStatDetails}
+          onToggleStatDetails={handleToggleStatDetails}
+          onOpenTray={handleMenuAction}
+          isScenePaused={isScenePaused}
+          juroWorldPosRef={juroWorldPosRef}
+          juroYawRef={juroYawRef}
+          onNavigateToPoint={handleNavigateFromMap}
+          openJournal={openJournal}
+          pendingQuestsCount={pendingQuestsCount}
+          partnerPet={partnerPet}
+        />
       )}
 
       <SceneErrorBoundary>
@@ -1244,6 +938,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onIntroComplete={handleFinishIntro}
           isValleyTourActive={isValleyTourActive}
           valleyTourStep={valleyTourStep}
+          povTransition={landmarks.povTransition}
           onAdaptiveDowngrade={graphicsQuality === "auto" ? handleAdaptiveDowngrade : undefined}
           setIsSoftwareGl={setIsSoftwareGl}
           activePalette={activePalette}
@@ -1269,8 +964,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           level={level}
           dragVisual={dragSystem.dragVisual}
           partnerPet={partnerPet}
-          onOpenShop={landmarks.handleOpenShopFromMap}
-          onOpenMine={landmarks.handleOpenMineFromMap}
+          onOpenShop={handleOpenShopExclusive}
+          onOpenMine={handleOpenMineExclusive}
           isCampfireMenuOpen={isCampfireMenuOpen}
           onOpenCampfire={handleCampfireClick}
           onStartCampfire={handleStartCampfire}
@@ -1279,42 +974,29 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           openVisitorMenuId={openVisitorMenuId}
           onStartVisitorTrade={handleStartVisitorTrade}
           onCloseVisitorMenu={handleCloseVisitorMenu}
-          onBedClick={landmarks.handleBedClick}
+          onBedClick={handleBedClickExclusive}
           onBedArrival={landmarks.handleBedArrival}
           isBenchMenuOpen={landmarks.isBenchMenuOpen}
-          onBenchClick={() => {
-            closeAllNpcAndCampfireMenus();
-            landmarks.handleBenchClick();
-          }}
+          onBenchClick={handleBenchClickExclusive}
           onSitOnBench={landmarks.handleSitOnBench}
           onStandFromBench={landmarks.handleStandFromBench}
           onCloseBenchMenu={handleDismissBenchMenu}
           onBenchArrival={landmarks.handleBenchArrival}
           isSittingOnBench={landmarks.isSittingOnBench}
           isTrampolineMenuOpen={landmarks.isTrampolineMenuOpen}
-          onTrampolineClick={() => {
-            closeAllNpcAndCampfireMenus();
-            landmarks.handleTrampolineClick();
-          }}
+          onTrampolineClick={handleTrampolineClickExclusive}
           onStartBounce={landmarks.handleStartBounce}
           onStopBounce={landmarks.handleStopBounce}
           onCloseTrampolineMenu={handleCloseTrampolineMenu}
           onTrampolineArrival={landmarks.handleTrampolineArrival}
           isBouncingOnTrampoline={landmarks.isBouncingOnTrampoline}
           isPierMenuOpen={landmarks.isPierMenuOpen}
-          onFishingPierClick={() => {
-            closeAllNpcAndCampfireMenus();
-            landmarks.handleFishingPierClick();
-          }}
+          onFishingPierClick={handleFishingPierClickExclusive}
           onStartFishing={landmarks.handleStartFishing}
           onClosePierMenu={handleClosePierMenu}
           onFishingPierArrival={landmarks.handleFishingPierArrival}
           isFishingOnPier={landmarks.isFishingOpen}
-          onGroundClick={(pt) => {
-            cancelPendingFarmWalk();
-            closeAllNpcAndCampfireMenus();
-            landmarks.handleGroundClick(pt);
-          }}
+          onGroundClick={handleNavigateFromMap}
           selectedFarmPlotId={selectedFarmPlotId}
           onFarmPlotClick={handleFarmPlotClick}
           onCloseFarmPlotMenu={handleCloseFarmPlotMenu}
@@ -1322,6 +1004,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           isSeedNpcMenuOpen={isSeedNpcMenuOpen}
           onStartSeedShop={handleStartSeedShop}
           onCloseSeedNpcMenu={handleCloseSeedNpcMenu}
+          isSeedNpcLabelHidden={isSeedNpcLabelHidden}
           onDraggingPetChange={handleDraggingPetChange}
           onPetClick={handlePetClick}
           onPetPointerDown={handlePetPointerDown}
@@ -1406,61 +1089,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             />
           )}
 
-          {/* JuroChatModal (Pairing) atau SoloDockChatBar (Solo Dock) */}
-          {isChatOpen && isPaired && (
-            <Suspense fallback={null}>
-              <JuroChatModal
-                isOpen={isChatOpen}
-                onClose={() => setIsChatOpen(false)}
-                isDockMode={actionMenuStyle === "dock"}
-                pendingMessage={pendingChatMessage}
-                onConsumePendingMessage={() => setPendingChatMessage(null)}
-                onLocalPetReply={(reply) => speech.showDirectSpeech(reply)}
-              />
-            </Suspense>
-          )}
-          {isChatOpen && !isPaired && (
-            <SoloDockChatBar
-              petName={name}
-              isLoading={speech.speechBubble.isLoading}
-              onClose={() => setIsChatOpen(false)}
-              onSend={(msg) => {
-                setIsChatOpen(false);
-                void handleSendDirectMessage(msg);
-              }}
-            />
-          )}
-
-          {/* Bibi Flora Rotating Seed Shop Modal */}
-          {isSeedShopOpen && (
-            <Suspense fallback={null}>
-              <SeedShopModal
-                isOpen={isSeedShopOpen}
-                onClose={() => setIsSeedShopOpen(false)}
-              />
-            </Suspense>
-          )}
-
-          {/* Campfire Cooking Modal (Api Unggun) */}
-          {isCampfireOpen && (
-            <Suspense fallback={null}>
-              <CampfireCookingModal
-                isOpen={isCampfireOpen}
-                onClose={() => setIsCampfireOpen(false)}
-              />
-            </Suspense>
-          )}
-
-          {/* Mysterious Valley Visitor Barter Modal */}
-          {activeVisitor && (
-            <Suspense fallback={null}>
-              <VisitorTradeModal
-                visitor={activeVisitor}
-                onClose={() => setActiveVisitor(null)}
-              />
-            </Suspense>
-          )}
-
           {/* Live Pairing Chat Feed (Transparan Glassmorphism Kiri Bawah) */}
           <PairingChatOverlay
             visible={!isChatOpen && !landmarks.isFishingOpen && !isBackpackOpen && activeTray === "none"}
@@ -1520,6 +1148,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             petName={name}
           />
 
+          <WorldOverlayHost />
+
           <FloatingFeedbackLayer
             targetPosRef={juroScreenPosRef}
             containerRef={containerRef}
@@ -1549,27 +1179,35 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             </div>
           ))}
 
-          {landmarks.isFishingOpen && (
-            <Suspense fallback={null}>
-              <FishingModal
-                isOpen={landmarks.isFishingOpen}
-                onClose={landmarks.handleCloseFishing}
-                isDockMode={actionMenuStyle === "dock"}
-              />
-            </Suspense>
-          )}
-          {isBackpackOpen && (
-            <Suspense fallback={null}>
-              <BackpackModal
-                isOpen={isBackpackOpen}
-                onClose={() => setIsBackpackOpen(false)}
-                onFeedFood={(food) => dragSystem.handleDirectUse({ kind: "food", food })}
-                onPlayToy={(toy) => dragSystem.handleDirectUse({ kind: "toy", toy })}
-                onFeedFish={(fish) => dragSystem.triggerFeedFish(fish)}
-              />
-            </Suspense>
-          )}
-          {!hasRegisteredName && <CaregiverOnboardingModal />}
+          <ViewportModals
+            petName={name}
+            actionMenuStyle={actionMenuStyle}
+            isPaired={isPaired}
+            hasRegisteredName={hasRegisteredName}
+            isChatOpen={isChatOpen}
+            onCloseChat={handleCloseChat}
+            pendingChatMessage={pendingChatMessage}
+            onConsumePendingChatMessage={handleConsumePendingChat}
+            onLocalPetReply={speech.showDirectSpeech}
+            isSpeechLoading={speech.speechBubble.isLoading}
+            onSendSoloMessage={(msg) => {
+              setIsChatOpen(false);
+              void handleSendDirectMessage(msg);
+            }}
+            isSeedShopOpen={isSeedShopOpen}
+            onCloseSeedShop={handleCloseSeedShop}
+            isCampfireOpen={isCampfireOpen}
+            onCloseCampfire={handleCloseCampfire}
+            activeVisitor={activeVisitor}
+            onCloseVisitor={handleCloseVisitor}
+            isFishingOpen={landmarks.isFishingOpen}
+            onCloseFishing={landmarks.handleCloseFishing}
+            isBackpackOpen={isBackpackOpen}
+            onCloseBackpack={handleCloseBackpack}
+            onFeedFood={(food) => dragSystem.handleDirectUse({ kind: "food", food })}
+            onPlayToy={(toy) => dragSystem.handleDirectUse({ kind: "toy", toy })}
+            onFeedFish={(fish) => dragSystem.triggerFeedFish(fish)}
+          />
         </>
       )}
     </div>

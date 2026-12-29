@@ -16,6 +16,13 @@ import {
 import { findPath, getGlobalNavGrid } from "../../../engine/world/pathfinding";
 import { JURO_COLLISION_RADIUS, type JumpState, type WalkCommand } from "../juroTypes";
 
+export interface PierHeadingState {
+  elapsed: number;
+  stall: number;
+  lastX: number;
+  lastZ: number;
+}
+
 export interface EnqueueWalkPathParams {
   walkCommand: WalkCommand;
   isPartner?: boolean;
@@ -25,6 +32,7 @@ export interface EnqueueWalkPathParams {
   lastFsmWanderRef: React.RefObject<THREE.Vector3>;
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
+  myPierSlot?: { x: number; z: number };
   isHeadingToBedRef?: React.RefObject<boolean>;
   isHeadingToBenchRef?: React.RefObject<boolean>;
   isHeadingToTrampolineRef?: React.RefObject<boolean>;
@@ -44,6 +52,7 @@ export function enqueueWalkPath({
   lastFsmWanderRef,
   myBedSlot,
   myBenchSlot,
+  myPierSlot,
   isHeadingToBedRef,
   isHeadingToBenchRef,
   isHeadingToTrampolineRef,
@@ -52,6 +61,7 @@ export function enqueueWalkPath({
 }: EnqueueWalkPathParams): void {
   const { x: rawX, z: rawZ } = clampToCircularWorld(walkCommand.x, walkCommand.z);
   const benchTargetPos = myBenchSlot ?? JURO_BENCH_POS;
+  const pierTargetPos = myPierSlot ?? JURO_FISHING_PIER_POS;
   const isBedTarget =
     Boolean(isHeadingToBedRef?.current) ||
     Math.hypot(rawX - myBedSlot.x, rawZ - myBedSlot.z) < 0.75 ||
@@ -65,6 +75,7 @@ export function enqueueWalkPath({
     Math.hypot(rawX - JURO_TRAMPOLINE_POS.x, rawZ - JURO_TRAMPOLINE_POS.z) < 0.45;
   const isPierTarget =
     Boolean(isHeadingToPierRef?.current) ||
+    Math.hypot(rawX - pierTargetPos.x, rawZ - pierTargetPos.z) < 0.55 ||
     Math.hypot(rawX - JURO_FISHING_PIER_POS.x, rawZ - JURO_FISHING_PIER_POS.z) < 0.55;
 
   if (!isPartner && usePetStore.getState().currentState === "sleep") {
@@ -84,8 +95,8 @@ export function enqueueWalkPath({
     targetX = JURO_TRAMPOLINE_POS.x;
     targetZ = JURO_TRAMPOLINE_POS.z;
   } else if (isPierTarget) {
-    targetX = JURO_FISHING_PIER_POS.x;
-    targetZ = JURO_FISHING_PIER_POS.z;
+    targetX = pierTargetPos.x;
+    targetZ = pierTargetPos.z;
   } else {
     const rawSurface = getTerrainHeightAt(rawX, rawZ);
     const safeTarget = resolveHorizontalCollisions(
@@ -109,17 +120,24 @@ export function enqueueWalkPath({
     : isPierTarget
     ? JURO_FISHING_PIER_POS.deckY
     : getTerrainHeightAt(targetX, targetZ);
-  fsm.wanderTarget.set(targetX, ty, targetZ);
-  lastFsmWanderRef.current.copy(fsm.wanderTarget);
 
   const navPath = findPath(
     getGlobalNavGrid(),
     { x: spring.position.x, z: spring.position.z },
     { x: targetX, z: targetZ }
   );
-  waypointQueueRef.current = navPath.length > 0 ? navPath : [{ x: targetX, z: targetZ }];
+  const queue = navPath.length > 0 ? [...navPath] : [{ x: targetX, z: targetZ }];
+  if (isBedTarget || isBenchTarget || isTrampolineTarget || isPierTarget) {
+    const tail = queue[queue.length - 1];
+    if (!tail || Math.hypot(tail.x - targetX, tail.z - targetZ) > 0.25) {
+      queue.push({ x: targetX, z: targetZ });
+    }
+  }
+  waypointQueueRef.current = queue;
 
   fsm.transitionTo("wander", true);
+  fsm.wanderTarget.set(targetX, ty, targetZ);
+  lastFsmWanderRef.current.copy(fsm.wanderTarget);
   fsm.stateDuration =
     isBedTarget || isBenchTarget || isTrampolineTarget || isPierTarget ? 24.0 : 18.0;
   fsm.timeInState = 0;
@@ -142,6 +160,8 @@ interface LandmarkArrivalParams {
   wakeCooldownRef: React.RefObject<number>;
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
+  myPierSlot?: { x: number; z: number };
+  pierHeadingStateRef?: React.RefObject<PierHeadingState>;
   isHeadingToBedRef?: React.RefObject<boolean>;
   onBedArrival?: () => void;
   isHeadingToBenchRef?: React.RefObject<boolean>;
@@ -169,6 +189,8 @@ export function checkLandmarkArrivals({
   wakeCooldownRef,
   myBedSlot,
   myBenchSlot,
+  myPierSlot,
+  pierHeadingStateRef,
   isHeadingToBedRef,
   onBedArrival,
   isHeadingToBenchRef,
@@ -268,24 +290,60 @@ export function checkLandmarkArrivals({
   }
 
   if (isHeadingToPierRef?.current) {
+    const targetPier = myPierSlot ?? JURO_FISHING_PIER_POS;
     const distToPier = Math.hypot(
-      spring.position.x - JURO_FISHING_PIER_POS.x,
-      spring.position.z - JURO_FISHING_PIER_POS.z
+      spring.position.x - targetPier.x,
+      spring.position.z - targetPier.z
     );
-    if (distToPier < 0.55) {
+    const tracker = pierHeadingStateRef?.current;
+    let elapsed = 0;
+    let stall = 0;
+    if (tracker) {
+      tracker.elapsed += delta;
+      const moved = Number.isFinite(tracker.lastX)
+        ? Math.hypot(spring.position.x - tracker.lastX, spring.position.z - tracker.lastZ)
+        : 1;
+      if (moved < 0.04) {
+        tracker.stall += delta;
+      } else {
+        tracker.stall = 0;
+        tracker.lastX = spring.position.x;
+        tracker.lastZ = spring.position.z;
+      }
+      elapsed = tracker.elapsed;
+      stall = tracker.stall;
+    }
+
+    if (
+      distToPier < 0.65 ||
+      (elapsed > 2.5 && distToPier < 1.65) ||
+      stall > 1.8 ||
+      elapsed > 14.0
+    ) {
+      if (tracker) {
+        tracker.elapsed = 0;
+        tracker.stall = 0;
+        tracker.lastX = Number.NaN;
+        tracker.lastZ = Number.NaN;
+      }
       isHeadingToPierRef.current = false;
       jumpRef.current.active = false;
-      spring.position.x = JURO_FISHING_PIER_POS.x;
-      spring.position.z = JURO_FISHING_PIER_POS.z;
+      spring.position.x = targetPier.x;
+      spring.position.z = targetPier.z;
       spring.position.y = JURO_FISHING_PIER_POS.deckY + currentBottomOffset;
       spring.target.set(
-        JURO_FISHING_PIER_POS.x,
+        targetPier.x,
         JURO_FISHING_PIER_POS.deckY + currentBottomOffset,
-        JURO_FISHING_PIER_POS.z
+        targetPier.z
       );
       spring.velocity.set(0, 0, 0);
       onFishingPierArrival?.();
     }
+  } else if (pierHeadingStateRef?.current) {
+    pierHeadingStateRef.current.elapsed = 0;
+    pierHeadingStateRef.current.stall = 0;
+    pierHeadingStateRef.current.lastX = Number.NaN;
+    pierHeadingStateRef.current.lastZ = Number.NaN;
   }
 }
 
@@ -314,7 +372,7 @@ export function resolveLandmarkSurfaceY(
     isBouncingOnTrampoline &&
     Math.hypot(x - JURO_TRAMPOLINE_POS.x, z - JURO_TRAMPOLINE_POS.z) < 0.65;
   const isOnFishingPierDeck =
-    Math.hypot(x - JURO_FISHING_PIER_POS.x, z - JURO_FISHING_PIER_POS.z) < 1.25;
+    Math.hypot(x - JURO_FISHING_PIER_POS.x, z - JURO_FISHING_PIER_POS.z) < 1.85;
 
   if (isSittingOnBenchNear) return JURO_BENCH_POS.seatY + shadowPad;
   if (isBouncingOnTrampolineNear) return JURO_TRAMPOLINE_POS.surfaceY + trampolineOffset + shadowPad;

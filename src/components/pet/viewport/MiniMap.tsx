@@ -13,6 +13,9 @@ import {
   isOnCobblePath,
   isOnTrail,
 } from "../../../engine/world/mapTerrain";
+import { soundEffects } from "../../../engine/audio/soundEffects";
+import { clientPointToWorld } from "./miniMapUtils";
+
 export interface MiniMapProps {
   playerX: number;
   playerZ: number;
@@ -20,6 +23,7 @@ export interface MiniMapProps {
   isPaused?: boolean;
   juroWorldPosRef?: React.RefObject<THREE.Vector3>;
   juroYawRef?: React.RefObject<number>;
+  onNavigateToPoint?: (point: { x: number; z: number }) => void;
 }
 
 const MAP_PX = 144;
@@ -35,9 +39,12 @@ export const MiniMap: React.FC<MiniMapProps> = ({
   isPaused = false,
   juroWorldPosRef,
   juroYawRef,
+  onNavigateToPoint,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const baseTerrainRef = useRef<HTMLCanvasElement | null>(null);
+  const clickedTargetRef = useRef<{ x: number; z: number; until: number } | null>(null);
+  const forceRedrawRef = useRef(false);
 
   // Pre-render static terrain, island outline, grid, and landmark dots once
   useEffect(() => {
@@ -168,6 +175,24 @@ export const MiniMap: React.FC<MiniMapProps> = ({
 
       ctx.drawImage(base, 0, 0, MAP_PX, MAP_PX);
 
+      const target = clickedTargetRef.current;
+      if (target && Date.now() < target.until) {
+        const tx = toPx(target.x);
+        const tz = toPx(target.z);
+        ctx.strokeStyle = "#18181b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(tx, tz, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#f97316";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(tx, tz, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (target) {
+        clickedTargetRef.current = null;
+      }
+
       // Explorer / Juro Directional Chevron Arrow (dark outline with orange body)
       const px = toPx(curX);
       const pz = toPx(curZ);
@@ -216,6 +241,8 @@ export const MiniMap: React.FC<MiniMapProps> = ({
         const dz = curZ - lastZ;
         const moved =
           needsInitialDraw ||
+          forceRedrawRef.current ||
+          (clickedTargetRef.current !== null && Date.now() >= clickedTargetRef.current.until) ||
           dx * dx + dz * dz >= MOVE_THRESHOLD_SQ ||
           Math.abs(curYaw - lastYaw) >= YAW_THRESHOLD;
 
@@ -225,6 +252,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
           lastZ = curZ;
           lastYaw = curYaw;
           needsInitialDraw = false;
+          forceRedrawRef.current = false;
         }
       }
 
@@ -247,8 +275,26 @@ export const MiniMap: React.FC<MiniMapProps> = ({
           ref={canvasRef}
           width={MAP_PX}
           height={MAP_PX}
-          className="w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] block cursor-default"
-          title="Peta lembah"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            if (!onNavigateToPoint) return;
+            e.stopPropagation();
+            const rect = e.currentTarget.getBoundingClientRect();
+            const target = clientPointToWorld(e.clientX, e.clientY, rect);
+            clickedTargetRef.current = {
+              x: target.x,
+              z: target.z,
+              until: Date.now() + 2600,
+            };
+            forceRedrawRef.current = true;
+            soundEffects.playClick();
+            onNavigateToPoint(target);
+          }}
+          className={`w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] block ${
+            onNavigateToPoint ? "cursor-pointer" : "cursor-default"
+          }`}
+          title={onNavigateToPoint ? "Klik peta untuk menggerakkan Juro" : "Peta lembah"}
+          aria-label={onNavigateToPoint ? "Peta lembah, klik untuk menggerakkan Juro" : "Peta lembah"}
         />
         {/* Corner Radar Brackets */}
         <span aria-hidden="true" className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t-2 border-l-2 border-charcoal/60" />

@@ -28,6 +28,7 @@ const _targetVec = new THREE.Vector3();
 const _bedTargetVec = new THREE.Vector3();
 const _benchTargetVec = new THREE.Vector3();
 const _trampolineTargetVec = new THREE.Vector3();
+const _pierTargetVec = new THREE.Vector3();
 const _wanderTargetVec = new THREE.Vector3();
 const _impulseDown = new THREE.Vector3(0, -0.35, 0);
 const _impulseJump = new THREE.Vector3(0, 2.8, 0);
@@ -58,11 +59,13 @@ export interface WanderStepParams {
   waypointQueueRef: React.RefObject<Array<{ x: number; z: number }>>;
   lastFsmWanderRef: React.RefObject<THREE.Vector3>;
   myBedSlot: { x: number; z: number };
+  myPierSlot?: { x: number; z: number };
   isHeadingToBedRef?: React.RefObject<boolean>;
   isHeadingToBenchRef?: React.RefObject<boolean>;
   isSittingOnBench: boolean;
   isHeadingToTrampolineRef?: React.RefObject<boolean>;
   isBouncingOnTrampoline: boolean;
+  isHeadingToPierRef?: React.RefObject<boolean>;
   faceCameraYaw?: number;
 }
 
@@ -87,11 +90,13 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     waypointQueueRef,
     lastFsmWanderRef,
     myBedSlot,
+    myPierSlot,
     isHeadingToBedRef,
     isHeadingToBenchRef,
     isSittingOnBench,
     isHeadingToTrampolineRef,
     isBouncingOnTrampoline,
+    isHeadingToPierRef,
     faceCameraYaw = 0,
   } = params;
 
@@ -163,9 +168,12 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
         ? JURO_BENCH_POS.seatY
         : isLast && isHeadingToTrampolineRef?.current
         ? JURO_TRAMPOLINE_POS.surfaceY
+        : isLast && isHeadingToPierRef?.current
+        ? JURO_FISHING_PIER_POS.deckY
         : getTerrainHeightAt(activeWp.x, activeWp.z);
     currentTarget = _wanderTargetVec.set(activeWp.x, wpY, activeWp.z);
   } else {
+    const pierTargetPos = myPierSlot ?? JURO_FISHING_PIER_POS;
     currentTarget = isHeadingToBedRef?.current
       ? _bedTargetVec.set(myBedSlot.x, getTerrainHeightAt(myBedSlot.x, myBedSlot.z), myBedSlot.z)
       : isHeadingToBenchRef?.current
@@ -175,6 +183,12 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
           JURO_TRAMPOLINE_POS.x,
           JURO_TRAMPOLINE_POS.surfaceY,
           JURO_TRAMPOLINE_POS.z
+        )
+      : isHeadingToPierRef?.current
+      ? _pierTargetVec.set(
+          pierTargetPos.x,
+          JURO_FISHING_PIER_POS.deckY,
+          pierTargetPos.z
         )
       : fsm.wanderTarget;
   }
@@ -330,11 +344,10 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
   let finalX = resolvedStep.x;
   let finalZ = resolvedStep.z;
   if (resolvedStep.hitObstacle) {
-    const tangentX = -dirZ * step * 0.7;
-    const tangentZ = dirX * step * 0.7;
-    const slid = resolveHorizontalCollisions(
-      finalX + tangentX,
-      finalZ + tangentZ,
+    const slideDist = step * 0.85;
+    const rightSlide = resolveHorizontalCollisions(
+      finalX - dirZ * slideDist,
+      finalZ + dirX * slideDist,
       currGroundY,
       scaledRadius,
       false,
@@ -342,8 +355,30 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
       isSittingOrHeadingToBench,
       isBouncingOrHeadingToTrampoline
     );
-    finalX = slid.x;
-    finalZ = slid.z;
+    const leftSlide = resolveHorizontalCollisions(
+      finalX + dirZ * slideDist,
+      finalZ - dirX * slideDist,
+      currGroundY,
+      scaledRadius,
+      false,
+      isSleepingOrHeading,
+      isSittingOrHeadingToBench,
+      isBouncingOrHeadingToTrampoline
+    );
+
+    if (!rightSlide.hitObstacle && leftSlide.hitObstacle) {
+      finalX = rightSlide.x;
+      finalZ = rightSlide.z;
+    } else if (!leftSlide.hitObstacle && rightSlide.hitObstacle) {
+      finalX = leftSlide.x;
+      finalZ = leftSlide.z;
+    } else {
+      const rightDist = Math.hypot(rightSlide.x - currentTarget.x, rightSlide.z - currentTarget.z);
+      const leftDist = Math.hypot(leftSlide.x - currentTarget.x, leftSlide.z - currentTarget.z);
+      const chosen = rightDist <= leftDist ? rightSlide : leftSlide;
+      finalX = chosen.x;
+      finalZ = chosen.z;
+    }
   }
 
   const nextGroundY = getWalkableSurfaceY(finalX, finalZ);
@@ -383,6 +418,7 @@ export interface NonWanderStepParams {
   currentToyBeingPlayed: ToyItem | null;
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
+  myPierSlot?: { x: number; z: number };
   isSittingOnBench: boolean;
   isBouncingOnTrampoline: boolean;
   isFishingOnPier?: boolean;
@@ -410,6 +446,7 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     currentToyBeingPlayed,
     myBedSlot,
     myBenchSlot,
+    myPierSlot,
     isSittingOnBench,
     isBouncingOnTrampoline,
     isFishingOnPier = false,
@@ -520,19 +557,20 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
       );
     }
   } else if (isFishingOnPier) {
+    const targetPier = myPierSlot ?? JURO_FISHING_PIER_POS;
     const distToPier = Math.hypot(
-      spring.position.x - JURO_FISHING_PIER_POS.x,
-      spring.position.z - JURO_FISHING_PIER_POS.z
+      spring.position.x - targetPier.x,
+      spring.position.z - targetPier.z
     );
     if (distToPier > 0.04) {
-      spring.position.x = dampExp(spring.position.x, JURO_FISHING_PIER_POS.x, 12.0, delta);
-      spring.position.z = dampExp(spring.position.z, JURO_FISHING_PIER_POS.z, 12.0, delta);
+      spring.position.x = dampExp(spring.position.x, targetPier.x, 12.0, delta);
+      spring.position.z = dampExp(spring.position.z, targetPier.z, 12.0, delta);
     } else {
-      spring.position.x = JURO_FISHING_PIER_POS.x;
-      spring.position.z = JURO_FISHING_PIER_POS.z;
+      spring.position.x = targetPier.x;
+      spring.position.z = targetPier.z;
     }
-    spring.target.x = JURO_FISHING_PIER_POS.x;
-    spring.target.z = JURO_FISHING_PIER_POS.z;
+    spring.target.x = targetPier.x;
+    spring.target.z = targetPier.z;
     spring.velocity.x *= 0.1;
     spring.velocity.z *= 0.1;
 
@@ -540,7 +578,7 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
       JURO_FISHING_PIER_POS.deckY +
       currentBottomOffset +
       Math.sin(t * 2.4) * 0.014 * motionScale;
-    _targetVec.set(JURO_FISHING_PIER_POS.x, standY, JURO_FISHING_PIER_POS.z);
+    _targetVec.set(targetPier.x, standY, targetPier.z);
     spring.setTarget(_targetVec);
 
     crawlScaleY = 0.99 + Math.sin(t * 2.4) * 0.015 * motionScale;

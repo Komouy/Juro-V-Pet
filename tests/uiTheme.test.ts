@@ -9,9 +9,7 @@ describe("UI Store & Theme Mode", () => {
     useUIStore.setState({
       theme: "light",
       soundEnabled: true,
-      isMobileNavOpen: false,
       toast: null,
-      cameraResetNonce: 0,
     });
   });
 
@@ -61,14 +59,6 @@ describe("UI Store & Theme Mode", () => {
     useUIStore.getState().setActionMenuStyle("floating");
     expect(useUIStore.getState().actionMenuStyle).toBe("floating");
     expect(window.localStorage.getItem("juro_action_menu_style")).toBe("floating");
-  });
-
-  it("increments cameraResetNonce when triggerCameraReset is called", () => {
-    expect(useUIStore.getState().cameraResetNonce).toBe(0);
-    useUIStore.getState().triggerCameraReset();
-    expect(useUIStore.getState().cameraResetNonce).toBe(1);
-    useUIStore.getState().triggerCameraReset();
-    expect(useUIStore.getState().cameraResetNonce).toBe(2);
   });
 
   it("evaluates natural sleep & wake circadian hours correctly", () => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Html } from "@react-three/drei";
+import { WorldOverlay } from "../../components/pet/viewport/WorldOverlay";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 
 export interface JuroCaregiverNameplateProps {
@@ -65,12 +65,7 @@ export const JuroCaregiverNameplate: React.FC<JuroCaregiverNameplateProps> = ({
   }, [latestReply]);
 
   return (
-    <Html
-      position={[0, offsetY, 0]}
-      center
-      zIndexRange={[10, 0]}
-      style={{ pointerEvents: "none" }}
-    >
+    <WorldOverlay position={[0, offsetY, 0]} zIndex={12}>
       <div className="flex flex-col items-center gap-1.5 select-none">
         {showBubble && latestReply && (
           <div className="animate-scale-up max-w-[180px] px-2.5 py-1 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_3px_0_#18181B] text-[10px] leading-snug font-sans font-medium text-charcoal dark:text-neutral-100 text-center break-words">
@@ -78,20 +73,15 @@ export const JuroCaregiverNameplate: React.FC<JuroCaregiverNameplateProps> = ({
           </div>
         )}
         <div
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-800/38 backdrop-blur-md border border-neutral-300/35 shadow-[0_2px_10px_rgba(0,0,0,0.22)] whitespace-nowrap"
+          className="inline-flex items-center px-2 py-0.5 rounded-[5px] bg-[#FDFBF7]/95 border-2 border-charcoal shadow-[0_2px_0_#18181B] whitespace-nowrap"
           aria-label={label}
         >
-          <span
-            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-              isOnline ? "bg-emerald-400" : "bg-neutral-400"
-            }`}
-            aria-hidden="true"
-          />
-          <span className="font-sans text-[11px] font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)] tracking-tight leading-none">
+          <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
             {label}
+            {!isOnline ? " · Jeda" : ""}
           </span>
         </div>
       </div>
-    </Html>
+    </WorldOverlay>
   );
 };

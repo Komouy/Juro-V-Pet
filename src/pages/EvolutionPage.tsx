@@ -316,7 +316,7 @@ export const EvolutionPage: React.FC = () => {
                     </div>
 
                     {stage.reward.claimed ? (
-                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-600 dark:border-emerald-500 text-emerald-700 dark:text-emerald-300 font-sans text-[11px] font-bold uppercase select-none">
+                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-[#EFE9DC] dark:bg-[#1A1C23] border-2 border-charcoal dark:border-[#3F424E] text-charcoal dark:text-neutral-100 font-sans text-[11px] font-bold uppercase select-none">
                         <span>Hadiah Selesai Diklaim</span>
                       </div>
                     ) : stage.reward.canClaim ? (

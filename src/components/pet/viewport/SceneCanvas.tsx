@@ -16,10 +16,11 @@ import {
 import { usePersonalityStore } from "../../../stores/personalityStore";
 import { usePetStore } from "../../../stores/petStore";
 import { OutdoorEnvironment } from "../OutdoorEnvironment";
-import { ResponsiveCamera, type CameraMode } from "./ResponsiveCamera";
+import { ResponsiveCamera, type CameraMode, type PovTransitionTarget } from "./ResponsiveCamera";
 import { StorybookSky } from "../environment/StorybookSky";
 import { ValleyAmbienceFX } from "../environment/ValleyAmbienceFX";
 import { ValleyVisitor3D } from "../environment/ValleyVisitor3D";
+import { BibiFloraNPC } from "../environment/BibiFloraNPC";
 import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 const IntroCutsceneScene = lazy(() =>
   import("../../../features/intro/IntroCutsceneScene").then((m) => ({
@@ -107,6 +108,7 @@ interface SceneCanvasProps {
   isSeedNpcMenuOpen?: boolean;
   onStartSeedShop?: () => void;
   onCloseSeedNpcMenu?: () => void;
+  isSeedNpcLabelHidden?: boolean;
   onDraggingPetChange: (dragging: boolean) => void;
   onPetClick: (screenPos?: { x: number; y: number }, tapCount?: number) => void;
   onPetPointerDown: () => void;
@@ -114,6 +116,7 @@ interface SceneCanvasProps {
   onIntroComplete?: () => void;
   isValleyTourActive?: boolean;
   valleyTourStep?: number;
+  povTransition?: PovTransitionTarget | null;
 }
 
 /**
@@ -340,6 +343,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   isSeedNpcMenuOpen = false,
   onStartSeedShop,
   onCloseSeedNpcMenu,
+  isSeedNpcLabelHidden = false,
   onDraggingPetChange,
   onPetClick,
   onPetPointerDown,
@@ -347,6 +351,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onIntroComplete,
   isValleyTourActive = false,
   valleyTourStep = 0,
+  povTransition = null,
 }) => {
   const introProgressRef = useRef(0);
   const bgColorRef = useRef<THREE.Color>(null);
@@ -506,6 +511,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             controlsRef={controlsRef}
             targetPosRef={juroWorldPosRef}
             cameraMode={cameraMode}
+            povTransition={povTransition}
           />
         )}
 
@@ -580,10 +586,20 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           onFarmPlotClick={isIntroPlaying ? undefined : onFarmPlotClick}
           onCloseFarmPlotMenu={onCloseFarmPlotMenu}
           onSeedNpcClick={isIntroPlaying ? undefined : onSeedNpcClick}
-          isSeedNpcMenuOpen={!isIntroPlaying && isSeedNpcMenuOpen}
           onStartSeedShop={onStartSeedShop}
-          onCloseSeedNpcMenu={onCloseSeedNpcMenu}
         />
+
+        {!isIntroPlaying && onSeedNpcClick && (
+          <BibiFloraNPC
+            isPaused={isPaused}
+            isMenuOpen={isSeedNpcMenuOpen}
+            isLabelHidden={isSeedNpcLabelHidden}
+            onSelectNpc={onSeedNpcClick}
+            onStartSeedShop={onStartSeedShop}
+            onCloseMenu={onCloseSeedNpcMenu}
+            shadowsEnabled={graphicsProfile.shadowsEnabled}
+          />
+        )}
 
         {!isIntroPlaying && onSelectVisitor && (
           <ValleyVisitor3D
@@ -669,7 +685,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
 
             <OrbitControls
               ref={controlsRef}
-              enabled={orbitEnabled && !isValleyTourActive}
+              enabled={orbitEnabled && !isValleyTourActive && !povTransition}
               enablePan={cameraMode === "free"}
               enableZoom={true}
               enableRotate={cameraMode !== "isometric"}

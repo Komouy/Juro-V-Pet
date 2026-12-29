@@ -209,6 +209,6 @@ export function resolveGraphicsProfile(
     rainCount: 160,
     anisotropy: 4,
     antialias: true,
-    usePhysicalJuroBody: !env.isSoftwareRenderer,
+    usePhysicalJuroBody: false,
   };
 }
