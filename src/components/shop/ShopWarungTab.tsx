@@ -11,6 +11,7 @@ import {
 } from "../../data/warungUpgradeCatalog";
 import { evaluateWarungUpgrade } from "../../domain/economy/warungUpgrades";
 import { getValleyRankInfo } from "../../domain/economy/valleyOrders";
+import { HelpHintPopover } from "../ui/HelpHintPopover";
 import { PriceKeycapButton, ShopStatusStamp } from "./ShopPrimitives";
 
 export interface ShopWarungTabProps {
@@ -177,7 +178,7 @@ export const ShopWarungTab: React.FC<ShopWarungTabProps> = ({
           </div>
         ) : (
           <div className="pt-2 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328] text-xs font-semibold text-[#5C3D23] dark:text-neutral-300">
-            Warung Pak Koko telah mencapai tingkat renovasi tertinggi.
+            Tingkat Maksimal
           </div>
         )}
       </Card>
@@ -222,15 +223,15 @@ export const ShopWarungTab: React.FC<ShopWarungTabProps> = ({
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
-                      {tier.name}
-                    </h3>
-                    <p className="text-xs text-[#5C3D23] dark:text-neutral-300 leading-snug">
-                      {tier.visualSummary}
-                    </p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                        {tier.name}
+                      </h3>
+                      <HelpHintPopover label={`Detail ${tier.name}`} text={tier.visualSummary} />
+                    </div>
                     {tier.level > 1 && (
                       <p className="font-mono-hud text-[11px] font-bold text-juro-orange">
-                        +{tier.crystalSellBonusPct}% Jual Kristal · -{tier.consumableDiscountPct}% Makanan &amp; Ramuan · Butuh {tier.requiredValleyPoints} Poin
+                        +{tier.crystalSellBonusPct}% Kristal · -{tier.consumableDiscountPct}% Diskon · {tier.requiredValleyPoints}P
                       </p>
                     )}
                   </div>

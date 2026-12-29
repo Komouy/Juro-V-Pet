@@ -49,7 +49,7 @@ describe("Fase 2: Papan Pesanan Lembah (Satu Loop Ekonomi Terpadu)", () => {
       activeTab: "daily",
       openedViaNoticeBoard: false,
     });
-    useValleyOrderStore.getState().resetOrders("2026-12-29");
+    useValleyOrderStore.getState().resetOrders();
   });
 
   afterEach(() => {
@@ -207,6 +207,11 @@ describe("Fase 2: Papan Pesanan Lembah (Satu Loop Ekonomi Terpadu)", () => {
       </MemoryRouter>
     );
     expect(screen.queryByRole("button", { name: /^Pesanan$/i })).toBeNull();
+  });
+
+  it("does not show the send action until all order items are available", () => {
+    render(<ValleyOrdersPanel />);
+    expect(screen.queryByRole("button", { name: /^Kirim$/i })).toBeNull();
   });
 
   it("resolves notice_board entry point and allows claiming/sending only when opened via Papan Pengumuman", () => {

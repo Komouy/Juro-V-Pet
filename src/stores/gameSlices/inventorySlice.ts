@@ -28,6 +28,7 @@ export const createInventorySlice: GameSliceCreator<InventorySlice> = (set, get)
     if (!item) return false;
 
     const state = get();
+    if ((state.warungLevel ?? 1) < (item.requiredWarungLevel ?? 1)) return false;
     const unitPrice = getEffectiveConsumablePrice(item.price, state.warungLevel);
     const totalCost = unitPrice * qty;
     if (!canAfford(state.coins, totalCost)) return false;
@@ -61,6 +62,7 @@ export const createInventorySlice: GameSliceCreator<InventorySlice> = (set, get)
     if (!toy) return false;
 
     const state = get();
+    if ((state.warungLevel ?? 1) < (toy.requiredWarungLevel ?? 1)) return false;
     if (state.ownedToys.includes(toyId)) return false;
     if (state.coins < toy.price) return false;
 
@@ -75,6 +77,7 @@ export const createInventorySlice: GameSliceCreator<InventorySlice> = (set, get)
     const potion = getPotionById(potionId);
     if (!potion) return false;
     const state = get();
+    if ((state.warungLevel ?? 1) < (potion.requiredWarungLevel ?? 1)) return false;
     const effectivePrice = getEffectiveConsumablePrice(potion.price, state.warungLevel);
     if (!canAfford(state.coins, effectivePrice)) return false;
 

@@ -27,9 +27,12 @@ export function getFloraDailyDialogue(dateKey: string): string {
   return FLORA_DAILY_DIALOGUES[idx];
 }
 
-export function getFloraDailyRequest(dateKey: string): FloraDailyRequest {
-  const idx = hashDateSeed(dateKey, "flora-request") % FLORA_DAILY_REQUESTS.length;
-  return FLORA_DAILY_REQUESTS[idx];
+export function getFloraDailyRequest(dateKey: string, floraLevel = 1): FloraDailyRequest {
+  const safeLevel = Number.isFinite(floraLevel) ? Math.max(1, Math.floor(floraLevel)) : 1;
+  const eligible = FLORA_DAILY_REQUESTS.filter((r) => r.requiredFloraLevel <= safeLevel);
+  const pool = eligible.length > 0 ? eligible : FLORA_DAILY_REQUESTS;
+  const idx = hashDateSeed(dateKey, "flora-request") % pool.length;
+  return pool[idx];
 }
 
 export function getKokoDailyNote(dateKey: string): string {

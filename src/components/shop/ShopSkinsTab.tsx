@@ -3,6 +3,7 @@ import {
   RpgBagIcon,
   RpgCoinIcon,
   RpgDiamondIcon,
+  RpgLockIcon,
   RpgPaletteIcon,
 } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
@@ -18,6 +19,7 @@ export interface ShopSkinsTabProps {
   activeSkin: string;
   unlockedHats: string[];
   activeHat?: string;
+  warungLevel?: number;
   onUnlockSkin: (skinId: string, name: string, diamondCost: number) => void;
   onEquipSkin: (skinId: string, name: string) => void;
   onEquipHat: (hatId: string, name: string) => void;
@@ -42,6 +44,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
   activeSkin,
   unlockedHats,
   activeHat,
+  warungLevel = 1,
   onUnlockSkin,
   onEquipSkin,
   onEquipHat,
@@ -126,10 +129,10 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
                         soundEffects.playClick();
                         onUnlockSkin(skin.id, skin.name, cost);
                       }}
-                      className={`console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 inline-flex items-center justify-center gap-2 font-sans text-[11px] font-bold uppercase select-none ${
+                      className={`console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[5px] inline-flex items-center justify-center gap-2 font-sans text-[11px] font-bold uppercase select-none ${
                         canAfford
-                          ? "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
-                          : "bg-transparent text-neutral-500 border-charcoal/35 dark:border-[#232328] opacity-55 cursor-not-allowed"
+                          ? "bg-juro-orange text-white border-2 border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
+                          : "ui-plaque-muted cursor-not-allowed"
                       }`}
                     >
                       <span>Beli</span>
@@ -161,7 +164,9 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
           {SHOP_HATS.map((hat) => {
             const isUnlocked = unlockedHats.includes(hat.id);
             const isSelected = (activeHat ?? "hat-none") === hat.id;
-            const canBuy = coins >= hat.price;
+            const reqLevel = hat.requiredWarungLevel ?? 1;
+            const isShopLocked = !isUnlocked && !hat.isEvolutionReward && warungLevel < reqLevel;
+            const canBuy = !isShopLocked && coins >= hat.price;
 
             return (
               <Card
@@ -169,7 +174,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
                 shadowOffset="sm"
                 variant={isSelected ? "warm" : "default"}
                 className={`ui-shelf-card p-3.5 flex flex-col justify-between gap-3 transition-colors group ${
-                  isSelected ? "border-juro-orange" : ""
+                  isSelected ? "border-juro-orange" : isShopLocked ? "opacity-75" : ""
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -213,8 +218,14 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
                       <span>Pakai</span>
                     </button>
                   ) : hat.isEvolutionReward ? (
-                    <div className="w-full min-h-[38px] inline-flex items-center justify-center border-2 border-dashed border-charcoal/30 dark:border-[#232328] rounded-[4px] font-sans text-[10px] font-bold uppercase text-neutral-500 select-none">
-                      Evolusi Lv.{hat.requiredLevel ?? 10}
+                    <div className="ui-plaque-locked w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase select-none">
+                      <RpgLockIcon size={12} />
+                      <span>Evolusi Lv.{hat.requiredLevel ?? 10}</span>
+                    </div>
+                  ) : isShopLocked ? (
+                    <div className="ui-plaque-locked w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase select-none">
+                      <RpgLockIcon size={12} />
+                      <span>Warung Lv.{reqLevel}</span>
                     </div>
                   ) : (
                     <button
@@ -225,10 +236,10 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
                         soundEffects.playClick();
                         onUnlockHat(hat.id, hat.name, hat.price);
                       }}
-                      className={`console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 inline-flex items-center justify-center gap-2 font-sans text-[11px] font-bold uppercase select-none ${
+                      className={`console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[5px] inline-flex items-center justify-center gap-2 font-sans text-[11px] font-bold uppercase select-none ${
                         canBuy
-                          ? "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
-                          : "bg-transparent text-neutral-500 border-charcoal/35 dark:border-[#232328] opacity-55 cursor-not-allowed"
+                          ? "bg-juro-orange text-white border-2 border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
+                          : "ui-plaque-muted cursor-not-allowed"
                       }`}
                     >
                       <span>Beli</span>

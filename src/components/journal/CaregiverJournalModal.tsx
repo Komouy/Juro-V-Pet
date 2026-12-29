@@ -403,7 +403,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
 
                     <div className="shrink-0">
                       {isTierClaimed ? (
-                        <span className="animate-ui-stamp inline-flex items-center px-2 py-1 rounded-[6px] border-2 border-[#3E2411]/40 bg-[#EAE0CC] dark:bg-[#1A1C23] text-[#3E2411] dark:text-neutral-200 font-sans text-[10px] font-bold uppercase">
+                        <span className="ui-plaque-done animate-ui-stamp inline-flex items-center px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-bold uppercase">
                           Selesai
                         </span>
                       ) : openedViaNoticeBoard && isReadyToClaim ? (
@@ -532,7 +532,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                   {/* Interactive Claim / Status Control */}
                   <div className="shrink-0">
                     {quest.isClaimed ? (
-                      <span className="inline-flex items-center px-2 py-1 rounded-[6px] border-2 border-charcoal/40 bg-[#EFE9DC] dark:bg-[#1A1C23] text-charcoal dark:text-neutral-200 font-sans text-[10px] font-bold uppercase">
+                      <span className="ui-plaque-done inline-flex items-center px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-bold uppercase">
                         Selesai
                       </span>
                     ) : openedViaNoticeBoard && quest.isCompleted ? (
@@ -580,7 +580,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
             </div>
 
             {isAllClearClaimed ? (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-[6px] border-2 border-charcoal/40 bg-[#EFE9DC] dark:bg-[#1A1C23] text-charcoal dark:text-neutral-200 font-sans text-[10px] font-bold uppercase shrink-0">
+              <span className="ui-plaque-done inline-flex items-center px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-bold uppercase shrink-0">
                 Selesai
               </span>
             ) : openedViaNoticeBoard ? (
@@ -588,10 +588,10 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                 type="button"
                 disabled={!allQuestsClaimed}
                 onClick={handleClaimChest}
-                className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[8px] border-2 border-charcoal font-sans text-[11px] font-bold uppercase ${
+                className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[8px] font-sans text-[11px] font-bold uppercase ${
                   allQuestsClaimed
-                    ? "bg-amber-400 text-charcoal shadow-[0_3px_0_#18181B] cursor-pointer"
-                    : "bg-[#E4E4E7] dark:bg-[#18181D] text-neutral-400 border-charcoal/30 cursor-not-allowed"
+                    ? "bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_3px_0_#18181B] cursor-pointer"
+                    : "ui-plaque-muted cursor-not-allowed"
                 }`}
               >
                 Buka

@@ -9,6 +9,7 @@ export interface FloraDailyRequest {
   seedId: SeedId;
   cropName: string;
   qty: number;
+  requiredFloraLevel: 1 | 2 | 3 | 4;
   rewardCoins: number;
   rewardValleyPoints: number;
   bonusSeedId: SeedId;
@@ -57,6 +58,7 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     seedId: "strawberry",
     cropName: "Stroberi Lembah",
     qty: 2,
+    requiredFloraLevel: 1,
     rewardCoins: 75,
     rewardValleyPoints: 20,
     bonusSeedId: "honey-pumpkin",
@@ -69,6 +71,7 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     seedId: "carrot",
     cropName: "Wortel Jeli",
     qty: 2,
+    requiredFloraLevel: 1,
     rewardCoins: 95,
     rewardValleyPoints: 25,
     bonusSeedId: "melon",
@@ -81,6 +84,7 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     seedId: "honey-pumpkin",
     cropName: "Labu",
     qty: 1,
+    requiredFloraLevel: 2,
     rewardCoins: 130,
     rewardValleyPoints: 30,
     bonusSeedId: "rainbow-mushroom",
@@ -93,6 +97,7 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     seedId: "melon",
     cropName: "Melon Embun",
     qty: 1,
+    requiredFloraLevel: 3,
     rewardCoins: 165,
     rewardValleyPoints: 35,
     bonusSeedId: "star-flower",

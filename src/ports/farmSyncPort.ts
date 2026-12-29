@@ -1,4 +1,4 @@
-import type { CropMutation, SeedId } from "../data/farmCatalog";
+import type { CropMutation, FloraKioskLevel, SeedId } from "../data/farmCatalog";
 import type { FarmPlotState } from "../domain/farm/farmRules";
 
 export interface HarvestedCropEntry {
@@ -15,6 +15,7 @@ export interface FarmSnapshot {
   cropInventory: Record<string, HarvestedCropEntry>;
   stockWindowId: number;
   purchasedThisWindow: Record<SeedId, number>;
+  floraLevel?: FloraKioskLevel;
 }
 
 /**

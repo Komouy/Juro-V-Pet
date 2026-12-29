@@ -85,4 +85,36 @@ describe("Valley Guided Tour", () => {
       screen.queryByText(new RegExp(`^${VALLEY_TOUR_STEPS.length}/${VALLEY_TOUR_STEPS.length}$`))
     ).toBeNull();
   });
+
+  it("renders all 12 ValleyTourHUD steps with Fase 3-4 previews, zero Pratinjau text, and zero X/Y ratios", () => {
+    for (let i = 0; i < VALLEY_TOUR_STEPS.length; i++) {
+      const step = VALLEY_TOUR_STEPS[i];
+      const { container, unmount } = render(
+        React.createElement(ValleyTourHUD, {
+          stepIndex: i,
+          onPrev: vi.fn(),
+          onNext: vi.fn(),
+          onSkip: vi.fn(),
+        })
+      );
+
+      expect(screen.getByTestId("valley-tour-preview")).toBeTruthy();
+      expect(screen.queryByText(/Pratinjau/i)).toBeNull();
+      const text = container.textContent ?? "";
+      expect(text).not.toMatch(/\b\d+\s*\/\s*\d+\b/);
+
+      if (step.id === "ui_hud") {
+        expect(text).toMatch(/Ritme/i);
+        expect(text).toMatch(/Top Up/i);
+      }
+      if (step.id === "bibi_flora" || step.id === "shop") {
+        expect(text).toMatch(/Renovasi/i);
+      }
+      if (step.id === "visitors") {
+        expect(text).toMatch(/Sahabat/i);
+      }
+
+      unmount();
+    }
+  });
 });

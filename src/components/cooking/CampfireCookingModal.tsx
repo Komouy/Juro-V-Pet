@@ -69,7 +69,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const [activeRecipeId, setActiveRecipeId] = useState<RecipeId | null>(null);
   const [simView, setSimView] = useState<CampfireSimState | null>(null);
   const [tossActive, setTossActive] = useState(false);
-  const [cookStreak, setCookStreak] = useState(0);
   const [fedResultDish, setFedResultDish] = useState(false);
 
   const fanPointerIdRef = useRef<number | null>(null);
@@ -77,7 +76,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const flipUnlockAtRef = useRef(0);
   const simRef = useRef<CampfireSimState | null>(null);
   const recipeRef = useRef<CookingRecipe | null>(null);
-  const streakRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const lastSizzleRef = useRef(0);
   const tossTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,10 +97,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
   useFarmStore((s) => s.cropInventory);
   useGameStore((s) => s.caughtFish);
   const coins = useGameStore((s) => s.coins);
-
-  useEffect(() => {
-    streakRef.current = cookStreak;
-  }, [cookStreak]);
 
   const stopLoop = useCallback(() => {
     if (rafRef.current !== null) {
@@ -171,12 +165,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
           .addLog("interaction", `Masakan istimewa ${recipe.name} menghasilkan 1 Kristal Berlian!`);
       }
 
-      if (outcome.grade === "istimewa" || outcome.grade === "lezat") {
-        setCookStreak((prev) => prev + 1);
-      } else {
-        setCookStreak(0);
-      }
-
       soundEffects.playCookComplete(outcome.grade);
       return true;
     },
@@ -208,7 +196,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
         recipe,
         isCurrentlyFanning(),
         dt,
-        streakRef.current
+        0
       );
       simRef.current = next;
       setSimView(next);
@@ -245,7 +233,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
     if (!current || !recipe || current.phase !== "flip") return;
     if (performance.now() < flipUnlockAtRef.current) return;
 
-    const next = triggerSkilletFlip(current, recipe, streakRef.current);
+    const next = triggerSkilletFlip(current, recipe, 0);
     simRef.current = next;
     setSimView(next);
 
@@ -388,11 +376,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
             <h2 className="font-sans text-sm font-bold uppercase text-[#FFFBEB] truncate">
               Api Unggun
             </h2>
-            {cookStreak > 0 && (
-              <span className="font-mono-hud text-[11px] font-bold text-[#FDE047] whitespace-nowrap">
-                · Rentetan {cookStreak}
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#3E2411] border-2 border-[#D97706] font-mono-hud text-xs font-bold tabular-nums text-[#FEF3C7]">
@@ -699,10 +682,10 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           setFedResultDish(true);
                         }
                       }}
-                      className={`rpg-slot py-2 px-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                      className={`rpg-slot py-2 px-2 rounded-[6px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
                         fedResultDish || (cookedInventory[activeRecipe.id] ?? 0) < 1
-                          ? "bg-neutral-200 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed"
-                          : "bg-juro-orange text-white cursor-pointer"
+                          ? "ui-plaque-muted cursor-not-allowed"
+                          : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
                       }`}
                     >
                       {fedResultDish ? "Diberikan" : "Sajikan"}
@@ -711,10 +694,10 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       type="button"
                       disabled={!canCook(activeRecipe.id)}
                       onClick={() => startMinigame(activeRecipe.id)}
-                      className={`rpg-slot inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                      className={`rpg-slot inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[6px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
                         canCook(activeRecipe.id)
-                          ? "bg-emerald-600 text-white cursor-pointer"
-                          : "bg-neutral-200 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed"
+                          ? "bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                          : "ui-plaque-muted cursor-not-allowed"
                       }`}
                     >
                       <RpgResetIcon size={12} />
@@ -827,10 +810,10 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                         type="button"
                         disabled={!ready}
                         onClick={() => startMinigame(recipe.id)}
-                        className={`rpg-slot shrink-0 px-3 py-2 rounded-[6px] border-2 border-charcoal font-sans text-xs font-bold uppercase whitespace-nowrap ${
+                        className={`rpg-slot shrink-0 px-3 py-2 rounded-[6px] font-sans text-xs font-bold uppercase whitespace-nowrap ${
                           ready
-                            ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B] cursor-pointer"
-                            : "bg-neutral-200 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed opacity-70"
+                            ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                            : "ui-plaque-muted cursor-not-allowed"
                         }`}
                       >
                         Masak

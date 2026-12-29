@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import * as THREE from "three";
 import { useLandmarkInteractions } from "../src/components/pet/viewport/useLandmarkInteractions";
@@ -181,7 +181,7 @@ describe("Tahap 4: Shop & Mine POV Transitions + Shopkeeper NPC", () => {
     expect(result.current.povTransition).toBeNull();
   });
 
-  it("renders Pak Koko shopkeeper NPC header inside ShopPage", () => {
+  it("renders Pak Koko shopkeeper NPC header inside ShopPage without level badge and shows greeting via ? icon", () => {
     render(
       <MemoryRouter initialEntries={["/shop"]}>
         <ShopPage />
@@ -189,8 +189,14 @@ describe("Tahap 4: Shop & Mine POV Transitions + Shopkeeper NPC", () => {
     );
 
     expect(screen.getByText("Pak Koko · Penjaga Warung")).toBeTruthy();
+    expect(screen.queryByText(/Warung Perintis/i)).toBeNull();
     expect(
-      screen.getByText("Silakan pilih camilan hangat untuk menjaga energi Juro.")
+      screen.queryByText(/Silakan pilih camilan hangat untuk menjaga energi Juro\./)
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Catatan Pak Koko" }));
+    expect(
+      screen.getByText(/Silakan pilih camilan hangat untuk menjaga energi Juro\./)
     ).toBeTruthy();
   });
 });

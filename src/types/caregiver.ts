@@ -83,6 +83,7 @@ export interface SharedJuroState {
   caughtFish?: Record<string, { count: number; bestWeight: number }>;
   pickaxeLevel?: number;
   warungLevel?: number;
+  floraLevel?: number;
   deepestFloor?: number;
   foodInventory?: Record<string, number>;
   potionInventory?: Record<string, number>;

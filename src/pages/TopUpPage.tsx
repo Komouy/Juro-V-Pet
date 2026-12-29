@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
+import { HelpHintPopover } from "../components/ui/HelpHintPopover";
 import {
   RpgCloseIcon,
   RpgCoinIcon,
@@ -23,21 +24,21 @@ const TOP_UP_BUNDLES: TopUpBundlePreview[] = [
     id: "bundle-pouch",
     name: "Kantung Berlian",
     amount: 10,
-    note: "Paket awal praktis",
+    note: "Paket awal",
     tier: "pouch",
   },
   {
     id: "bundle-chest",
     name: "Peti Berlian",
     amount: 35,
-    note: "Termasuk bonus 5 Berlian",
+    note: "Bonus +5 Berlian",
     tier: "chest",
   },
   {
     id: "bundle-vault",
     name: "Brankas Lembah",
     amount: 90,
-    note: "Termasuk bonus 15 Berlian",
+    note: "Bonus +15 Berlian",
     tier: "vault",
   },
 ];
@@ -195,13 +196,14 @@ export const TopUpPage: React.FC = () => {
             <div className="animate-ui-bob w-14 h-14 rounded-[10px] bg-[#0F2942] border-2 border-[#38BDF8] shadow-[0_3px_0_#1E3A5F] flex items-center justify-center shrink-0">
               <SapphireVaultEmblem />
             </div>
-            <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <h2 className="font-sans text-sm sm:text-base font-bold uppercase text-[#2D1A0E] dark:text-white">
                 Layanan Top Up Resmi Segera Hadir
               </h2>
-              <p className="font-sans text-xs sm:text-sm text-[#5C3D23] dark:text-neutral-300 leading-relaxed">
-                Sistem pembelian Berlian resmi sedang dipersiapkan. Selagi menunggu, kumpulkan Berlian gratis melalui aktivitas di Lembah Juro.
-              </p>
+              <HelpHintPopover
+                label="Info Top Up Berlian"
+                text="Sistem pembelian Berlian resmi sedang dipersiapkan. Selagi menunggu, kumpulkan Berlian gratis melalui aktivitas di Lembah Juro."
+              />
             </div>
           </div>
         </Card>
@@ -240,7 +242,7 @@ export const TopUpPage: React.FC = () => {
                 </div>
 
                 <div className="pt-2.5 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328]">
-                  <span className="animate-ui-stamp w-full min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#EFE9DC] dark:bg-[#1A1C23] border-2 border-[#3E2411]/45 dark:border-[#3F424E] font-sans text-[11px] font-bold uppercase text-[#5C3D23] dark:text-neutral-300 select-none">
+                  <span className="ui-plaque-locked animate-ui-stamp w-full min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] font-sans text-[11px] font-bold uppercase select-none">
                     <RpgLockIcon size={12} />
                     <span>Segera Hadir</span>
                   </span>

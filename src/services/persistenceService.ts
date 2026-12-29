@@ -395,6 +395,7 @@ class PersistenceService {
         cropInventory: farm.cropInventory,
         stockWindowId: farm.stockWindowId,
         purchasedThisWindow: farm.purchasedThisWindow,
+        floraLevel: farm.floraLevel,
       };
 
       const journal = useJournalStore.getState();

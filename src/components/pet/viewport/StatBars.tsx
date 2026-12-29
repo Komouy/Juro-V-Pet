@@ -354,7 +354,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                   <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-[#5C3D23]">
                     Ritme Harian
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-[#EFE9DC] border border-[#8B5A2B]/40 font-mono-hud text-[9px] font-bold uppercase text-[#3E2411] whitespace-nowrap">
+                  <span className="px-2 py-0.5 rounded-[5px] bg-[#3E2411] border border-[#18181B] font-mono-hud text-[9px] font-bold uppercase text-[#FDE68A] whitespace-nowrap">
                     {ritualStreak > 0 ? `Hari ke-${ritualStreak}` : "Hari Baru"}
                   </span>
                 </div>
@@ -396,7 +396,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                     </div>
                   </div>
                   {activeWishDone ? (
-                    <span className="shrink-0 px-1.5 py-0.5 rounded-[4px] bg-[#EAE0CC] border border-[#3E2411]/45 font-sans text-[9px] font-bold uppercase text-[#3E2411]">
+                    <span className="ui-plaque-done shrink-0 px-2 py-0.5 rounded-[5px] font-sans text-[9px] font-bold uppercase">
                       Terpenuhi
                     </span>
                   ) : todayWish.trayShortcut && onOpenTray ? (

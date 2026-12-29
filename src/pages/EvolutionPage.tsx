@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
+import { HelpHintPopover } from "../components/ui/HelpHintPopover";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { usePetStore } from "../stores/petStore";
 import { useGameStore } from "../stores/gameStore";
@@ -101,9 +102,9 @@ export const EvolutionPage: React.FC = () => {
       current: level >= 1 && level < 5,
       completed: level >= 5,
       perks: [
-        "Ukuran awal mungil (68% – 85%)",
+        "Ukuran awal mungil",
         "Lompatan kinetik",
-        "Respons sentuhan interaktif",
+        "Respons sentuhan",
       ],
       reward: null,
     },
@@ -273,12 +274,17 @@ export const EvolutionPage: React.FC = () => {
 
                 {/* Claimable Evolution Reward Box */}
                 {stage.reward && (
-                  <div className="pt-3 border-t-2 border-dashed border-charcoal/15 dark:border-[#232328] space-y-2.5">
+                  <div className="pt-3 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328] space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white flex items-center gap-1.5">
                         <RpgGiftIcon size={14} />
                         <span>Hadiah Evolusi</span>
                       </span>
+                      <HelpHintPopover
+                        label={`Detail Hadiah ${stage.stageName}`}
+                        text={stage.reward.items.map((i) => `${i.label}: ${i.detail}`).join(" · ")}
+                        align="right"
+                      />
                     </div>
 
                     <div className="space-y-1.5 rounded-[4px] bg-[#EFE9DC]/70 dark:bg-[#09090B]/80 border border-charcoal/20 dark:border-[#232328] p-2">
@@ -312,15 +318,12 @@ export const EvolutionPage: React.FC = () => {
                               {item.label}
                             </span>
                           </div>
-                          <span className="font-mono-hud text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0">
-                            {item.detail}
-                          </span>
                         </div>
                       ))}
                     </div>
 
                     {stage.reward.claimed ? (
-                      <div className="animate-ui-stamp w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[5px] bg-[#EFE9DC] dark:bg-[#1A1C23] border-2 border-[#3E2411]/60 dark:border-[#3F424E] text-[#2D1A0E] dark:text-neutral-100 font-sans text-[11px] font-bold uppercase select-none">
+                      <div className="ui-plaque-done animate-ui-stamp w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[6px] font-sans text-[11px] font-bold uppercase select-none">
                         <span>Hadiah Selesai Diklaim</span>
                       </div>
                     ) : stage.reward.canClaim ? (
@@ -333,7 +336,7 @@ export const EvolutionPage: React.FC = () => {
                         <span>Klaim Hadiah</span>
                       </button>
                     ) : (
-                      <div className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] border border-[#3E2411]/25 text-neutral-500 font-sans text-[10px] font-bold uppercase select-none">
+                      <div className="ui-plaque-locked w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[6px] font-sans text-[10px] font-bold uppercase select-none">
                         <RpgLockIcon size={13} />
                         <span>Buka di Level {stage.num === 2 ? "5" : "10"}</span>
                       </div>

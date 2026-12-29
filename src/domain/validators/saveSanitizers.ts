@@ -7,6 +7,7 @@ import {
   type SeedId,
 } from "../../data/farmCatalog";
 import { createEmptyPlot, type FarmPlotState } from "../farm/farmRules";
+import { sanitizeFloraLevel } from "../farm/floraUpgrades";
 import { getStockWindowId } from "../farm/seedStockEngine";
 import type { FarmSnapshot, HarvestedCropEntry } from "../../ports/farmSyncPort";
 import { generateDailyQuests, getTodayDateString, type ActiveDailyQuest } from "../../data/dailyQuests";
@@ -92,6 +93,7 @@ export function sanitizeFarmSnapshot(raw: unknown): FarmSnapshot {
     cropInventory,
     stockWindowId: nowWindow,
     purchasedThisWindow: sameWindow ? sanitizeSeedMap(source.purchasedThisWindow) : sanitizeSeedMap({}),
+    floraLevel: sanitizeFloraLevel(source.floraLevel),
   };
 }
 

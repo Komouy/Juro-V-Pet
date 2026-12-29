@@ -10,10 +10,13 @@ import {
   RpgPaletteIcon,
   RpgPickaxeIcon,
   RpgPotionIcon,
+  RpgQuestScrollIcon,
   RpgShopIcon,
   RpgToyIcon,
 } from "../components/ui/JuroRpgIcons";
 import { PixelSegmented } from "../components/ui/PixelSegmented";
+import { HelpHintPopover } from "../components/ui/HelpHintPopover";
+import { GameItemSvg } from "../components/items/GameItemSvg";
 import { CoinGainBadge, type CoinGainEvent } from "../components/ui/CoinGainBadge";
 import { ShopFoodTab } from "../components/shop/ShopFoodTab";
 import { ShopToyTab } from "../components/shop/ShopToyTab";
@@ -398,57 +401,63 @@ export const ShopPage: React.FC = () => {
           <div className="animate-ui-bob shrink-0">
             <ShopkeeperPortrait />
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="font-sans text-xs font-bold uppercase tracking-wide text-[#2D1A0E] dark:text-white">
-                Pak Koko · Penjaga Warung
-              </div>
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#1A1C23] border border-[#3E2411]/45 font-mono-hud text-[10px] font-bold uppercase text-[#5C3D23] dark:text-neutral-200 whitespace-nowrap">
-                Lv.{warungLevel} · {warungEval.currentTier.name}
-              </span>
+          <div className="min-w-0 flex-1 flex items-center gap-1.5">
+            <div className="font-sans text-xs font-bold uppercase tracking-wide text-[#2D1A0E] dark:text-white truncate">
+              Pak Koko · Penjaga Warung
             </div>
-            <p className="font-sans text-xs text-[#5C3D23] dark:text-neutral-300 leading-snug">
-              {SHOPKEEPER_GREETINGS[activeTab]}
-            </p>
+            <HelpHintPopover
+              label="Catatan Pak Koko"
+              text={`${SHOPKEEPER_GREETINGS[activeTab]} ${kokoNote}`}
+            />
           </div>
         </div>
 
-        <div className="pt-2 border-t border-[#8B5A2B]/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-sans text-[11px] font-bold text-[#2D1A0E]">
-                Permintaan Harian: {kokoRequest.itemName} ×{kokoRequest.qty}
-              </span>
-              <span className="font-mono-hud text-[10px] font-bold text-[#5C3D23] inline-flex items-center gap-1">
-                <span>+{kokoRequest.rewardCoins} koin</span>
-                <span aria-hidden="true">·</span>
-                <span>+{kokoRequest.rewardValleyPoints}P</span>
-                <span aria-hidden="true">·</span>
-                <span>+1 {kokoRequest.bonusFoodName}</span>
-              </span>
+        <div className="pt-2 border-t border-[#8B5A2B]/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-[7px] bg-[#EFE9DC] border-2 border-[#3E2411] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.65)] flex items-center justify-center shrink-0">
+              <GameItemSvg
+                kind={kokoRequest.itemKind}
+                itemId={kokoRequest.itemId}
+                size={25}
+              />
             </div>
-            <p className="font-sans text-[10px] text-[#6B4E33] leading-snug truncate">
-              {kokoNote}
-            </p>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="font-sans text-[11px] font-bold text-[#2D1A0E] truncate">
+                Permintaan: {kokoRequest.itemName} ×{kokoRequest.qty}
+              </div>
+              <div className="font-mono-hud text-[10px] font-bold text-[#5C3D23] flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
+                <span className="inline-flex items-center gap-1 text-[#2D1A0E]">
+                  <RpgCoinIcon size={12} />
+                  <span>+{kokoRequest.rewardCoins}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-juro-orange">
+                  <RpgQuestScrollIcon size={12} />
+                  <span>+{kokoRequest.rewardValleyPoints}P</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <GameItemSvg
+                    kind="food"
+                    itemId={kokoRequest.bonusFoodId}
+                    size={15}
+                  />
+                  <span>+{kokoRequest.bonusFoodQty} {kokoRequest.bonusFoodName}</span>
+                </span>
+              </div>
+            </div>
           </div>
           {kokoRequestDone ? (
-            <span className="animate-ui-stamp shrink-0 px-2 py-1 rounded-[5px] bg-[#EAE0CC] border border-[#3E2411]/55 font-sans text-[10px] font-bold uppercase text-[#3E2411]">
+            <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
               Selesai
             </span>
-          ) : (
+          ) : kokoStock.canFulfill ? (
             <button
               type="button"
-              disabled={!kokoStock.canFulfill}
               onClick={handleFulfillKokoRequest}
-              className={`rpg-slot shrink-0 px-2.5 py-1.5 rounded-[6px] border-2 font-sans text-[10px] font-bold uppercase whitespace-nowrap ${
-                kokoStock.canFulfill
-                  ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409] cursor-pointer"
-                  : "bg-[#EFE9DC] text-[#6B5744] border-[#8B5A2B]/35 cursor-not-allowed"
-              }`}
+              className="rpg-slot shrink-0 px-2.5 py-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap bg-juro-orange text-white border-2 border-[#3E2411] shadow-[0_2px_0_#241409] cursor-pointer"
             >
-              {kokoStock.canFulfill ? "Penuhi" : `Kurang ${kokoStock.missingCount}`}
+              Kirim
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -491,7 +500,12 @@ export const ShopPage: React.FC = () => {
           />
         )}
         {activeTab === "toy" && (
-          <ShopToyTab coins={coins} ownedToys={ownedToys} onBuyToy={handleBuyToy} />
+          <ShopToyTab
+            coins={coins}
+            ownedToys={ownedToys}
+            warungLevel={warungLevel}
+            onBuyToy={handleBuyToy}
+          />
         )}
         {activeTab === "potion" && (
           <ShopPotionTab
@@ -510,6 +524,7 @@ export const ShopPage: React.FC = () => {
             activeSkin={activeSkin}
             unlockedHats={unlockedHats}
             activeHat={activeHat}
+            warungLevel={warungLevel}
             onUnlockSkin={handleUnlockSkin}
             onEquipSkin={handleEquipSkin}
             onEquipHat={handleEquipHat}

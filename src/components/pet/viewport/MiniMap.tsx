@@ -522,9 +522,6 @@ export const MiniMap: React.FC<MiniMapProps> = ({
           <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 left-0.5 w-1.5 h-1.5 border-b-2 border-l-2 border-[#3E2411]/70" />
           <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b-2 border-r-2 border-[#3E2411]/70" />
         </div>
-        <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-sans text-[10px] font-bold text-[#FEF3C7] bg-[#3E2411] border border-[#D97706] px-1.5 rounded-[3px] leading-none">
-          U
-        </span>
       </button>
 
       {expandedModal &&

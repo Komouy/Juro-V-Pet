@@ -6,6 +6,7 @@ import {
   TOTAL_FARM_PLOTS,
   getSeedById,
   type CropMutation,
+  type FloraKioskLevel,
   type SeedId,
 } from "../data/farmCatalog";
 import {
@@ -14,6 +15,7 @@ import {
   createEmptyPlot,
   type FarmPlotState,
 } from "../domain/farm/farmRules";
+import { sanitizeFloraLevel } from "../domain/farm/floraUpgrades";
 import { rollCropMutation } from "../domain/farm/mutationRules";
 import { generateNpcSeedStock, getStockWindowId } from "../domain/farm/seedStockEngine";
 import {
@@ -70,6 +72,7 @@ function loadInitialSnapshot(): FarmSnapshot {
       purchasedThisWindow: sameWindow
         ? { ...createEmptySeedMap(), ...(stored.purchasedThisWindow ?? {}) }
         : createEmptySeedMap(),
+      floraLevel: sanitizeFloraLevel(stored.floraLevel),
     };
   }
 
@@ -80,6 +83,7 @@ function loadInitialSnapshot(): FarmSnapshot {
     cropInventory: {},
     stockWindowId: nowWindow,
     purchasedThisWindow: createEmptySeedMap(),
+    floraLevel: 1,
   };
 }
 
@@ -104,6 +108,8 @@ function publishSharedPlots(state: FarmSnapshot): void {
 }
 
 export interface FarmState extends FarmSnapshot {
+  floraLevel: FloraKioskLevel;
+  setFloraLevel: (level: number) => void;
   refreshStockIfNeeded: (nowMs?: number) => void;
   getAvailableNpcStock: (nowMs?: number) => Record<SeedId, number>;
   buySeed: (seedId: SeedId, qty?: number, nowMs?: number) => boolean;
@@ -130,11 +136,20 @@ function snapshotOf(state: FarmState): FarmSnapshot {
     cropInventory: state.cropInventory,
     stockWindowId: state.stockWindowId,
     purchasedThisWindow: state.purchasedThisWindow,
+    floraLevel: state.floraLevel,
   };
 }
 
 export const useFarmStore = create<FarmState>((set, get) => ({
   ...initial,
+  floraLevel: sanitizeFloraLevel(initial.floraLevel),
+
+  setFloraLevel: (level) => {
+    const nextLevel = sanitizeFloraLevel(level);
+    const nextSnap: FarmSnapshot = { ...snapshotOf(get()), floraLevel: nextLevel };
+    persistFarmState(nextSnap);
+    set({ floraLevel: nextLevel });
+  },
 
   refreshStockIfNeeded: (nowMs = Date.now()) => {
     const windowId = getStockWindowId(nowMs);
@@ -168,6 +183,7 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     const spec = getSeedById(seedId);
     const safeQty = Math.floor(qty);
     if (!spec || !Number.isFinite(safeQty) || safeQty <= 0) return false;
+    if ((get().floraLevel ?? 1) < spec.requiredFloraLevel) return false;
 
     const available = get().getAvailableNpcStock(nowMs)[seedId] ?? 0;
     if (available < safeQty) return false;

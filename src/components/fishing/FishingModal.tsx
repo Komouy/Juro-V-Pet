@@ -32,6 +32,7 @@ import { useMilestoneStore } from "../../stores/milestoneStore";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
 import { domainEvents } from "../../core/events/domainEvents";
 import { RarityStars } from "../ui/RarityStars";
+import { HelpHintPopover } from "../ui/HelpHintPopover";
 import { FishIllustration } from "./FishIllustration";
 import { DiamondGemSvg, FishingBobberSvg, TreasureChestSvg } from "./FishingStageArt";
 
@@ -68,7 +69,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 }) => {
   const [stage, setStage] = useState<FishingStage>("ready");
   const [castPower, setCastPower] = useState<number>(0);
-  const [streak, setStreak] = useState<number>(0);
   const [nibbleActive, setNibbleActive] = useState<boolean>(false);
   const [biteRemainingRatio, setBiteRemainingRatio] = useState<number>(1);
 
@@ -88,7 +88,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
   const isPressingRef = useRef(false);
   const simRef = useRef<FishingSimulationState>(simView);
   const speciesRef = useRef<FishSpecies>(activeFish);
-  const streakRef = useRef<number>(0);
   const castPowerRef = useRef<number>(0);
   const castDirRef = useRef<1 | -1>(1);
   const chargeStartMsRef = useRef<number>(0);
@@ -113,10 +112,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
     stageRef.current = next;
     setStage(next);
   }, []);
-
-  useEffect(() => {
-    streakRef.current = streak;
-  }, [streak]);
 
   const clearPendingTimers = useCallback(() => {
     if (waitTimerRef.current) {
@@ -203,13 +198,13 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 
       waitTimerRef.current = setTimeout(() => {
         if (stageRef.current !== "waiting") return;
-        const nextFish = rollFishForCast(power, streakRef.current);
+        const nextFish = rollFishForCast(power, 0);
         speciesRef.current = nextFish;
         setActiveFish(nextFish);
 
         const initialSim = createFishingSimulation(nextFish, Math.random, {
           castPower: power,
-          streak: streakRef.current,
+          streak: 0,
         });
         simRef.current = initialSim;
         setSimView(initialSim);
@@ -223,7 +218,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         biteExpireTimerRef.current = setTimeout(() => {
           if (stageRef.current === "bite") {
             soundEffects.playWarning();
-            setStreak(0);
             setMissReason("late");
             transitionStage("missed");
           }
@@ -281,7 +275,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
     if (stageRef.current === "waiting") {
       clearPendingTimers();
       soundEffects.playPlop();
-      setStreak(0);
       setMissReason("early");
       transitionStage("missed");
       return;
@@ -320,13 +313,10 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           .addLog("interaction", "Mendapatkan skin baru: Kue Krim Kucing dari tangkapan ikan pertama!");
       }
 
-      const nextStreak = streakRef.current + 1;
-      setStreak(nextStreak);
-
       const rewards = computeFishingRewards(fish, {
         isPerfect,
         castZone: activeCastZoneRef.current,
-        nextStreak,
+        nextStreak: 0,
         treasureCaptured,
       });
       setLastRewards(rewards);
@@ -488,7 +478,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       if (nextState.status === "escaped") {
         isPressingRef.current = false;
         soundEffects.playWarning();
-        setStreak(0);
         setMissReason("escaped");
         transitionStage("missed");
         return;
@@ -693,11 +682,6 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             <div className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <RpgFishIcon size={14} />
-                {streak > 0 && (
-                  <span className="font-mono-hud text-[11px] font-bold text-juro-orange whitespace-nowrap">
-                    x{streak}
-                  </span>
-                )}
               </div>
               <button
                 type="button"
@@ -1064,9 +1048,9 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             )}
 
             {unlockedRewardSkinName && (
-              <div className="w-full pt-2 border-t border-dashed border-juro-orange/40 text-center">
+              <div className="w-full pt-2 border-t border-juro-orange/40 text-center">
                 <p className="font-sans text-[11px] font-bold text-juro-orange">
-                  Skin Baru Terbuka: {unlockedRewardSkinName}
+                  Skin Baru: {unlockedRewardSkinName}
                 </p>
               </div>
             )}
@@ -1084,10 +1068,10 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 type="button"
                 disabled={soldCurrentCatch}
                 onClick={handleSellCaughtFish}
-                className={`console-btn-bevel inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[4px] border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                className={`console-btn-bevel inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[5px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
                   soldCurrentCatch
-                    ? "bg-neutral-200 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                    ? "ui-plaque-done cursor-not-allowed"
+                    : "bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
                 }`}
               >
                 <span>{soldCurrentCatch ? "Terjual" : "Jual"}</span>
@@ -1113,10 +1097,12 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             className="ui-wood-shell pointer-events-auto w-full max-w-[300px] rounded-[14px] p-1.5 animate-scale-up"
           >
             <div className="ui-parchment-well rounded-[10px] p-4 flex flex-col items-center text-center gap-3">
-            <h3 className="font-sans text-xs font-bold uppercase text-rose-700 dark:text-rose-300">
-              {missTitle}
-            </h3>
-            <p className="text-xs text-neutral-700 dark:text-neutral-300">{missSubtitle}</p>
+            <div className="flex items-center justify-center gap-1.5">
+              <h3 className="font-sans text-xs font-bold uppercase text-rose-700 dark:text-rose-300">
+                {missTitle}
+              </h3>
+              <HelpHintPopover label={`Petunjuk ${missTitle}`} text={missSubtitle} align="center" />
+            </div>
             <div className="w-full grid grid-cols-2 gap-2">
               <button
                 type="button"

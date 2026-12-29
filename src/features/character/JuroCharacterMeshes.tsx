@@ -141,7 +141,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           ref={refs.bodyMeshRef}
           geometry={outerBodyGeometry}
           castShadow={shadowsEnabled}
-          receiveShadow={shadowsEnabled}
+          receiveShadow={false}
           raycast={NOOP_RAYCAST}
         >
           {usePhysicalMaterial ? (
@@ -153,16 +153,16 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
               clearcoatRoughness={0.65}
               sheen={0.72}
               sheenColor={skinPalette.centerColor}
-              emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.04}
+              emissive={skinPalette.midColor}
+              emissiveIntensity={0.14}
             />
           ) : (
             <meshStandardMaterial
               vertexColors={true}
               roughness={0.68}
               metalness={0.0}
-              emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.05}
+              emissive={skinPalette.midColor}
+              emissiveIntensity={0.14}
             />
           )}
         </mesh>
@@ -176,8 +176,8 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
                 color={skinPalette.limbColor}
                 roughness={0.66}
                 metalness={0.0}
-                emissive={skinPalette.emissiveColor}
-                emissiveIntensity={0.04}
+                emissive={skinPalette.midColor}
+                emissiveIntensity={0.14}
               />
             </mesh>
             <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
@@ -186,8 +186,8 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
                 color={skinPalette.limbColor}
                 roughness={0.66}
                 metalness={0.0}
-                emissive={skinPalette.emissiveColor}
-                emissiveIntensity={0.04}
+                emissive={skinPalette.midColor}
+                emissiveIntensity={0.14}
               />
             </mesh>
           </>

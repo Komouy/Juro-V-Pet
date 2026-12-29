@@ -79,6 +79,7 @@ describe("Tahap 3 Movement: Obstacle Avoidance & MiniMap Click Navigation", () =
       />
     );
 
+    expect(screen.queryByText(/^U$/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Perbesar peta lembah/i }));
 
     const expandedDialog = screen.getByRole("dialog", { name: /Peta Lembah Interaktif/i });

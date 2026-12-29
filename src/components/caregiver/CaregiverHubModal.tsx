@@ -20,6 +20,7 @@ import { soundEffects } from "../../engine/audio/soundEffects";
 import type { CareActionType } from "../../types/caregiver";
 import { PixelSegmented } from "../ui/PixelSegmented";
 import { PixelInput } from "../ui/PixelInput";
+import { HelpHintPopover } from "../ui/HelpHintPopover";
 import { Button } from "../ui/Button";
 
 interface CaregiverHubModalProps {
@@ -341,27 +342,33 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                 />
               </div>
 
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                {partnerProfile ? (
-                  <>
-                    Juro dirawat bersama oleh <strong>{myProfile?.name}</strong> dan{" "}
-                    <strong>{partnerProfile.name}</strong>.
-                  </>
-                ) : (
-                  <>Bagikan kode di atas agar teman atau pasangan bisa bergabung.</>
-                )}
-              </p>
+              <div className="flex items-center gap-1.5">
+                <span className="font-sans text-[11px] font-bold uppercase text-[#2D1A0E]">
+                  {partnerProfile ? `${myProfile?.name} & ${partnerProfile.name}` : "Menunggu Pasangan"}
+                </span>
+                <HelpHintPopover
+                  label="Info Kamar Pairing"
+                  text={
+                    partnerProfile
+                      ? `Juro dirawat bersama oleh ${myProfile?.name} dan ${partnerProfile.name}.`
+                      : "Bagikan kode di atas agar teman atau pasangan bisa bergabung."
+                  }
+                />
+              </div>
             </div>
           ) : (
             <div className="space-y-3">
               {/* Buat Kamar Baru */}
               <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] space-y-2">
-                <h4 className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
-                  Buat Kamar Baru
-                </h4>
-                <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                  Dapatkan kode untuk merawat Juro bersama secara sinkron.
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <h4 className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
+                    Buat Kamar Baru
+                  </h4>
+                  <HelpHintPopover
+                    label="Info Buat Kamar"
+                    text="Dapatkan kode untuk merawat Juro bersama secara sinkron."
+                  />
+                </div>
                 <Button
                   type="button"
                   onClick={handleStartCreateRoom}
@@ -413,14 +420,18 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
       {activeTab === "logs" && (
         <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
           {activityLogs.length === 0 ? (
-            <div className="p-5 text-center text-neutral-500">
-              <RpgBookIcon size={28} className="mx-auto mb-2 opacity-60" />
-              <p className="font-sans text-xs font-bold uppercase text-charcoal dark:text-neutral-300">
-                Belum ada riwayat asuh
-              </p>
-              <p className="text-xs text-neutral-500 mt-1">
-                Aktivitas perawatan Juro akan tercatat di sini.
-              </p>
+            <div className="p-5 flex flex-col items-center gap-2 text-neutral-500">
+              <RpgBookIcon size={28} className="opacity-60" />
+              <div className="flex items-center gap-1.5">
+                <p className="font-sans text-xs font-bold uppercase text-charcoal dark:text-neutral-300">
+                  Belum ada riwayat
+                </p>
+                <HelpHintPopover
+                  label="Info Buku Harian"
+                  text="Aktivitas perawatan Juro akan tercatat di sini."
+                  align="center"
+                />
+              </div>
             </div>
           ) : (
             activityLogs.map((log) => {

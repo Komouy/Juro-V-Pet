@@ -25,7 +25,7 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
   className = "",
 }) => {
   const toneStyle = disabled
-    ? "bg-[#EFE9DC] text-neutral-500 border-charcoal/40 dark:bg-[#09090B] dark:text-neutral-500 dark:border-[#232328]"
+    ? "ui-plaque-muted"
     : tone === "orange"
     ? "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#18181B] hover:bg-[#EA580C] active:shadow-none dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_2px_0_#000000]"
     : "bg-charcoal text-[#FDFBF7] border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_2px_0_#000000] hover:bg-[#27272A] active:shadow-none dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#232328]";
@@ -39,7 +39,7 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
         soundEffects.playClick();
         onClick();
       }}
-      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0 ${toneStyle} ${className}`}
+      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[4px] border-2 cursor-pointer select-none disabled:cursor-not-allowed disabled:translate-y-0 ${toneStyle} ${className}`}
     >
       {Icon && <Icon size={13} strokeWidth={2.3} className="shrink-0" />}
       <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
@@ -49,7 +49,7 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
         <span
           className={`font-mono-hud text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] leading-none whitespace-nowrap ${
             disabled
-              ? "bg-charcoal/10 text-neutral-500 dark:bg-[#121216]"
+              ? "bg-black/25 text-[#FDE68A]"
               : "bg-black/20 text-white dark:bg-black/25"
           }`}
         >
@@ -157,8 +157,10 @@ export const ShopStatusStamp: React.FC<ShopStatusStampProps> = ({
     tone === "accent"
       ? "bg-[#FFF5E9] text-juro-orange border-2 border-juro-orange shadow-[0_2px_0_#C2410C] dark:bg-[#231B16] dark:text-orange-300 dark:border-juro-orange/70"
       : tone === "good"
-      ? "bg-[#EFE9DC] text-charcoal border-2 border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] dark:bg-[#1A1C23] dark:text-neutral-100 dark:border-[#3F424E]"
-      : "bg-[#E5DEC9]/65 text-neutral-600 border-2 border-charcoal/30 dark:bg-[#09090B] dark:text-neutral-400 dark:border-[#232328]";
+      ? "ui-plaque-done"
+      : Icon
+      ? "ui-plaque-locked"
+      : "ui-plaque-muted";
 
   return (
     <span

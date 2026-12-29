@@ -20,6 +20,7 @@ import { useMilestoneStore } from "./milestoneStore";
 import { useValleyOrderStore } from "./valleyOrderStore";
 import { useSocialRitualStore } from "./socialRitualStore";
 import { sanitizeWarungLevel } from "../domain/economy/warungUpgrades";
+import { sanitizeFloraLevel } from "../domain/farm/floraUpgrades";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { sanitizeCaughtFishRecord } from "../engine/fishing/fishCatalog";
 import {
@@ -294,6 +295,7 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         caughtFish: game.caughtFish,
         pickaxeLevel: game.pickaxeLevel,
         warungLevel: game.warungLevel,
+        floraLevel: useFarmStore.getState().floraLevel,
         foodInventory: game.foodInventory,
         potionInventory: game.potionInventory,
         ownedToys: game.ownedToys,
@@ -581,6 +583,7 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         deepestFloor: game.deepestFloor,
         pickaxeLevel: game.pickaxeLevel,
         warungLevel: game.warungLevel,
+        floraLevel: useFarmStore.getState().floraLevel,
         valleyOrders: {
           dateKey: ordersState.dateKey,
           orders: ordersState.orders,
@@ -685,6 +688,13 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
                   Math.max(prev.warungLevel ?? 1, incoming.warungLevel ?? 1)
                 ),
               }));
+              if (incoming.floraLevel !== undefined) {
+                const farm = useFarmStore.getState();
+                const mergedFlora = sanitizeFloraLevel(Math.max(farm.floraLevel ?? 1, incoming.floraLevel));
+                if (mergedFlora !== farm.floraLevel) {
+                  farm.setFloraLevel(mergedFlora);
+                }
+              }
               if (incoming.valleyOrders) {
                 useValleyOrderStore.getState().mergeRemoteOrders(incoming.valleyOrders);
               }

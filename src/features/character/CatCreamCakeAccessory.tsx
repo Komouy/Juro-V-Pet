@@ -310,7 +310,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
         <group position={[0, -0.58, 0.01]}>
           <mesh
             scale={[1.24, 0.34, 1.15]}
-            receiveShadow={shadowsEnabled}
+            receiveShadow={false}
             raycast={NOOP_RAYCAST}
           >
             <sphereGeometry args={[1.0, 36, 16]} />
@@ -334,7 +334,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
           <mesh
             scale={[1.27, 0.56, 1.17]}
             castShadow={shadowsEnabled}
-            receiveShadow={shadowsEnabled}
+            receiveShadow={false}
             raycast={NOOP_RAYCAST}
           >
             <sphereGeometry args={[1.0, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.56]} />

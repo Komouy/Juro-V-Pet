@@ -2,8 +2,9 @@ import React from "react";
 import { POTION_CATALOG, type StatPotionItem } from "../../data/economyCatalog";
 import { getEffectiveConsumablePrice } from "../../domain/economy/warungUpgrades";
 import { Card } from "../ui/Card";
-import { RpgCoinIcon } from "../ui/JuroRpgIcons";
+import { RpgCoinIcon, RpgLockIcon } from "../ui/JuroRpgIcons";
 import { PotionIllustration } from "./PotionIllustration";
+import { ShopStatusStamp } from "./ShopPrimitives";
 
 export interface ShopPotionTabProps {
   coins: number;
@@ -26,14 +27,18 @@ export const ShopPotionTab: React.FC<ShopPotionTabProps> = ({
   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
     {POTION_CATALOG.map((potion) => {
       const owned = potionInventory[potion.id] ?? 0;
+      const reqLevel = potion.requiredWarungLevel ?? 1;
+      const isLocked = warungLevel < reqLevel;
       const effectivePrice = getEffectiveConsumablePrice(potion.price, warungLevel);
-      const canBuy = coins >= effectivePrice;
+      const canBuy = !isLocked && coins >= effectivePrice;
 
       return (
         <Card
           key={potion.id}
           shadowOffset="sm"
-          className="ui-shelf-card p-4 flex flex-col justify-between gap-3.5 group"
+          className={`ui-shelf-card p-4 flex flex-col justify-between gap-3.5 group ${
+            isLocked ? "opacity-75" : ""
+          }`}
         >
           <div className="flex flex-col items-center text-center gap-2.5">
             <div className="w-16 h-16 rounded-[10px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-[#3E2411]/80 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)] flex items-center justify-center transition-transform duration-150 group-hover:scale-105">
@@ -58,19 +63,28 @@ export const ShopPotionTab: React.FC<ShopPotionTabProps> = ({
           </div>
 
           <div className="pt-3 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328] flex items-center gap-2">
-            <button
-              type="button"
-              disabled={!canBuy}
-              onClick={() => onBuyPotion(potion, effectivePrice)}
-              className={`console-btn-bevel flex-1 h-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-[4px] border-2 font-sans text-[11px] font-bold uppercase leading-none ${
-                canBuy
-                  ? "bg-juro-orange text-white border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
-                  : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-400 border-charcoal/30 dark:border-[#232328] cursor-not-allowed"
-              }`}
-            >
-              <RpgCoinIcon size={13} />
-              <span className="font-mono-hud">{effectivePrice}</span>
-            </button>
+            {isLocked ? (
+              <ShopStatusStamp
+                label={`Warung Lv.${reqLevel}`}
+                icon={RpgLockIcon}
+                tone="neutral"
+                className="flex-1"
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={!canBuy}
+                onClick={() => onBuyPotion(potion, effectivePrice)}
+                className={`console-btn-bevel flex-1 h-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-[4px] font-sans text-[11px] font-bold uppercase leading-none ${
+                  canBuy
+                    ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C] cursor-pointer"
+                    : "ui-plaque-muted cursor-not-allowed"
+                }`}
+              >
+                <RpgCoinIcon size={13} />
+                <span className="font-mono-hud">{effectivePrice}</span>
+              </button>
+            )}
 
             {owned > 0 && (
               <button

@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import {
   getFloraDailyDialogue,
@@ -91,12 +91,14 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
   });
 
   it("rotates Bibi Flora dialogue deterministically and fulfills daily crop request without X/Y ratios", () => {
-    const req = getFloraDailyRequest(today);
+    const req = getFloraDailyRequest(today, 1);
     expect(getFloraDailyDialogue(today)).toBe(getFloraDailyDialogue(today));
 
     const { unmount } = render(<SeedShopModal isOpen={true} onClose={vi.fn()} />);
+    expect(screen.queryByText(getFloraDailyDialogue(today))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Catatan Bibi Flora" }));
     expect(screen.getByText(getFloraDailyDialogue(today))).toBeTruthy();
-    expect(screen.getByRole("button", { name: `Kurang ${req.qty}` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Kurang|Serahkan/i })).toBeNull();
     expect(document.body.textContent ?? "").not.toMatch(/\d+\s*\/\s*\d+/);
     unmount();
 
@@ -112,6 +114,9 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
         },
       },
     }));
+    render(<SeedShopModal isOpen={true} onClose={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Serahkan$/i })).toBeTruthy();
+    cleanup();
 
     const prevBonusSeed = useFarmStore.getState().seedInventory[req.bonusSeedId] ?? 0;
     const res = fulfillFloraDailyRequest(today);
@@ -130,19 +135,35 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
 
   it("renders Pak Koko daily request in ShopPage while preserving greeting and fulfilling supply reward", () => {
     const req = getKokoDailyRequest(today);
+    if (req.itemKind === "dish") {
+      useCookingStore.setState((s) => ({
+        cookedInventory: { ...s.cookedInventory, [req.itemId]: 0 },
+      }));
+    } else if (req.itemKind === "fish") {
+      useGameStore.setState((s) => ({
+        caughtFish: { ...s.caughtFish, [req.itemId]: { count: 0, bestWeight: 0 } },
+      }));
+    } else {
+      useGameStore.setState((s) => ({
+        crystals: { ...s.crystals, [req.itemId]: 0 },
+      }));
+    }
 
-    render(
+    const { rerender } = render(
       <MemoryRouter initialEntries={["/shop"]}>
         <ShopPage />
       </MemoryRouter>
     );
 
     expect(screen.getByText("Pak Koko · Penjaga Warung")).toBeTruthy();
+    expect(screen.queryByText(/Warung Perintis/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Catatan Pak Koko" }));
     expect(
-      screen.getByText("Silakan pilih camilan hangat untuk menjaga energi Juro.")
+      screen.getByText(new RegExp("Silakan pilih camilan hangat untuk menjaga energi Juro\\."))
     ).toBeTruthy();
-    expect(screen.getByText(getKokoDailyNote(today))).toBeTruthy();
+    expect(screen.getByText(new RegExp(getKokoDailyNote(today).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Pesanan$/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Kirim$/i })).toBeNull();
 
     // Stock the exact requested item
     if (req.itemKind === "dish") {
@@ -158,6 +179,12 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
         crystals: { ...s.crystals, [req.itemId]: req.qty },
       }));
     }
+    rerender(
+      <MemoryRouter initialEntries={["/shop"]}>
+        <ShopPage />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole("button", { name: /^Kirim$/i })).toBeTruthy();
 
     const prevFood = useGameStore.getState().foodInventory[req.bonusFoodId] ?? 0;
     const res = fulfillKokoDailyRequest(today);
@@ -182,6 +209,8 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
 
     const { unmount } = render(<VisitorTradeModal visitor={fox} onClose={vi.fn()} />);
     expect(screen.getByText("Kenalan Lembah")).toBeTruthy();
+    expect(screen.queryByText(getVisitorDailyDialogue("lantern-fox", today, false))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Catatan Rubah Lentera" }));
     expect(screen.getByText(getVisitorDailyDialogue("lantern-fox", today, false))).toBeTruthy();
     unmount();
 

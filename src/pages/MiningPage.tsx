@@ -428,7 +428,7 @@ export const MiningPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2 font-mono-hud text-xs">
                 <span className="font-bold text-charcoal dark:text-neutral-200 flex items-center gap-1.5">
                   <RpgEnergyBoltIcon size={14} />
-                  <span>Stamina {miningStamina}</span>
+                  <span>Stamina</span>
                 </span>
                 {miningStamina < MAX_MINING_STAMINA && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">

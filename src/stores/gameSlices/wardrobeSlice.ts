@@ -62,6 +62,7 @@ export const createWardrobeSlice: GameSliceCreator<WardrobeSlice> = (set, get) =
     if (!hat) return false;
 
     const state = get();
+    if ((state.warungLevel ?? 1) < (hat.requiredWarungLevel ?? 1)) return false;
     if (state.unlockedHats.includes(hatId)) return false;
 
     if (state.coins < hat.price) return false;

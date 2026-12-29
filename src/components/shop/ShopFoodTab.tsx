@@ -1,10 +1,10 @@
 import React from "react";
-import { RpgCoinIcon } from "../ui/JuroRpgIcons";
+import { RpgCoinIcon, RpgLockIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { SHOP_FOODS } from "../../data/economyCatalog";
 import { getEffectiveConsumablePrice } from "../../domain/economy/warungUpgrades";
-import { PriceKeycapButton } from "./ShopPrimitives";
+import { PriceKeycapButton, ShopStatusStamp } from "./ShopPrimitives";
 
 export interface ShopFoodTabProps {
   coins: number;
@@ -26,13 +26,17 @@ export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({
     <div className="divide-y-2 divide-[#8B5A2B]/20 dark:divide-[#232328]">
       {SHOP_FOODS.map((food) => {
         const stock = foodInventory[food.id] ?? 0;
+        const reqLevel = food.requiredWarungLevel ?? 1;
+        const isLocked = warungLevel < reqLevel;
         const effectivePrice = getEffectiveConsumablePrice(food.price, warungLevel);
-        const canBuy1 = coins >= effectivePrice;
+        const canBuy1 = !isLocked && coins >= effectivePrice;
 
         return (
           <div
             key={food.id}
-            className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FFF5E9]/70 dark:hover:bg-[#191B22] transition-colors group"
+            className={`px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors group ${
+              isLocked ? "opacity-75" : "hover:bg-[#FFF5E9]/70 dark:hover:bg-[#191B22]"
+            }`}
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 rounded-[7px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-[#3E2411]/75 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
@@ -56,14 +60,23 @@ export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({
             </div>
 
             <div className="pt-2.5 border-t-2 border-[#8B5A2B]/15 dark:border-[#232328] sm:pt-0 sm:border-t-0 flex items-center justify-end shrink-0 w-full sm:w-auto">
-              <PriceKeycapButton
-                label="Beli"
-                priceText={`${effectivePrice}`}
-                icon={RpgCoinIcon}
-                disabled={!canBuy1}
-                onClick={() => onBuyFood(food.id, food.name, 1, effectivePrice)}
-                className="w-full sm:w-auto"
-              />
+              {isLocked ? (
+                <ShopStatusStamp
+                  label={`Warung Lv.${reqLevel}`}
+                  icon={RpgLockIcon}
+                  tone="neutral"
+                  className="w-full sm:w-auto"
+                />
+              ) : (
+                <PriceKeycapButton
+                  label="Beli"
+                  priceText={`${effectivePrice}`}
+                  icon={RpgCoinIcon}
+                  disabled={!canBuy1}
+                  onClick={() => onBuyFood(food.id, food.name, 1, effectivePrice)}
+                  className="w-full sm:w-auto"
+                />
+              )}
             </div>
           </div>
         );

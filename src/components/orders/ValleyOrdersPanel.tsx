@@ -12,28 +12,9 @@ import { useValleyOrderStore } from "../../stores/valleyOrderStore";
 import {
   RpgCoinIcon,
   RpgDiamondIcon,
-  RpgFishIcon,
-  RpgPickaxeIcon,
   RpgQuestScrollIcon,
-  RpgSkilletIcon,
-  RpgSproutIcon,
 } from "../ui/JuroRpgIcons";
-import type { ValleyOrderRequirement } from "../../data/valleyOrdersCatalog";
-
-const ActivityIcon: React.FC<{ activity: ValleyOrderRequirement["activityLabel"] }> = ({
-  activity,
-}) => {
-  switch (activity) {
-    case "Kebun":
-      return <RpgSproutIcon size={13} className="shrink-0" />;
-    case "Memancing":
-      return <RpgFishIcon size={13} className="shrink-0" />;
-    case "Menambang":
-      return <RpgPickaxeIcon size={13} className="shrink-0" />;
-    case "Memasak":
-      return <RpgSkilletIcon size={13} className="shrink-0" />;
-  }
-};
+import { GameItemSvg } from "../items/GameItemSvg";
 
 export interface ValleyOrdersPanelProps {
   onOrderCompleted?: () => void;
@@ -181,7 +162,13 @@ export const ValleyOrdersPanel: React.FC<ValleyOrdersPanelProps> = ({
                     className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <ActivityIcon activity={requirement.activityLabel} />
+                      <div className="w-7 h-7 rounded-[5px] bg-[#EFE9DC] border border-[#3E2411]/70 flex items-center justify-center shrink-0">
+                        <GameItemSvg
+                          kind={requirement.kind}
+                          itemId={requirement.itemId}
+                          size={20}
+                        />
+                      </div>
                       <span
                         className={`font-sans text-xs font-semibold ${
                           fulfilled
@@ -200,22 +187,17 @@ export const ValleyOrdersPanel: React.FC<ValleyOrdersPanelProps> = ({
               </div>
 
               {/* Ticket Footer Action (hidden cleanly in readOnly mode when incomplete) */}
-              {(order.completed || !readOnly) && (
+              {(order.completed || (!readOnly && evalRes.canComplete)) && (
                 <div className="mt-2.5 pt-2 border-t border-charcoal/15 dark:border-[#232328] flex items-center justify-end">
                   {order.completed ? (
-                    <span className="animate-ui-stamp inline-flex items-center px-2 py-0.5 rounded-[4px] border-2 border-[#3E2411]/40 bg-[#EAE0CC] font-sans text-[11px] font-bold uppercase text-[#3E2411] dark:text-neutral-300 select-none">
+                    <span className="ui-plaque-done animate-ui-stamp inline-flex items-center px-2.5 py-1 rounded-[5px] font-sans text-[11px] font-bold uppercase select-none">
                       Terkirim
                     </span>
                   ) : (
                     <button
                       type="button"
-                      disabled={!evalRes.canComplete}
                       onClick={() => handleFulfill(order.id)}
-                      className={`rpg-slot inline-flex items-center justify-center min-h-[34px] px-4 py-1 rounded-[6px] border-2 font-sans text-[11px] font-bold uppercase ${
-                        evalRes.canComplete
-                          ? "bg-juro-orange hover:bg-[#EA580C] text-white border-[#3E2411] shadow-[0_2px_0_#241409] cursor-pointer"
-                          : "bg-[#EAE0CC] dark:bg-[#09090B] text-neutral-500 border-[#8B5A2B]/30 cursor-not-allowed"
-                      }`}
+                      className="rpg-slot inline-flex items-center justify-center min-h-[34px] px-4 py-1 rounded-[6px] font-sans text-[11px] font-bold uppercase bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-[#3E2411] shadow-[0_2px_0_#241409] cursor-pointer"
                     >
                       Kirim
                     </button>

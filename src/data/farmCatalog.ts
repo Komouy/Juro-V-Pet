@@ -9,12 +9,60 @@ export type SeedId =
 export type CropMutation = "normal" | "dewy" | "moonlit" | "golden";
 
 export type SeedRarity = "Umum" | "Langka" | "Epik";
+export type FloraKioskLevel = 1 | 2 | 3 | 4;
+
+export const MAX_FLORA_LEVEL: FloraKioskLevel = 4;
+
+export interface FloraKioskTier {
+  level: FloraKioskLevel;
+  name: string;
+  coinCost: number;
+  requiredValleyPoints: number;
+  unlockSummary: string;
+  visualSummary: string;
+}
+
+export const FLORA_KIOSK_TIERS: FloraKioskTier[] = [
+  {
+    level: 1,
+    name: "Kios Perintis",
+    coinCost: 0,
+    requiredValleyPoints: 0,
+    unlockSummary: "Stroberi & Wortel",
+    visualSummary: "Meja kayu perintis dengan kanopi hijau sederhana untuk benih dasar.",
+  },
+  {
+    level: 2,
+    name: "Kios Tunas",
+    coinCost: 250,
+    requiredValleyPoints: 60,
+    unlockSummary: "Buka Labu",
+    visualSummary: "Kotak tanaman bunga di sisi meja dan sepasang lentera gantung hangat.",
+  },
+  {
+    level: 3,
+    name: "Kios Rindang",
+    coinCost: 600,
+    requiredValleyPoints: 160,
+    unlockSummary: "Buka Melon & Jamur",
+    visualSummary: "Rak toples benih belakang, lis meja kuningan, dan panji daun kanopi.",
+  },
+  {
+    level: 4,
+    name: "Kios Rumah Kaca",
+    coinCost: 1100,
+    requiredValleyPoints: 300,
+    unlockSummary: "Buka Bunga Bintang",
+    visualSummary: "Atap kaca kuningan mini, lencana Bunga Bintang berkilau, dan sulur bunga tiang.",
+  },
+];
 
 export interface SeedSpec {
   id: SeedId;
   name: string;
   cropName: string;
   rarity: SeedRarity;
+  requiredFloraLevel: FloraKioskLevel;
   seedPrice: number;
   sellPrice: number;
   growDurationMs: number;
@@ -82,6 +130,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     name: "Benih Stroberi",
     cropName: "Stroberi Lembah",
     rarity: "Umum",
+    requiredFloraLevel: 1,
     seedPrice: 12,
     sellPrice: 28,
     growDurationMs: 30_000, // 30 detik
@@ -100,6 +149,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     name: "Benih Wortel",
     cropName: "Wortel Jeli",
     rarity: "Umum",
+    requiredFloraLevel: 1,
     seedPrice: 18,
     sellPrice: 40,
     growDurationMs: 45_000, // 45 detik
@@ -118,6 +168,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     name: "Benih Labu",
     cropName: "Labu",
     rarity: "Langka",
+    requiredFloraLevel: 2,
     seedPrice: 35,
     sellPrice: 80,
     growDurationMs: 90_000, // 1.5 menit
@@ -136,6 +187,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     name: "Benih Melon",
     cropName: "Melon Kristal",
     rarity: "Langka",
+    requiredFloraLevel: 3,
     seedPrice: 50,
     sellPrice: 115,
     growDurationMs: 120_000, // 2 menit
@@ -154,6 +206,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     name: "Benih Jamur Pelangi",
     cropName: "Jamur Pelangi",
     rarity: "Epik",
+    requiredFloraLevel: 3,
     seedPrice: 85,
     sellPrice: 200,
     growDurationMs: 210_000, // 3.5 menit
@@ -172,6 +225,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     name: "Benih Bunga Bintang",
     cropName: "Bunga Bintang",
     rarity: "Epik",
+    requiredFloraLevel: 4,
     seedPrice: 120,
     sellPrice: 290,
     growDurationMs: 300_000, // 5 menit

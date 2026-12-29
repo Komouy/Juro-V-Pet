@@ -16,10 +16,12 @@ export interface CrystalInfo {
 
 export interface ShopFoodItem extends FoodItem {
   price: number;
+  requiredWarungLevel?: 1 | 2 | 3 | 4;
 }
 
 export interface ShopToyItem extends ToyItem {
   price: number;
+  requiredWarungLevel?: 1 | 2 | 3 | 4;
 }
 
 export interface PickaxeTier {
@@ -233,6 +235,7 @@ export interface JuroHat {
   name: string;
   illustrationId: string;
   price: number;
+  requiredWarungLevel?: 1 | 2 | 3 | 4;
   crystalCost?: {
     crystalId: CrystalId;
     amount: number;
@@ -263,6 +266,7 @@ export const HAT_CATALOG: JuroHat[] = [
     name: "Topi Pesta",
     illustrationId: "hat-party",
     price: 80,
+    requiredWarungLevel: 1,
     crystalCost: null,
   },
   {
@@ -270,6 +274,7 @@ export const HAT_CATALOG: JuroHat[] = [
     name: "Topi Jerami",
     illustrationId: "hat-straw",
     price: 120,
+    requiredWarungLevel: 2,
     crystalCost: null,
   },
   {
@@ -277,6 +282,7 @@ export const HAT_CATALOG: JuroHat[] = [
     name: "Topi Koki",
     illustrationId: "hat-chef",
     price: 160,
+    requiredWarungLevel: 3,
     crystalCost: null,
   },
   {
@@ -284,6 +290,7 @@ export const HAT_CATALOG: JuroHat[] = [
     name: "Topi Baling",
     illustrationId: "hat-propeller",
     price: 220,
+    requiredWarungLevel: 1,
     crystalCost: null,
   },
   {
@@ -291,6 +298,7 @@ export const HAT_CATALOG: JuroHat[] = [
     name: "Topi Pesulap",
     illustrationId: "hat-top",
     price: 280,
+    requiredWarungLevel: 4,
     crystalCost: null,
   },
 ];
@@ -369,6 +377,7 @@ export const SHOP_FOODS: ShopFoodItem[] = [
     energyGain: 5,
     xpReward: 15,
     price: 22,
+    requiredWarungLevel: 1,
   },
   {
     id: "biscuit",
@@ -379,6 +388,7 @@ export const SHOP_FOODS: ShopFoodItem[] = [
     energyGain: 8,
     xpReward: 18,
     price: 28,
+    requiredWarungLevel: 1,
   },
   {
     id: "orange-slice",
@@ -389,6 +399,7 @@ export const SHOP_FOODS: ShopFoodItem[] = [
     energyGain: 10,
     xpReward: 25,
     price: 40,
+    requiredWarungLevel: 2,
   },
   {
     id: "warm-milk",
@@ -399,6 +410,7 @@ export const SHOP_FOODS: ShopFoodItem[] = [
     energyGain: 18,
     xpReward: 30,
     price: 52,
+    requiredWarungLevel: 3,
   },
   {
     id: "melon-cubes",
@@ -409,6 +421,7 @@ export const SHOP_FOODS: ShopFoodItem[] = [
     energyGain: 15,
     xpReward: 38,
     price: 68,
+    requiredWarungLevel: 4,
   },
 ];
 
@@ -422,6 +435,7 @@ export const SHOP_TOYS: ShopToyItem[] = [
     energyCost: 3,
     xpReward: 20,
     price: 0,
+    requiredWarungLevel: 1,
   },
   {
     id: "bubble-blower",
@@ -432,6 +446,7 @@ export const SHOP_TOYS: ShopToyItem[] = [
     energyCost: 4,
     xpReward: 30,
     price: 130,
+    requiredWarungLevel: 1,
   },
   {
     id: "music-box",
@@ -442,6 +457,7 @@ export const SHOP_TOYS: ShopToyItem[] = [
     energyCost: 4,
     xpReward: 42,
     price: 240,
+    requiredWarungLevel: 3,
   },
 ];
 
@@ -523,6 +539,7 @@ export interface StatPotionItem {
   id: string;
   name: string;
   price: number;
+  requiredWarungLevel?: 1 | 2 | 3 | 4;
   liquidColor: string;
   highlightColor: string;
   shortEffect: string;
@@ -542,6 +559,7 @@ export const POTION_CATALOG: StatPotionItem[] = [
     id: "potion-sleep",
     name: "Ramuan Tidur",
     price: 240,
+    requiredWarungLevel: 1,
     liquidColor: "#6366F1",
     highlightColor: "#A5B4FC",
     shortEffect: "Energi +100",
@@ -551,6 +569,7 @@ export const POTION_CATALOG: StatPotionItem[] = [
     id: "potion-hunger",
     name: "Ramuan Kenyang",
     price: 220,
+    requiredWarungLevel: 2,
     liquidColor: "#F97316",
     highlightColor: "#FDBA74",
     shortEffect: "Lapar +100",
@@ -560,6 +579,7 @@ export const POTION_CATALOG: StatPotionItem[] = [
     id: "potion-affection",
     name: "Ramuan Kasih Sayang",
     price: 320,
+    requiredWarungLevel: 3,
     liquidColor: "#F43F5E",
     highlightColor: "#FDA4AF",
     shortEffect: "Sayang +50 · Bahagia +35",

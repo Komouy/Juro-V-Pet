@@ -46,8 +46,8 @@ export function fulfillFloraDailyRequest(
     };
   }
 
-  const req = getFloraDailyRequest(dateKey);
   const farmState = useFarmStore.getState();
+  const req = getFloraDailyRequest(dateKey, farmState.floraLevel ?? 1);
   const evalStock = evaluateFloraRequestStock(req, farmState.cropInventory);
   if (!evalStock.canFulfill) {
     return {

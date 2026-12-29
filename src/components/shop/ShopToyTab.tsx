@@ -1,5 +1,5 @@
 import React from "react";
-import { RpgBagIcon } from "../ui/JuroRpgIcons";
+import { RpgBagIcon, RpgLockIcon } from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { SHOP_TOYS } from "../../data/economyCatalog";
@@ -8,20 +8,34 @@ import { PriceKeycapButton, ShopStatusStamp } from "./ShopPrimitives";
 export interface ShopToyTabProps {
   coins: number;
   ownedToys: string[];
+  warungLevel?: number;
   onBuyToy: (toyId: string, name: string, price: number) => void;
 }
 
 /**
  * Toy showcase tab displaying permanent toys for Juro.
  */
-export const ShopToyTab: React.FC<ShopToyTabProps> = ({ coins, ownedToys, onBuyToy }) => (
+export const ShopToyTab: React.FC<ShopToyTabProps> = ({
+  coins,
+  ownedToys,
+  warungLevel = 1,
+  onBuyToy,
+}) => (
   <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
     {SHOP_TOYS.map((toy) => {
       const isOwned = ownedToys.includes(toy.id);
-      const canBuy = !isOwned && coins >= toy.price;
+      const reqLevel = toy.requiredWarungLevel ?? 1;
+      const isLocked = !isOwned && warungLevel < reqLevel;
+      const canBuy = !isOwned && !isLocked && coins >= toy.price;
 
       return (
-        <Card key={toy.id} shadowOffset="sm" className="ui-shelf-card p-4 flex flex-col justify-between gap-3 group">
+        <Card
+          key={toy.id}
+          shadowOffset="sm"
+          className={`ui-shelf-card p-4 flex flex-col justify-between gap-3 group ${
+            isLocked ? "opacity-75" : ""
+          }`}
+        >
           <div className="flex items-start gap-3">
             <div className="w-12 h-12 rounded-[7px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-[#3E2411]/75 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
               <ItemIllustration id={toy.id} size={34} />
@@ -45,6 +59,12 @@ export const ShopToyTab: React.FC<ShopToyTabProps> = ({ coins, ownedToys, onBuyT
 
             {isOwned ? (
               <ShopStatusStamp label="Dimiliki" tone="good" />
+            ) : isLocked ? (
+              <ShopStatusStamp
+                label={`Warung Lv.${reqLevel}`}
+                icon={RpgLockIcon}
+                tone="neutral"
+              />
             ) : (
               <PriceKeycapButton
                 label="Beli"

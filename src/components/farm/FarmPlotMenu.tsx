@@ -134,10 +134,10 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
             onClick={() => {
               if (unlockExtraPlot()) onClose();
             }}
-            className={`console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-[4px] border-2 border-charcoal font-sans text-[11px] font-bold uppercase ${
+            className={`console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-[5px] font-sans text-[11px] font-bold uppercase ${
               coins >= EXTRA_PLOT_UNLOCK_COST
-                ? "bg-juro-orange text-white shadow-[0_2px_0_#18181B] cursor-pointer"
-                : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-400 cursor-not-allowed"
+                ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                : "ui-plaque-muted cursor-not-allowed"
             }`}
           >
             <RpgLockIcon size={13} />

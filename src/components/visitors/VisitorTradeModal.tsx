@@ -14,6 +14,7 @@ import { useSocialRitualStore } from "../../stores/socialRitualStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useCookingStore } from "../../stores/cookingStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
+import { HelpHintPopover } from "../ui/HelpHintPopover";
 import {
   RpgCloseIcon,
   RpgCoinIcon,
@@ -154,13 +155,12 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
         </div>
 
         <div className="ui-parchment-well m-2 rounded-[10px] p-3.5 flex flex-col items-center gap-3">
-          <div className="animate-ui-bob">
-            <VisitorArt id={visitor.id} />
+          <div className="flex items-center gap-2">
+            <div className="animate-ui-bob">
+              <VisitorArt id={visitor.id} />
+            </div>
+            <HelpHintPopover label={`Catatan ${visitor.name}`} text={dailyDialogue} align="center" />
           </div>
-
-          <p className="w-full rounded-[8px] bg-[#FDFBF7] border-2 border-[#8B5A2B]/40 px-3 py-2 font-sans text-[11px] leading-snug text-[#4A2E16] text-center">
-            {dailyDialogue}
-          </p>
 
           {/* Retro Inventory Barter Row: Offer Slot -> Reward Slot */}
           <div className="w-full flex items-center justify-center gap-2">
@@ -235,12 +235,12 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
             type="button"
             disabled={!canTrade}
             onClick={handleTrade}
-            className={`rpg-slot w-full py-2.5 rounded-[8px] border-2 border-[#3E2411] font-sans text-xs font-bold uppercase ${
+            className={`rpg-slot w-full py-2.5 rounded-[8px] font-sans text-xs font-bold uppercase ${
               alreadyTraded
-                ? "animate-ui-stamp bg-[#EAE0CC] text-[#3E2411] border-[#3E2411]/55 cursor-default"
+                ? "ui-plaque-done animate-ui-stamp cursor-default"
                 : canTrade
-                ? "bg-juro-orange text-white shadow-[0_3px_0_#241409] cursor-pointer"
-                : "bg-[#EAE0CC]/70 text-neutral-500 border-[#8B5A2B]/35 cursor-not-allowed"
+                ? "bg-juro-orange text-white border-2 border-[#3E2411] shadow-[0_3px_0_#241409] cursor-pointer"
+                : "ui-plaque-muted cursor-not-allowed"
             }`}
           >
             {alreadyTraded ? "Sudah Ditukar" : "Tukar"}
