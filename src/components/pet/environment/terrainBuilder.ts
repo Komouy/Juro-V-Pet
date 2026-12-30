@@ -106,13 +106,13 @@ export function buildTerrainAndWater(
   const normAttr = terrainGeo.attributes.normal as THREE.BufferAttribute;
   const colorArray = new Float32Array(posAttr.count * 3);
 
-  const cMeadowBase = new THREE.Color(isSnowWorld ? "#eef4fa" : "#7ec254");
-  const cGrassPatch = new THREE.Color(isSnowWorld ? "#dbe6f2" : "#64ab3f");
-  const cGrassHillTop = new THREE.Color(isSnowWorld ? "#f8fafc" : "#95d462");
-  const cWoodlandRim = new THREE.Color(isSnowWorld ? "#cbd8e6" : "#5ca33b");
-  const cCliffEarth = new THREE.Color(isSnowWorld ? "#94a3b8" : "#a67543");
-  const cSandBank = new THREE.Color(isSnowWorld ? "#cbd5e1" : "#bfa473");
-  const cDeepBed = new THREE.Color("#3b799c");
+  const cMeadowBase = new THREE.Color(isSnowWorld ? "#eef4fa" : "#8cc472");
+  const cGrassPatch = new THREE.Color(isSnowWorld ? "#dbe6f2" : "#77b360");
+  const cGrassHillTop = new THREE.Color(isSnowWorld ? "#f8fafc" : "#a5d484");
+  const cWoodlandRim = new THREE.Color(isSnowWorld ? "#cbd8e6" : "#6da659");
+  const cCliffEarth = new THREE.Color(isSnowWorld ? "#94a3b8" : "#b38961");
+  const cSandBank = new THREE.Color(isSnowWorld ? "#cbd5e1" : "#d4c09a");
+  const cDeepBed = new THREE.Color("#568fa8");
   const cTemp = new THREE.Color();
 
   for (let i = 0; i < posAttr.count; i++) {
@@ -172,10 +172,10 @@ export function buildTerrainAndWater(
   const cliffPos = new Float32Array(cliffVertsCount * 3);
   const cliffColors = new Float32Array(cliffVertsCount * 3);
 
-  const cLipTurf = new THREE.Color(isSnowWorld ? "#dbe6f2" : "#63a341");
-  const cUpperEarth = new THREE.Color("#9e6e42");
-  const cMidEarth = new THREE.Color("#7f532f");
-  const cDeepEarth = new THREE.Color("#53341d");
+  const cLipTurf = new THREE.Color(isSnowWorld ? "#dbe6f2" : "#74ac5c");
+  const cUpperEarth = new THREE.Color("#aa8058");
+  const cMidEarth = new THREE.Color("#8d6745");
+  const cDeepEarth = new THREE.Color("#634831");
 
   for (let ia = 0; ia < radialSegments; ia++) {
     const theta = ringAngles[ia];
@@ -315,11 +315,11 @@ export function buildTerrainAndWater(
 
   const waterMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: "#ecfeff",
-      roughness: 0.08,
-      metalness: 0.05,
+      color: "#f0fdfa",
+      roughness: 0.12,
+      metalness: 0.04,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.25,
       depthWrite: false,
     })
   );
@@ -331,8 +331,8 @@ export function buildTerrainAndWater(
   // Build 3D Waterfall at southern-east island cliff edge
   const waterfall = buildWaterfall(ctx);
 
-  const lilyMat = trackMat(new THREE.MeshStandardMaterial({ color: "#73c956", roughness: 0.7 }));
-  const lotusMat = trackMat(new THREE.MeshStandardMaterial({ color: "#ff9ec2", roughness: 0.55 }));
+  const lilyMat = trackMat(new THREE.MeshStandardMaterial({ color: "#84c472", roughness: 0.78 }));
+  const lotusMat = trackMat(new THREE.MeshStandardMaterial({ color: "#f5a9c4", roughness: 0.62 }));
   const sharedLilyPadGeo = trackGeo(
     new THREE.CylinderGeometry(1.0, 1.0, 0.06, 12, 1, false, 0, Math.PI * 1.85)
   );
@@ -570,20 +570,21 @@ export function buildTerrainAndWater(
     const bodyPivot = new THREE.Group();
     koiGroup.add(bodyPivot);
 
-    const primaryMat = trackMat(
-      new THREE.MeshStandardMaterial({ color: bp.bodyColor, roughness: 0.32, metalness: 0.05 })
-    );
-    const finMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: bp.finColor,
-        roughness: 0.45,
-        transparent: true,
-        opacity: 0.88,
-      })
-    );
-    const spotMat = bp.spotColor
-      ? trackMat(new THREE.MeshStandardMaterial({ color: bp.spotColor, roughness: 0.36 }))
-      : null;
+    const primaryMat = ctx.getCachedStdMat(bp.bodyColor, 0.32, 0.05);
+    const finKey = `fin|${bp.finColor}`;
+    const finMat =
+      (ctx.rootGroup.userData._koiFinMats?.[finKey] as THREE.MeshStandardMaterial | undefined) ??
+      trackMat(
+        new THREE.MeshStandardMaterial({
+          color: bp.finColor,
+          roughness: 0.45,
+          transparent: true,
+          opacity: 0.88,
+        })
+      );
+    if (!ctx.rootGroup.userData._koiFinMats) ctx.rootGroup.userData._koiFinMats = {};
+    ctx.rootGroup.userData._koiFinMats[finKey] = finMat;
+    const spotMat = bp.spotColor ? ctx.getCachedStdMat(bp.spotColor, 0.36, 0) : null;
 
     // Sculpted Koi Body (+Z is forward nose)
     const torso = new THREE.Mesh(koiBodyGeo, primaryMat);

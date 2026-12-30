@@ -24,6 +24,7 @@ export class AudioCore {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private bgmGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
 
   public initCtx(resume = false): AudioContext | null {
     if (!this.ctx && typeof window !== "undefined") {
@@ -71,8 +72,9 @@ export class AudioCore {
     const ctx = this.initCtx()!;
     if (!this.masterGain) {
       this.masterGain = ctx.createGain();
-      const enabled = this.isEnabled();
-      this.masterGain.gain.setValueAtTime(enabled ? 1.0 : 0.0, ctx.currentTime);
+      const s = useUIStore.getState();
+      const vol = s.soundEnabled ? Math.max(0, Math.min(1, s.masterVolume / 100)) : 0;
+      this.masterGain.gain.setValueAtTime(vol, ctx.currentTime);
       this.masterGain.connect(ctx.destination);
     }
     return this.masterGain;
@@ -82,21 +84,51 @@ export class AudioCore {
     const ctx = this.initCtx()!;
     if (!this.bgmGain) {
       this.bgmGain = ctx.createGain();
-      const enabled = this.isEnabled();
-      // Maintained at 0.75 per GEMINI.md audio balance standards
-      this.bgmGain.gain.setValueAtTime(enabled ? 0.75 : 0.0, ctx.currentTime);
+      const s = useUIStore.getState();
+      // Maintained at 0.75 baseline per GEMINI.md audio balance standards
+      const vol = s.soundEnabled ? 0.75 * Math.max(0, Math.min(1, s.bgmVolume / 100)) : 0;
+      this.bgmGain.gain.setValueAtTime(vol, ctx.currentTime);
       this.bgmGain.connect(this.getMasterGain());
     }
     return this.bgmGain;
   }
 
+  public getSfxGain(): GainNode {
+    const ctx = this.initCtx()!;
+    if (!this.sfxGain) {
+      this.sfxGain = ctx.createGain();
+      const s = useUIStore.getState();
+      const vol = s.soundEnabled ? Math.max(0, Math.min(1, s.sfxVolume / 100)) : 0;
+      this.sfxGain.gain.setValueAtTime(vol, ctx.currentTime);
+      this.sfxGain.connect(this.getMasterGain());
+    }
+    return this.sfxGain;
+  }
+
   public getSfxDestination(): AudioNode {
-    return this.getMasterGain();
+    return this.getSfxGain();
   }
 
   public setMasterEnabled(enabled: boolean): void {
-    if (this.ctx && this.masterGain) {
-      this.masterGain.gain.setValueAtTime(enabled ? 1.0 : 0.0, this.ctx.currentTime);
+    this.syncVolumes(enabled);
+  }
+
+  public syncVolumes(forceEnabled?: boolean): void {
+    if (!this.ctx) return;
+    const s = useUIStore.getState();
+    const enabled = forceEnabled ?? Boolean(s.soundEnabled);
+    const now = this.ctx.currentTime;
+    if (this.masterGain) {
+      const m = enabled ? Math.max(0, Math.min(1, s.masterVolume / 100)) : 0;
+      this.masterGain.gain.setValueAtTime(m, now);
+    }
+    if (this.bgmGain) {
+      const b = enabled ? 0.75 * Math.max(0, Math.min(1, s.bgmVolume / 100)) : 0;
+      this.bgmGain.gain.setValueAtTime(b, now);
+    }
+    if (this.sfxGain) {
+      const f = enabled ? Math.max(0, Math.min(1, s.sfxVolume / 100)) : 0;
+      this.sfxGain.gain.setValueAtTime(f, now);
     }
   }
 

@@ -107,7 +107,7 @@ export const VALLEY_ORDER_POOL: ValleyOrderTemplate[] = [
     title: "Santapan Hangat Senja",
     requirements: [
       { kind: "dish", itemId: "grilled-river-fish", qty: 1, label: "Ikan Bakar", activityLabel: "Memasak" },
-      { kind: "crop", itemId: "carrot", qty: 2, label: "Wortel Jeli", activityLabel: "Kebun" },
+      { kind: "crop", itemId: "carrot", qty: 2, label: "Wortel Lembah", activityLabel: "Kebun" },
     ],
     rewardCoins: 185,
     rewardDiamonds: 1,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { usePetStore } from "../../../stores/petStore";
+import { isPetFull, usePetStore } from "../../../stores/petStore";
 import { useGameStore } from "../../../stores/gameStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { useJournalStore } from "../../../stores/journalStore";
@@ -50,8 +50,13 @@ export function usePetItemDrag({
   setActiveTray,
   triggerInteractionSpeech,
 }: UsePetItemDragParams) {
-  const { feedWithItem, playWithItem, wakeUp, clean } = usePetStore();
-  const { addLog, consumeFood, consumeFish } = useGameStore();
+  const feedWithItem = usePetStore((s) => s.feedWithItem);
+  const playWithItem = usePetStore((s) => s.playWithItem);
+  const wakeUp = usePetStore((s) => s.wakeUp);
+  const clean = usePetStore((s) => s.clean);
+  const addLog = useGameStore((s) => s.addLog);
+  const consumeFood = useGameStore((s) => s.consumeFood);
+  const consumeFish = useGameStore((s) => s.consumeFish);
 
   const [dragVisual, setDragVisual] = useState<DragVisualState | null>(null);
   const [soapBadgePercent, setSoapBadgePercent] = useState(0);
@@ -85,6 +90,17 @@ export function usePetItemDrag({
 
   const triggerFeed = useCallback(
     (food: FoodItem) => {
+      const pet = usePetStore.getState();
+      if (isPetFull(pet.hunger)) {
+        pet.triggerFullBellyReaction();
+        useFloatingFeedbackStore.getState().triggerFeedback({
+          text: "Perut Juro sudah penuh",
+          type: "hunger",
+          colorClass: "bg-[#FFF7ED] text-amber-800 dark:bg-[#29170C] dark:text-amber-300",
+          iconType: "food",
+        });
+        return;
+      }
       if (!consumeFood(food.id)) return;
       wakeCooldownUntilRef.current = Date.now() + 120_000;
       isHeadingToBedRef.current = false;
@@ -102,6 +118,14 @@ export function usePetItemDrag({
         colorClass: "bg-[#F0F9FF] text-sky-700 dark:bg-[#082F49] dark:text-sky-300",
         iconType: "xp",
       });
+      if (food.cleanlinessDelta && food.cleanlinessDelta < 0) {
+        useFloatingFeedbackStore.getState().triggerFeedback({
+          text: `${food.cleanlinessDelta} Bersih`,
+          type: "clean",
+          colorClass: "bg-[#FAF3E3] text-[#9A5B13] dark:bg-[#29170C] dark:text-amber-300",
+          iconType: "clean",
+        });
+      }
       addLog(
         "feed",
         `Memberikan ${food.name} kepada Juro. (+${food.hungerRestore} Lapar, +${food.xpReward} XP)`
@@ -112,16 +136,26 @@ export function usePetItemDrag({
         { hunger: food.hungerRestore, happiness: food.happinessGain },
         food.name
       );
-      setActiveTray("none");
       useJournalStore.getState().recordProgress("feed", 1);
       triggerJuroDailyRitual("feed");
       triggerInteractionSpeech("feed", { food });
     },
-    [consumeFood, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
+    [consumeFood, feedWithItem, addLog, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
   );
 
   const triggerFeedFish = useCallback(
     (fish: FishSpecies) => {
+      const pet = usePetStore.getState();
+      if (isPetFull(pet.hunger)) {
+        pet.triggerFullBellyReaction();
+        useFloatingFeedbackStore.getState().triggerFeedback({
+          text: "Perut Juro sudah penuh",
+          type: "hunger",
+          colorClass: "bg-[#FFF7ED] text-amber-800 dark:bg-[#29170C] dark:text-amber-300",
+          iconType: "food",
+        });
+        return;
+      }
       if (!consumeFish(fish.id)) return;
       wakeCooldownUntilRef.current = Date.now() + 120_000;
       isHeadingToBedRef.current = false;
@@ -163,12 +197,11 @@ export function usePetItemDrag({
       if (cg.activeRoomCode) {
         cg.syncCurrentState();
       }
-      setActiveTray("none");
       useJournalStore.getState().recordProgress("feed", 1);
       triggerJuroDailyRitual("feed");
       triggerInteractionSpeech("feed", { food: fishFood });
     },
-    [consumeFish, feedWithItem, addLog, setActiveTray, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
+    [consumeFish, feedWithItem, addLog, triggerInteractionSpeech, wakeCooldownUntilRef, isHeadingToBedRef]
   );
 
   const triggerPlay = useCallback(

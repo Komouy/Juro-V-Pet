@@ -118,7 +118,7 @@ describe("Caregiver Co-Parenting & Firebase Realtime Foundation", () => {
     await store.recordAction("feed", "Dhavi memberi Melon", { hunger: 40 }, "Melon");
 
     const gourmet = store.getCaregiverRelationship();
-    expect(gourmet.developmentTrait).toBe("Gourmet Jeli");
+    expect(gourmet.developmentTrait).toBe("Pecinta Pangsit");
     expect(gourmet.traitDescription).toContain("Dhavi");
 
     // Play 4 times -> now play is highest

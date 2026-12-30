@@ -128,8 +128,8 @@ export const createWardrobeSlice: GameSliceCreator<WardrobeSlice> = (set, get) =
         unlockedSkins: nextSkins,
         claimedEvolutionRewards: [...state.claimedEvolutionRewards, 2],
       });
-      get().addLog("interaction", "Mengklaim hadiah evolusi tahap 2: Warna Sakura Jeli dan 250 Koin.");
-      return { success: true, message: "Berhasil mengklaim Warna Sakura Jeli dan 250 Koin!" };
+      get().addLog("interaction", "Mengklaim hadiah evolusi tahap 2: Warna Sakura Lembut dan 250 Koin.");
+      return { success: true, message: "Berhasil mengklaim Warna Sakura Lembut dan 250 Koin!" };
     }
 
     if (stage === 3) {

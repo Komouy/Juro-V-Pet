@@ -50,7 +50,7 @@ export function onPlotHarvested(spec: SeedSpec, mutation: CropMutation): void {
   emitFeedback({
     text: `${spec.cropName}${mutLabel}`,
     type: "affection",
-    colorClass: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300",
+    colorClass: "bg-[#FAF3E3] text-[#1E5C38] dark:bg-emerald-950/90 dark:text-emerald-300",
     iconType: "food",
   });
   farmAudio.levelUp();

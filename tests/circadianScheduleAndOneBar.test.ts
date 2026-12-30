@@ -39,7 +39,7 @@ describe("1-Bar Expression Threshold & Real-Clock Circadian Schedule", () => {
     expect(usePetStore.getState().getMood()).toBe("content");
 
     const oneBarHunger = { ...twoBars, hunger: 25 };
-    expect(evaluatePersonalityState(oneBarHunger).expressionKey).toBe("sad");
+    expect(evaluatePersonalityState(oneBarHunger).expressionKey).toBe("hungry");
     expect(evaluateUrgentNeedSpeech(oneBarHunger)?.kind).toBe("hungry");
 
     usePetStore.setState(oneBarHunger);

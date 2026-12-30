@@ -8,7 +8,7 @@ import {
 import { type QuestTargetType } from "../data/journalQuests";
 import { registerCoinListener, useGameStore } from "./gameStore";
 import { usePetStore } from "./petStore";
-import { useCaregiverStore } from "./caregiverStore";
+import { getCaregiverBridge } from "../core/bridges/caregiverBridge";
 import { useFloatingFeedbackStore } from "./floatingFeedbackStore";
 import { useMilestoneStore } from "./milestoneStore";
 import { soundEffects } from "../engine/audio/soundEffects";
@@ -281,7 +281,7 @@ export const useJournalStore = create<JournalState>((set, get) => ({
     useGameStore
       .getState()
       .addLog("interaction", `Menyelesaikan misi harian: ${quest.title} (+${quest.rewardCoins} Koin).`);
-    useCaregiverStore.getState().recordAction(
+    getCaregiverBridge().recordAction(
       "interaction",
       `Menyelesaikan misi harian: ${quest.title} (+${quest.rewardCoins} Koin)`,
       { coins: quest.rewardCoins }
@@ -342,7 +342,7 @@ export const useJournalStore = create<JournalState>((set, get) => ({
         "interaction",
         `Menyelesaikan seluruh misi harian lembah! Bonus +${DAILY_ALL_CLEAR_REWARD_COINS} Koin ditambahkan.`
       );
-    useCaregiverStore.getState().recordAction(
+    getCaregiverBridge().recordAction(
       "interaction",
       `Menyelesaikan seluruh misi harian lembah! (+${DAILY_ALL_CLEAR_REWARD_COINS} Koin Bonus)`,
       { coins: DAILY_ALL_CLEAR_REWARD_COINS }

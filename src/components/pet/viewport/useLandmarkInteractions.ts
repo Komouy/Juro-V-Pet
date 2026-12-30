@@ -63,8 +63,10 @@ export function useLandmarkInteractions({
   onCancelCustomWalk,
 }: UseLandmarkInteractionsParams) {
   const navigate = useNavigate();
-  const { currentState, sleep, wakeUp } = usePetStore();
-  const { addLog } = useGameStore();
+  const currentState = usePetStore((s) => s.currentState);
+  const sleep = usePetStore((s) => s.sleep);
+  const wakeUp = usePetStore((s) => s.wakeUp);
+  const addLog = useGameStore((s) => s.addLog);
 
   const [isBenchMenuOpen, setIsBenchMenuOpen] = useState(false);
   const [isSittingOnBench, setIsSittingOnBench] = useState(false);

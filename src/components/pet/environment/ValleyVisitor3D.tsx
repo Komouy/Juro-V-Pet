@@ -26,6 +26,38 @@ export interface ValleyVisitor3DProps {
   onCloseVisitorMenu?: () => void;
 }
 
+interface SharedVisitorAssets {
+  pawGeo: THREE.SphereGeometry;
+  staffGeo: THREE.CylinderGeometry;
+  hitboxGeo: THREE.CylinderGeometry;
+  hitboxMat: THREE.MeshBasicMaterial;
+  eyeBlackMat: THREE.MeshBasicMaterial;
+  eyeShineMat: THREE.MeshBasicMaterial;
+  darkBrownMat: THREE.MeshStandardMaterial;
+  staffWoodMat: THREE.MeshStandardMaterial;
+  creamFurMat: THREE.MeshStandardMaterial;
+  foxOrangeMat: THREE.MeshStandardMaterial;
+}
+
+let _sharedVisitorAssets: SharedVisitorAssets | null = null;
+function getSharedVisitorAssets(): SharedVisitorAssets {
+  if (!_sharedVisitorAssets) {
+    _sharedVisitorAssets = {
+      pawGeo: new THREE.SphereGeometry(0.11, 10, 8),
+      staffGeo: new THREE.CylinderGeometry(0.032, 0.038, 1.44, 8),
+      hitboxGeo: new THREE.CylinderGeometry(0.95, 0.95, 1.9, 10),
+      hitboxMat: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+      eyeBlackMat: new THREE.MeshBasicMaterial({ color: "#18181B" }),
+      eyeShineMat: new THREE.MeshBasicMaterial({ color: "#FFFFFF" }),
+      darkBrownMat: new THREE.MeshStandardMaterial({ color: "#3B2314", roughness: 0.78 }),
+      staffWoodMat: new THREE.MeshStandardMaterial({ color: "#6B3F1D", roughness: 0.82 }),
+      creamFurMat: new THREE.MeshStandardMaterial({ color: "#FFF7EC", roughness: 0.78 }),
+      foxOrangeMat: new THREE.MeshStandardMaterial({ color: "#E66E24", roughness: 0.72 }),
+    };
+  }
+  return _sharedVisitorAssets;
+}
+
 const SingleVisitorMesh: React.FC<{
   visitor: VisitorSpec;
   isPaused?: boolean;
@@ -113,6 +145,7 @@ const SingleVisitorMesh: React.FC<{
     };
 
     const isLanternFox = visitor.id === "lantern-fox";
+    const va = getSharedVisitorAssets();
 
     return (
       <>
@@ -124,36 +157,27 @@ const SingleVisitorMesh: React.FC<{
           {/* Invisible comfortable click hitbox */}
           <mesh
             position={[0, 0.9, 0]}
+            geometry={va.hitboxGeo}
+            material={va.hitboxMat}
             onPointerDown={handlePointerDown}
             onClick={handleClick}
             onPointerOver={handleOver}
             onPointerOut={handleOut}
-          >
-            <cylinderGeometry args={[0.95, 0.95, 1.9, 10]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-          </mesh>
+          />
 
         {visitor.id === "lantern-fox" ? (
           <group raycast={NOOP_RAYCAST}>
             {/* Tiny Dark Paws resting cleanly on the ground */}
-            <mesh position={[-0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[0.11, 10, 8]} />
-              <meshStandardMaterial color="#3B2314" roughness={0.78} />
-            </mesh>
-            <mesh position={[0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[0.11, 10, 8]} />
-              <meshStandardMaterial color="#3B2314" roughness={0.78} />
-            </mesh>
+            <mesh position={[-0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
+            <mesh position={[0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
 
             {/* Plump Cozy Fox Body */}
-            <mesh position={[0, 0.44, 0]} scale={[1.02, 1.12, 0.96]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.44, 0]} scale={[1.02, 1.12, 0.96]} material={va.foxOrangeMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.37, 16, 12]} />
-              <meshStandardMaterial color="#E66E24" roughness={0.72} />
             </mesh>
             {/* Soft Cream Belly */}
-            <mesh position={[0, 0.4, 0.25]} scale={[0.78, 0.94, 0.5]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.4, 0.25]} scale={[0.78, 0.94, 0.5]} material={va.creamFurMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.27, 12, 10]} />
-              <meshStandardMaterial color="#FFF7EC" roughness={0.78} />
             </mesh>
 
             {/* Cozy Maroon Scarf & Hanging Tail */}
@@ -192,21 +216,17 @@ const SingleVisitorMesh: React.FC<{
               </mesh>
 
               {/* Big Glossy Eyes with Catchlights */}
-              <mesh position={[-0.145, 0.04, 0.31]} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.052, 10, 8]} />
-                <meshBasicMaterial color="#18181B" />
               </mesh>
-              <mesh position={[-0.13, 0.058, 0.352]} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.13, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.017, 6, 6]} />
-                <meshBasicMaterial color="#FFFFFF" />
               </mesh>
-              <mesh position={[0.145, 0.04, 0.31]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.052, 10, 8]} />
-                <meshBasicMaterial color="#18181B" />
               </mesh>
-              <mesh position={[0.16, 0.058, 0.352]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.16, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.017, 6, 6]} />
-                <meshBasicMaterial color="#FFFFFF" />
               </mesh>
 
               {/* Sculpted Ears with Cream Inner & Dark Tips */}
@@ -254,13 +274,9 @@ const SingleVisitorMesh: React.FC<{
 
             {/* Wooden Staff & Hanging Glowing Paper Lampion */}
             <group position={[0.46, 0.0, 0.22]}>
-              <mesh position={[0, 0.72, 0]} raycast={NOOP_RAYCAST}>
-                <cylinderGeometry args={[0.032, 0.038, 1.44, 8]} />
-                <meshStandardMaterial color="#6B3F1D" roughness={0.82} />
-              </mesh>
-              <mesh position={[0.16, 1.38, 0]} rotation={[0, 0, Math.PI / 2]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0, 0.72, 0]} geometry={va.staffGeo} material={va.staffWoodMat} raycast={NOOP_RAYCAST} />
+              <mesh position={[0.16, 1.38, 0]} rotation={[0, 0, Math.PI / 2]} material={va.staffWoodMat} raycast={NOOP_RAYCAST}>
                 <cylinderGeometry args={[0.026, 0.026, 0.36, 8]} />
-                <meshStandardMaterial color="#6B3F1D" roughness={0.82} />
               </mesh>
               <group ref={lanternRef} position={[0.3, 1.12, 0]}>
                 <mesh position={[0, 0.19, 0]} raycast={NOOP_RAYCAST}>
@@ -287,14 +303,8 @@ const SingleVisitorMesh: React.FC<{
         ) : (
           <group raycast={NOOP_RAYCAST}>
             {/* Dark Leather Boots */}
-            <mesh position={[-0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[0.11, 10, 8]} />
-              <meshStandardMaterial color="#3B2314" roughness={0.82} />
-            </mesh>
-            <mesh position={[0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[0.11, 10, 8]} />
-              <meshStandardMaterial color="#3B2314" roughness={0.82} />
-            </mesh>
+            <mesh position={[-0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
+            <mesh position={[0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
 
             {/* Layered Teal-Indigo Winter Cloak */}
             <mesh position={[0, 0.54, 0]} raycast={NOOP_RAYCAST}>
@@ -347,21 +357,17 @@ const SingleVisitorMesh: React.FC<{
                 <meshBasicMaterial color="#F7A8B8" transparent opacity={0.65} />
               </mesh>
               {/* Glossy Eyes with Catchlights */}
-              <mesh position={[-0.105, 0.025, 0.255]} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.04, 8, 6]} />
-                <meshBasicMaterial color="#18181B" />
               </mesh>
-              <mesh position={[-0.092, 0.04, 0.29]} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.092, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.013, 6, 6]} />
-                <meshBasicMaterial color="#FFFFFF" />
               </mesh>
-              <mesh position={[0.105, 0.025, 0.255]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.04, 8, 6]} />
-                <meshBasicMaterial color="#18181B" />
               </mesh>
-              <mesh position={[0.118, 0.04, 0.29]} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.118, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.013, 6, 6]} />
-                <meshBasicMaterial color="#FFFFFF" />
               </mesh>
 
               {/* Wide-Brimmed Traveler Hat with Gold Band & Tilted Crown */}
@@ -405,10 +411,7 @@ const SingleVisitorMesh: React.FC<{
 
             {/* Wooden Walking Staff with Glowing Amber Orb */}
             <group position={[0.46, 0.0, 0.2]}>
-              <mesh position={[0, 0.72, 0]} raycast={NOOP_RAYCAST}>
-                <cylinderGeometry args={[0.032, 0.038, 1.44, 8]} />
-                <meshStandardMaterial color="#6B3F1D" roughness={0.82} />
-              </mesh>
+              <mesh position={[0, 0.72, 0]} geometry={va.staffGeo} material={va.staffWoodMat} raycast={NOOP_RAYCAST} />
               <mesh position={[0, 1.5, 0]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.11, 12, 10]} />
                 <meshBasicMaterial color="#38BDF8" />

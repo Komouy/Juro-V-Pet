@@ -23,7 +23,7 @@ export const STARTER_QUESTS: StarterQuest[] = [
   {
     id: "quest_bath",
     title: "Kebersihan Diri: Mandi Sabun",
-    description: "Sabuni tubuh jeli Juro hingga berbusa lalu bilas dengan ember air.",
+    description: "Sabuni tubuh pangsit Juro hingga berbusa lalu bilas dengan shower.",
     rewardCoins: 15,
     rewardAffection: 10,
     targetType: "bath",

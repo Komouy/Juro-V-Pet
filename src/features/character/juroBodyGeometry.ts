@@ -36,7 +36,7 @@ export function buildJuroBodyGeometry({
   const cCenter = new THREE.Color(centerColor);
   const cMid = new THREE.Color(midColor);
   const cEdge = new THREE.Color(edgeColor);
-  const cCrease = new THREE.Color(edgeColor).multiplyScalar(0.84);
+  const cCrease = new THREE.Color(edgeColor).multiplyScalar(0.9);
   const tempColor = new THREE.Color();
 
   const isCatCreamCake = modelVariant === "cat-cream-cake";
@@ -108,9 +108,9 @@ export function buildJuroBodyGeometry({
         v.z += (v.z / r) * pleatDisplace;
       }
 
-      // Soft ambient shading in fold valleys so pleats stay crisp on mobile GPUs
+      // Soft ambient shading in fold valleys so pleats stay pillowy and smooth
       if (pleatWave < 0) {
-        creaseShade = (-pleatWave) * pleatEnv * 0.52;
+        creaseShade = (-pleatWave) * pleatEnv * 0.38;
       }
     } else if (!isCatCreamCake && (hasHat || modelVariant === "pirate-captain") && v.y > 0.52) {
       // Gently flatten upper dome so hats/bandanas sit flush without clipping
@@ -129,7 +129,7 @@ export function buildJuroBodyGeometry({
     const topTint = THREE.MathUtils.clamp((v.y - 0.45) / 0.45, 0, 1);
 
     const t = THREE.MathUtils.clamp(
-      smoothRadial * 0.72 + bottomTint * 0.38 + topTint * 0.48,
+      smoothRadial * 0.64 + bottomTint * 0.30 + topTint * 0.40,
       0,
       1
     );

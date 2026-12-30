@@ -29,7 +29,7 @@ export const Button: React.FC<ButtonProps> = ({
   onClick,
   ...props
 }) => {
-  const { soundEnabled } = useUIStore();
+  const soundEnabled = useUIStore((s) => s.soundEnabled);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (disabled || loading) return;
@@ -40,22 +40,22 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const sizeStyles = {
-    sm: "px-3 py-1.5 text-[11px] gap-1.5 min-h-[38px]",
-    md: "px-4 py-2 text-xs gap-2 min-h-[42px]",
-    lg: "px-5 py-2.5 text-xs sm:text-sm gap-2.5 min-h-[46px]",
+    sm: "px-2.5 py-1.5 text-[11px] gap-1.5 min-h-[34px]",
+    md: "px-3.5 py-2 text-xs gap-1.5 min-h-[38px]",
+    lg: "px-4.5 py-2.5 text-xs sm:text-sm gap-2 min-h-[42px]",
   };
 
   const variantStyles = {
     primary:
-      "bg-charcoal text-[#FDFBF7] border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_3px_0_#000000] hover:bg-[#27272A] active:shadow-[0_1px_0_#000000] dark:bg-[#FDFBF7] dark:text-charcoal dark:border-[#232328] dark:shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#000000] dark:hover:bg-[#EFE9DC]",
+      "bg-[#3B2314] text-[#FAF3E3] border-[#241409] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),0_3px_0_#1A0E06] hover:bg-[#4F311D] active:shadow-none dark:bg-[#EFE8DC] dark:text-[#2D1A0E] dark:border-[#3A3028]",
     secondary:
-      "bg-[#FDFBF7] text-charcoal border-charcoal shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#18181B] hover:bg-[#F4EFE6] active:shadow-[0_1px_0_#18181B] dark:bg-[#121216] dark:text-[#F4F4F5] dark:border-[#232328] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_3px_0_#000000] dark:hover:bg-[#272A35]",
+      "bg-[#FAF3E3] text-[#2D1A0E] border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] hover:bg-[#F2E5CB] active:shadow-none dark:bg-[#1C1917] dark:text-[#EFE8DC] dark:border-[#4A3628]",
     accent:
-      "bg-juro-orange text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#18181B] hover:bg-[#EA580C] active:shadow-[0_1px_0_#18181B] dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#000000]",
+      "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.32),0_3px_0_#241409] hover:bg-[#D85E10] active:shadow-none",
     ghost:
-      "bg-transparent text-charcoal border-transparent shadow-none hover:bg-[#EFE9DC]/80 hover:border-charcoal/25 dark:text-neutral-200 dark:hover:bg-[#121216] dark:hover:border-[#232328]",
+      "bg-transparent text-[#2D1A0E] border-transparent shadow-none hover:bg-[#E8DCC4] hover:border-[#3B2314]/45 dark:text-neutral-200 dark:hover:bg-[#1C1917]",
     danger:
-      "bg-rose-600 text-white border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#18181B] hover:bg-rose-700 active:shadow-[0_1px_0_#18181B] dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_3px_0_#000000]",
+      "bg-[#C83E43] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.26),0_3px_0_#241409] hover:bg-[#B23338] active:shadow-none",
   };
 
   return (
@@ -63,11 +63,11 @@ export const Button: React.FC<ButtonProps> = ({
       onClick={handleClick}
       disabled={disabled || loading}
       className={`
-        group console-btn-bevel relative inline-flex items-center justify-center rounded-[6px] border-2
+        group console-btn-bevel relative inline-flex items-center justify-center rounded-[7px] border-2
         font-sans font-bold uppercase tracking-wide
-        cursor-pointer select-none hover:-translate-y-[1px]
+        cursor-pointer select-none
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange focus-visible:ring-offset-1
-        disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0
+        disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0 disabled:shadow-none
         ${sizeStyles[size]}
         ${variantStyles[variant]}
         ${className}

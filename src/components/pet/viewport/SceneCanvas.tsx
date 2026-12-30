@@ -401,7 +401,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
       alpha: false,
       powerPreference: (graphicsProfile.tier === "high" ? "default" : "low-power") as WebGLPowerPreference,
       toneMapping: THREE.ACESFilmicToneMapping,
-      toneMappingExposure: 0.88,
+      toneMappingExposure: 0.96,
       stencil: false,
       depth: true,
     }),
@@ -548,7 +548,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         <directionalLight
           ref={fillLightRef}
           position={FILL_LIGHT_POS}
-          color="#9ec8ff"
+          color="#dcebff"
           intensity={activePalette.fillIntensity}
         />
 

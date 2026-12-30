@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
 import { HelpHintPopover } from "../components/ui/HelpHintPopover";
 import { ProgressBar } from "../components/ui/ProgressBar";
+import { useShallow } from "zustand/react/shallow";
 import { usePetStore } from "../stores/petStore";
 import { useGameStore } from "../stores/gameStore";
 import {
@@ -23,7 +24,7 @@ const StageEmblem: React.FC<{ stage: 1 | 2 | 3; unlocked: boolean }> = ({
   const fillLight = unlocked ? "#FDBA74" : "#D1D5DB";
 
   return (
-    <div className="w-12 h-12 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">
+    <div className="w-12 h-12 rounded-[8px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.65),0_2px_0_#241409] flex items-center justify-center shrink-0">
       <svg
         width="28"
         height="28"
@@ -76,13 +77,22 @@ const StageEmblem: React.FC<{ stage: 1 | 2 | 3; unlocked: boolean }> = ({
 
 export const EvolutionPage: React.FC = () => {
   const navigate = useNavigate();
-  const {
-    name,
-    level,
-    xp,
-    xpToNextLevel,
-  } = usePetStore();
-  const { claimedEvolutionRewards, claimEvolutionReward, activeSkin, activeHat } = useGameStore();
+  const { name, level, xp, xpToNextLevel } = usePetStore(
+    useShallow((s) => ({
+      name: s.name,
+      level: s.level,
+      xp: s.xp,
+      xpToNextLevel: s.xpToNextLevel,
+    }))
+  );
+  const { claimedEvolutionRewards, claimEvolutionReward, activeSkin, activeHat } = useGameStore(
+    useShallow((s) => ({
+      claimedEvolutionRewards: s.claimedEvolutionRewards,
+      claimEvolutionReward: s.claimEvolutionReward,
+      activeSkin: s.activeSkin,
+      activeHat: s.activeHat,
+    }))
+  );
 
   const xpPercent = Math.min(100, Math.round((xp / xpToNextLevel) * 100));
 
@@ -98,7 +108,7 @@ export const EvolutionPage: React.FC = () => {
     {
       num: 1 as const,
       levelRange: "Lv. 1 – 4",
-      stageName: "Tetes Jeli",
+      stageName: "Pangsit Mungil",
       current: level >= 1 && level < 5,
       completed: level >= 5,
       perks: [
@@ -111,7 +121,7 @@ export const EvolutionPage: React.FC = () => {
     {
       num: 2 as const,
       levelRange: "Lv. 5 – 9",
-      stageName: "Slime Memantul",
+      stageName: "Pangsit Kenyal",
       current: level >= 5 && level < 10,
       completed: level >= 10,
       perks: [],
@@ -121,7 +131,7 @@ export const EvolutionPage: React.FC = () => {
         canClaim: level >= 5 && !claimedEvolutionRewards.includes(2),
         items: [
           {
-            label: "Warna Sakura Jeli",
+            label: "Warna Sakura Lembut",
             detail: "Palet merah muda lembut",
             previewType: "skin" as const,
           },
@@ -170,7 +180,7 @@ export const EvolutionPage: React.FC = () => {
       {/* Wooden Header */}
       <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
         <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
-          <span className="w-8 h-8 rounded-[7px] bg-[#5B3618] border-2 border-[#3E2411] flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-[7px] bg-[#5C3A21] border-2 border-[#2A180B] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center shrink-0">
             <RpgEvolutionIcon size={18} />
           </span>
           <span>Evolusi</span>
@@ -182,7 +192,7 @@ export const EvolutionPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
+            className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali"
           >
@@ -287,7 +297,7 @@ export const EvolutionPage: React.FC = () => {
                       />
                     </div>
 
-                    <div className="space-y-1.5 rounded-[4px] bg-[#EFE9DC]/70 dark:bg-[#09090B]/80 border border-charcoal/20 dark:border-[#232328] p-2">
+                    <div className="space-y-1.5 rounded-[7px] bg-[#EFE4CE] dark:bg-[#09090B]/80 border-2 border-[#3B2314]/80 dark:border-[#232328] p-2">
                       {stage.reward.items.map((item) => (
                         <div key={item.label} className="flex items-center justify-between gap-2 text-xs">
                           <div className="flex items-center gap-2 min-w-0">
@@ -330,7 +340,7 @@ export const EvolutionPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleClaim(stage.reward!.stageNum)}
-                        className="rpg-slot w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[6px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-[#3E2411] shadow-[0_2px_0_#241409] font-sans text-xs font-bold uppercase cursor-pointer"
+                        className="rpg-slot w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#E86A17] hover:bg-[#D45B0E] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-xs font-bold uppercase cursor-pointer"
                       >
                         <RpgGiftIcon size={14} />
                         <span>Klaim Hadiah</span>

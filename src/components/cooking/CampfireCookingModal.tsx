@@ -351,7 +351,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
 
   const content = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-2.5 sm:p-4 bg-black/60 select-none"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-2.5 sm:p-4 bg-[#1A1008]/60 select-none"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -365,27 +365,27 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
         aria-label="Api Unggun"
         data-testid="campfire-modal"
         data-cooking-phase={simView?.phase ?? "menu"}
-        className="ui-wood-shell w-full max-w-md max-h-[88vh] flex flex-col rounded-[16px] overflow-hidden animate-scale-up"
+        className="ui-wood-shell w-full max-w-md max-h-[88vh] flex flex-col rounded-[12px] overflow-hidden animate-scale-up"
       >
         {/* Wooden Hearth Header */}
-        <div className="ui-wood-header px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 rounded-[7px] bg-[#5B3618] border-2 border-[#3E2411] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-[7px] bg-[#4A2A12] border-2 border-[#3B2314] shadow-inner flex items-center justify-center shrink-0">
               <RpgFoodIcon size={18} />
             </span>
-            <h2 className="font-sans text-sm font-bold uppercase text-[#FFFBEB] truncate">
+            <h2 className="font-sans text-sm font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
               Api Unggun
             </h2>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#3E2411] border-2 border-[#D97706] font-mono-hud text-xs font-bold tabular-nums text-[#FEF3C7]">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-[#3B2314] border-2 border-[#D98B2B] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold tabular-nums text-[#FEF3C7]">
               <RpgCoinIcon size={13} />
               <span>{coins}</span>
             </span>
             <button
               type="button"
               onClick={handleClose}
-              className="rpg-slot w-8 h-8 rounded-[7px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] dark:text-white cursor-pointer"
+              className="rpg-slot w-8 h-8 rounded-[7px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2D1A0E] hover:text-[#E86A17] dark:text-white cursor-pointer"
               aria-label="Tutup"
             >
               <RpgCloseIcon size={14} />
@@ -393,14 +393,14 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
           </div>
         </div>
 
-        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] overflow-hidden">
+        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 rounded-[9px] overflow-hidden">
 
         {/* Interactive Multi-Stage Campfire Cooking View — minimal, animation-first */}
         {activeRecipe && simView && activeHeatSpec ? (
-          <div className="p-3.5 sm:p-4 flex flex-col items-center gap-3 bg-[#F5EFE2] dark:bg-[#16161B] overflow-y-auto">
+          <div className="p-3.5 sm:p-4 flex flex-col items-center gap-3 bg-[#FAF3E3] dark:bg-[#161412] overflow-y-auto">
             {/* Compact header: recipe name + cancel */}
             <div className="w-full flex items-center justify-between gap-2 text-xs font-bold">
-              <span className="text-charcoal dark:text-white truncate">{activeRecipe.name}</span>
+              <span className="text-[#2D1A0E] dark:text-white truncate">{activeRecipe.name}</span>
               <div className="flex items-center gap-2 shrink-0">
                 {simView.phase !== "done" && (
                   <button
@@ -409,7 +409,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       soundEffects.playDismiss();
                       clearActiveMinigame();
                     }}
-                    className="px-2 py-0.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border border-charcoal/40 text-[10px] font-bold uppercase text-charcoal dark:text-neutral-200 hover:border-charcoal cursor-pointer"
+                    className="px-2.5 py-1 rounded-[6px] bg-[#EFE4CE] dark:bg-[#1C1917] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] text-[10px] font-bold uppercase text-[#2D1A0E] dark:text-neutral-200 hover:border-[#E86A17] hover:text-[#B84D0D] cursor-pointer transition-colors"
                   >
                     Batal
                   </button>
@@ -438,11 +438,11 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       aria-valuemax={100}
                       aria-valuenow={Math.round(simView.doneness * 100)}
                       data-testid="cooking-doneness-meter"
-                      className="w-full h-2.5 rounded-[4px] bg-[#E5DEC9] dark:bg-[#09090B] border-2 border-charcoal overflow-hidden"
+                      className="w-full h-3 rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border-2 border-[#3B2314] overflow-hidden"
                     >
                       <div
                         style={{ transform: `scaleX(${simView.doneness})` }}
-                        className="h-full w-full origin-left bg-emerald-500"
+                        className="h-full w-full origin-left bg-[#267347]"
                       />
                     </div>
 
@@ -455,12 +455,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       data-testid="cooking-heat-meter"
                       data-in-ideal={simView.inIdealZone ? "true" : "false"}
                       data-scorching={simView.isScorching ? "true" : "false"}
-                      className="relative w-full h-6 rounded-[6px] bg-[#2D1A0E] border-2 border-charcoal overflow-hidden"
+                      className="relative w-full h-6 rounded-[6px] bg-[#2D1A0E] border-2 border-[#3B2314] overflow-hidden"
                     >
                         {/* Ideal Ember Band */}
                         <div
                           aria-hidden="true"
-                          className="absolute top-0 bottom-0 bg-emerald-400/80 border-x-2 border-emerald-700"
+                          className="absolute top-0 bottom-0 bg-[#3EB874]/85 border-x-2 border-[#1B5736]"
                           style={{
                             left: `${activeHeatSpec.idealMin}%`,
                             width: `${activeHeatSpec.idealMax - activeHeatSpec.idealMin}%`,
@@ -469,7 +469,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                         {/* Scorch Danger Tail */}
                         <div
                           aria-hidden="true"
-                          className="absolute top-0 bottom-0 right-0 bg-rose-600/65"
+                          className="absolute top-0 bottom-0 right-0 bg-[#C83E43]/70"
                           style={{
                             left: `${activeHeatSpec.scorchThreshold}%`,
                           }}
@@ -477,7 +477,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                         {/* Live Heat Indicator (clamped inside track so needle never clips) */}
                         <div
                           aria-hidden="true"
-                          className="absolute top-0 bottom-0 w-2 -translate-x-1/2 bg-[#FDFBF7] border border-charcoal z-10"
+                          className="absolute top-0 bottom-0 w-2 -translate-x-1/2 bg-[#FAF3E3] border-x border-[#2D1A0E] z-10"
                           style={{ left: `clamp(4px, ${simView.heat}%, calc(100% - 4px))` }}
                         />
                       </div>
@@ -515,12 +515,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           fanPointerIdRef.current = null;
                         }
                       }}
-                      className={`rpg-slot select-none w-full py-2.5 rounded-[6px] text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-sans text-sm font-bold uppercase cursor-pointer touch-none transition-colors ${
+                      className={`rpg-slot select-none w-full py-2.5 rounded-[7px] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] font-sans text-sm font-bold uppercase cursor-pointer touch-none transition-colors ${
                         simView.inIdealZone
-                          ? "bg-emerald-600"
+                          ? "bg-[#267347]"
                           : simView.isScorching
-                          ? "bg-rose-600"
-                          : "bg-juro-orange"
+                          ? "bg-[#C83E43]"
+                          : "bg-[#E86A17]"
                       }`}
                     >
                       Tahan Kipas Api
@@ -535,12 +535,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       {Array.from({ length: simView.totalFlips }).map((_, idx) => (
                         <span
                           key={idx}
-                          className={`w-2.5 h-2.5 rounded-[2px] border border-charcoal ${
+                          className={`w-2.5 h-2.5 rounded-[2px] border-2 border-[#3B2314] ${
                             idx < simView.flipCount
-                              ? "bg-emerald-500"
+                              ? "bg-[#267347]"
                               : idx === simView.flipCount
-                              ? "bg-juro-orange"
-                              : "bg-[#E5DEC9] dark:bg-[#09090B]"
+                              ? "bg-[#E86A17]"
+                              : "bg-[#E2D4B8] dark:bg-[#141210]"
                           }`}
                         />
                       ))}
@@ -554,12 +554,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       aria-valuenow={Math.round(simView.flipCursor)}
                       data-testid="cooking-flip-meter"
                       data-flip-zone={flipZoneQuality}
-                      className="relative w-full h-8 rounded-[6px] bg-[#2D1A0E] border-2 border-charcoal overflow-hidden"
+                      className="relative w-full h-8 rounded-[6px] bg-[#2D1A0E] border-2 border-[#3B2314] overflow-hidden"
                     >
                       {/* Good Band */}
                       <div
                         aria-hidden="true"
-                        className="absolute top-0 bottom-0 bg-amber-400/55"
+                        className="absolute top-0 bottom-0 bg-[#E8B143]/60"
                         style={{
                           left: `${FLIP_GOOD_MIN}%`,
                           width: `${FLIP_GOOD_MAX - FLIP_GOOD_MIN}%`,
@@ -568,7 +568,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       {/* Perfect Center Band */}
                       <div
                         aria-hidden="true"
-                        className="absolute top-0 bottom-0 bg-emerald-400/90 border-x-2 border-emerald-700"
+                        className="absolute top-0 bottom-0 bg-[#3EB874]/90 border-x-2 border-[#1B5736]"
                         style={{
                           left: `${FLIP_PERFECT_MIN}%`,
                           width: `${FLIP_PERFECT_MAX - FLIP_PERFECT_MIN}%`,
@@ -577,7 +577,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       {/* Moving Skillet Timing Needle (clamped inside track) */}
                       <div
                         aria-hidden="true"
-                        className="absolute top-0 bottom-0 w-2 -translate-x-1/2 bg-[#FDFBF7] border border-charcoal z-10"
+                        className="absolute top-0 bottom-0 w-2 -translate-x-1/2 bg-[#FAF3E3] border-x border-[#2D1A0E] z-10"
                         style={{ left: `clamp(4px, ${simView.flipCursor}%, calc(100% - 4px))` }}
                       />
                     </div>
@@ -597,12 +597,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           handleFlipAction();
                         }
                       }}
-                      className={`rpg-slot select-none touch-none w-full py-2.5 rounded-[6px] text-white border-2 border-charcoal shadow-[0_3px_0_#18181B] font-sans text-sm font-bold uppercase cursor-pointer transition-colors ${
+                      className={`rpg-slot select-none touch-none w-full py-2.5 rounded-[7px] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] font-sans text-sm font-bold uppercase cursor-pointer transition-colors ${
                         flipInPerfect
-                          ? "bg-emerald-600"
+                          ? "bg-[#267347]"
                           : flipInGood
-                          ? "bg-amber-600"
-                          : "bg-juro-orange"
+                          ? "bg-[#C78328]"
+                          : "bg-[#E86A17]"
                       }`}
                     >
                       {flipInPerfect ? "Balik Sekarang!" : "Balik Wajan"}
@@ -621,51 +621,51 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       <span
                         className={`font-sans text-base font-extrabold uppercase ${
                           simView.outcome.grade === "istimewa"
-                            ? "text-emerald-700 dark:text-emerald-400"
+                            ? "text-[#1E5C38] dark:text-emerald-400"
                             : simView.outcome.grade === "lezat"
-                            ? "text-juro-orange"
-                            : "text-charcoal dark:text-white"
+                            ? "text-[#D85E10]"
+                            : "text-[#2D1A0E] dark:text-white"
                         }`}
                       >
                         {simView.outcome.gradeLabel}
                       </span>
-                      <span className="text-neutral-400" aria-hidden="true">
+                      <span className="text-[#8C7055]" aria-hidden="true">
                         ·
                       </span>
-                      <span className="font-mono-hud text-sm font-bold tabular-nums text-charcoal dark:text-neutral-200">
+                      <span className="font-mono-hud text-sm font-bold tabular-nums text-[#2D1A0E] dark:text-neutral-200">
                         Skor {simView.outcome.score}
                       </span>
                     </div>
 
                     {/* Clean unboxed rewards summary */}
-                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 font-mono-hud text-xs font-bold tabular-nums text-neutral-700 dark:text-neutral-300">
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 font-mono-hud text-xs font-bold tabular-nums text-[#4F3520] dark:text-neutral-300">
                       <span>+{1 + simView.outcome.extraPortions} Porsi</span>
                       {simView.outcome.bonusCoins > 0 && (
                         <>
-                          <span className="text-neutral-400" aria-hidden="true">
+                          <span className="text-[#8C7055]" aria-hidden="true">
                             ·
                           </span>
-                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                          <span className="inline-flex items-center gap-1 text-[#A6651A] dark:text-amber-400">
                             <RpgCoinIcon size={13} />+{simView.outcome.bonusCoins}
                           </span>
                         </>
                       )}
                       {simView.outcome.bonusXp > 0 && (
                         <>
-                          <span className="text-neutral-400" aria-hidden="true">
+                          <span className="text-[#8C7055]" aria-hidden="true">
                             ·
                           </span>
-                          <span className="text-emerald-700 dark:text-emerald-400">
+                          <span className="text-[#1E5C38] dark:text-emerald-400">
                             +{simView.outcome.bonusXp} XP
                           </span>
                         </>
                       )}
                       {simView.outcome.diamondBonus && (
                         <>
-                          <span className="text-neutral-400" aria-hidden="true">
+                          <span className="text-[#8C7055]" aria-hidden="true">
                             ·
                           </span>
-                          <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400">
+                          <span className="inline-flex items-center gap-1 text-[#2473A8] dark:text-sky-400">
                             <DiamondGemSvg size={14} /> +1 Berlian
                           </span>
                         </>
@@ -682,10 +682,10 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           setFedResultDish(true);
                         }
                       }}
-                      className={`rpg-slot py-2 px-2 rounded-[6px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                      className={`rpg-slot py-2 px-2 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
                         fedResultDish || (cookedInventory[activeRecipe.id] ?? 0) < 1
                           ? "ui-plaque-muted cursor-not-allowed"
-                          : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                          : "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
                       }`}
                     >
                       {fedResultDish ? "Diberikan" : "Sajikan"}
@@ -694,9 +694,9 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       type="button"
                       disabled={!canCook(activeRecipe.id)}
                       onClick={() => startMinigame(activeRecipe.id)}
-                      className={`rpg-slot inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[6px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                      className={`rpg-slot inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
                         canCook(activeRecipe.id)
-                          ? "bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                          ? "bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] cursor-pointer"
                           : "ui-plaque-muted cursor-not-allowed"
                       }`}
                     >
@@ -706,7 +706,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                     <button
                       type="button"
                       onClick={clearActiveMinigame}
-                      className="rpg-slot py-2 px-2 rounded-[6px] bg-[#EFE9DC] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                      className="rpg-slot py-2 px-2 rounded-[7px] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] font-sans text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
                     >
                       Resep
                     </button>
@@ -718,17 +718,17 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
         ) : (
           <>
             {/* Navigation Tabs */}
-            <div className="px-3.5 py-2 border-b-2 border-[#8B5A2B]/25 dark:border-neutral-800 grid grid-cols-2 gap-2 bg-[#EAE0CC]/70 dark:bg-[#121216]">
+            <div className="px-3 py-2 border-b-2 border-[#3B2314]/25 dark:border-[#4A3628] grid grid-cols-2 gap-2 bg-[#E8DCC4] dark:bg-[#141210]">
               <button
                 type="button"
                 onClick={() => {
                   soundEffects.playTab();
                   setTab("cook");
                 }}
-                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
+                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer transition-colors ${
                   tab === "cook"
-                    ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409]"
-                    : "bg-[#FDFBF7] dark:bg-[#1C1C22] text-[#5C3D23] dark:text-neutral-200 border-[#8B5A2B]/40"
+                    ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409]"
+                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/45 hover:border-[#3B2314]"
                 }`}
               >
                 Masak
@@ -739,17 +739,17 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   soundEffects.playTab();
                   setTab("dishes");
                 }}
-                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer ${
+                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer transition-colors ${
                   tab === "dishes"
-                    ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409]"
-                    : "bg-[#FDFBF7] dark:bg-[#1C1C22] text-[#5C3D23] dark:text-neutral-200 border-[#8B5A2B]/40"
+                    ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409]"
+                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/45 hover:border-[#3B2314]"
                 }`}
               >
                 Hidangan{ownedDishes.length > 0 ? ` (${ownedDishes.length})` : ""}
               </button>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5">
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
               {tab === "cook" ? (
                 RECIPE_CATALOG.map((recipe) => {
                   const ready = canCook(recipe.id);
@@ -758,27 +758,27 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   return (
                     <div
                       key={recipe.id}
-                      className="ui-shelf-card p-2.5 rounded-[8px] bg-[#FDFBF7] dark:bg-[#1A1A20] border-2 border-[#8B5A2B]/65 dark:border-[#2C2C34] shadow-[0_2px_0_#3E2411] flex items-center gap-3 group"
+                      className="ui-shelf-card p-2.5 rounded-[8px] bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center gap-2.5 group"
                     >
-                      <div className="w-11 h-11 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-[7px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/80 flex items-center justify-center shrink-0">
                         <DishIllustration id={recipe.id} size={32} />
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-baseline gap-1.5 min-w-0">
-                          <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">
+                          <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
                             {recipe.name}
                           </h3>
                           {ownedQty > 0 && (
-                            <span className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
+                            <span className="font-mono-hud text-[11px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
                               ×{ownedQty}
                             </span>
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold">
-                          <span className="text-amber-700 dark:text-amber-400">
+                          <span className="text-[#A6651A] dark:text-amber-400">
                             {heatSpec.label}
                           </span>
-                          <span className="text-neutral-400" aria-hidden="true">
+                          <span className="text-[#9C846B]" aria-hidden="true">
                             ·
                           </span>
                           {recipe.ingredients.map((ing) => {
@@ -795,8 +795,8 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                                 title={`Tersedia: ${have}`}
                                 className={
                                   ok
-                                    ? "text-charcoal dark:text-neutral-200"
-                                    : "text-neutral-400 dark:text-neutral-500"
+                                    ? "text-[#2D1A0E] dark:text-neutral-200"
+                                    : "text-[#9C846B] dark:text-neutral-500"
                                 }
                               >
                                 {ing.label} ×{ing.qty}
@@ -810,9 +810,9 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                         type="button"
                         disabled={!ready}
                         onClick={() => startMinigame(recipe.id)}
-                        className={`rpg-slot shrink-0 px-3 py-2 rounded-[6px] font-sans text-xs font-bold uppercase whitespace-nowrap ${
+                        className={`rpg-slot shrink-0 px-3 py-2 rounded-[7px] font-sans text-xs font-bold uppercase whitespace-nowrap ${
                           ready
-                            ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                            ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
                             : "ui-plaque-muted cursor-not-allowed"
                         }`}
                       >
@@ -822,7 +822,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   );
                 })
               ) : ownedDishes.length === 0 ? (
-                <div className="py-10 flex flex-col items-center gap-2 text-xs font-semibold text-neutral-500">
+                <div className="py-10 flex flex-col items-center gap-2 text-xs font-semibold text-[#6B4F37]">
                   <CampfireFlameSvg size={44} />
                   <span>Belum ada hidangan matang</span>
                 </div>
@@ -832,23 +832,23 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                   return (
                     <div
                       key={recipe.id}
-                      className="p-2.5 rounded-[8px] bg-[#F5EFE2] dark:bg-[#1A1A20] border-2 border-charcoal/80 dark:border-[#2C2C34] flex items-center gap-2.5"
+                      className="ui-shelf-card p-2.5 rounded-[8px] bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center gap-2.5"
                     >
-                      <div className="w-11 h-11 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal/60 flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-[7px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/80 flex items-center justify-center shrink-0">
                         <DishIllustration id={recipe.id} size={32} />
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-baseline gap-1.5">
-                          <h3 className="text-sm font-bold text-charcoal dark:text-white truncate">
+                          <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
                             {recipe.name}
                           </h3>
                           {qty > 1 && (
-                            <span className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
+                            <span className="font-mono-hud text-[11px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
                               ×{qty}
                             </span>
                           )}
                         </div>
-                        <p className="font-mono-hud text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">
+                        <p className="font-mono-hud text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400">
                           +{recipe.hungerRestore} Kenyang · +{recipe.happinessRestore} Bahagia
                         </p>
                       </div>
@@ -856,14 +856,14 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                         <button
                           type="button"
                           onClick={() => feedDishToJuro(recipe.id)}
-                          className="rpg-slot h-8 px-2.5 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+                          className="rpg-slot h-8 px-2.5 rounded-[7px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                         >
                           Makan
                         </button>
                         <button
                           type="button"
                           onClick={() => sellDish(recipe.id, 1)}
-                          className="rpg-slot h-8 px-2.5 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
+                          className="rpg-slot h-8 px-2.5 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                         >
                           <RpgCoinIcon size={14} />
                           <span>{recipe.sellPrice}</span>

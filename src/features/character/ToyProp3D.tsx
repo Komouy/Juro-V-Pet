@@ -212,7 +212,132 @@ export const ToyProp3D: React.FC<ToyProp3DProps> = React.memo(
       );
     }
 
-    // 3. Radio Nostalgia (Retro Chiptune Radio Player)
+    // 3. Gasing Kayu Pelangi (Colorful Spinning Top)
+    if (toyId === "spin-top") {
+      return (
+        <group scale={1.18}>
+          {/* Wooden Top Handle Stem */}
+          <mesh position={[0, 0.16, 0]}>
+            <cylinderGeometry args={[0.024, 0.032, 0.14, 12]} />
+            <meshStandardMaterial color="#D97706" roughness={0.45} />
+          </mesh>
+          {/* Red Upper Crown Disc */}
+          <mesh position={[0, 0.075, 0]}>
+            <cylinderGeometry args={[0.155, 0.175, 0.048, 20]} />
+            <meshStandardMaterial color="#EF4444" roughness={0.25} metalness={0.08} />
+          </mesh>
+          {/* Bright Yellow Mid Stripe */}
+          <mesh position={[0, 0.03, 0]}>
+            <cylinderGeometry args={[0.175, 0.15, 0.048, 20]} />
+            <meshStandardMaterial color="#FACC15" roughness={0.25} metalness={0.08} />
+          </mesh>
+          {/* Sky-Blue Lower Taper */}
+          <mesh position={[0, -0.025, 0]}>
+            <cylinderGeometry args={[0.148, 0.075, 0.07, 20]} />
+            <meshStandardMaterial color="#38BDF8" roughness={0.25} metalness={0.08} />
+          </mesh>
+          {/* Metal Spinning Pivot Tip */}
+          <mesh position={[0, -0.09, 0]} rotation={[Math.PI, 0, 0]}>
+            <coneGeometry args={[0.07, 0.08, 16]} />
+            <meshStandardMaterial color="#94A3B8" roughness={0.22} metalness={0.65} />
+          </mesh>
+        </group>
+      );
+    }
+
+    // 4. Boneka Bebek Empuk (Soft Plush Duck Toy)
+    if (toyId === "plush-duck") {
+      return (
+        <group rotation={[0, -0.35, 0]} scale={1.18}>
+          {/* Plump Plush Body */}
+          <mesh position={[0, -0.03, 0]} scale={[1.12, 0.92, 1.28]}>
+            <sphereGeometry args={[0.14, 18, 14]} />
+            <meshStandardMaterial color="#FACC15" roughness={0.82} />
+          </mesh>
+          {/* Round Head */}
+          <mesh position={[0, 0.13, 0.06]}>
+            <sphereGeometry args={[0.105, 16, 14]} />
+            <meshStandardMaterial color="#FDE047" roughness={0.8} />
+          </mesh>
+          {/* Soft Wings */}
+          <mesh position={[-0.14, -0.02, 0]} rotation={[0, 0, 0.25]} scale={[0.45, 0.72, 0.95]}>
+            <sphereGeometry args={[0.085, 12, 10]} />
+            <meshStandardMaterial color="#EAB308" roughness={0.82} />
+          </mesh>
+          <mesh position={[0.14, -0.02, 0]} rotation={[0, 0, -0.25]} scale={[0.45, 0.72, 0.95]}>
+            <sphereGeometry args={[0.085, 12, 10]} />
+            <meshStandardMaterial color="#EAB308" roughness={0.82} />
+          </mesh>
+          {/* Cute Orange Beak */}
+          <mesh position={[0, 0.115, 0.165]} scale={[1.25, 0.65, 1.1]}>
+            <sphereGeometry args={[0.042, 12, 10]} />
+            <meshStandardMaterial color="#F97316" roughness={0.45} />
+          </mesh>
+          {/* Button Eyes */}
+          <mesh position={[-0.046, 0.155, 0.145]}>
+            <sphereGeometry args={[0.016, 8, 8]} />
+            <meshStandardMaterial color="#18181B" roughness={0.2} />
+          </mesh>
+          <mesh position={[0.046, 0.155, 0.145]}>
+            <sphereGeometry args={[0.016, 8, 8]} />
+            <meshStandardMaterial color="#18181B" roughness={0.2} />
+          </mesh>
+          {/* Rosy Plush Cheeks */}
+          <mesh position={[-0.068, 0.12, 0.132]}>
+            <sphereGeometry args={[0.018, 8, 8]} />
+            <meshBasicMaterial color="#FB7185" transparent opacity={0.65} />
+          </mesh>
+          <mesh position={[0.068, 0.12, 0.132]}>
+            <sphereGeometry args={[0.018, 8, 8]} />
+            <meshBasicMaterial color="#FB7185" transparent opacity={0.65} />
+          </mesh>
+        </group>
+      );
+    }
+
+    // 5. Papan Luncur Mini (Retro Wooden Skateboard)
+    if (toyId === "mini-skateboard") {
+      return (
+        <group scale={1.15}>
+          {/* Main Maple Wood Deck */}
+          <mesh position={[0, 0.04, 0]}>
+            <boxGeometry args={[0.56, 0.045, 0.98]} />
+            <meshStandardMaterial color="#D97706" roughness={0.48} />
+          </mesh>
+          {/* Nose & Tail Kicks */}
+          <mesh position={[0, 0.072, 0.54]} rotation={[-0.36, 0, 0]}>
+            <boxGeometry args={[0.52, 0.042, 0.19]} />
+            <meshStandardMaterial color="#EA580C" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.072, -0.54]} rotation={[0.36, 0, 0]}>
+            <boxGeometry args={[0.52, 0.042, 0.19]} />
+            <meshStandardMaterial color="#EA580C" roughness={0.45} />
+          </mesh>
+          {/* Center Grip Stripe */}
+          <mesh position={[0, 0.065, 0]}>
+            <boxGeometry args={[0.2, 0.008, 0.84]} />
+            <meshStandardMaterial color="#FEF08A" roughness={0.6} />
+          </mesh>
+          {/* Metal Axles & 4 Red Urethane Wheels */}
+          {([-0.34, 0.34] as const).map((zPos, axleIdx) => (
+            <group key={axleIdx} position={[0, -0.02, zPos]}>
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.02, 0.02, 0.54, 10]} />
+                <meshStandardMaterial color="#94A3B8" roughness={0.28} metalness={0.65} />
+              </mesh>
+              {([-0.26, 0.26] as const).map((xPos, wIdx) => (
+                <mesh key={wIdx} position={[xPos, -0.015, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.062, 0.062, 0.07, 14]} />
+                  <meshStandardMaterial color="#EF4444" roughness={0.24} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+        </group>
+      );
+    }
+
+    // 6. Radio Nostalgia (Retro Chiptune Radio Player)
     return (
       <group rotation={[0, -0.3, 0]} scale={1.15}>
         {/* Radio Emerald Body */}

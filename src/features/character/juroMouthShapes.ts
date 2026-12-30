@@ -32,30 +32,37 @@ export function createMouthShapes(): JuroMouthShapes {
   tongueShape.lineTo(0, -tw);
   tongueShape.closePath();
 
+  // Cute soft pleading open mouth (rounded bean arch aligned with normal smile baseline)
   const hungryMouthShape = new THREE.Shape();
-  hungryMouthShape.absellipse(0, -0.04, 0.056, 0.072, 0, Math.PI * 2, false, 0);
+  const hw = 0.058;
+  hungryMouthShape.moveTo(-hw, -0.022);
+  hungryMouthShape.quadraticCurveTo(-hw * 1.05, 0.016, 0, 0.018);
+  hungryMouthShape.quadraticCurveTo(hw * 1.05, 0.016, hw, -0.022);
+  hungryMouthShape.quadraticCurveTo(hw * 0.65, -0.036, 0, -0.036);
+  hungryMouthShape.quadraticCurveTo(-hw * 0.65, -0.036, -hw, -0.022);
+  hungryMouthShape.closePath();
 
   const poutMouthShape = new THREE.Shape();
-  const pw = 0.105;
-  poutMouthShape.moveTo(-pw, -0.065);
-  poutMouthShape.quadraticCurveTo(0, -0.025, pw, -0.065);
-  poutMouthShape.quadraticCurveTo(pw * 0.9, -0.08, 0, -0.05);
-  poutMouthShape.quadraticCurveTo(-pw * 0.9, -0.08, -pw, -0.065);
+  const pw = 0.095;
+  poutMouthShape.moveTo(-pw, -0.016);
+  poutMouthShape.quadraticCurveTo(0, 0.026, pw, -0.016);
+  poutMouthShape.quadraticCurveTo(pw * 0.9, -0.03, 0, 0.002);
+  poutMouthShape.quadraticCurveTo(-pw * 0.9, -0.03, -pw, -0.016);
 
   const flatMouthShape = new THREE.Shape();
-  const fw = 0.085;
-  flatMouthShape.moveTo(-fw, -0.048);
-  flatMouthShape.lineTo(fw, -0.048);
-  flatMouthShape.lineTo(fw, -0.07);
-  flatMouthShape.lineTo(-fw, -0.07);
+  const fw = 0.08;
+  flatMouthShape.moveTo(-fw, 0.002);
+  flatMouthShape.lineTo(fw, 0.002);
+  flatMouthShape.lineTo(fw, -0.018);
+  flatMouthShape.lineTo(-fw, -0.018);
 
   const sleepyMouthShape = new THREE.Shape();
-  const sw = 0.056;
+  const sw = 0.054;
   const sh = 0.02;
-  sleepyMouthShape.moveTo(-sw, -0.052);
-  sleepyMouthShape.quadraticCurveTo(0, -0.056, sw, -0.052);
-  sleepyMouthShape.quadraticCurveTo(sw * 0.9, -0.052 - sh, 0, -0.052 - sh * 0.85);
-  sleepyMouthShape.quadraticCurveTo(-sw * 0.9, -0.052 - sh, -sw, -0.052);
+  sleepyMouthShape.moveTo(-sw, -0.002);
+  sleepyMouthShape.quadraticCurveTo(0, -0.006, sw, -0.002);
+  sleepyMouthShape.quadraticCurveTo(sw * 0.9, -0.002 - sh, 0, -0.002 - sh * 0.85);
+  sleepyMouthShape.quadraticCurveTo(-sw * 0.9, -0.002 - sh, -sw, -0.002);
 
   return {
     mouthShape,
@@ -65,4 +72,17 @@ export function createMouthShapes(): JuroMouthShapes {
     flatMouthShape,
     sleepyMouthShape,
   };
+}
+
+let _sharedMouthShapes: JuroMouthShapes | null = null;
+
+/**
+ * Returns a single shared JuroMouthShapes instance reused across JuroModel
+ * and EvolutionJuroPreview to avoid duplicate Three.js Shape allocations.
+ */
+export function getSharedMouthShapes(): JuroMouthShapes {
+  if (!_sharedMouthShapes) {
+    _sharedMouthShapes = createMouthShapes();
+  }
+  return _sharedMouthShapes;
 }

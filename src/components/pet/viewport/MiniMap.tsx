@@ -87,7 +87,7 @@ export interface MiniMapProps {
 const MINI_PX = 144;
 const EXPANDED_PX = 320;
 const BASE_RES = 72;
-const MIN_POLL_MS = 50;
+const MIN_POLL_MS = 100;
 const MOVE_THRESHOLD_SQ = 0.12 * 0.12;
 const YAW_THRESHOLD = 0.04;
 const COLLAPSE_ANIM_MS = 180;

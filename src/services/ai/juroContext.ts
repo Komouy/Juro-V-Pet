@@ -13,6 +13,7 @@ import {
   JURO_FISHING_PIER_POS,
 } from "../../engine/world/worldLandmarks";
 import { isSnowSeasonDate } from "../../types/ui";
+import { evaluatePersonalityState } from "../../domain/cognition/personalityEngine";
 
 export interface PetChatContext {
   name: string;
@@ -178,43 +179,34 @@ export function computePetExpression(context: {
     return "sangat mengantuk (mata sayu terkantuk-kantuk karena sudah jam 9 malam lewat, menguap lembut)";
   }
 
-  const candidateNeeds: { type: string; val: number }[] = [
+  const evalState = evaluatePersonalityState(
     {
-      type: "lapar (meneteskan air liur, perut keroncongan butuh makanan)",
-      val: context.hunger,
+      hunger: context.hunger,
+      energy: context.energy,
+      cleanliness: context.cleanliness,
+      happiness: context.happiness,
+      affection: context.affection,
     },
-    {
-      type: "lelah / mengantuk (mata sayu, ingin rebahan santai)",
-      val: context.energy,
-    },
-    {
-      type: "kotor (tubuh jeli kusam berdebu, ingin dimandikan)",
-      val: context.cleanliness,
-    },
-    {
-      type: "cemberut / ngambek (pipi menggembung, butuh perhatian dan elusan)",
-      val: context.affection,
-    },
-    {
-      type: "bosan (menghela napas, ingin diajak main)",
-      val: context.happiness,
-    },
-  ];
-  candidateNeeds.sort((a, b) => a.val - b.val);
+    { isSleeping: context.isSleeping, isDizzy: context.isDizzy }
+  );
 
-  if (Math.round(candidateNeeds[0].val) <= 25) {
-    return candidateNeeds[0].type;
+  switch (evalState.mood) {
+    case "hungry":
+      return "lapar (perut keroncongan, mata memohon butuh makanan)";
+    case "sleepy":
+      return "lelah / mengantuk (mata sayu, ingin rebahan santai)";
+    case "dirty":
+      return "kotor (kulit pangsit kusam berdebu, ingin dimandikan)";
+    case "angry":
+      return "cemberut / ngambek (pipi menggembung, butuh perhatian dan elusan)";
+    case "bored":
+      return "bosan (menghela napas, ingin diajak main)";
+    case "happy":
+    case "butterfly_joy":
+      return "sangat gembira dan berbunga-bunga (senyum lebar, tubuh pangsit berkilau)";
+    default:
+      return "ceria dan santai";
   }
-  if (
-    context.hunger >= 75 &&
-    context.energy >= 70 &&
-    context.cleanliness >= 70 &&
-    context.happiness >= 75 &&
-    context.affection >= 75
-  ) {
-    return "sangat gembira dan berbunga-bunga (senyum lebar, tubuh jeli berkilau)";
-  }
-  return "ceria dan santai";
 }
 
 export function computePetActivity(context: {

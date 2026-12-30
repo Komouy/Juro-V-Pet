@@ -67,14 +67,13 @@ const BibiFloraPortrait: React.FC = () => (
 
 const FloraKioskTierSvg: React.FC<{ level: FloraKioskLevel; active: boolean }> = ({
   level,
-  active,
 }) => (
   <svg
     viewBox="0 0 48 48"
     width={40}
     height={40}
     aria-hidden="true"
-    className={`shrink-0 ${active ? "animate-ui-bob" : ""}`}
+    className="shrink-0"
   >
     {/* Lv.4 brass-and-glass greenhouse skylight ridge & Bunga Bintang crest */}
     {level >= 4 && (
@@ -281,7 +280,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       role="dialog"
       aria-modal="true"
       aria-label="Kios Benih Bibi Flora"
-      className="fixed inset-0 z-[120] flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-black/55 select-none animate-fade-in"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-[#1A1008]/60 select-none animate-fade-in"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={() => {
         soundEffects.playDismiss();
@@ -289,16 +288,16 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       }}
     >
       <div
-        className="ui-wood-shell w-full max-w-md rounded-[16px] flex flex-col max-h-[min(86dvh,calc(100dvh-2rem))] overflow-hidden animate-scale-up"
+        className="ui-wood-shell w-full max-w-md rounded-[12px] flex flex-col max-h-[min(86dvh,calc(100dvh-2rem))] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         <div aria-hidden="true" className="ui-awning-flora h-2.5 w-full shrink-0" />
-        <header className="ui-wood-header px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <header className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <h2 className="font-sans text-sm font-bold uppercase tracking-wide text-[#FFFBEB] leading-tight">
+            <h2 className="font-sans text-sm font-extrabold uppercase tracking-wide text-[#FFFBEB] leading-tight">
               Bibi Flora
             </h2>
-            <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-medium text-[#FDE68A] mt-0.5">
+            <div className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-[#FDE68A] mt-0.5">
               <RpgClockIcon size={12} />
               <span>Restok {formatCountdown(refreshMs)}</span>
             </div>
@@ -306,7 +305,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
 
           <div className="flex items-center gap-2 shrink-0">
             <span
-              className={`relative h-[34px] inline-flex items-center gap-1.5 px-3 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold leading-none transition-transform ${
+              className={`relative h-[34px] inline-flex items-center gap-1.5 px-3 rounded-[7px] bg-[#3B2314] dark:bg-[#141210] border-2 border-[#D98B2B] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold leading-none transition-transform ${
                 walletPulse ? "animate-wallet-pop text-[#FDE047]" : "text-[#FEF3C7]"
               }`}
             >
@@ -320,7 +319,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                 soundEffects.playDismiss();
                 onClose();
               }}
-              className="rpg-slot w-[34px] h-[34px] rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#121216] text-[#3E2411] dark:text-white shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center cursor-pointer"
+              className="rpg-slot w-[34px] h-[34px] rounded-[7px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FAF3E3] dark:bg-[#1C1917] text-[#2D1A0E] hover:text-[#E86A17] dark:text-white shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
               aria-label="Tutup kios benih"
             >
               <RpgCloseIcon size={15} />
@@ -328,38 +327,38 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
           </div>
         </header>
 
-        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] overflow-hidden">
+        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 rounded-[9px] overflow-hidden">
         {/* Daily Botanical Request Strip (Dialogue stored in ?) */}
-        <div className="px-3.5 py-2.5 border-b-2 border-[#8B5A2B]/25 bg-[#F7F1E3] space-y-2 shrink-0">
+        <div className="px-3 py-2.5 border-b-2 border-[#3B2314]/20 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <BibiFloraPortrait />
               <div className="min-w-0 flex items-center gap-1.5">
-                <span className="font-sans text-xs font-bold uppercase text-[#2D1A0E] truncate">
+                <span className="font-sans text-xs font-extrabold uppercase text-[#2D1A0E] dark:text-white truncate">
                   Permintaan Harian
                 </span>
                 <HelpHintPopover label="Catatan Bibi Flora" text={floraDialogue} />
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded-[5px] bg-[#3E2411] border-2 border-[#18181B] font-mono-hud text-[10px] font-bold uppercase text-[#FDE68A] shrink-0">
+            <span className="px-2 py-0.5 rounded-[5px] bg-[#3B2314] border-2 border-[#241409] font-mono-hud text-[10px] font-bold uppercase text-[#FDE68A] shrink-0">
               Kios Lv.{floraLevel}
             </span>
           </div>
-          <div className="ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#8B5A2B]/55 bg-[#FDFBF7] flex items-center justify-between gap-2">
+          <div className="ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#3B2314] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-[6px] border-2 border-[#3E2411] bg-[#EFE9DC] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-[6px] border-2 border-[#3B2314] bg-[#EFE4CE] dark:bg-[#141210] flex items-center justify-center shrink-0">
                 <CropIllustration seedId={floraRequest.seedId} variant="crop" size={24} />
               </div>
               <div className="min-w-0">
-                <div className="font-sans text-[11px] font-bold text-[#2D1A0E] truncate">
+                <div className="font-sans text-[11px] font-bold text-[#2D1A0E] dark:text-white truncate">
                   {floraRequest.cropName} ×{floraRequest.qty}
                 </div>
-                <div className="font-mono-hud text-[10px] font-medium text-[#5C3D23] flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
-                  <span className="inline-flex items-center gap-0.5 font-bold text-[#2D1A0E]">
+                <div className="font-mono-hud text-[10px] font-bold text-[#5C3D23] dark:text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
+                  <span className="inline-flex items-center gap-0.5 text-[#2D1A0E] dark:text-neutral-200">
                     <RpgCoinIcon size={11} />
                     <span>+{floraRequest.rewardCoins}</span>
                   </span>
-                  <span className="inline-flex items-center gap-0.5 font-bold text-juro-orange">
+                  <span className="inline-flex items-center gap-0.5 text-[#D85E10]">
                     <RpgQuestScrollIcon size={11} />
                     <span>+{floraRequest.rewardValleyPoints}P</span>
                   </span>
@@ -378,7 +377,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               <button
                 type="button"
                 onClick={handleFulfillFloraRequest}
-                className="rpg-slot shrink-0 px-2.5 py-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap bg-[#15803D] text-white border-2 border-[#14532D] shadow-[0_2px_0_#14532D] cursor-pointer"
+                className="rpg-slot shrink-0 px-2.5 py-1.5 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_0_#241409] cursor-pointer"
               >
                 Serahkan
               </button>
@@ -387,17 +386,17 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Equal-width Tab Switcher */}
-        <div className="px-3.5 py-2.5 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] bg-[#EAE0CC]/70 dark:bg-[#121216] grid grid-cols-3 gap-2 shrink-0">
+        <div className="px-3 py-2 border-b-2 border-[#3B2314]/25 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-3 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
               soundEffects.playClick();
               setActiveTab("seeds");
             }}
-            className={`rpg-slot py-2 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer ${
+            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors ${
               activeTab === "seeds"
-                ? "bg-[#15803D] text-white border-[#14532D] shadow-[0_2px_0_#14532D]"
-                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
+                ? "bg-[#267347] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409]"
+                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 hover:border-[#3B2314]"
             }`}
           >
             Benih
@@ -408,10 +407,10 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               soundEffects.playClick();
               setActiveTab("crops");
             }}
-            className={`rpg-slot py-2 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer ${
+            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors ${
               activeTab === "crops"
-                ? "bg-juro-orange text-white border-[#3E2411] shadow-[0_2px_0_#241409]"
-                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
+                ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409]"
+                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 hover:border-[#3B2314]"
             }`}
           >
             Panen
@@ -422,17 +421,17 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               soundEffects.playClick();
               setActiveTab("upgrade");
             }}
-            className={`rpg-slot py-2 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer ${
+            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors ${
               activeTab === "upgrade"
-                ? "bg-[#8B5A2B] text-white border-[#3E2411] shadow-[0_2px_0_#241409]"
-                : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328]"
+                ? "bg-[#7E4F2B] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_2px_0_#241409]"
+                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 hover:border-[#3B2314]"
             }`}
           >
             Renovasi
           </button>
         </div>
 
-        <div className="p-3 sm:p-3.5 overflow-y-auto space-y-2.5 flex-1">
+        <div className="p-3 overflow-y-auto space-y-2 flex-1">
           {activeTab === "seeds" ? (
             SEED_CATALOG.map((seed) => {
               const avail = stock[seed.id] ?? 0;
@@ -444,29 +443,29 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               return (
                 <div
                   key={seed.id}
-                  className={`ui-shelf-card px-3 py-2.5 rounded-[8px] border-2 border-[#8B5A2B]/65 dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#3E2411] flex items-center justify-between gap-3 group ${
+                  className={`ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center justify-between gap-3 group ${
                     isLocked ? "opacity-75" : ""
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className="w-11 h-11 rounded-[8px] border-2 border-charcoal/80 dark:border-[#232328] shrink-0 flex items-center justify-center"
+                      className="w-11 h-11 rounded-[7px] border-2 border-[#3B2314]/80 dark:border-[#4A3628] shrink-0 flex items-center justify-center"
                       style={{ backgroundColor: `${seed.cropColor}1F` }}
                     >
                       <CropIllustration seedId={seed.id} variant="seed" size={32} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-sans text-[13px] font-bold text-charcoal dark:text-white truncate leading-tight">
+                        <span className="font-sans text-[13px] font-bold text-[#2D1A0E] dark:text-white truncate leading-tight">
                           {shortName}
                         </span>
                         {owned > 0 && (
-                          <span className="font-mono-hud text-[11px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
+                          <span className="font-mono-hud text-[11px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
                             ×{owned}
                           </span>
                         )}
                       </div>
-                      <div className="font-mono-hud text-[11px] font-medium text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 mt-1 leading-none">
+                      <div className="font-mono-hud text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400 flex items-center gap-1.5 mt-0.5 leading-none">
                         <span>{formatReadableDuration(seed.growDurationMs)}</span>
                         {!isLocked && (
                           <>
@@ -485,7 +484,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                         soundEffects.playClick();
                         setActiveTab("upgrade");
                       }}
-                      className="ui-plaque-locked rpg-slot shrink-0 min-w-[78px] h-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-[6px] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                      className="ui-plaque-locked rpg-slot shrink-0 min-w-[78px] h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-[7px] font-sans text-[11px] font-bold uppercase cursor-pointer"
                     >
                       <RpgLockIcon size={12} />
                       <span>Lv.{seed.requiredFloraLevel}</span>
@@ -495,9 +494,9 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                       type="button"
                       disabled={!canBuy}
                       onClick={() => handleBuy(seed.id)}
-                      className={`rpg-slot shrink-0 min-w-[78px] h-[36px] inline-flex items-center justify-center gap-1.5 px-3 rounded-[6px] font-sans text-xs font-bold uppercase leading-none ${
+                      className={`rpg-slot shrink-0 min-w-[78px] h-[34px] inline-flex items-center justify-center gap-1.5 px-3 rounded-[7px] font-sans text-xs font-bold uppercase leading-none ${
                         canBuy
-                          ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                          ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
                           : "ui-plaque-muted cursor-not-allowed"
                       }`}
                     >
@@ -515,25 +514,25 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               );
             })
           ) : activeTab === "upgrade" ? (
-            <div className="space-y-2.5">
-              <div className="px-3 py-2.5 rounded-[8px] border-2 border-[#8B5A2B]/55 bg-[#EFE9DC] space-y-2">
+            <div className="space-y-2">
+              <div className="px-3 py-2.5 rounded-[8px] border-2 border-[#3B2314] bg-[#EFE4CE] dark:bg-[#141210] shadow-[inset_0_2px_0_rgba(255,255,255,0.55)] space-y-2">
                 <div className="flex items-center justify-between gap-2.5 text-[11px] font-bold">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-11 h-11 rounded-[7px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[0_2px_0_#241409] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-[7px] bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] flex items-center justify-center shrink-0">
                       <FloraKioskTierSvg level={floraLevel} active />
                     </div>
-                    <span className="font-sans uppercase text-[#2D1A0E] truncate">
+                    <span className="font-sans uppercase font-extrabold text-[#2D1A0E] dark:text-white truncate">
                       {floraEval.currentTier.name}
                     </span>
                   </div>
-                  <span className="font-mono-hud text-juro-orange shrink-0">
+                  <span className="font-mono-hud text-[#D85E10] shrink-0">
                     {valleyPoints} Poin Lembah
                   </span>
                 </div>
                 {floraEval.nextTier && (
-                  <div className="relative w-full h-2.5 rounded-[3px] bg-[#FDFBF7] border border-[#3E2411] overflow-hidden">
+                  <div className="relative w-full h-2.5 rounded-[4px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] overflow-hidden">
                     <div
-                      className="h-full bg-[#15803D] transition-all duration-300"
+                      className="h-full bg-[#267347] transition-all duration-300"
                       style={{ width: `${floraEval.pointsProgressPct}%` }}
                     />
                   </div>
@@ -547,27 +546,27 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                 return (
                   <div
                     key={tier.level}
-                    className={`px-3 py-2.5 rounded-[8px] border-2 flex items-center justify-between gap-2.5 ${
+                    className={`px-2.5 py-2 rounded-[8px] border-2 shadow-[0_2px_0_#241409] flex items-center justify-between gap-2.5 ${
                       isCurrent
-                        ? "bg-[#FFF5E9] border-juro-orange"
-                        : "bg-[#FDFBF7] border-[#8B5A2B]/55"
+                        ? "bg-[#FFF3DE] dark:bg-[#231E1A] border-[#E86A17]"
+                        : "bg-[#FFF9ED] dark:bg-[#1C1917] border-[#3B2314] dark:border-[#4A3628]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div className="w-11 h-11 rounded-[7px] bg-[#EFE9DC] border-2 border-[#3E2411]/70 flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-[7px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/80 flex items-center justify-center shrink-0">
                         <FloraKioskTierSvg level={tier.level} active={false} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono-hud text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] bg-[#EFE9DC] border border-[#3E2411]/35 text-[#2D1A0E] shrink-0">
+                          <span className="font-mono-hud text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/60 text-[#2D1A0E] dark:text-neutral-200 shrink-0">
                             Lv.{tier.level}
                           </span>
-                          <span className="font-sans text-xs font-bold text-[#2D1A0E] truncate">
+                          <span className="font-sans text-xs font-bold text-[#2D1A0E] dark:text-white truncate">
                             {tier.name}
                           </span>
                           <HelpHintPopover label={`Detail ${tier.name}`} text={tier.visualSummary} />
                         </div>
-                        <div className="font-mono-hud text-[10px] font-semibold text-[#5C3D23] mt-1">
+                        <div className="font-mono-hud text-[10px] font-semibold text-[#5C3D23] dark:text-neutral-400 mt-0.5">
                           {tier.unlockSummary}
                           {tier.level > 1 ? ` · ${tier.requiredValleyPoints}P` : ""}
                         </div>
@@ -575,11 +574,11 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                     </div>
 
                     {isCurrent ? (
-                      <span className="shrink-0 px-2.5 py-1 rounded-[5px] bg-[#FFF5E9] border-2 border-juro-orange shadow-[0_2px_0_#C2410C] font-sans text-[10px] font-bold uppercase text-juro-orange">
+                      <span className="shrink-0 px-2.5 py-1 rounded-[6px] bg-[#FFF3DE] border-2 border-[#E86A17] shadow-[0_2px_0_#9A3D08] font-sans text-[10px] font-bold uppercase text-[#B84D0D]">
                         Aktif
                       </span>
                     ) : isUnlocked ? (
-                      <span className="ui-plaque-done shrink-0 px-2.5 py-1 rounded-[5px] font-sans text-[10px] font-bold uppercase">
+                      <span className="ui-plaque-done shrink-0 px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-bold uppercase">
                         Terbuka
                       </span>
                     ) : isNext ? (
@@ -588,9 +587,9 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                           type="button"
                           disabled={!floraEval.hasEnoughCoins}
                           onClick={handleUpgradeFlora}
-                          className={`rpg-slot shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase ${
+                          className={`rpg-slot shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[7px] font-sans text-[10px] font-bold uppercase ${
                             floraEval.hasEnoughCoins
-                              ? "bg-juro-orange text-white border-2 border-[#3E2411] shadow-[0_2px_0_#241409] cursor-pointer"
+                              ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
                               : "ui-plaque-muted cursor-not-allowed"
                           }`}
                         >
@@ -598,12 +597,12 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                           <span>{tier.coinCost}</span>
                         </button>
                       ) : (
-                        <span className="ui-plaque-locked shrink-0 px-2.5 py-1 rounded-[5px] font-mono-hud text-[10px] font-bold">
+                        <span className="ui-plaque-locked shrink-0 px-2.5 py-1 rounded-[6px] font-mono-hud text-[10px] font-bold">
                           -{floraEval.missingValleyPoints}P
                         </span>
                       )
                     ) : (
-                      <span className="ui-plaque-locked shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-[5px] font-sans text-[10px] font-bold">
+                      <span className="ui-plaque-locked shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-bold">
                         <RpgLockIcon size={11} />
                         <span>Lv.{tier.level - 1}</span>
                       </span>
@@ -614,10 +613,10 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
             </div>
           ) : cropEntries.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-[10px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-[#8B5A2B]/35 dark:border-[#232328]">
-                <CropIllustration seedId="strawberry" variant="crop" size={28} className="opacity-45" />
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/50 dark:border-[#4A3628]">
+                <CropIllustration seedId="strawberry" variant="crop" size={28} className="opacity-50" />
               </div>
-              <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+              <p className="text-xs font-semibold text-[#6B4F37] dark:text-neutral-400">
                 Belum ada hasil panen.
               </p>
             </div>
@@ -631,7 +630,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                       const earned = sellAllCrops();
                       triggerSaleFeedback(earned);
                     }}
-                    className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                    className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                   >
                     <RpgCoinIcon size={13} />
                     <span>Jual Semua</span>
@@ -648,11 +647,11 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                 return (
                   <div
                     key={entry.key}
-                    className="px-3 py-2.5 rounded-[8px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] flex items-center justify-between gap-2.5"
+                    className="ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center justify-between gap-2.5"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className="w-11 h-11 rounded-[8px] border-2 border-charcoal/80 dark:border-[#232328] shrink-0 flex items-center justify-center"
+                        className="w-11 h-11 rounded-[7px] border-2 border-[#3B2314]/80 dark:border-[#4A3628] shrink-0 flex items-center justify-center"
                         style={{ backgroundColor: `${seed.cropColor}1F` }}
                       >
                         <CropIllustration
@@ -664,17 +663,17 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-sans text-[13px] font-bold text-charcoal dark:text-white truncate leading-tight">
+                          <span className="font-sans text-[13px] font-bold text-[#2D1A0E] dark:text-white truncate leading-tight">
                             {seed.cropName}
                           </span>
-                          <span className="font-mono-hud text-[10px] font-bold text-neutral-500 dark:text-neutral-400 shrink-0">
+                          <span className="font-mono-hud text-[10px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
                             ×{entry.count}
                           </span>
                         </div>
-                        <div className="font-mono-hud text-[11px] font-medium text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 mt-1 leading-none">
+                        <div className="font-mono-hud text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400 flex items-center gap-1.5 mt-0.5 leading-none">
                           {entry.mutation !== "normal" && (
                             <>
-                              <span className="text-amber-600 dark:text-amber-400 font-bold">
+                              <span className="text-[#A6651A] dark:text-amber-400 font-bold">
                                 {mut.label}
                               </span>
                               <span aria-hidden="true">·</span>
@@ -689,7 +688,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                       <button
                         type="button"
                         onClick={() => feedCropToJuro(entry.key)}
-                        className="rpg-slot h-[34px] px-2.5 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                        className="rpg-slot h-[34px] px-2.5 rounded-[7px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                       >
                         Makan
                       </button>
@@ -699,7 +698,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                           const earned = sellCrop(entry.key, 1);
                           triggerSaleFeedback(earned);
                         }}
-                        className="rpg-slot h-[34px] inline-flex items-center gap-1 px-2.5 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                        className="rpg-slot h-[34px] inline-flex items-center gap-1 px-2.5 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                       >
                         <RpgCoinIcon size={12} />
                         <span>Jual</span>

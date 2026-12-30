@@ -117,7 +117,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
 
   const content = (
     <div
-      className="fixed inset-0 z-[125] flex items-center justify-center p-3 bg-black/55 select-none animate-fade-in"
+      className="fixed inset-0 z-[125] flex items-center justify-center p-3 bg-[#1A1008]/60 select-none animate-fade-in"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -130,14 +130,14 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={visitor.name}
-        className="ui-wood-shell w-full max-w-[322px] rounded-[16px] overflow-hidden animate-scale-up"
+        className="ui-wood-shell w-full max-w-[322px] rounded-[12px] overflow-hidden animate-scale-up"
       >
         <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2">
-            <h2 className="font-sans text-xs font-bold uppercase tracking-wide text-[#FFFBEB] truncate">
+            <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
               {visitor.name}
             </h2>
-            <span className="shrink-0 px-1.5 py-0.5 rounded-[4px] bg-[#3E2411] border border-[#D97706]/80 font-mono-hud text-[9px] font-bold uppercase text-[#FDE68A] whitespace-nowrap">
+            <span className="shrink-0 px-1.5 py-0.5 rounded-[5px] bg-[#3B2314] border border-[#D98B2B] font-mono-hud text-[9px] font-bold uppercase text-[#FDE68A] whitespace-nowrap">
               {affinityTier.title}
             </span>
           </div>
@@ -147,16 +147,16 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
               soundEffects.playDismiss();
               onClose();
             }}
-            className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] cursor-pointer"
+            className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2D1A0E] hover:text-[#E86A17] cursor-pointer"
             aria-label="Tutup"
           >
             <RpgCloseIcon size={13} />
           </button>
         </div>
 
-        <div className="ui-parchment-well m-2 rounded-[10px] p-3.5 flex flex-col items-center gap-3">
+        <div className="ui-parchment-well m-2 rounded-[9px] p-3 flex flex-col items-center gap-3">
           <div className="flex items-center gap-2">
-            <div className="animate-ui-bob">
+            <div>
               <VisitorArt id={visitor.id} />
             </div>
             <HelpHintPopover label={`Catatan ${visitor.name}`} text={dailyDialogue} align="center" />
@@ -164,7 +164,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
 
           {/* Retro Inventory Barter Row: Offer Slot -> Reward Slot */}
           <div className="w-full flex items-center justify-center gap-2">
-            <div className="flex-1 min-w-0 rounded-[8px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] px-2.5 py-2 flex items-center gap-2">
+            <div className="flex-1 min-w-0 rounded-[8px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] px-2.5 py-2 flex items-center gap-2">
               <div className="shrink-0 flex items-center justify-center">
                 {visitor.requestKind === "epic_or_legendary_fish" ? (
                   <RpgFishIcon size={18} />
@@ -175,7 +175,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
               <div className="min-w-0 flex-1">
                 <div
                   className={`font-sans text-[11px] font-bold leading-tight truncate ${
-                    available >= 1 ? "text-charcoal" : "text-neutral-500"
+                    available >= 1 ? "text-[#2D1A0E]" : "text-[#6B4F37]"
                   }`}
                 >
                   {offerItemName ??
@@ -184,7 +184,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                       : "Hidangan")}
                 </div>
                 {available >= 1 && (
-                  <div className="font-mono-hud text-[9px] font-bold uppercase text-emerald-700 flex items-center gap-1 mt-0.5">
+                  <div className="font-mono-hud text-[9px] font-bold uppercase text-[#1E5C38] flex items-center gap-1 mt-0.5">
                     <svg viewBox="0 0 16 16" width="11" height="11" className="shrink-0" aria-hidden="true">
                       <path
                         d="M3 8.5 L6.4 11.8 L13 4.5"
@@ -201,18 +201,18 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
               </div>
             </div>
 
-            <svg viewBox="0 0 20 20" width="16" height="16" className="text-charcoal shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="16" height="16" className="text-[#3B2314] shrink-0" aria-hidden="true">
               <path
                 d="M3.5 10 H15.5 M11 5.5 L16 10 L11 14.5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.2"
+                strokeWidth="2.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
 
-            <div className="shrink-0 rounded-[8px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] px-3 py-2 flex flex-col items-center justify-center gap-0.5">
+            <div className="shrink-0 rounded-[8px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] px-3 py-2 flex flex-col items-center justify-center gap-0.5">
               <div className="flex items-center gap-1.5">
                 <RpgDiamondIcon size={14} />
                 <span className="font-mono-hud text-xs font-bold text-[#2D1A0E]">
@@ -235,11 +235,11 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
             type="button"
             disabled={!canTrade}
             onClick={handleTrade}
-            className={`rpg-slot w-full py-2.5 rounded-[8px] font-sans text-xs font-bold uppercase ${
+            className={`rpg-slot w-full py-2.5 rounded-[7px] font-sans text-xs font-bold uppercase ${
               alreadyTraded
                 ? "ui-plaque-done animate-ui-stamp cursor-default"
                 : canTrade
-                ? "bg-juro-orange text-white border-2 border-[#3E2411] shadow-[0_3px_0_#241409] cursor-pointer"
+                ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] cursor-pointer"
                 : "ui-plaque-muted cursor-not-allowed"
             }`}
           >

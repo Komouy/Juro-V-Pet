@@ -93,12 +93,54 @@ const getInitialHasSeenValleyTour = (): boolean => {
   return false;
 };
 
+const AUDIO_VOLUMES_STORAGE_KEY = "juro_audio_volumes_v1";
+
+interface AudioVolumes {
+  masterVolume: number;
+  bgmVolume: number;
+  sfxVolume: number;
+}
+
+function clampVolume(v: unknown, fallback = 100): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(v)));
+}
+
+function loadAudioVolumes(): AudioVolumes {
+  const defaults: AudioVolumes = { masterVolume: 100, bgmVolume: 100, sfxVolume: 100 };
+  if (typeof window === "undefined" || !window.localStorage) return defaults;
+  try {
+    const raw = window.localStorage.getItem(AUDIO_VOLUMES_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<AudioVolumes>;
+    return {
+      masterVolume: clampVolume(parsed.masterVolume, 100),
+      bgmVolume: clampVolume(parsed.bgmVolume, 100),
+      sfxVolume: clampVolume(parsed.sfxVolume, 100),
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function persistAudioVolumes(vols: AudioVolumes): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(AUDIO_VOLUMES_STORAGE_KEY, JSON.stringify(vols));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 interface UIState {
   theme: ThemeMode;
   weather: WeatherMode;
   autoRaining: boolean;
   autoWeatherNextChangeAt: number;
   soundEnabled: boolean;
+  masterVolume: number;
+  bgmVolume: number;
+  sfxVolume: number;
   hasSeenIntro: boolean;
   hasSeenValleyTour: boolean;
   isValleyTourActive: boolean;
@@ -112,6 +154,9 @@ interface UIState {
   setWeather: (weather: WeatherMode) => void;
   syncAutoWeather: (nowMs?: number, rng?: () => number) => void;
   toggleSound: () => void;
+  setMasterVolume: (value: number) => void;
+  setBgmVolume: (value: number) => void;
+  setSfxVolume: (value: number) => void;
   markIntroSeen: () => void;
   resetIntro: () => void;
   startValleyTour: () => void;
@@ -154,13 +199,17 @@ const getInitialHasSeenIntro = (): boolean => {
 };
 
 const initialAutoWeather = loadOrCreateAutoWeather();
+const initialVolumes = loadAudioVolumes();
 
 export const useUIStore = create<UIState>((set, get) => ({
   theme: "light",
   weather: "auto",
   autoRaining: initialAutoWeather.isRaining,
   autoWeatherNextChangeAt: initialAutoWeather.nextChangeAt,
-  soundEnabled: true,
+  soundEnabled: initialVolumes.masterVolume > 0,
+  masterVolume: initialVolumes.masterVolume,
+  bgmVolume: initialVolumes.bgmVolume,
+  sfxVolume: initialVolumes.sfxVolume,
   hasSeenIntro: getInitialHasSeenIntro(),
   hasSeenValleyTour: getInitialHasSeenValleyTour(),
   isValleyTourActive: false,
@@ -206,7 +255,49 @@ export const useUIStore = create<UIState>((set, get) => ({
       });
     }
   },
-  toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
+  toggleSound: () =>
+    set((s) => {
+      const nextEnabled = !s.soundEnabled;
+      if (nextEnabled && s.masterVolume === 0) {
+        persistAudioVolumes({
+          masterVolume: 80,
+          bgmVolume: s.bgmVolume,
+          sfxVolume: s.sfxVolume,
+        });
+        return { soundEnabled: true, masterVolume: 80 };
+      }
+      return { soundEnabled: nextEnabled };
+    }),
+  setMasterVolume: (value) =>
+    set((s) => {
+      const next = clampVolume(value, s.masterVolume);
+      persistAudioVolumes({
+        masterVolume: next,
+        bgmVolume: s.bgmVolume,
+        sfxVolume: s.sfxVolume,
+      });
+      return { masterVolume: next, soundEnabled: next > 0 };
+    }),
+  setBgmVolume: (value) =>
+    set((s) => {
+      const next = clampVolume(value, s.bgmVolume);
+      persistAudioVolumes({
+        masterVolume: s.masterVolume,
+        bgmVolume: next,
+        sfxVolume: s.sfxVolume,
+      });
+      return { bgmVolume: next };
+    }),
+  setSfxVolume: (value) =>
+    set((s) => {
+      const next = clampVolume(value, s.sfxVolume);
+      persistAudioVolumes({
+        masterVolume: s.masterVolume,
+        bgmVolume: s.bgmVolume,
+        sfxVolume: next,
+      });
+      return { sfxVolume: next };
+    }),
   markIntroSeen: () => {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem(INTRO_SEEN_STORAGE_KEY, "true");

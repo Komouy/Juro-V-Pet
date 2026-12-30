@@ -82,8 +82,9 @@ describe("Tahap 2 Foundation & Architecture", () => {
     fireEvent.click(screen.getByRole("button", { name: "Buka Misi Harian" }));
     expect(openJournal).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Matikan Suara" }));
-    expect(useUIStore.getState().soundEnabled).toBe(false);
+    expect(
+      screen.getByRole("button", { name: /(Aktifkan|Matikan) Notifikasi/ })
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Buka Pengaturan" }));
     expect(screen.getByText("Halaman Pengaturan")).toBeTruthy();
@@ -220,7 +221,7 @@ describe("Tahap 2 Foundation & Architecture", () => {
     fireEvent.click(screen.getByLabelText("Saldo: 320 Koin dan 5 Berlian"));
 
     expect(screen.getByText("Top Up Berlian")).toBeTruthy();
-    expect(screen.getByText("Layanan Top Up Resmi Segera Hadir")).toBeTruthy();
+    expect(screen.getByText("Top Up Segera Hadir")).toBeTruthy();
     expect(screen.getByText("Kantung Berlian")).toBeTruthy();
     expect(screen.getByText("Peti Berlian")).toBeTruthy();
     expect(screen.getByText("Brankas Lembah")).toBeTruthy();

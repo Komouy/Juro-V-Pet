@@ -35,10 +35,10 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
       className="p-4 flex flex-wrap items-center justify-between gap-3"
     >
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-[4px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] flex items-center justify-center shrink-0">
-          <RpgSwapIcon size={16} className="text-juro-orange" />
+        <div className="w-10 h-10 rounded-[8px] bg-[#FFF9ED] dark:bg-[#141210] border-2 border-[#3B2314] dark:border-[#3A3530] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-center shrink-0">
+          <RpgSwapIcon size={16} className="text-[#E86A17]" />
         </div>
-        <p className="font-mono-hud text-sm font-bold text-charcoal dark:text-white">
+        <p className="font-mono-hud text-sm font-bold text-[#2B190E] dark:text-white">
           {totalCrystals > 0
             ? `${totalCrystals} Kristal`
             : ""}
@@ -64,23 +64,23 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
         return (
           <Card key={c.id} shadowOffset="sm" className="ui-shelf-card p-4 flex flex-col justify-between gap-3 group">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-[7px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-[#3E2411]/75 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
+              <div className="w-12 h-12 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314] dark:border-[#3A3530] shadow-[inset_0_2px_0_rgba(255,255,255,0.65),0_2px_0_#241409] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
                 <ItemIllustration id={c.illustrationId} size={34} />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">{c.name}</h3>
-                  <span className="font-mono-hud text-xs font-bold text-amber-700 dark:text-amber-400 shrink-0">
+                  <h3 className="text-sm font-bold text-[#2B190E] dark:text-white truncate">{c.name}</h3>
+                  <span className="font-mono-hud text-xs font-bold text-[#A6651A] dark:text-amber-400 shrink-0">
                     {unitSellPrice} Koin
                   </span>
                 </div>
-                <p className="font-mono-hud text-xs text-[#5C3D23] dark:text-neutral-300 mt-1">
-                  Stok: <strong className={count > 0 ? "text-juro-orange" : ""}>{count}</strong>
+                <p className="font-mono-hud text-xs text-[#6B5A4D] dark:text-neutral-300 mt-1">
+                  Stok: <strong className={count > 0 ? "text-[#D45B0E]" : ""}>{count}</strong>
                 </p>
               </div>
             </div>
 
-            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328] flex items-center justify-between gap-2">
+            <div className="pt-3 border-t-2 border-[#3B2314]/20 dark:border-[#2F2925] flex items-center justify-between gap-2">
               {count === 0 ? (
                 <>
                   <span className="font-mono-hud text-[11px] text-neutral-500 dark:text-neutral-400">

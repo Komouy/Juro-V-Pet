@@ -138,6 +138,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     const gl = useThree((s) => s.gl);
     const worldRef = useRef<BuiltWorld | null>(null);
     const updatedBulbMatsRef = useRef<Set<THREE.Material>>(new Set());
+    const updatedGlowMatsRef = useRef<Set<THREE.Material>>(new Set());
 
     const terrainSegments = graphicsProfile?.terrainSegments ?? 96;
     const shadowsEnabled = graphicsProfile?.shadowsEnabled ?? true;
@@ -302,14 +303,8 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       const elapsed = state.clock.elapsedTime;
       const { kois, rain, lanternLights, lanternBulbs, lanternGlows } = worldRef.current;
 
-      // Animate flowing river surface downstream & cascading waterfall streaks downward
-      if (textures.waterPixel) {
-        textures.waterPixel.offset.x = (elapsed * 0.015) % 1;
-        textures.waterPixel.offset.y = -((elapsed * 0.16) % 1);
-      }
-      if (textures.waterfallPixel) {
-        textures.waterfallPixel.offset.y = -((elapsed * 1.15) % 1);
-      }
+      // Legacy waterPixel/waterfallPixel canvas textures are no longer mapped onto river water
+      // (plain clear-water surface), so skip per-frame texture offset mutations.
 
       // Animate swimming koi along canal/pond with tangent heading, S-wave sway, fin paddling & water depth
       for (let i = 0; i < kois.length; i++) {
@@ -483,6 +478,8 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
         }
       }
       if (lanternGlows.length > 0) {
+        const updatedGlowMats = updatedGlowMatsRef.current;
+        updatedGlowMats.clear();
         for (let g = 0; g < lanternGlows.length; g++) {
           const glowObj = lanternGlows[g];
           const baseOpacity =
@@ -494,8 +491,11 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             | THREE.SpriteMaterial;
           if (mat) {
             const targetOp = baseOpacity * targetGlowFactor;
-            if (Math.abs(mat.opacity - targetOp) > 0.005) {
-              mat.opacity = THREE.MathUtils.lerp(mat.opacity, targetOp, dt * 3.0);
+            if (!updatedGlowMats.has(mat)) {
+              updatedGlowMats.add(mat);
+              if (Math.abs(mat.opacity - targetOp) > 0.005) {
+                mat.opacity = THREE.MathUtils.lerp(mat.opacity, targetOp, dt * 3.0);
+              }
             }
             const shouldShow = mat.opacity > 0.015;
             if (glowObj.visible !== shouldShow) {
@@ -549,29 +549,29 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               data-bench-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
+              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] min-w-[164px] pointer-events-auto select-none"
             >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-1.5">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
                 <div className="flex items-center gap-1.5">
                   <RpgBenchIcon size={15} />
-                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white">
+                  <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white">
                     Pos Pandang
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={onCloseBenchMenu}
-                  className="p-0.5 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+                  className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer"
                   aria-label="Tutup menu kursi"
                 >
-                  <RpgCloseIcon size={14} />
+                  <RpgCloseIcon size={13} />
                 </button>
               </div>
               {isSittingOnBench ? (
                 <button
                   type="button"
                   onClick={onStandFromBench}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-amber-500 hover:bg-amber-600 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                 >
                   <RpgFootprintsIcon size={14} />
                   Berdiri
@@ -580,7 +580,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 <button
                   type="button"
                   onClick={onSitOnBench}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.26),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                 >
                   <RpgBenchIcon size={14} />
                   Duduk
@@ -601,29 +601,29 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               data-trampoline-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] min-w-[160px] pointer-events-auto select-none"
+              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] min-w-[164px] pointer-events-auto select-none"
             >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-1.5">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
                 <div className="flex items-center gap-1.5">
-                  <RpgArrowUpIcon size={15} className="text-rose-500 shrink-0" />
-                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white">
+                  <RpgArrowUpIcon size={15} className="text-rose-600 shrink-0" />
+                  <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white">
                     Trampolin
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={onCloseTrampolineMenu}
-                  className="p-0.5 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+                  className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer"
                   aria-label="Tutup menu trampolin"
                 >
-                  <RpgCloseIcon size={14} />
+                  <RpgCloseIcon size={13} />
                 </button>
               </div>
               {isBouncingOnTrampoline ? (
                 <button
                   type="button"
                   onClick={onStopBounce}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-amber-500 hover:bg-amber-600 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                 >
                   <RpgFootprintsIcon size={14} />
                   Selesai
@@ -632,7 +632,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
                 <button
                   type="button"
                   onClick={onStartBounce}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-rose-600 hover:bg-rose-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#C83E43] hover:bg-[#B23338] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.26),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
                 >
                   <RpgArrowUpIcon size={14} />
                   Lompat
@@ -653,28 +653,28 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
               data-pier-menu="true"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] min-w-[168px] pointer-events-auto select-none"
+              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] min-w-[168px] pointer-events-auto select-none"
             >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-charcoal/20 dark:border-[#232328] pb-1.5">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
                 <div className="flex items-center gap-1.5">
                   <RpgFishIcon size={16} />
-                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white">
+                  <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white">
                     Pemancingan
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={onClosePierMenu}
-                  className="p-0.5 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+                  className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer"
                   aria-label="Tutup menu dermaga"
                 >
-                  <RpgCloseIcon size={14} />
+                  <RpgCloseIcon size={13} />
                 </button>
               </div>
               <button
                 type="button"
                 onClick={onStartFishing}
-                className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-sky-600 hover:bg-sky-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.26),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 <RpgFishIcon size={15} />
                 Memancing

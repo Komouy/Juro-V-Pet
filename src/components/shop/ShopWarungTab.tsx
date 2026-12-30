@@ -149,13 +149,10 @@ export const ShopWarungTab: React.FC<ShopWarungTabProps> = ({
         {nextTier ? (
           <div className="space-y-1.5 pt-2.5 border-t-2 border-[#8B5A2B]/20 dark:border-[#232328]">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
-              <span className="font-sans uppercase text-[#2D1A0E] dark:text-neutral-200 truncate">
-                Menuju {nextTier.name}
-              </span>
               <span className="font-mono-hud font-bold text-juro-orange shrink-0">
                 {evalState.hasEnoughValleyPoints
                   ? "Siap Renovasi"
-                  : `Kurang ${evalState.missingValleyPoints} Poin Lembah`}
+                  : `-${evalState.missingValleyPoints} Poin Lembah`}
               </span>
             </div>
             <div
@@ -245,7 +242,7 @@ export const ShopWarungTab: React.FC<ShopWarungTabProps> = ({
                   ) : isNext ? (
                     !evalState.hasEnoughValleyPoints ? (
                       <ShopStatusStamp
-                        label={`Kurang ${evalState.missingValleyPoints} Poin`}
+                        label={`-${evalState.missingValleyPoints} Poin`}
                         icon={RpgLockIcon}
                         tone="neutral"
                         className="w-full sm:w-auto"

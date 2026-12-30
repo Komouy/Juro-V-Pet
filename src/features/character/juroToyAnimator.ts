@@ -389,6 +389,178 @@ export function updateEatingAndToys(params: EatingToyParams): void {
           setBehaviorState("happy");
           playTimer.current = 0;
         }
+      } else if (toyId === "spin-top") {
+        const rs = radioStandRef.current;
+        if (!rs.active) {
+          rs.active = true;
+          const yaw = groupRef.current ? groupRef.current.rotation.y : 0;
+          const placeDist = 1.22;
+          const { x: candX, z: candZ } = clampToCircularWorld(
+            spring.position.x + Math.sin(yaw) * placeDist,
+            spring.position.z + Math.cos(yaw) * placeDist,
+            WALKABLE_RADIUS - 0.6
+          );
+          const safe = resolveHorizontalCollisions(candX, candZ, BASE_GROUND_Y, 0.25, false, false);
+          rs.x = safe.x;
+          rs.z = safe.z;
+          rs.y = getTerrainHeightAt(safe.x, safe.z) + 0.14;
+          soundEffects.playBoing();
+        }
+
+        const orbitR = 0.14 * Math.sin(playTimer.current * 1.4);
+        const topX = rs.x + Math.cos(t * 4.5) * orbitR;
+        const topZ = rs.z + Math.sin(t * 4.5) * orbitR;
+        const topGroundY = getTerrainHeightAt(topX, topZ);
+        worldToyRef.current.position.set(topX, topGroundY + 0.145, topZ);
+        worldToyRef.current.scale.setScalar(1);
+        if (worldToyMeshRef.current) {
+          worldToyMeshRef.current.rotation.set(
+            Math.sin(t * 8.5) * 0.18,
+            playTimer.current * 24,
+            Math.cos(t * 8.5) * 0.18
+          );
+        }
+
+        if (worldToyShadowRef.current) {
+          worldToyShadowRef.current.visible = true;
+          worldToyShadowRef.current.position.set(topX, topGroundY + 0.005, topZ);
+          worldToyShadowRef.current.scale.set(0.45, 0.45, 1);
+          const mat = worldToyShadowRef.current.material as THREE.MeshBasicMaterial;
+          if (mat) mat.opacity = 0.3;
+        }
+
+        // Juro excitedly twirls and hops in delight watching the spinning top
+        if (groupRef.current) {
+          groupRef.current.rotation.y += delta * 5.2 * motionScale;
+          groupRef.current.rotation.z = Math.sin(t * 9) * 0.1 * motionScale;
+          const hop = Math.abs(Math.sin(playTimer.current * 7.5)) * 0.16 * motionScale;
+          _targetVec.set(spring.position.x, restY + hop, spring.position.z);
+          spring.setTarget(_targetVec);
+        }
+
+        if (playTimer.current >= 4.6) {
+          soundEffects.playHappy();
+          rs.active = false;
+          clearToyBeingPlayed();
+          fsm.transitionTo("happy", true);
+          setBehaviorState("happy");
+          playTimer.current = 0;
+        }
+      } else if (toyId === "plush-duck") {
+        const rs = radioStandRef.current;
+        if (!rs.active) {
+          rs.active = true;
+          const yaw = groupRef.current ? groupRef.current.rotation.y : 0;
+          const placeDist = 0.92;
+          const { x: candX, z: candZ } = clampToCircularWorld(
+            spring.position.x + Math.sin(yaw) * placeDist,
+            spring.position.z + Math.cos(yaw) * placeDist,
+            WALKABLE_RADIUS - 0.6
+          );
+          const safe = resolveHorizontalCollisions(candX, candZ, BASE_GROUND_Y, 0.25, false, false);
+          rs.x = safe.x;
+          rs.z = safe.z;
+          rs.y = getTerrainHeightAt(safe.x, safe.z) + 0.16;
+          soundEffects.playSquish();
+        }
+
+        const cuddleWave = Math.sin(playTimer.current * 5.2);
+        const squeeze = 0.5 + 0.5 * cuddleWave;
+        worldToyRef.current.position.set(rs.x, rs.y + squeeze * 0.04, rs.z);
+        worldToyRef.current.scale.set(
+          1 + squeeze * 0.08,
+          1 - squeeze * 0.08,
+          1 + squeeze * 0.08
+        );
+        if (worldToyMeshRef.current) {
+          const faceJuro = Math.atan2(spring.position.x - rs.x, spring.position.z - rs.z);
+          worldToyMeshRef.current.rotation.set(0, faceJuro, Math.sin(t * 5) * 0.08);
+        }
+
+        if (worldToyShadowRef.current) {
+          worldToyShadowRef.current.visible = true;
+          const groundY = getTerrainHeightAt(rs.x, rs.z);
+          worldToyShadowRef.current.position.set(rs.x, groundY + 0.005, rs.z);
+          worldToyShadowRef.current.scale.set(0.55, 0.55, 1);
+          const mat = worldToyShadowRef.current.material as THREE.MeshBasicMaterial;
+          if (mat) mat.opacity = 0.32;
+        }
+
+        const lookAngle = Math.atan2(rs.x - spring.position.x, rs.z - spring.position.z);
+        if (groupRef.current) {
+          groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, lookAngle, 10.0, delta);
+          groupRef.current.rotation.x = (0.14 + squeeze * 0.08) * motionScale;
+          groupRef.current.rotation.z = Math.sin(playTimer.current * 4.5) * 0.09 * motionScale;
+          groupRef.current.scale.x *= 1 + squeeze * 0.07 * motionScale;
+          groupRef.current.scale.y *= 1 - squeeze * 0.05 * motionScale;
+        }
+
+        if (heartBubbleRef.current) {
+          const heartP = (playTimer.current * 0.55) % 1;
+          heartBubbleRef.current.visible = true;
+          heartBubbleRef.current.position.y = 0.95 + heartP * 0.55;
+          heartBubbleRef.current.scale.setScalar(Math.sin(heartP * Math.PI) * 1.15);
+        }
+
+        if (playTimer.current >= 4.6) {
+          soundEffects.playHappy();
+          rs.active = false;
+          if (heartBubbleRef.current) heartBubbleRef.current.visible = false;
+          clearToyBeingPlayed();
+          fsm.transitionTo("happy", true);
+          setBehaviorState("happy");
+          playTimer.current = 0;
+        }
+      } else if (toyId === "mini-skateboard") {
+        const rs = radioStandRef.current;
+        if (!rs.active) {
+          rs.active = true;
+          rs.x = spring.position.x;
+          rs.z = spring.position.z;
+          rs.y = getTerrainHeightAt(rs.x, rs.z);
+          soundEffects.playHop();
+        }
+
+        // Playful side-to-side carving S-curve while riding the mini skateboard
+        const carve = Math.sin(playTimer.current * 3.4);
+        const carveVel = Math.cos(playTimer.current * 3.4);
+        const rawX = rs.x + carve * 0.85;
+        const rawZ = rs.z + Math.sin(playTimer.current * 1.7) * 0.35;
+        const safe = resolveHorizontalCollisions(rawX, rawZ, BASE_GROUND_Y, 0.65, false, false);
+        const skateGroundY = getTerrainHeightAt(safe.x, safe.z);
+        const headingYaw = Math.atan2(carveVel * 0.85, Math.cos(playTimer.current * 1.7) * 0.35);
+
+        worldToyRef.current.position.set(safe.x, skateGroundY + 0.085, safe.z);
+        worldToyRef.current.scale.setScalar(1);
+        if (worldToyMeshRef.current) {
+          worldToyMeshRef.current.rotation.set(0, headingYaw, -carveVel * 0.14 * motionScale);
+        }
+
+        if (worldToyShadowRef.current) {
+          worldToyShadowRef.current.visible = true;
+          worldToyShadowRef.current.position.set(safe.x, skateGroundY + 0.005, safe.z);
+          worldToyShadowRef.current.scale.set(0.82, 0.52, 1);
+          const mat = worldToyShadowRef.current.material as THREE.MeshBasicMaterial;
+          if (mat) mat.opacity = 0.35;
+        }
+
+        _targetVec.set(safe.x, skateGroundY + (restY - getTerrainHeightAt(spring.position.x, spring.position.z)) + 0.13, safe.z);
+        spring.setTarget(_targetVec);
+
+        if (groupRef.current) {
+          groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, headingYaw, 10.0, delta);
+          groupRef.current.rotation.z = -carveVel * 0.18 * motionScale;
+          groupRef.current.rotation.x = 0.06 * motionScale;
+        }
+
+        if (playTimer.current >= 5.0) {
+          soundEffects.playHappy();
+          rs.active = false;
+          clearToyBeingPlayed();
+          fsm.transitionTo("happy", true);
+          setBehaviorState("happy");
+          playTimer.current = 0;
+        }
       }
     }
   } else {

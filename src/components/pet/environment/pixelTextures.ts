@@ -115,33 +115,11 @@ export function createPixelTextureSet(): PixelTextureSet {
     )
   );
 
-  // 2. Soft warm cobblestone / sandstone plaza
-  const cobble = track(
-    makeSoftCanvas(
-      64,
-      64,
-      (ctx) => {
-        ctx.fillStyle = "#dcd0ba";
-        ctx.fillRect(0, 0, 64, 64);
-        const stones = [
-          [4, 4, 24, 20, "#eee4d0"],
-          [32, 4, 28, 18, "#e8dcc6"],
-          [4, 28, 18, 16, "#e5d9c2"],
-          [26, 26, 34, 20, "#efe6d4"],
-          [4, 48, 28, 12, "#e9dec8"],
-          [36, 48, 24, 12, "#e2d5be"],
-        ] as const;
-        for (const [x, y, w, h, col] of stones) {
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          drawRoundRect(ctx, x, y, w, h, 4);
-          ctx.fill();
-        }
-      },
-      10,
-      10
-    )
+  // Single tiny 1x1 stub shared by unused legacy slots (cobble, waterPixel, waterfallPixel, signPost, contactShadow)
+  const unusedStub = track(
+    makeSoftCanvas(1, 1, () => {}, 1, 1, true, true)
   );
+  const cobble = unusedStub;
 
   // 3. Warm honey-oak timber planks
   const woodPlank = track(
@@ -166,29 +144,29 @@ export function createPixelTextureSet(): PixelTextureSet {
     )
   );
 
-  // 4. Smooth warm tree bark
+  // 4. Smooth warm walnut tree bark
   const bark = track(
     makeSoftCanvas(64, 64, (ctx) => {
-      ctx.fillStyle = "#9c5c2b";
+      ctx.fillStyle = "#8f6748";
       ctx.fillRect(0, 0, 64, 64);
-      ctx.fillStyle = "#b06d38";
+      ctx.fillStyle = "#a27856";
       ctx.fillRect(8, 0, 12, 64);
       ctx.fillRect(36, 0, 10, 64);
-      ctx.fillStyle = "#82491f";
+      ctx.fillStyle = "#785337";
       ctx.fillRect(24, 0, 6, 64);
       ctx.fillRect(52, 0, 6, 64);
     })
   );
 
-  // 5. Soft layered pine foliage
+  // 5. Soft layered cedar-sage pine foliage
   const foliagePine = track(
     makeSoftCanvas(64, 64, (ctx) => {
       const grad = ctx.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0, "#4ea64e");
-      grad.addColorStop(1, "#2f7838");
+      grad.addColorStop(0, "#5d9c66");
+      grad.addColorStop(1, "#3f784c");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 64, 64);
-      ctx.fillStyle = "rgba(130, 212, 106, 0.25)";
+      ctx.fillStyle = "rgba(154, 206, 144, 0.24)";
       ctx.beginPath();
       ctx.arc(20, 20, 14, 0, Math.PI * 2);
       ctx.arc(48, 38, 12, 0, Math.PI * 2);
@@ -196,15 +174,15 @@ export function createPixelTextureSet(): PixelTextureSet {
     })
   );
 
-  // 6. Soft sunlit broadleaf foliage
+  // 6. Soft sunlit sage broadleaf foliage
   const foliageRound = track(
     makeSoftCanvas(64, 64, (ctx) => {
       const grad = ctx.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0, "#85d158");
-      grad.addColorStop(1, "#4d9b42");
+      grad.addColorStop(0, "#8cc272");
+      grad.addColorStop(1, "#5e9956");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 64, 64);
-      ctx.fillStyle = "rgba(205, 244, 138, 0.28)";
+      ctx.fillStyle = "rgba(210, 236, 166, 0.26)";
       ctx.beginPath();
       ctx.arc(24, 18, 14, 0, Math.PI * 2);
       ctx.arc(46, 32, 11, 0, Math.PI * 2);
@@ -328,58 +306,9 @@ export function createPixelTextureSet(): PixelTextureSet {
     })
   );
 
-  // 13. Soft sky-blue pond water with gentle ripples
-  const waterPixel = track(
-    makeSoftCanvas(
-      128,
-      128,
-      (ctx) => {
-        ctx.fillStyle = "#4baee8";
-        ctx.fillRect(0, 0, 128, 128);
-        ctx.fillStyle = "rgba(130, 212, 255, 0.45)";
-        ctx.beginPath();
-        drawRoundRect(ctx, 12, 20, 28, 6, 3);
-        drawRoundRect(ctx, 72, 54, 34, 6, 3);
-        drawRoundRect(ctx, 26, 94, 24, 5, 3);
-        ctx.fill();
-        ctx.fillStyle = "rgba(230, 248, 255, 0.5)";
-        ctx.beginPath();
-        drawRoundRect(ctx, 18, 21, 12, 3, 2);
-        drawRoundRect(ctx, 80, 55, 14, 3, 2);
-        ctx.fill();
-      },
-      5,
-      5
-    )
-  );
-
-  // 13b. Vertical cascading waterfall streaks with bright white foam
-  const waterfallPixel = track(
-    makeSoftCanvas(
-      128,
-      128,
-      (ctx) => {
-        ctx.fillStyle = "#52b8f0";
-        ctx.fillRect(0, 0, 128, 128);
-        ctx.fillStyle = "rgba(155, 226, 255, 0.55)";
-        ctx.beginPath();
-        drawRoundRect(ctx, 10, 6, 12, 46, 5);
-        drawRoundRect(ctx, 36, 42, 14, 54, 6);
-        drawRoundRect(ctx, 68, 12, 12, 62, 5);
-        drawRoundRect(ctx, 98, 52, 14, 48, 6);
-        ctx.fill();
-        ctx.fillStyle = "rgba(245, 252, 255, 0.78)";
-        ctx.beginPath();
-        drawRoundRect(ctx, 13, 12, 5, 28, 2);
-        drawRoundRect(ctx, 41, 48, 6, 36, 3);
-        drawRoundRect(ctx, 72, 20, 5, 38, 2);
-        drawRoundRect(ctx, 102, 58, 6, 32, 3);
-        ctx.fill();
-      },
-      2,
-      2
-    )
-  );
+  // Legacy waterPixel/waterfallPixel slots reuse unusedStub (zero extra Canvas2D/VRAM)
+  const waterPixel = unusedStub;
+  const waterfallPixel = unusedStub;
 
   // 14. Signs (keep crisp retro legibility)
   const signTunnel = track(
@@ -428,48 +357,9 @@ export function createPixelTextureSet(): PixelTextureSet {
     )
   );
 
-  const signPost = track(
-    makeSoftCanvas(
-      192,
-      64,
-      (ctx) => {
-        ctx.fillStyle = "#b4743f";
-        ctx.fillRect(0, 0, 192, 64);
-        ctx.fillStyle = "#8b5428";
-        ctx.fillRect(0, 0, 192, 8);
-        ctx.fillRect(0, 56, 192, 8);
-        ctx.fillStyle = "#fff6e0";
-        ctx.font = "bold 20px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("POS PANDANG", 96, 33);
-      },
-      1,
-      1,
-      true,
-      false
-    )
-  );
-
-  // 17. Soft contact shadow disc
-  let contactShadow: THREE.CanvasTexture;
-  if (typeof document !== "undefined") {
-    const contactShadowCanvas = document.createElement("canvas");
-    contactShadowCanvas.width = 64;
-    contactShadowCanvas.height = 64;
-    const sctx = contactShadowCanvas.getContext("2d")!;
-    const grad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-    grad.addColorStop(0, "rgba(38, 62, 34, 0.34)");
-    grad.addColorStop(0.65, "rgba(38, 62, 34, 0.12)");
-    grad.addColorStop(1, "rgba(38, 62, 34, 0)");
-    sctx.fillStyle = grad;
-    sctx.fillRect(0, 0, 64, 64);
-    contactShadow = track(new THREE.CanvasTexture(contactShadowCanvas));
-    contactShadow.colorSpace = THREE.SRGBColorSpace;
-    contactShadow.needsUpdate = true;
-  } else {
-    contactShadow = track(new THREE.CanvasTexture(new Image() as any));
-  }
+  // Legacy signPost & contactShadow slots reuse unusedStub (zero extra Canvas2D/VRAM)
+  const signPost = unusedStub;
+  const contactShadow = unusedStub;
 
   return {
     grass,
@@ -493,8 +383,11 @@ export function createPixelTextureSet(): PixelTextureSet {
     applyAnisotropy: (anisotropy: number) => {
       const clamped = Math.max(1, Math.min(16, anisotropy));
       for (const tex of created) {
-        tex.anisotropy = clamped;
-        tex.needsUpdate = true;
+        if (tex === unusedStub) continue;
+        if (tex.anisotropy !== clamped) {
+          tex.anisotropy = clamped;
+          tex.needsUpdate = true;
+        }
       }
     },
     dispose: () => {

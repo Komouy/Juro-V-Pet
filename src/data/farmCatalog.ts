@@ -147,7 +147,7 @@ export const SEED_CATALOG: SeedSpec[] = [
   {
     id: "carrot",
     name: "Benih Wortel",
-    cropName: "Wortel Jeli",
+    cropName: "Wortel Lembah",
     rarity: "Umum",
     requiredFloraLevel: 1,
     seedPrice: 18,

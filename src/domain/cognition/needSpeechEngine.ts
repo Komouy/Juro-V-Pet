@@ -1,8 +1,13 @@
 import type { PetAttributes } from "../../types/pet";
 
+import {
+  ONE_BAR_STAT_THRESHOLD,
+  isStatAtOneBar,
+} from "../pet/circadianSchedule";
+
 export type NeedVoiceKind = "hungry" | "sleepy" | "affection" | "dirty" | "bored";
 
-export const NEED_SPEECH_THRESHOLD = 25.5;
+export const NEED_SPEECH_THRESHOLD = ONE_BAR_STAT_THRESHOLD + 0.5;
 export const CRITICAL_NEED_SPEECH_THRESHOLD = 12.5;
 
 type CognitiveTierKey = "early" | "growing" | "mature";
@@ -128,7 +133,7 @@ export interface UrgentNeedSpeechEvaluation {
 }
 
 /**
- * Evaluates Juro's lowest urgent need (< 45) or bedtime sleepiness and returns
+ * Evaluates Juro's lowest urgent need (1 bar remaining, <= 25%) or bedtime sleepiness and returns
  * a structured vocal personality cue + level-appropriate fallback selector.
  */
 export function evaluateUrgentNeedSpeech(
@@ -171,7 +176,7 @@ export function evaluateUrgentNeedSpeech(
     }
   } else {
     const urgent = candidates
-      .filter((c) => c.val < NEED_SPEECH_THRESHOLD)
+      .filter((c) => isStatAtOneBar(c.val))
       .sort((a, b) => a.val - b.val);
     if (urgent.length > 0) {
       chosen = urgent[0];
@@ -212,7 +217,7 @@ const STAT_PAIRS: Array<[keyof PetAttributes, NeedVoiceKind]> = [
 ];
 
 /**
- * Detects when a stat crosses downward across 45 (mild need) or 22 (critical need)
+ * Detects when a stat crosses downward across 25% (1 bar left) or 12% (critical)
  * so Juro proactively speaks up as soon as he becomes hungry, sleepy, manja, dirty, or bored.
  */
 export function detectCrossedNeedThreshold(

@@ -17,7 +17,7 @@ export const PixelSwitch: React.FC<PixelSwitchProps> = ({
   description,
   disabled = false,
 }) => {
-  const { soundEnabled } = useUIStore();
+  const soundEnabled = useUIStore((s) => s.soundEnabled);
 
   const handleToggle = () => {
     if (disabled) return;
@@ -57,56 +57,32 @@ export const PixelSwitch: React.FC<PixelSwitchProps> = ({
         </div>
       )}
 
-      {/* Mechanical Console Slide Rocker Switch */}
+      {/* Dense Tactile Cartridge Toggle Switch */}
       <div
         role="switch"
         aria-checked={checked}
         tabIndex={disabled ? -1 : 0}
         onKeyDown={handleKeyDown}
         className={`
-          relative w-12 h-6 rounded-[4px] border-2 border-charcoal dark:border-[#232328] shrink-0
+          relative w-11 h-6 rounded-[6px] border-2 border-[#3B2314] shrink-0
+          shadow-[inset_0_2px_0_rgba(36,20,9,0.2)]
           transition-colors duration-150 flex items-center px-0.5
-          shadow-[inset_0_2px_0_rgba(24,24,27,0.18)]
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange focus-visible:ring-offset-1
           ${
             checked
-              ? "bg-juro-orange"
-              : "bg-[#D6CEC0] dark:bg-[#09090B]"
+              ? "bg-[#E86A17]"
+              : "bg-[#DFD1B8]"
           }
         `}
       >
-        <span
-          aria-hidden="true"
-          className={`font-sans text-[10px] font-bold leading-none select-none transition-opacity ${
-            checked ? "text-white ml-1 opacity-100" : "opacity-0"
-          }`}
-        >
-          I
-        </span>
-        <span
-          aria-hidden="true"
-          className={`font-sans text-[10px] font-bold leading-none select-none ml-auto mr-1 transition-opacity ${
-            !checked ? "text-charcoal/70 dark:text-neutral-400 opacity-100" : "opacity-0"
-          }`}
-        >
-          O
-        </span>
         <div
           className={`
-            absolute top-0.5 left-0.5 w-5 h-4 rounded-[2px] bg-[#FDFBF7] border-2 border-charcoal
-            shadow-[inset_0_1px_0_#FFFFFF,0_1px_0_#18181B] flex items-center justify-center gap-[2px]
+            w-4 h-4 rounded-[4px] bg-[#FAF3E3] border-2 border-[#3B2314]
+            shadow-[0_1px_0_#241409]
             transition-transform duration-150
-            ${checked ? "translate-x-[22px]" : "translate-x-0"}
+            ${checked ? "translate-x-[19px]" : "translate-x-0"}
           `}
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full transition-colors ${
-              checked ? "bg-[#22C55E]" : "bg-charcoal/30"
-            }`}
-            aria-hidden="true"
-          />
-          <span className="w-[1.5px] h-2 bg-charcoal/35" aria-hidden="true" />
-        </div>
+        />
       </div>
     </div>
   );

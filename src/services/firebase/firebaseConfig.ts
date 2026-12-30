@@ -34,23 +34,26 @@ export function getActiveFirebaseConfig(): FirebaseCustomConfig | null {
     }
   }
 
-  // 2. Cek dari environment variables (.env / .env.local) dengan default fallback ke project Firebase
-  const envApiKey = import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAgYfQa5WEI88S5-vt1mI1xD-KVETNr5dg";
-  const envProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID || "jurovpet-a4b7d";
-  const envDbUrl = (
-    import.meta.env.VITE_FIREBASE_DATABASE_URL ||
-    "https://jurovpet-a4b7d-default-rtdb.asia-southeast1.firebasedatabase.app"
-  ).replace(/\/+$/, "");
+  // 2. Baca murni dari environment variables (.env / .env.local) tanpa kredensial hardcoded
+  const envApiKey = String(import.meta.env.VITE_FIREBASE_API_KEY ?? "").trim();
+  const envProjectId = String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? "").trim();
+  const envDbUrl = String(import.meta.env.VITE_FIREBASE_DATABASE_URL ?? "")
+    .trim()
+    .replace(/\/+$/, "");
 
   if (envApiKey && envProjectId && envDbUrl) {
     return {
       apiKey: envApiKey,
-      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "jurovpet-a4b7d.firebaseapp.com",
+      authDomain:
+        String(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? "").trim() ||
+        `${envProjectId}.firebaseapp.com`,
       databaseURL: envDbUrl,
       projectId: envProjectId,
-      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "jurovpet-a4b7d.firebasestorage.app",
-      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "292948659239",
-      appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:292948659239:web:2917e703e9971f538d5202",
+      storageBucket:
+        String(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? "").trim() ||
+        `${envProjectId}.firebasestorage.app`,
+      messagingSenderId: String(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? "").trim(),
+      appId: String(import.meta.env.VITE_FIREBASE_APP_ID ?? "").trim(),
     };
   }
 

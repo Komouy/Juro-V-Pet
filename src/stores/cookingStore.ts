@@ -14,9 +14,11 @@ import {
   earnCoins,
   emitFeedback,
   farmAudio,
+  isPetCurrentlyFull,
   recordActivityProgress,
   recordUnifiedCareAction,
   restorePetFromFood,
+  triggerPetFullBelly,
 } from "../application/useCases/careUseCases";
 import { triggerJuroDailyRitual } from "../application/useCases/dailyRitualTrigger";
 
@@ -205,6 +207,16 @@ export const useCookingStore = create<CookingState>((set, get) => ({
   feedDishToJuro: (recipeId) => {
     const recipe = getRecipeById(recipeId);
     if (!recipe || (get().cookedInventory[recipeId] ?? 0) < 1) return false;
+    if (isPetCurrentlyFull()) {
+      triggerPetFullBelly();
+      emitFeedback({
+        text: "Perut Juro sudah penuh",
+        type: "hunger",
+        colorClass: "bg-[#FFF7ED] text-amber-800 dark:bg-[#29170C] dark:text-amber-300",
+        iconType: "food",
+      });
+      return false;
+    }
 
     const next = {
       ...get().cookedInventory,

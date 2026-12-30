@@ -7,8 +7,28 @@ import {
   getLocalDateKey,
   integrateCircadianNeeds,
   isDaytimeHour,
-  isStatAtOneBar,
 } from "../domain/pet/circadianSchedule";
+import { evaluatePersonalityState } from "../domain/cognition/personalityEngine";
+import { domainEvents } from "../core/events/domainEvents";
+
+export const FULL_BELLY_THRESHOLD = 100;
+export const FULL_BELLY_ANIM_DURATION_MS = 1500;
+export const SUGAR_RUSH_DURATION_MS = 13_000;
+export const JUNK_BLOAT_DURATION_MS = 14_000;
+
+export function isPetFull(hunger: number): boolean {
+  return Math.round(hunger) >= FULL_BELLY_THRESHOLD;
+}
+
+export function getFullBellyLine(level = 1): string {
+  if (level >= 10) {
+    return "Terima kasih ya, tapi perut Juro benar-benar sudah penuh.";
+  }
+  if (level >= 5) {
+    return "Aduh, perut Juro sudah kenyang banget! Simpan untuk nanti ya.";
+  }
+  return "Perut Juro sudah penuh sekali... tidak muat lagi!";
+}
 
 const DEFAULT_FOOD_IDS = ["honey-drop", "orange-slice", "melon-cubes"] as const;
 const DEFAULT_TOY_IDS = ["bounce-ball", "bubble-blower"] as const;
@@ -51,6 +71,10 @@ interface PetState {
   lastSleepRewardAt: number;
   lastCleanRewardAt: number;
   lastPetRewardAt: number;
+  fullBellyAnimUntil: number;
+  sugarRushUntil: number;
+  junkBloatUntil: number;
+  junkBloatIntensity: number;
   lastPosition?: { x: number; y: number; z: number };
 
   // Level Up & Evolution Alert State
@@ -61,8 +85,9 @@ interface PetState {
 
   // Actions
   addXP: (amount: number) => boolean;
-  feed: () => void;
-  feedWithItem: (food: FoodItem) => void;
+  feed: () => boolean;
+  feedWithItem: (food: FoodItem) => boolean;
+  triggerFullBellyReaction: () => void;
   play: () => void;
   playWithItem: (toy: ToyItem) => void;
   clearToyBeingPlayed: () => void;
@@ -97,6 +122,10 @@ export const usePetStore = create<PetState>((set, get) => ({
   lastSleepRewardAt: 0,
   lastCleanRewardAt: 0,
   lastPetRewardAt: 0,
+  fullBellyAnimUntil: 0,
+  sugarRushUntil: 0,
+  junkBloatUntil: 0,
+  junkBloatIntensity: 0,
   lastPosition: undefined,
   recentlyLeveledUp: false,
   pendingEvolutionAlert: null,
@@ -114,22 +143,27 @@ export const usePetStore = create<PetState>((set, get) => ({
   },
 
   getMood: () => {
-    const { hunger, energy, cleanliness, happiness, affection } = get();
-    // Prioritize whichever need is most depleted below 45%
-    const candidates: { mood: PetMood; val: number }[] = [
-      { mood: "hungry", val: hunger },
-      { mood: "sleepy", val: energy },
-      { mood: "dirty", val: cleanliness },
-      { mood: "angry", val: affection },
-      { mood: "bored", val: happiness },
-    ];
-    candidates.sort((a, b) => a.val - b.val);
-    if (isStatAtOneBar(candidates[0].val)) {
-      return candidates[0].mood;
+    const state = get();
+    const evalState = evaluatePersonalityState(state, {
+      isSleeping: state.currentState === "sleep",
+    });
+    switch (evalState.mood) {
+      case "angry":
+        return "angry";
+      case "hungry":
+        return "hungry";
+      case "dirty":
+        return "dirty";
+      case "sleepy":
+        return "sleepy";
+      case "bored":
+        return "bored";
+      case "happy":
+      case "butterfly_joy":
+        return state.happiness > 80 && state.affection > 60 ? "excited" : "happy";
+      default:
+        return state.happiness > 60 ? "happy" : "content";
     }
-    if (happiness > 80 && affection > 60) return "excited";
-    if (happiness > 60) return "happy";
-    return "content";
   },
 
   addXP: (amount: number) => {
@@ -150,7 +184,7 @@ export const usePetStore = create<PetState>((set, get) => ({
 
       // Detect major evolution milestones
       if (prevLvl < 5 && currentLevel >= 5) {
-        evolutionAlert = { stageNumber: 2, stageName: "Slime Memantul", level: currentLevel };
+        evolutionAlert = { stageNumber: 2, stageName: "Pangsit Kenyal", level: currentLevel };
       } else if (prevLvl < 10 && currentLevel >= 10) {
         evolutionAlert = { stageNumber: 3, stageName: "Juro Mulia", level: currentLevel };
       }
@@ -177,21 +211,51 @@ export const usePetStore = create<PetState>((set, get) => ({
       currentFoodBeingEaten: currentState === "eating" ? s.currentFoodBeingEaten : null,
     })),
 
+  triggerFullBellyReaction: () => {
+    const level = get().level;
+    const now = Date.now();
+    set((s) => ({
+      fullBellyAnimUntil: now + FULL_BELLY_ANIM_DURATION_MS,
+      currentState: s.currentState === "eating" ? "idle" : s.currentState,
+      currentFoodBeingEaten: null,
+    }));
+    soundEffects.playSquish();
+    domainEvents.emit("pet:full_belly", { text: getFullBellyLine(level) });
+  },
+
   feed: () => {
     const food = DEFAULT_FOODS[0];
-    get().feedWithItem(food);
+    return get().feedWithItem(food);
   },
 
   feedWithItem: (food: FoodItem) => {
+    if (isPetFull(get().hunger)) {
+      get().triggerFullBellyReaction();
+      return false;
+    }
+    const now = Date.now();
+    const cleanDelta = food.cleanlinessDelta ?? 0;
+    const isSugarRush = food.bodyEffect === "sugar-rush";
+    const isBloat = food.bodyEffect === "chubby-bloat";
+    const nextBloatIntensity = food.id === "cheese-burger" ? 1.0 : 0.55;
+
     set((s) => ({
-      hunger: Math.min(100, s.hunger + food.hungerRestore),
-      happiness: Math.min(100, s.happiness + food.happinessGain),
-      energy: Math.min(100, s.energy + food.energyGain),
+      hunger: Math.max(0, Math.min(100, s.hunger + food.hungerRestore)),
+      happiness: Math.max(0, Math.min(100, s.happiness + food.happinessGain)),
+      energy: Math.max(0, Math.min(100, s.energy + food.energyGain)),
+      cleanliness: Math.max(0, Math.min(100, s.cleanliness + cleanDelta)),
       currentState: "eating",
       currentFoodBeingEaten: food,
-      lastUpdated: Date.now(),
+      fullBellyAnimUntil: 0,
+      sugarRushUntil: isSugarRush ? now + SUGAR_RUSH_DURATION_MS : s.sugarRushUntil,
+      junkBloatUntil: isBloat ? now + JUNK_BLOAT_DURATION_MS : s.junkBloatUntil,
+      junkBloatIntensity: isBloat
+        ? Math.min(1.25, Math.max(nextBloatIntensity, s.junkBloatUntil > now ? s.junkBloatIntensity + 0.35 : nextBloatIntensity))
+        : s.junkBloatIntensity,
+      lastUpdated: now,
     }));
     get().addXP(food.xpReward);
+    return true;
   },
 
   play: () => {

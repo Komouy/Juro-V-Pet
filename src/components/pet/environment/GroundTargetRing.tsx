@@ -6,6 +6,7 @@ import {
   subscribeGroundTarget,
 } from "../../../application/services/interactionDispatcher";
 import { getTerrainHeightAt } from "../../../engine/world/mapTerrain";
+import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
 const RING_DURATION_SEC = 1.15;
 
@@ -74,7 +75,7 @@ export const GroundTargetRing: React.FC<{ isPaused?: boolean }> = ({ isPaused = 
 
   return (
     <group ref={groupRef} visible={false} rotation={[-Math.PI / 2, 0, 0]} name="ground-target-ring">
-      <mesh>
+      <mesh raycast={NOOP_RAYCAST}>
         <ringGeometry args={[0.38, 0.52, 24]} />
         <meshBasicMaterial
           ref={outerMatRef}
@@ -85,7 +86,7 @@ export const GroundTargetRing: React.FC<{ isPaused?: boolean }> = ({ isPaused = 
           depthWrite={false}
         />
       </mesh>
-      <mesh>
+      <mesh raycast={NOOP_RAYCAST}>
         <circleGeometry args={[0.24, 20]} />
         <meshBasicMaterial
           ref={innerMatRef}

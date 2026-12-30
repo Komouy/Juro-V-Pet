@@ -191,7 +191,7 @@ export const DAILY_QUEST_TEMPLATES: DailyQuestTemplate[] = [
     id: "template_bath_1",
     category: "care",
     title: "Mandi Busa Bersih",
-    description: "Sabuni tubuh jeli Juro dan bilas air hingga bersih berkilau.",
+    description: "Sabuni tubuh pangsit Juro dan bilas air hingga bersih berkilau.",
     targetType: "bath",
     targetCount: 1,
     rewardCoins: 25,

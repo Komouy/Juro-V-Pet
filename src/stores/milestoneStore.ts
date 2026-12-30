@@ -5,7 +5,7 @@ import {
 } from "../data/valleyMilestonesCatalog";
 import { useGameStore } from "./gameStore";
 import { usePetStore } from "./petStore";
-import { useCaregiverStore, triggerDebouncedPetSync } from "./caregiverStore";
+import { getCaregiverBridge } from "../core/bridges/caregiverBridge";
 import { useFloatingFeedbackStore } from "./floatingFeedbackStore";
 import { soundEffects } from "../engine/audio/soundEffects";
 
@@ -148,8 +148,8 @@ export const useMilestoneStore: UseBoundStore<StoreApi<MilestoneState>> = create
     set({
       localCounters: nextLocal,
     });
-    if (useCaregiverStore.getState().activeRoomCode) {
-      triggerDebouncedPetSync();
+    if (getCaregiverBridge().getActiveRoomCode()) {
+      getCaregiverBridge().triggerDebouncedPetSync();
     }
   },
 
@@ -193,7 +193,7 @@ export const useMilestoneStore: UseBoundStore<StoreApi<MilestoneState>> = create
 
   getCombinedCount: (category) => {
     const { localCounters, partnerCounters } = get();
-    const isPaired = Boolean(useCaregiverStore.getState().activeRoomCode);
+    const isPaired = Boolean(getCaregiverBridge().getActiveRoomCode());
     return localCounters[category] + (isPaired ? partnerCounters[category] : 0);
   },
 
@@ -238,7 +238,7 @@ export const useMilestoneStore: UseBoundStore<StoreApi<MilestoneState>> = create
 
     const logText = `Mencapai Tonggak Lembah dan mengklaim hadiah ${tier.reward.coins} koin.`;
     useGameStore.getState().addLog("interaction", logText);
-    useCaregiverStore.getState().recordAction("interaction", logText, {
+    getCaregiverBridge().recordAction("interaction", logText, {
       coins: tier.reward.coins,
     });
 

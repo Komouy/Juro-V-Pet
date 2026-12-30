@@ -24,8 +24,11 @@ import {
   type HarvestedCropEntry,
 } from "../ports/farmSyncPort";
 import {
+  emitFeedback,
   getActiveCaregiverId,
   getCurrentCoins,
+  isPetCurrentlyFull,
+  triggerPetFullBelly,
   trySpendCoins,
 } from "../application/useCases/careUseCases";
 import {
@@ -379,6 +382,16 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     if (!entry || entry.count < 1) return false;
     const spec = getSeedById(entry.seedId);
     if (!spec) return false;
+    if (isPetCurrentlyFull()) {
+      triggerPetFullBelly();
+      emitFeedback({
+        text: "Perut Juro sudah penuh",
+        type: "hunger",
+        colorClass: "bg-[#FFF7ED] text-amber-800 dark:bg-[#29170C] dark:text-amber-300",
+        iconType: "food",
+      });
+      return false;
+    }
 
     const nextCropInv = { ...state.cropInventory };
     if (entry.count <= 1) {

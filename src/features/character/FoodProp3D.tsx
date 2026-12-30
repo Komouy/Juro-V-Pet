@@ -75,6 +75,165 @@ export const FoodProp3D: React.FC<FoodProp3DProps> = React.memo(({ foodId = "ora
     );
   }
 
+  // Crispy Golden French Fries in Retro Red Carton ("Kentang Goreng Gurih")
+  if (foodId === "french-fries") {
+    return (
+      <group rotation={[0.22, 0.3, -0.1]} scale={1.12}>
+        {/* Red Fries Carton */}
+        <mesh position={[0, -0.05, 0]}>
+          <boxGeometry args={[0.22, 0.2, 0.12]} />
+          <meshStandardMaterial color="#DC2626" roughness={0.42} />
+        </mesh>
+        <mesh position={[0, -0.06, 0.062]}>
+          <boxGeometry args={[0.14, 0.045, 0.008]} />
+          <meshStandardMaterial color="#FACC15" roughness={0.3} />
+        </mesh>
+        {/* Golden Crispy Fries Sticks */}
+        {[
+          [-0.065, 0.08, -0.01, 0.12],
+          [-0.025, 0.11, 0.015, 0.04],
+          [0.018, 0.12, -0.015, -0.03],
+          [0.058, 0.09, 0.01, -0.12],
+          [-0.045, 0.1, 0.025, 0.08],
+          [0.04, 0.105, -0.022, -0.08],
+        ].map(([x, y, z, rotZ], idx) => (
+          <mesh key={idx} position={[x, y, z]} rotation={[0.06, 0, rotZ]}>
+            <boxGeometry args={[0.032, 0.19, 0.028]} />
+            <meshStandardMaterial
+              color={idx % 2 === 0 ? "#FACC15" : "#EAB308"}
+              roughness={0.38}
+            />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+
+  // Fizzy Orange Soda Cup with Striped Straw ("Soda Jeruk Bersoda")
+  if (foodId === "fizz-soda") {
+    return (
+      <group rotation={[0.18, -0.22, 0.08]} scale={1.12}>
+        {/* Translucent Soda Cup */}
+        <mesh position={[0, -0.03, 0]}>
+          <cylinderGeometry args={[0.12, 0.095, 0.25, 16]} />
+          <meshStandardMaterial
+            color="#F97316"
+            roughness={0.14}
+            metalness={0.05}
+            emissive="#EA580C"
+            emissiveIntensity={0.2}
+          />
+        </mesh>
+        {/* White Lid */}
+        <mesh position={[0, 0.1, 0]}>
+          <cylinderGeometry args={[0.132, 0.128, 0.028, 16]} />
+          <meshStandardMaterial color="#F8FAFC" roughness={0.2} />
+        </mesh>
+        {/* Red & White Bent Straw */}
+        <mesh position={[0.03, 0.18, 0]} rotation={[0, 0, -0.16]}>
+          <cylinderGeometry args={[0.015, 0.015, 0.17, 10]} />
+          <meshStandardMaterial color="#EF4444" roughness={0.28} />
+        </mesh>
+        <mesh position={[0.085, 0.255, 0]} rotation={[0, 0, -1.1]}>
+          <cylinderGeometry args={[0.014, 0.014, 0.08, 10]} />
+          <meshStandardMaterial color="#FFFFFF" roughness={0.25} />
+        </mesh>
+        {/* Floating Fizz Bubbles */}
+        <mesh position={[-0.07, 0.17, 0.05]}>
+          <sphereGeometry args={[0.022, 8, 8]} />
+          <meshBasicMaterial color="#FED7AA" transparent opacity={0.8} />
+        </mesh>
+        <mesh position={[-0.04, 0.22, 0.03]}>
+          <sphereGeometry args={[0.016, 8, 8]} />
+          <meshBasicMaterial color="#FFF7ED" transparent opacity={0.8} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // Thick Melty Cheeseburger ("Burger Keju Lumer")
+  if (foodId === "cheese-burger") {
+    return (
+      <group rotation={[0.32, 0.25, -0.1]} scale={1.15}>
+        {/* Bottom Bun */}
+        <mesh position={[0, -0.075, 0]}>
+          <cylinderGeometry args={[0.165, 0.155, 0.052, 18]} />
+          <meshStandardMaterial color="#D97706" roughness={0.55} />
+        </mesh>
+        {/* Juicy Patty */}
+        <mesh position={[0, -0.025, 0]}>
+          <cylinderGeometry args={[0.172, 0.172, 0.052, 18]} />
+          <meshStandardMaterial color="#6B2F12" roughness={0.68} />
+        </mesh>
+        {/* Melting Square Cheddar Cheese */}
+        <mesh position={[0, 0.008, 0]} rotation={[0, 0.42, 0]}>
+          <boxGeometry args={[0.27, 0.018, 0.27]} />
+          <meshStandardMaterial color="#FACC15" roughness={0.24} />
+        </mesh>
+        {/* Crisp Green Lettuce Rim */}
+        <mesh position={[0, 0.025, 0]}>
+          <cylinderGeometry args={[0.18, 0.175, 0.022, 14]} />
+          <meshStandardMaterial color="#22C55E" roughness={0.48} />
+        </mesh>
+        {/* Domed Top Sesame Bun */}
+        <mesh position={[0, 0.036, 0]} scale={[1.05, 0.72, 1.05]}>
+          <sphereGeometry args={[0.162, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#EA580C" roughness={0.48} />
+        </mesh>
+        {/* Sesame Seeds */}
+        {[
+          [-0.05, 0.132, 0.05],
+          [0.05, 0.132, 0.04],
+          [0, 0.145, -0.03],
+          [-0.04, 0.125, -0.06],
+        ].map(([x, y, z], idx) => (
+          <mesh key={idx} position={[x, y, z]} scale={[1.3, 0.5, 0.8]}>
+            <sphereGeometry args={[0.014, 6, 6]} />
+            <meshBasicMaterial color="#FEF3C7" />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+
+  // Iced Caramel Boba Milk Tea ("Es Boba Karamel")
+  if (foodId === "boba-milk-tea") {
+    return (
+      <group rotation={[0.18, 0.24, -0.08]} scale={1.12}>
+        {/* Creamy Caramel Milk Tea Cup */}
+        <mesh position={[0, -0.03, 0]}>
+          <cylinderGeometry args={[0.122, 0.095, 0.26, 16]} />
+          <meshStandardMaterial color="#E7C697" roughness={0.2} metalness={0.04} />
+        </mesh>
+        {/* Caramel Swirl Band */}
+        <mesh position={[0, -0.04, 0]}>
+          <cylinderGeometry args={[0.114, 0.106, 0.055, 16, 1, true]} />
+          <meshStandardMaterial color="#B45309" roughness={0.25} side={THREE.DoubleSide} />
+        </mesh>
+        {/* Dark Tapioca Boba Pearls Ring at Bottom */}
+        {[0, 1, 2, 3, 4, 5].map((idx) => {
+          const a = (idx / 6) * Math.PI * 2;
+          return (
+            <mesh key={idx} position={[Math.cos(a) * 0.072, -0.13, Math.sin(a) * 0.072]}>
+              <sphereGeometry args={[0.025, 8, 8]} />
+              <meshStandardMaterial color="#27160C" roughness={0.18} />
+            </mesh>
+          );
+        })}
+        {/* Clear Dome Lid */}
+        <mesh position={[0, 0.1, 0]}>
+          <sphereGeometry args={[0.122, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#F8FAFC" transparent opacity={0.62} roughness={0.1} />
+        </mesh>
+        {/* Wide Boba Straw */}
+        <mesh position={[0, 0.19, 0]} rotation={[0.06, 0, -0.1]}>
+          <cylinderGeometry args={[0.024, 0.024, 0.2, 10]} />
+          <meshStandardMaterial color="#3B2314" roughness={0.3} />
+        </mesh>
+      </group>
+    );
+  }
+
   // Cute glossy honey jar body & honey drips
   if (foodId === "honey-drop") {
     return (

@@ -9,8 +9,7 @@ export interface NotchedSlotProps {
 }
 
 /**
- * Two-layer 45-degree chamfered cartridge slot wrapper.
- * Renders a crisp 2px notched frame without curved SaaS corners.
+ * Soft rounded inset input wrapper matching Juro's calm parchment aesthetic.
  */
 export const NotchedSlot: React.FC<NotchedSlotProps> = ({
   children,
@@ -21,20 +20,18 @@ export const NotchedSlot: React.FC<NotchedSlotProps> = ({
 }) => {
   const borderBg =
     state === "error"
-      ? "bg-rose-600"
+      ? "border-[#B83338] focus-within:border-[#C83E43]"
       : state === "success"
-      ? "bg-emerald-600"
-      : "bg-charcoal dark:bg-[#232328] group-focus-within:bg-juro-orange";
+      ? "border-[#267347] focus-within:border-[#267347]"
+      : "border-[#3B2314] dark:border-[#4A3628] focus-within:border-[#E86A17]";
 
   return (
     <div
-      className={`group cartridge-chamfer p-[2px] transition-colors duration-150 ${borderBg} ${
+      className={`group rounded-[7px] border-2 bg-[#EFE4CE] dark:bg-[#141210] shadow-[inset_0_2px_0_rgba(59,35,20,0.1)] focus-within:bg-[#FAF3E3] dark:focus-within:bg-[#1C1917] transition-colors duration-120 ${borderBg} ${
         disabled ? "opacity-55" : ""
       } ${className}`}
     >
-      <div
-        className={`cartridge-chamfer w-full flex items-center bg-[#EFE9DC] dark:bg-[#09090B] group-focus-within:bg-[#FDFBF7] dark:group-focus-within:bg-[#161820] transition-colors ${innerClassName}`}
-      >
+      <div className={`w-full flex items-center ${innerClassName}`}>
         {children}
       </div>
     </div>

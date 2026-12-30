@@ -32,8 +32,9 @@ import {
   resolveHorizontalCollisions,
 } from "../../engine/world/mapTerrain";
 import { isBedtimeHour } from "../../utils/timeOfDay";
+import { isStatAtOneBar } from "../../domain/pet/circadianSchedule";
 import { buildJuroBodyGeometry } from "./juroBodyGeometry";
-import { createMouthShapes } from "./juroMouthShapes";
+import { getSharedMouthShapes } from "./juroMouthShapes";
 import { enqueueWalkPath, stepJuroMovementAndPhysics } from "./juroNavigation";
 import { updateEatingAndToys } from "./juroToyAnimator";
 import { updateJuroExpressionsAndParticles } from "./juroExpressionAnimator";
@@ -72,14 +73,6 @@ function getSharedJuroTextures() {
     };
   }
   return _sharedJuroTextures;
-}
-
-let _sharedMouthShapes: ReturnType<typeof createMouthShapes> | null = null;
-function getSharedMouthShapes() {
-  if (!_sharedMouthShapes) {
-    _sharedMouthShapes = createMouthShapes();
-  }
-  return _sharedMouthShapes;
 }
 
 export const JuroModel: React.FC<JuroModelProps> = React.memo(({
@@ -128,6 +121,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     groupRef: useRef<THREE.Group>(null),
     leftEyeRef: useRef<THREE.Group>(null),
     rightEyeRef: useRef<THREE.Group>(null),
+    leftArmRef: useRef<THREE.Mesh>(null),
+    rightArmRef: useRef<THREE.Mesh>(null),
     sleepEyesRef: useRef<THREE.Group>(null),
     petEyesRef: useRef<THREE.Group>(null),
     leftCatchlightRef: useRef<THREE.Mesh>(null),
@@ -211,7 +206,13 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   const dirtyShakeTimer = useRef({ nextShake: 5 + Math.random() * 4, timer: 0 });
   const tummyRumbleTimer = useRef({ nextRumble: 10 + Math.random() * 5, timer: 0 });
   const sleepyYawnTimer = useRef({ nextYawn: 12 + Math.random() * 6, timer: 0 });
-  const blinkState = useRef({ timer: 0, nextBlink: 2.5, isBlinking: false });
+  const blinkState = useRef({
+    timer: 0,
+    nextBlink: 2.5,
+    isBlinking: false,
+    doubleBlinkPending: false,
+    duration: 0.15,
+  });
   const blockedTimerRef = useRef(0);
   const bedHeadingTimerRef = useRef(0);
   const pierHeadingStateRef = useRef({
@@ -579,8 +580,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       bedtimeCacheRef.current.lastCheckedAt = nowWallMs;
     }
     const isNightSleepy = bedtimeCacheRef.current.value;
-    // Ekspresi mengantuk hanya aktif saat bar energi menurun (< 45), bukan semata-mata karena malam.
-    const isSleepy = liveAttributes.energy < 45;
+    // Selaras dengan ambang ekspresi mengantuk (<= 25% / 1 bar tersisa).
+    const isSleepy = isStatAtOneBar(liveAttributes.energy);
 
     if (dizzyRef.current.timer > 0) {
       dizzyRef.current.timer = Math.max(0, dizzyRef.current.timer - delta);
@@ -748,6 +749,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       isDizzyRef: isPartner ? undefined : isDizzyRef,
       dirtyShakeTimer,
       isFishingOnPier,
+      isBouncingOnTrampoline,
+      isSittingOnBench,
     });
   });
 

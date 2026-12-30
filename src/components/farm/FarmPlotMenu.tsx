@@ -111,16 +111,16 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         data-farm-plot-menu="true"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="animate-tray-enter pointer-events-auto select-none w-[206px] p-2.5 rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_5px_0_#241409] space-y-2"
+        className="animate-tray-enter pointer-events-auto select-none w-[206px] p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] space-y-2"
       >
-        <div className="flex items-center justify-between gap-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-1.5">
-          <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white truncate">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
+          <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white truncate">
             {!isUnlocked ? "Lahan" : seed ? seed.cropName : "Tanam"}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="p-0.5 text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+            className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer transition-colors"
             aria-label="Tutup menu petak"
           >
             <RpgCloseIcon size={13} />
@@ -134,9 +134,9 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
             onClick={() => {
               if (unlockExtraPlot()) onClose();
             }}
-            className={`console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-[5px] font-sans text-[11px] font-bold uppercase ${
+            className={`console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-[7px] font-sans text-[11px] font-bold uppercase ${
               coins >= EXTRA_PLOT_UNLOCK_COST
-                ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
                 : "ui-plaque-muted cursor-not-allowed"
             }`}
           >
@@ -147,7 +147,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         ) : stage === "empty" ? (
           ownedSeeds.length === 0 ? (
             <div className="space-y-2 text-center">
-              <p className="text-[11px] text-neutral-600 dark:text-neutral-400">
+              <p className="text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400">
                 Belum ada benih di tas.
               </p>
               <button
@@ -156,7 +156,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                   onClose();
                   onOpenSeedShop();
                 }}
-                className="console-btn-bevel w-full py-1.5 px-2 rounded-[4px] bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel w-full py-1.5 px-2 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 Ke Bibi Flora
               </button>
@@ -171,7 +171,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                     plantSeed(plotId, s.id as SeedId, { isRaining, isNight, nowMs });
                     onClose();
                   }}
-                  className="console-btn-bevel w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] hover:border-juro-orange border-2 border-charcoal/50 dark:border-[#232328] text-charcoal dark:text-white cursor-pointer"
+                  className="console-btn-bevel w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[7px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] hover:border-[#E86A17] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[0_2px_0_#241409] text-[#2D1A0E] dark:text-white cursor-pointer transition-colors"
                 >
                   <span className="flex items-center gap-1.5 min-w-0">
                     <CropIllustration seedId={s.id} variant="seed" size={18} />
@@ -179,7 +179,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                       {s.cropName}
                     </span>
                   </span>
-                  <span className="font-mono-hud text-[10px] font-bold text-juro-orange shrink-0">
+                  <span className="font-mono-hud text-[10px] font-bold text-[#B84D0D] shrink-0">
                     ×{seedInventory[s.id]}
                   </span>
                 </button>
@@ -189,7 +189,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         ) : stage === "ready" ? (
           <div className="space-y-1.5">
             {plot.mutation !== "normal" && (
-              <div className="text-center font-sans text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">
+              <div className="text-center font-sans text-[10px] font-bold uppercase text-[#A6651A] dark:text-amber-400">
                 {MUTATION_CATALOG[plot.mutation].label}
               </div>
             )}
@@ -199,7 +199,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                 harvestPlot(plotId, nowMs);
                 onClose();
               }}
-              className="console-btn-bevel w-full py-2 px-3 rounded-[4px] bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+              className="console-btn-bevel w-full py-2 px-3 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
             >
               Panen
             </button>
@@ -207,25 +207,25 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         ) : (
           <div className="space-y-2">
             {plot.mutation !== "normal" && (
-              <div className="text-center font-sans text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">
+              <div className="text-center font-sans text-[10px] font-bold uppercase text-[#A6651A] dark:text-amber-400">
                 {MUTATION_CATALOG[plot.mutation].label}
               </div>
             )}
             <div className="space-y-1">
-              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold text-neutral-600 dark:text-neutral-300">
+              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold text-[#4F3520] dark:text-neutral-300">
                 <span>{progressPct}%</span>
                 <span>{formatShortTime(remainingMs)}</span>
               </div>
-              <div className="relative w-full h-2.5 rounded-full bg-[#DFD5C1] dark:bg-[#09090B] border border-[#3E2411]/55 overflow-hidden">
+              <div className="relative w-full h-2.5 rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border-2 border-[#3B2314] overflow-hidden">
                 <div
-                  className="h-full bg-emerald-500 transition-all duration-300"
+                  className="h-full bg-[#267347] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
-                <span aria-hidden="true" className="ui-bar-gloss pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-50" />
+                <span aria-hidden="true" className="ui-bar-gloss pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-45" />
               </div>
             </div>
             {plot.watered ? (
-              <div className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-400/60 font-sans text-[10px] font-bold uppercase">
+              <div className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[6px] bg-[#DFEFFA] dark:bg-sky-950/50 text-[#1D547A] dark:text-sky-300 border-2 border-[#2473A8] font-sans text-[10px] font-bold uppercase">
                 <RpgDropletIcon size={12} />
                 <span>Lembap · +25% Cepat</span>
               </div>
@@ -233,7 +233,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
               <button
                 type="button"
                 onClick={() => waterPlot(plotId)}
-                className="console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[4px] bg-sky-600 hover:bg-sky-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 <RpgDropletIcon size={13} />
                 <span>Siram +25% Cepat</span>

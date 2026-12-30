@@ -43,7 +43,7 @@ export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({
                 <ItemIllustration id={food.id} size={34} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline gap-1.5 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                   <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
                     {food.name}
                   </h3>
@@ -54,7 +54,14 @@ export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({
                   )}
                 </div>
                 <p className="font-mono-hud text-[11px] text-[#5C3D23] dark:text-neutral-400 mt-1 truncate">
-                  +{food.hungerRestore} Lapar · +{food.happinessGain} Senang · +{food.xpReward} XP
+                  +{food.hungerRestore} Lapar · +{food.happinessGain} Senang
+                  {food.energyGain !== 0
+                    ? ` · ${food.energyGain > 0 ? `+${food.energyGain}` : food.energyGain} Energi`
+                    : ""}
+                  {food.cleanlinessDelta && food.cleanlinessDelta < 0
+                    ? ` · ${food.cleanlinessDelta} Bersih`
+                    : ""}
+                  {" "}· +{food.xpReward} XP
                 </p>
               </div>
             </div>

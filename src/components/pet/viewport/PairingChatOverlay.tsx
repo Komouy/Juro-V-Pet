@@ -83,7 +83,7 @@ export const PairingChatOverlay: React.FC<PairingChatOverlayProps> = ({
         return (
           <div
             key={msg.id}
-            className={`max-w-full px-2.5 py-1.5 rounded-[10px] bg-neutral-900/38 backdrop-blur-md border border-neutral-200/25 shadow-[0_2px_10px_rgba(0,0,0,0.22)] transition-opacity duration-500 ${
+            className={`max-w-full px-2.5 py-1.5 rounded-[7px] bg-[#24160D]/90 border-2 border-[#3B2314] shadow-[0_2px_0_#140A04] transition-opacity duration-500 ${
               isFading ? "opacity-40" : "opacity-100"
             }`}
           >

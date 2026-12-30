@@ -30,6 +30,9 @@ export type PetBehaviorState =
   | "dragging"
   | "eating";
 
+export type FoodCategory = "healthy" | "junk";
+export type FoodBodyEffect = "sugar-rush" | "chubby-bloat";
+
 export interface FoodItem {
   id: string;
   name: string;
@@ -38,6 +41,11 @@ export interface FoodItem {
   happinessGain: number;
   energyGain: number;
   xpReward: number;
+  category?: FoodCategory;
+  /** Optional cleanliness change (negative for messy/greasy junk food). */
+  cleanlinessDelta?: number;
+  /** Optional temporary physical 3D reaction on Juro's model. */
+  bodyEffect?: FoodBodyEffect;
 }
 
 export interface ToyItem {

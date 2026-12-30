@@ -28,6 +28,7 @@ import {
   RpgShopIcon,
   RpgSkilletIcon,
   RpgSleepIcon,
+  RpgSmileIcon,
   RpgSoundOnIcon,
   RpgSproutIcon,
   RpgToyIcon,
@@ -59,14 +60,15 @@ export const ValleyTourPreview: React.FC<ValleyTourPreviewProps> = ({ stepId }) 
       return (
         <ScreenFrame>
           <div className="grid grid-cols-2 gap-2">
-            {/* Left: StatBars + Ritme & Keinginan + Evolusi */}
+            {/* Left: StatBars (5 stats) + Evolusi */}
             <div className="p-2 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/40 space-y-1.5">
               <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1">
                   <RpgFoodIcon size={11} />
                   <RpgMoonIcon size={11} />
-                  <RpgHeartIcon size={11} />
+                  <RpgSmileIcon size={11} />
                   <RpgDropletIcon size={11} />
+                  <RpgHeartIcon size={11} />
                 </div>
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[3px] bg-[#EFE9DC] border border-charcoal/50 font-sans text-[9px] font-bold uppercase text-charcoal">
                   <RpgEvolutionIcon size={10} />
@@ -75,9 +77,10 @@ export const ValleyTourPreview: React.FC<ValleyTourPreviewProps> = ({ stepId }) 
               </div>
               <div className="flex items-center justify-between gap-1 pt-1 border-t border-charcoal/15">
                 <span className="font-sans text-[8px] font-bold uppercase text-[#5C3D23] dark:text-neutral-300 truncate">
-                  Ritme &amp; Keinginan
+                  Status Juro
                 </span>
                 <div className="flex items-center gap-0.5 shrink-0">
+                  <span className="w-2.5 h-1.5 rounded-[2px] bg-juro-orange border border-charcoal/60" />
                   <span className="w-2.5 h-1.5 rounded-[2px] bg-juro-orange border border-charcoal/60" />
                   <span className="w-2.5 h-1.5 rounded-[2px] bg-juro-orange border border-charcoal/60" />
                   <span className="w-2.5 h-1.5 rounded-[2px] bg-[#DFD5C1] border border-charcoal/50" />

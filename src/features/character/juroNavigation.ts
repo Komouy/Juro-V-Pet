@@ -5,6 +5,14 @@ import type { SpringOscillator3D } from "../../engine/physics/SpringOscillator";
 import type { PetAttributes, PetBehaviorState, ToyItem } from "../../types/pet";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import {
+  FULL_BELLY_ANIM_DURATION_MS,
+  JUNK_BLOAT_DURATION_MS,
+  SUGAR_RUSH_DURATION_MS,
+  usePetStore,
+} from "../../stores/petStore";
+import { usePersonalityStore } from "../../stores/personalityStore";
+import { computeJuroMotionProfile } from "../../domain/cognition/personalityEngine";
+import {
   BASE_GROUND_Y,
   WATER_SURFACE_Y,
   getTerrainHeightAt,
@@ -36,6 +44,7 @@ export { enqueueWalkPath } from "./navigation/walkPlanner";
 const _projCenter = new THREE.Vector3();
 const _projEdge = new THREE.Vector3();
 const _wasInWaterMap = new WeakMap<SpringOscillator3D, boolean>();
+const _fullBellyBaseYawMap = new WeakMap<SpringOscillator3D, number>();
 const _wanderStallMap = new WeakMap<
   SpringOscillator3D,
   { lastX: number; lastZ: number; stallTime: number; repathCount: number }
@@ -191,6 +200,55 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
   const currGroundY = getWalkableSurfaceY(spring.position.x, spring.position.z);
   const restY = currGroundY + currentBottomOffset;
 
+  const butterflyActiveUntil = usePersonalityStore.getState().butterflyActiveUntil;
+  const isButterflyActive = butterflyActiveUntil > 0 && Date.now() < butterflyActiveUntil;
+  const isHeadingToLandmark = Boolean(
+    isHeadingToBedRef?.current ||
+      isHeadingToBenchRef?.current ||
+      isHeadingToTrampolineRef?.current ||
+      isHeadingToPierRef?.current
+  );
+  const liveStore = isPartner ? null : usePetStore.getState();
+  const nowEffectMs = Date.now();
+  const sugarRushRemain = liveStore ? Math.max(0, liveStore.sugarRushUntil - nowEffectMs) : 0;
+  const sugarRushWeight =
+    !isSleepingNow && sugarRushRemain > 0
+      ? Math.min(1, sugarRushRemain / Math.min(2500, SUGAR_RUSH_DURATION_MS))
+      : 0;
+  const junkBloatRemain = liveStore ? Math.max(0, liveStore.junkBloatUntil - nowEffectMs) : 0;
+  const junkBloatWeight =
+    !isSleepingNow && junkBloatRemain > 0
+      ? Math.min(1, junkBloatRemain / Math.min(3000, JUNK_BLOAT_DURATION_MS)) *
+        (liveStore?.junkBloatIntensity ?? 0.6)
+      : 0;
+
+  const baseMotionProfile = computeJuroMotionProfile(liveAttributes, {
+    butterflyActive: isButterflyActive,
+    isSleeping: isSleepingNow,
+    isDizzy: !isSleepingNow && dizzyRef.current.timer > 0,
+    isHeadingToLandmark,
+    isCuriousState: currentState === "curious",
+  });
+
+  // Modulate Juro's live locomotion & spring feel when sugar-rushed or chubby-bloated
+  const motionProfile =
+    sugarRushWeight > 0 || junkBloatWeight > 0
+      ? {
+          ...baseMotionProfile,
+          hopSpeedFactor:
+            baseMotionProfile.hopSpeedFactor *
+            (1 + sugarRushWeight * 0.22 - Math.min(0.16, junkBloatWeight * 0.12)),
+          hopsPerSec:
+            baseMotionProfile.hopsPerSec *
+            (1 + sugarRushWeight * 0.2 - Math.min(0.14, junkBloatWeight * 0.1)),
+          hopArcFactor:
+            baseMotionProfile.hopArcFactor *
+            (1 + sugarRushWeight * 0.18 - Math.min(0.18, junkBloatWeight * 0.14)),
+          breathRate: baseMotionProfile.breathRate * (1 + sugarRushWeight * 0.32),
+          springStiffness: baseMotionProfile.springStiffness * (1 + sugarRushWeight * 0.25),
+        }
+      : baseMotionProfile;
+
   let crawlScale = { x: 1, y: 1, z: 1 };
   if (isPartner && partnerPose && currentState !== "sleep") {
     jumpRef.current.active = false;
@@ -251,6 +309,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       restY,
       currentState,
       isSleepy,
+      motionProfile,
       motionScale,
       currentBottomOffset,
       fsm,
@@ -275,6 +334,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       restY,
       storeState,
       isSleepy,
+      motionProfile,
       motionScale,
       currentPetScale,
       currentBottomOffset,
@@ -303,6 +363,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       restY,
       currentState,
       isSleepy,
+      motionProfile,
       motionScale,
       currentBottomOffset,
       fsm,
@@ -323,8 +384,12 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
   // Physics simulation step + solid obstacle collision enforcement
   const isActiveLandHop =
     currentState === "wander" && !isWaterAt(spring.position.x, spring.position.z);
-  spring.config.damping = isActiveLandHop ? 17.5 : isSleepy ? 22 : 12.5;
-  spring.config.stiffness = isActiveLandHop ? 360 : isSleepy ? 110 : 190;
+  spring.config.damping = isActiveLandHop
+    ? Math.max(14.5, motionProfile.springDamping + 3.5)
+    : motionProfile.springDamping;
+  spring.config.stiffness = isActiveLandHop
+    ? Math.max(240, motionProfile.springStiffness * 1.75)
+    : motionProfile.springStiffness;
   spring.update(delta);
 
   const isSleepingOrHeading =
@@ -467,14 +532,14 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       scale.y *= crawlScale.y;
       scale.z *= crawlScale.z;
     } else {
-      const breathRate = inWaterNow ? 2.6 : isSleepy ? 1.4 : 2.4;
-      const primaryBreath =
-        Math.sin(t * breathRate) * (inWaterNow ? 0.024 : isSleepy ? 0.012 : 0.018);
-      const secondaryRipple = Math.sin(t * breathRate * 2.1) * 0.003;
+      const breathRate = inWaterNow ? 2.6 : motionProfile.breathRate;
+      const breathAmp = inWaterNow ? 0.024 : motionProfile.breathAmp;
+      const primaryBreath = Math.sin(t * breathRate) * breathAmp;
+      const secondaryRipple = Math.sin(t * breathRate * 2.05 + 0.4) * (breathAmp * 0.18);
       const totalBreath = (primaryBreath + secondaryRipple) * motionScale;
       scale.x += totalBreath;
       scale.z += totalBreath;
-      scale.y -= totalBreath * 1.1;
+      scale.y -= totalBreath * 1.12;
     }
 
     const wasInWater = _wasInWaterMap.get(spring) ?? inWaterNow;
@@ -483,15 +548,15 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     }
     _wasInWaterMap.set(spring, inWaterNow);
 
-    if (!isSleepingNow && !isEatingNow && !isPlayingToyNow && liveAttributes.hunger < 45) {
+    if (!isSleepingNow && !isEatingNow && !isPlayingToyNow && motionProfile.mood === "hungry") {
       tummyRumbleTimer.current.timer += delta;
       if (tummyRumbleTimer.current.timer > tummyRumbleTimer.current.nextRumble) {
         const rumbleElapsed = tummyRumbleTimer.current.timer - tummyRumbleTimer.current.nextRumble;
         if (rumbleElapsed < 0.55) {
           const rumbleWave = Math.sin(rumbleElapsed * 36) * (1 - rumbleElapsed / 0.55);
-          scale.x *= 1 + rumbleWave * 0.12;
-          scale.y *= 1 - rumbleWave * 0.08;
-          scale.z *= 1 + rumbleWave * 0.12;
+          scale.x *= 1 + rumbleWave * 0.11;
+          scale.y *= 1 - rumbleWave * 0.075;
+          scale.z *= 1 + rumbleWave * 0.11;
           if (rumbleElapsed < delta * 1.5) soundEffects.playSquish();
         } else {
           tummyRumbleTimer.current.timer = 0;
@@ -500,15 +565,15 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       }
     }
 
-    if (isSleepy && !isSleepingNow && !isEatingNow && !isPlayingToyNow && currentState === "idle") {
+    if (motionProfile.mood === "sleepy" && !isSleepingNow && !isEatingNow && !isPlayingToyNow && currentState === "idle") {
       sleepyYawnTimer.current.timer += delta;
       if (sleepyYawnTimer.current.timer > sleepyYawnTimer.current.nextYawn) {
         const yawnElapsed = sleepyYawnTimer.current.timer - sleepyYawnTimer.current.nextYawn;
         if (yawnElapsed < 1.6) {
           const yawnPhase = Math.sin((yawnElapsed / 1.6) * Math.PI);
-          scale.y *= 1 + yawnPhase * 0.22;
-          scale.x *= 1 - yawnPhase * 0.10;
-          scale.z *= 1 - yawnPhase * 0.10;
+          scale.y *= 1 + yawnPhase * 0.2;
+          scale.x *= 1 - yawnPhase * 0.09;
+          scale.z *= 1 - yawnPhase * 0.09;
           if (yawnElapsed < delta * 1.5) soundEffects.playTired();
         } else {
           sleepyYawnTimer.current.timer = 0;
@@ -517,12 +582,8 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       }
     }
 
-    if (liveAttributes.hunger < 45 && (currentState === "wander" || currentState === "curious") && !isSleepingNow) {
-      groupRef.current.rotation.x = Math.sin(t * 4) * 0.04 + 0.08;
-    }
-
     if (isDraggingFood && !isSleepingNow) {
-      groupRef.current.rotation.x = -0.09;
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, -0.09, 10.0, delta);
       scale.y *= 1.05;
       scale.x *= 0.96;
     }
@@ -545,6 +606,45 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
 
     const isScrubbingNow = liveBath?.isScrubbing ?? false;
     const isRinsingNow = liveBath?.isRinsing ?? false;
+
+    const fullBellyUntil = isPartner ? 0 : usePetStore.getState().fullBellyAnimUntil;
+    const fullBellyRemainingMs = fullBellyUntil - Date.now();
+    const isFullBellyRefusing = !isSleepingNow && !isEatingNow && fullBellyRemainingMs > 0;
+
+    if (isFullBellyRefusing) {
+      let baseYaw = _fullBellyBaseYawMap.get(spring);
+      if (baseYaw === undefined) {
+        baseYaw = groupRef.current.rotation.y;
+        _fullBellyBaseYawMap.set(spring, baseYaw);
+      }
+      const progress = Math.max(0, Math.min(1, 1 - fullBellyRemainingMs / FULL_BELLY_ANIM_DURATION_MS));
+      const env = Math.sin(progress * Math.PI);
+      const shake = Math.sin(progress * Math.PI * 4);
+      // Simple, natural gentle left-right body shake to say "I'm full"
+      groupRef.current.rotation.y = baseYaw + shake * 0.24 * env * motionScale;
+      groupRef.current.rotation.z = shake * 0.055 * env * motionScale;
+    } else {
+      const savedBaseYaw = _fullBellyBaseYawMap.get(spring);
+      if (savedBaseYaw !== undefined) {
+        groupRef.current.rotation.y = savedBaseYaw;
+        _fullBellyBaseYawMap.delete(spring);
+      }
+      if (junkBloatWeight > 0.01 && !isEatingNow) {
+        // Visible temporary chubby dumpling belly puff after heavy junk food (fries/burger)
+        const chubby = Math.min(1.25, junkBloatWeight);
+        groupRef.current.scale.x *= 1 + chubby * 0.15 * motionScale;
+        groupRef.current.scale.z *= 1 + chubby * 0.15 * motionScale;
+        groupRef.current.scale.y *= 1 - chubby * 0.075 * motionScale;
+      }
+    }
+
+    if (sugarRushWeight > 0.01 && !isSleepingNow && !isEatingNow) {
+      // Excited bubbly sugar-rush bounce from fizzy soda / caramel boba
+      const buzz = Math.sin(t * 22) * 0.032 * sugarRushWeight * motionScale;
+      groupRef.current.scale.y *= 1 + buzz;
+      groupRef.current.scale.x *= 1 - buzz * 0.45;
+      groupRef.current.scale.z *= 1 - buzz * 0.45;
+    }
 
     if (currentState === "sleep") {
       snoreTimerRef.current += delta;

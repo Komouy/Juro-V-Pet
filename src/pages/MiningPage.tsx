@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useShallow } from "zustand/react/shallow";
 import {
   RpgArrowDownIcon,
   RpgChevronRightIcon,
@@ -105,7 +106,24 @@ export const MiningPage: React.FC = () => {
     digMineTile,
     descendMineFloor,
     resetMineToFloor,
-  } = useGameStore();
+  } = useGameStore(
+    useShallow((s) => ({
+      coins: s.coins,
+      crystals: s.crystals,
+      warungLevel: s.warungLevel,
+      pickaxeLevel: s.pickaxeLevel,
+      deepestFloor: s.deepestFloor,
+      miningStamina: s.miningStamina,
+      miningStaminaUpdatedAt: s.miningStaminaUpdatedAt,
+      mineFloor: s.mineFloor,
+      mineTiles: s.mineTiles,
+      mineResetCooldownUntil: s.mineResetCooldownUntil,
+      syncMiningStamina: s.syncMiningStamina,
+      digMineTile: s.digMineTile,
+      descendMineFloor: s.descendMineFloor,
+      resetMineToFloor: s.resetMineToFloor,
+    }))
+  );
 
   const [floorTransitionKey, setFloorTransitionKey] = useState(0);
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -441,7 +459,7 @@ export const MiningPage: React.FC = () => {
             </div>
 
             {/* Segmented 10-Cell Glossy Stamina Matrix */}
-            <div className="relative w-full h-4 rounded-[5px] border-2 border-[#3E2411] dark:border-[#3F424E] bg-[#DFD5C1] dark:bg-[#101114] shadow-[inset_0_2px_0_rgba(24,24,27,0.12)] p-[2px] grid grid-cols-10 gap-[2px] overflow-hidden">
+            <div className="relative w-full h-4 rounded-[5px] border-2 border-[#3B2314] bg-[#E5D8BF] shadow-[inset_0_2px_0_rgba(59,35,20,0.14)] p-[2px] grid grid-cols-10 gap-[2px] overflow-hidden">
               {Array.from({ length: 10 }, (_, idx) => {
                 const filledCount = Math.round((staminaPercent / 100) * 10);
                 const isFilled = idx < filledCount;
@@ -748,7 +766,7 @@ export const MiningPage: React.FC = () => {
                       } ${locked ? "opacity-55" : ""}`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-[3px] bg-[#FDFBF7] dark:bg-[#1E2028] border border-charcoal/40 dark:border-[#3F424E] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-[6px] bg-[#FFF9ED] dark:bg-[#1E2028] border-2 border-[#3B2314] dark:border-[#3F424E] flex items-center justify-center shrink-0">
                         <ItemIllustration id={c.illustrationId} size={28} />
                       </div>
                       <div className="min-w-0">
@@ -789,7 +807,7 @@ export const MiningPage: React.FC = () => {
           <Card variant="warm" shadowOffset="sm" className="ui-shelf-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-[4px] bg-[#FDFBF7] dark:bg-[#101114] border-2 border-charcoal dark:border-[#3F424E] flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-[8px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-center shrink-0">
                   <ItemIllustration id={activePickaxe.illustrationId} size={32} />
                 </div>
                 <div className="min-w-0">

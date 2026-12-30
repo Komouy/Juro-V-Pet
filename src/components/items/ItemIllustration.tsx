@@ -6,12 +6,19 @@ export type ItemIllustrationId =
   | "melon-cubes"
   | "biscuit"
   | "warm-milk"
+  | "french-fries"
+  | "fizz-soda"
+  | "cheese-burger"
+  | "boba-milk-tea"
   | "bounce-ball"
   | "bubble-blower"
+  | "spin-top"
   | "music-box"
+  | "plush-duck"
+  | "mini-skateboard"
   | "bath-care"
   | "soap-bar"
-  | "water-bucket"
+  | "shower-head"
   | "cloud-sleep"
   | "crystal-quartz"
   | "crystal-amber"
@@ -178,6 +185,207 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
           </svg>
         );
 
+      case "french-fries":
+        // Crisp Red Carton Overflowing with Golden Fries
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="6" y="27" width="20" height="3" fill="#171717" opacity="0.3" />
+            {/* Fries Outline */}
+            <rect x="7" y="4" width="18" height="12" fill="#171717" />
+            {/* Golden French Fries Sticks */}
+            <rect x="8" y="6" width="3" height="10" fill="#FACC15" />
+            <rect x="8" y="6" width="1" height="8" fill="#FEF08A" />
+            <rect x="12" y="4" width="3" height="12" fill="#EAB308" />
+            <rect x="12" y="4" width="1" height="9" fill="#FEF08A" />
+            <rect x="16" y="5" width="3" height="11" fill="#FACC15" />
+            <rect x="16" y="5" width="1" height="8" fill="#FFFFFF" opacity="0.7" />
+            <rect x="20" y="7" width="3" height="9" fill="#EAB308" />
+            <rect x="20" y="7" width="1" height="7" fill="#FEF08A" />
+            {/* Carton Outline */}
+            <rect x="6" y="13" width="20" height="15" fill="#171717" />
+            <rect x="8" y="26" width="16" height="2" fill="#171717" />
+            {/* Classic Red Fries Box */}
+            <rect x="7" y="14" width="18" height="12" fill="#DC2626" />
+            <rect x="9" y="14" width="14" height="2" fill="#B91C1C" />
+            <rect x="8" y="15" width="2" height="10" fill="#F87171" />
+            {/* Golden Stripe Emblem */}
+            <rect x="11" y="19" width="10" height="3" fill="#FACC15" />
+            <rect x="13" y="20" width="6" height="1" fill="#FEF08A" />
+          </svg>
+        );
+
+      case "fizz-soda":
+        // Fizzy Orange Soda Cup with Straw & Bubbles
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="7" y="27" width="18" height="3" fill="#171717" opacity="0.3" />
+            {/* Bent Striped Straw */}
+            <rect x="17" y="2" width="6" height="3" fill="#171717" />
+            <rect x="18" y="3" width="4" height="1" fill="#FFFFFF" />
+            <rect x="16" y="3" width="3" height="8" fill="#171717" />
+            <rect x="17" y="4" width="1" height="6" fill="#EF4444" />
+            {/* Fizzy Bubbles */}
+            <rect x="7" y="5" width="3" height="3" fill="#FDBA74" />
+            <rect x="23" y="6" width="2" height="2" fill="#FED7AA" />
+            {/* Lid Outline */}
+            <rect x="7" y="9" width="18" height="4" fill="#171717" />
+            <rect x="8" y="10" width="16" height="2" fill="#F8FAFC" />
+            {/* Cup Outline */}
+            <rect x="8" y="13" width="16" height="15" fill="#171717" />
+            {/* Orange Soda Body */}
+            <rect x="9" y="13" width="14" height="14" fill="#F97316" />
+            <rect x="10" y="14" width="3" height="12" fill="#FDBA74" />
+            <rect x="11" y="15" width="1" height="8" fill="#FFF7ED" />
+            {/* Fizz Dots Inside */}
+            <rect x="15" y="16" width="2" height="2" fill="#FEF08A" />
+            <rect x="19" y="20" width="2" height="2" fill="#FEF08A" />
+            <rect x="14" y="22" width="2" height="2" fill="#FED7AA" />
+          </svg>
+        );
+
+      case "cheese-burger":
+        // Layered Sesame Cheeseburger
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="5" y="26" width="22" height="3" fill="#171717" opacity="0.3" />
+            {/* Top Bun Outline */}
+            <rect x="7" y="5" width="18" height="8" fill="#171717" />
+            <rect x="5" y="8" width="22" height="6" fill="#171717" />
+            {/* Top Sesame Bun */}
+            <rect x="8" y="6" width="16" height="6" fill="#EA580C" />
+            <rect x="6" y="9" width="20" height="4" fill="#F97316" />
+            <rect x="9" y="7" width="14" height="2" fill="#FDBA74" />
+            {/* Sesame Seeds */}
+            <rect x="10" y="8" width="2" height="1" fill="#FEF3C7" />
+            <rect x="15" y="7" width="2" height="1" fill="#FEF3C7" />
+            <rect x="20" y="8" width="2" height="1" fill="#FEF3C7" />
+            {/* Crisp Green Lettuce */}
+            <rect x="4" y="13" width="24" height="3" fill="#171717" />
+            <rect x="5" y="13" width="22" height="2" fill="#22C55E" />
+            <rect x="8" y="14" width="4" height="2" fill="#4ADE80" />
+            <rect x="18" y="14" width="4" height="2" fill="#4ADE80" />
+            {/* Melted Cheddar Cheese */}
+            <rect x="5" y="15" width="22" height="3" fill="#FACC15" />
+            <rect x="12" y="17" width="5" height="2" fill="#FACC15" />
+            <rect x="14" y="18" width="2" height="2" fill="#EAB308" />
+            {/* Juicy Beef Patty */}
+            <rect x="5" y="18" width="22" height="5" fill="#171717" />
+            <rect x="6" y="18" width="20" height="4" fill="#78350F" />
+            <rect x="7" y="19" width="18" height="2" fill="#92400E" />
+            {/* Bottom Bun */}
+            <rect x="6" y="22" width="20" height="5" fill="#171717" />
+            <rect x="7" y="23" width="18" height="3" fill="#D97706" />
+            <rect x="8" y="23" width="16" height="1" fill="#F59E0B" />
+          </svg>
+        );
+
+      case "boba-milk-tea":
+        // Iced Caramel Boba Milk Tea
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="7" y="27" width="18" height="3" fill="#171717" opacity="0.3" />
+            {/* Wide Boba Straw */}
+            <rect x="14" y="2" width="4" height="9" fill="#171717" />
+            <rect x="15" y="3" width="2" height="7" fill="#3B2314" />
+            {/* Dome Lid */}
+            <rect x="7" y="8" width="18" height="4" fill="#171717" />
+            <rect x="8" y="9" width="16" height="2" fill="#E2E8F0" />
+            <rect x="10" y="9" width="6" height="1" fill="#FFFFFF" />
+            {/* Cup Body */}
+            <rect x="8" y="12" width="16" height="16" fill="#171717" />
+            <rect x="9" y="12" width="14" height="15" fill="#E7C697" />
+            {/* Creamy Milk Tea Swirl & Ice */}
+            <rect x="10" y="13" width="4" height="4" fill="#FFFBEB" />
+            <rect x="16" y="14" width="4" height="3" fill="#FEF3C7" />
+            <rect x="9" y="17" width="14" height="3" fill="#D4A373" />
+            <rect x="10" y="13" width="2" height="11" fill="#FFFFFF" opacity="0.55" />
+            {/* Dark Tapioca Boba Pearls at Bottom */}
+            <rect x="10" y="23" width="3" height="3" fill="#27160C" />
+            <rect x="14" y="22" width="3" height="3" fill="#3B2314" />
+            <rect x="18" y="23" width="3" height="3" fill="#27160C" />
+            <rect x="12" y="24" width="3" height="3" fill="#1C1917" />
+            <rect x="16" y="24" width="3" height="3" fill="#1C1917" />
+            <rect x="11" y="23" width="1" height="1" fill="#A8A29E" />
+            <rect x="19" y="23" width="1" height="1" fill="#A8A29E" />
+          </svg>
+        );
+
+      case "spin-top":
+        // Colorful Wooden Spinning Top
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="9" y="27" width="14" height="3" fill="#171717" opacity="0.3" />
+            {/* Top Peg Handle */}
+            <rect x="14" y="4" width="4" height="6" fill="#171717" />
+            <rect x="15" y="5" width="2" height="5" fill="#D97706" />
+            {/* Main Wide Disc Outline */}
+            <rect x="6" y="10" width="20" height="7" fill="#171717" />
+            <rect x="8" y="16" width="16" height="5" fill="#171717" />
+            <rect x="11" y="20" width="10" height="4" fill="#171717" />
+            <rect x="14" y="24" width="4" height="4" fill="#171717" />
+            {/* Rainbow Bands */}
+            <rect x="7" y="11" width="18" height="2" fill="#EF4444" />
+            <rect x="7" y="13" width="18" height="3" fill="#FACC15" />
+            <rect x="9" y="16" width="14" height="3" fill="#38BDF8" />
+            <rect x="12" y="19" width="8" height="3" fill="#22C55E" />
+            <rect x="15" y="22" width="2" height="5" fill="#94A3B8" />
+            {/* Highlight */}
+            <rect x="9" y="11" width="4" height="2" fill="#FCA5A5" />
+            <rect x="9" y="13" width="4" height="2" fill="#FEF08A" />
+          </svg>
+        );
+
+      case "plush-duck":
+        // Cute Soft Plush Duck Toy
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="6" y="26" width="20" height="3" fill="#171717" opacity="0.3" />
+            {/* Duck Head Outline */}
+            <rect x="10" y="5" width="12" height="10" fill="#171717" />
+            {/* Duck Body Outline */}
+            <rect x="6" y="13" width="19" height="13" fill="#171717" />
+            {/* Yellow Plush Fill */}
+            <rect x="11" y="6" width="10" height="9" fill="#FACC15" />
+            <rect x="7" y="14" width="17" height="11" fill="#FACC15" />
+            <rect x="12" y="7" width="6" height="3" fill="#FEF08A" />
+            {/* Cute Wing */}
+            <rect x="10" y="17" width="8" height="5" fill="#EAB308" />
+            <rect x="11" y="18" width="6" height="3" fill="#FDE047" />
+            {/* Eye & Rosy Cheek */}
+            <rect x="17" y="9" width="2" height="2" fill="#171717" />
+            <rect x="17" y="9" width="1" height="1" fill="#FFFFFF" />
+            <rect x="15" y="11" width="2" height="1" fill="#FB7185" />
+            {/* Orange Beak */}
+            <rect x="21" y="10" width="5" height="4" fill="#171717" />
+            <rect x="21" y="11" width="4" height="2" fill="#F97316" />
+          </svg>
+        );
+
+      case "mini-skateboard":
+        // Retro Mini Wooden Skateboard
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="4" y="26" width="24" height="3" fill="#171717" opacity="0.3" />
+            {/* Skateboard Deck Outline */}
+            <rect x="3" y="12" width="26" height="7" fill="#171717" />
+            <rect x="2" y="10" width="5" height="5" fill="#171717" />
+            <rect x="25" y="10" width="5" height="5" fill="#171717" />
+            {/* Deck Wood & Accent Stripe */}
+            <rect x="4" y="13" width="24" height="5" fill="#D97706" />
+            <rect x="3" y="11" width="4" height="3" fill="#F59E0B" />
+            <rect x="25" y="11" width="4" height="3" fill="#F59E0B" />
+            <rect x="6" y="14" width="20" height="2" fill="#EA580C" />
+            <rect x="11" y="14" width="10" height="2" fill="#FEF08A" />
+            {/* Trucks & Red Wheels */}
+            <rect x="7" y="19" width="5" height="6" fill="#171717" />
+            <rect x="8" y="20" width="3" height="4" fill="#EF4444" />
+            <rect x="9" y="21" width="1" height="2" fill="#FCA5A5" />
+            <rect x="20" y="19" width="5" height="6" fill="#171717" />
+            <rect x="21" y="20" width="3" height="4" fill="#EF4444" />
+            <rect x="22" y="21" width="1" height="2" fill="#FCA5A5" />
+          </svg>
+        );
+
       case "bounce-ball":
       case "toy-1":
         // Bouncy Retro Striped Ball
@@ -280,36 +488,58 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
           </svg>
         );
 
-      case "water-bucket":
-        // Crisp Pixel Bucket Filled with Sparkling Blue Water
+      case "shower-head":
+        // Crisp Pixel Overhead Shower Head with Falling Water Spray
         return (
           <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
-            <rect x="7" y="27" width="18" height="3" fill="#171717" opacity="0.28" />
-            {/* Curved Metal Handle */}
-            <rect x="9" y="4" width="14" height="2" fill="#171717" />
-            <rect x="7" y="6" width="2" height="6" fill="#171717" />
-            <rect x="23" y="6" width="2" height="6" fill="#171717" />
-            <rect x="10" y="5" width="12" height="1" fill="#94A3B8" />
-            {/* Bucket Outline */}
-            <rect x="5" y="10" width="22" height="4" fill="#171717" />
-            <rect x="6" y="14" width="20" height="8" fill="#171717" />
-            <rect x="8" y="22" width="16" height="6" fill="#171717" />
-            {/* Sparkling Water Surface Inside Top */}
-            <rect x="7" y="11" width="18" height="3" fill="#38BDF8" />
-            <rect x="9" y="11" width="10" height="2" fill="#7DD3FC" />
-            <rect x="11" y="11" width="4" height="1" fill="#FFFFFF" />
-            {/* Water Splash Droplets */}
-            <rect x="14" y="7" width="2" height="3" fill="#38BDF8" />
-            <rect x="19" y="8" width="2" height="2" fill="#7DD3FC" />
-            {/* Bucket Body (Sky/Steel Blue) */}
-            <rect x="7" y="15" width="18" height="7" fill="#0284C7" />
-            <rect x="9" y="22" width="14" height="5" fill="#0369A1" />
-            {/* Bucket Rim & Shine */}
-            <rect x="6" y="14" width="20" height="2" fill="#E2E8F0" />
-            <rect x="9" y="17" width="3" height="8" fill="#38BDF8" />
-            <rect x="10" y="17" width="1" height="6" fill="#BAE6FD" />
-            {/* Bottom Metal Band */}
-            <rect x="8" y="22" width="16" height="2" fill="#CBD5E1" />
+            {/* Wall Mount Flange & Curved Pipe */}
+            <rect x="26" y="2" width="3" height="7" fill="#171717" />
+            <rect x="27" y="3" width="1" height="5" fill="#CBD5E1" />
+            <rect x="14" y="3" width="12" height="5" fill="#171717" />
+            <rect x="13" y="4" width="6" height="6" fill="#171717" />
+            <rect x="15" y="4" width="11" height="3" fill="#94A3B8" />
+            <rect x="15" y="4" width="11" height="1" fill="#E2E8F0" />
+            <rect x="14" y="6" width="4" height="3" fill="#CBD5E1" />
+            <rect x="17" y="6" width="1" height="3" fill="#64748B" />
+            {/* Shower Head Bell Outline */}
+            <rect x="10" y="9" width="12" height="3" fill="#171717" />
+            <rect x="7" y="11" width="18" height="4" fill="#171717" />
+            <rect x="5" y="13" width="22" height="3" fill="#171717" />
+            {/* Metallic Chrome Body */}
+            <rect x="11" y="10" width="10" height="2" fill="#CBD5E1" />
+            <rect x="8" y="12" width="16" height="2" fill="#94A3B8" />
+            <rect x="6" y="13" width="20" height="1" fill="#64748B" />
+            {/* Specular Highlights */}
+            <rect x="11" y="10" width="4" height="2" fill="#F1F5F9" />
+            <rect x="9" y="12" width="5" height="1" fill="#E2E8F0" />
+            {/* Nozzle Faceplate */}
+            <rect x="6" y="14" width="20" height="1" fill="#334155" />
+            <rect x="8" y="15" width="2" height="1" fill="#7DD3FC" />
+            <rect x="12" y="15" width="1" height="1" fill="#7DD3FC" />
+            <rect x="15" y="15" width="2" height="1" fill="#7DD3FC" />
+            <rect x="19" y="15" width="1" height="1" fill="#7DD3FC" />
+            <rect x="22" y="15" width="2" height="1" fill="#7DD3FC" />
+            {/* Falling Water Spray Streams */}
+            <rect x="7" y="17" width="2" height="3" fill="#38BDF8" />
+            <rect x="6" y="22" width="2" height="3" fill="#7DD3FC" />
+            <rect x="5" y="26" width="2" height="2" fill="#38BDF8" />
+
+            <rect x="11" y="18" width="2" height="4" fill="#7DD3FC" />
+            <rect x="11" y="18" width="1" height="2" fill="#FFFFFF" />
+            <rect x="10" y="24" width="2" height="3" fill="#38BDF8" />
+
+            <rect x="15" y="17" width="2" height="3" fill="#38BDF8" />
+            <rect x="15" y="22" width="2" height="4" fill="#0284C7" />
+            <rect x="15" y="22" width="1" height="2" fill="#7DD3FC" />
+            <rect x="15" y="27" width="2" height="2" fill="#38BDF8" />
+
+            <rect x="19" y="18" width="2" height="3" fill="#0284C7" />
+            <rect x="20" y="23" width="2" height="4" fill="#38BDF8" />
+            <rect x="20" y="23" width="1" height="2" fill="#E0F2FE" />
+
+            <rect x="23" y="17" width="2" height="3" fill="#7DD3FC" />
+            <rect x="24" y="22" width="2" height="3" fill="#38BDF8" />
+            <rect x="25" y="26" width="2" height="2" fill="#7DD3FC" />
           </svg>
         );
 

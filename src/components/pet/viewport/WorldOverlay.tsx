@@ -34,11 +34,22 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
   const autoId = useId();
   const overlayId = id ?? autoId;
   const anchorRef = useRef<THREE.Group>(null);
-  const lastMotionSigRef = useRef<string>("");
+  const lastMotionRef = useRef({
+    cx: Number.NaN,
+    cy: Number.NaN,
+    cz: Number.NaN,
+    qx: Number.NaN,
+    qy: Number.NaN,
+    wx: Number.NaN,
+    wy: Number.NaN,
+    wz: Number.NaN,
+    w: 0,
+    h: 0,
+  });
 
   useEffect(() => {
     upsertWorldOverlay(overlayId, zIndex, children);
-    lastMotionSigRef.current = "";
+    lastMotionRef.current.w = 0;
   }, [overlayId, zIndex, children]);
 
   useEffect(() => {
@@ -55,11 +66,32 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
 
     anchor.getWorldPosition(_worldPos);
     const cam = state.camera;
-    const sig = `${cam.position.x.toFixed(3)},${cam.position.y.toFixed(3)},${cam.position.z.toFixed(3)},${cam.quaternion.x.toFixed(4)},${cam.quaternion.y.toFixed(4)},${_worldPos.x.toFixed(3)},${_worldPos.y.toFixed(3)},${_worldPos.z.toFixed(3)},${state.size.width}x${state.size.height}`;
-    if (sig === lastMotionSigRef.current && entry.lastX !== -9999) {
+    const m = lastMotionRef.current;
+    if (
+      entry.lastX !== -9999 &&
+      m.w === state.size.width &&
+      m.h === state.size.height &&
+      Math.abs(cam.position.x - m.cx) < 0.001 &&
+      Math.abs(cam.position.y - m.cy) < 0.001 &&
+      Math.abs(cam.position.z - m.cz) < 0.001 &&
+      Math.abs(cam.quaternion.x - m.qx) < 0.0002 &&
+      Math.abs(cam.quaternion.y - m.qy) < 0.0002 &&
+      Math.abs(_worldPos.x - m.wx) < 0.001 &&
+      Math.abs(_worldPos.y - m.wy) < 0.001 &&
+      Math.abs(_worldPos.z - m.wz) < 0.001
+    ) {
       return;
     }
-    lastMotionSigRef.current = sig;
+    m.cx = cam.position.x;
+    m.cy = cam.position.y;
+    m.cz = cam.position.z;
+    m.qx = cam.quaternion.x;
+    m.qy = cam.quaternion.y;
+    m.wx = _worldPos.x;
+    m.wy = _worldPos.y;
+    m.wz = _worldPos.z;
+    m.w = state.size.width;
+    m.h = state.size.height;
 
     _camToObj.copy(_worldPos).sub(cam.position);
     cam.getWorldDirection(_camDir);

@@ -2,6 +2,10 @@ import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { addPetMemory } from "../../services/petMemoryService";
+import {
+  claimUniqueDisplayName,
+  getCloudAccountSnapshot,
+} from "../../services/supabase/cloudSaveService";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { PixelInput } from "../ui/PixelInput";
 import { Button } from "../ui/Button";
@@ -38,6 +42,11 @@ export const CaregiverOnboardingModal: React.FC<CaregiverOnboardingModalProps> =
     // Rekam ke memori batin Juro bahwa perawatnya bernama {cleanName}
     addPetMemory(`Perawat Juro bernama ${cleanName}.`, "profile");
 
+    // Jika Supabase aktif, upayakan klaim nama unik secara non-blocking agar akun cloud selaras
+    if (getCloudAccountSnapshot().configured && cleanName.length >= 3) {
+      void claimUniqueDisplayName(cleanName);
+    }
+
     soundEffects.playSuccess();
     onSuccess?.(cleanName);
   };
@@ -45,17 +54,17 @@ export const CaregiverOnboardingModal: React.FC<CaregiverOnboardingModalProps> =
   if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-charcoal/65 select-none animate-fade-in">
-      <div className="ui-wood-shell relative w-full max-w-sm rounded-[14px] overflow-hidden animate-scale-up">
+    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-[#1A1008]/60 select-none animate-fade-in">
+      <div className="ui-wood-shell relative w-full max-w-sm rounded-[12px] overflow-hidden animate-scale-up">
         <div className="ui-wood-header px-5 py-3 flex items-center justify-center gap-2">
           <h2 className="font-sans text-sm sm:text-base font-bold uppercase tracking-wide text-[#FFFBEB]">
             Lembah Juro
           </h2>
         </div>
 
-        <div className="ui-parchment-well m-2 rounded-[10px] p-5">
+        <div className="ui-parchment-well m-1.5 rounded-[8px] p-5">
           <div className="text-center mb-4">
-            <div className="animate-ui-bob inline-flex items-center justify-center w-12 h-12 bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-[#3E2411] dark:border-[#232328] rounded-[8px] shadow-[0_2px_0_#241409]">
+            <div className="inline-flex items-center justify-center w-12 h-12 bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#3A3530] rounded-[8px] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409]">
               <RpgUserIcon size={26} />
             </div>
           </div>

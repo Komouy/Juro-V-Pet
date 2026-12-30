@@ -1,10 +1,10 @@
 import type { CareActionType, CaregiverActionLog } from "../../types/caregiver";
-import { useCaregiverStore } from "../../stores/caregiverStore";
+import { getCaregiverBridge } from "../../core/bridges/caregiverBridge";
 import { useGameStore, type ActivityLog } from "../../stores/gameStore";
 import { useJournalStore } from "../../stores/journalStore";
 import { useMilestoneStore } from "../../stores/milestoneStore";
 import { useFloatingFeedbackStore, type FloatingFeedbackItem } from "../../stores/floatingFeedbackStore";
-import { usePetStore } from "../../stores/petStore";
+import { isPetFull, usePetStore } from "../../stores/petStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { gameEventBus } from "../../core/events/gameEventBus";
 
@@ -22,9 +22,9 @@ export interface UnifiedCareActionInput {
  * emitting a CARE_ACTION_LOGGED domain event.
  */
 export function recordUnifiedCareAction(input: UnifiedCareActionInput): void {
-  const cg = useCaregiverStore.getState();
-  if (cg.myProfile) {
-    void cg.recordAction(
+  const cg = getCaregiverBridge();
+  if (cg.hasProfile()) {
+    cg.recordAction(
       input.actionType,
       input.description,
       input.statChanges,
@@ -45,7 +45,7 @@ export function recordUnifiedCareAction(input: UnifiedCareActionInput): void {
 }
 
 export function getActiveCaregiverId(): string | null {
-  return useCaregiverStore.getState().myProfile?.id ?? null;
+  return getCaregiverBridge().getMyProfileId();
 }
 
 export function getCurrentCoins(): number {
@@ -66,16 +66,31 @@ export function earnCoins(amount: number, reason: string): void {
   gameEventBus.emit("COINS_CHANGED", { delta: amount, reason });
 }
 
+export function isPetCurrentlyFull(): boolean {
+  return isPetFull(usePetStore.getState().hunger);
+}
+
+export function triggerPetFullBelly(): void {
+  usePetStore.getState().triggerFullBellyReaction();
+}
+
 export function restorePetFromFood(
   hungerRestore: number,
   happinessRestore: number,
   xpReward: number
-): void {
+): boolean {
+  const pet = usePetStore.getState();
+  if (isPetFull(pet.hunger)) {
+    pet.triggerFullBellyReaction();
+    return false;
+  }
   usePetStore.setState((s) => ({
     hunger: Math.min(100, s.hunger + hungerRestore),
     happiness: Math.min(100, s.happiness + happinessRestore),
+    fullBellyAnimUntil: 0,
   }));
   usePetStore.getState().addXP(xpReward);
+  return true;
 }
 
 type JournalProgressTarget = Parameters<

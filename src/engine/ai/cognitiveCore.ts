@@ -1,4 +1,5 @@
 import type { PetAttributes } from "../../types/pet";
+import { evaluatePersonalityState } from "../../domain/cognition/personalityEngine";
 
 export interface CognitiveStageInfo {
   tier: number; // 1 to 5
@@ -23,7 +24,7 @@ export const COGNITIVE_TIERS: Record<number, CognitiveStageInfo> = {
   1: {
     tier: 1,
     name: "Tunas Pikiran",
-    archetype: "Bayi Slime Polos & Imut",
+    archetype: "Pangsit Mungil Polos & Hangat",
     description: "Tahap awal kognisi. Juro bersikap sangat polos, imut, dan menggemaskan, merespons rasa manis makanan, kehangatan sentuhan, dan segarnya air.",
     speechGuidance:
       "Bicaralah dengan nada polos, pendek, dan sangat imut. Sampaikan rasa lapar, senang disayang, dinginnya air, atau kantuk secara menggemaskan.",
@@ -122,7 +123,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Pusing & Linglung",
       moodIntensity: "tinggi",
       resonanceScore: Math.min(resonanceScore, 45),
-      thoughtSummary: "Dunia terasa berputar-putar dengan banyak bintang kelap-kelip di atas kepala jeli!",
+      thoughtSummary: "Dunia terasa berputar-putar dengan banyak bintang kelap-kelip di atas kepala pangsit!",
       expressionDetail: "Mata berputar spiral dengan bintang melayang",
       temperament: "Goyah & Menggemaskan",
     };
@@ -144,7 +145,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Penuh Kasih & Sangat Manja",
       moodIntensity: "meluap-luap",
       resonanceScore: Math.min(100, resonanceScore + 15),
-      thoughtSummary: "Merasa sangat disayangi dan aman di tangan pemilik, tubuh jeli bergetar hangat dan berdegup bahagia!",
+      thoughtSummary: "Merasa sangat disayangi dan aman di tangan pemilik, tubuh pangsit bergetar hangat dan berdegup bahagia!",
       expressionDetail: "Mata menyipit bahagia dengan getaran hati merah muda",
       temperament: "Sangat Manja & Penuh Kasih",
     };
@@ -155,7 +156,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Segar & Berkilau",
       moodIntensity: "tinggi",
       resonanceScore: Math.min(100, resonanceScore + 10),
-      thoughtSummary: "Busa sabun wangi dan siraman air sejuk membuat seluruh tubuh jeli geli, bersih, dan harum!",
+      thoughtSummary: "Busa sabun wangi dan siraman air sejuk membuat seluruh tubuh pangsit geli, bersih, dan harum!",
       expressionDetail: "Tersenyum lebar dengan busa sabun melayang",
       temperament: "Ceria & Bersemangat",
     };
@@ -177,7 +178,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Segar Mengarungi Air",
       moodIntensity: "tinggi",
       resonanceScore: Math.min(100, resonanceScore + 10),
-      thoughtSummary: "Air sungai dingin dan segar! Tubuh jeli Juro mengapung dan berenang riang!",
+      thoughtSummary: "Air sungai dingin dan segar! Tubuh pangsit Juro mengapung dan berenang riang!",
       expressionDetail: "Meluncur di atas air dengan percikan riak sejuk",
       temperament: "Ceria & Petualang",
     };
@@ -195,19 +196,24 @@ export function computePetEmotionalState(
     };
   }
 
-  // 3. Needs-based states (1 bar remaining <= 25%)
-  if (Math.round(hunger) <= 25) {
+  // 3. Needs-based states unified via evaluatePersonalityState (<= 25%, lowest stat wins)
+  const evalState = evaluatePersonalityState(
+    { hunger, energy, cleanliness, happiness, affection },
+    { isSleeping: context?.isSleeping, isDizzy: context?.isDizzy }
+  );
+
+  if (evalState.mood === "hungry") {
     return {
       primaryEmotion: "Lapar & Merengek Manja",
       moodIntensity: Math.round(hunger) <= 12 ? "tinggi" : "sedang",
       resonanceScore: Math.min(resonanceScore, 40),
       thoughtSummary: "Perut Juro bunyi krucuk-krucuk lapar... Juro sangat mendambakan camilan manis atau makanan lezat!",
-      expressionDetail: "Mata berbinar memohon dengan tetesan air liur imut",
+      expressionDetail: "Mata memohon lembut dengan mulut cemberut kecil",
       temperament: "Merengek Lembut",
     };
   }
 
-  if (Math.round(energy) <= 25) {
+  if (evalState.mood === "sleepy") {
     return {
       primaryEmotion: "Kelelahan & Mengantuk",
       moodIntensity: "rendah",
@@ -218,23 +224,45 @@ export function computePetEmotionalState(
     };
   }
 
-  if (Math.round(cleanliness) <= 25) {
+  if (evalState.mood === "dirty") {
     return {
       primaryEmotion: "Gerah & Berdebu",
       moodIntensity: "sedang",
       resonanceScore: Math.min(resonanceScore, 48),
-      thoughtSummary: "Tubuh jeli terasa agak lengket dan berdebu nih, ingin mandi busa wangi yang segar!",
+      thoughtSummary: "Kulit pangsit terasa agak lengket dan berdebu nih, ingin mandi busa wangi yang segar!",
       expressionDetail: "Cemberut tipis dengan bercak debu kecil",
       temperament: "Sedikit Resah",
     };
   }
 
-  if (happiness >= 75 && affection >= 75) {
+  if (evalState.mood === "angry") {
+    return {
+      primaryEmotion: "Cemberut & Butuh Perhatian",
+      moodIntensity: Math.round(affection) <= 12 ? "tinggi" : "sedang",
+      resonanceScore: Math.min(resonanceScore, 44),
+      thoughtSummary: "Juro merasa kurang diperhatikan dan ingin dielus lembut olehmu.",
+      expressionDetail: "Alis mengerut dengan pipi merona kesal",
+      temperament: "Manja & Sensitif",
+    };
+  }
+
+  if (evalState.mood === "bored") {
+    return {
+      primaryEmotion: "Bosan & Ingin Bermain",
+      moodIntensity: "rendah",
+      resonanceScore: Math.min(resonanceScore, 52),
+      thoughtSummary: "Suasana terasa sepi, Juro ingin diajak bermain atau melompat bersama.",
+      expressionDetail: "Mata setengah terpejam dengan bibir datar",
+      temperament: "Jenuh & Menunggu",
+    };
+  }
+
+  if (evalState.mood === "happy" || evalState.mood === "butterfly_joy") {
     return {
       primaryEmotion: "Sangat Bahagia & Berbunga-bunga",
       moodIntensity: "meluap-luap",
       resonanceScore: Math.min(100, resonanceScore + 5),
-      thoughtSummary: "Hati jeli Juro hangat dan bahagia sekali! Menjadi peliharaanmu adalah hal paling membahagiakan di dunia.",
+      thoughtSummary: "Hati Juro hangat dan bahagia sekali! Menjadi sahabat pangsitmu adalah hal paling membahagiakan di dunia.",
       expressionDetail: "Senyum lebar berseri dengan pipi merona merah muda",
       temperament: "Gembira & Berseri",
     };

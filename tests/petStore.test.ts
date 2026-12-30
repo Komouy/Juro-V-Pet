@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { DEFAULT_TOYS, usePetStore } from "../src/stores/petStore";
+import { DEFAULT_FOODS, DEFAULT_TOYS, isPetFull, usePetStore } from "../src/stores/petStore";
+import { domainEvents } from "../src/core/events/domainEvents";
 
 describe("usePetStore", () => {
   beforeEach(() => {
@@ -88,5 +89,33 @@ describe("usePetStore", () => {
     expect(usePetStore.getState().addXP(-50)).toBe(false);
     expect(usePetStore.getState().addXP(Number.NaN)).toBe(false);
     expect(usePetStore.getState().xp).toBe(10);
+  });
+
+  it("refuses feeding when hunger is already full and triggers full-belly reaction", () => {
+    usePetStore.setState({
+      hunger: 100,
+      xp: 10,
+      happiness: 80,
+      currentState: "idle",
+      fullBellyAnimUntil: 0,
+    });
+    expect(isPetFull(100)).toBe(true);
+    expect(isPetFull(99)).toBe(false);
+
+    const emitted: string[] = [];
+    const off = domainEvents.on("pet:full_belly", ({ text }) => {
+      emitted.push(text);
+    });
+
+    const fed = usePetStore.getState().feedWithItem(DEFAULT_FOODS[0]);
+    off();
+
+    expect(fed).toBe(false);
+    expect(usePetStore.getState().hunger).toBe(100);
+    expect(usePetStore.getState().xp).toBe(10);
+    expect(usePetStore.getState().currentState).toBe("idle");
+    expect(usePetStore.getState().fullBellyAnimUntil).toBeGreaterThan(Date.now());
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0].toLowerCase()).toContain("penuh");
   });
 });

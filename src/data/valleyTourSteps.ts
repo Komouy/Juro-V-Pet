@@ -42,8 +42,8 @@ export interface ValleyTourStep {
 export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
     id: "ui_hud",
-    title: "HUD, Stat & Ritme Harian",
-    hint: "Pantau Stat, Ritme Harian, Keinginan Juro, Evolusi, serta ketuk Dompet Koin dan Berlian untuk membuka halaman Top Up.",
+    title: "HUD, Stat & Evolusi",
+    hint: "Pantau Stat Juro (Kenyang, Energi, Senang, Bersih, Sayang), Evolusi, serta ketuk Dompet Koin dan Berlian untuk membuka halaman Top Up.",
     iconName: "ui_hud",
     targetPos: [0, 0.7, 0],
     cameraOffset: [10.0, 9.2, 10.5],

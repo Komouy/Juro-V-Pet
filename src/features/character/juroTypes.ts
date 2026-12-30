@@ -168,6 +168,8 @@ export interface JuroVisualRefs {
   groupRef: React.RefObject<THREE.Group | null>;
   leftEyeRef: React.RefObject<THREE.Group | null>;
   rightEyeRef: React.RefObject<THREE.Group | null>;
+  leftArmRef: React.RefObject<THREE.Mesh | null>;
+  rightArmRef: React.RefObject<THREE.Mesh | null>;
   sleepEyesRef: React.RefObject<THREE.Group | null>;
   petEyesRef: React.RefObject<THREE.Group | null>;
   leftCatchlightRef: React.RefObject<THREE.Mesh | null>;

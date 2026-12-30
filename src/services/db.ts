@@ -7,6 +7,8 @@ import type { FarmSnapshot } from "../ports/farmSyncPort";
 import type { ActiveDailyQuest } from "../data/dailyQuests";
 import type { MilestoneCategoryId } from "../data/valleyMilestonesCatalog";
 import type { EpisodicMemoryEntry } from "../stores/personalityStore";
+import type { ValleyOrderPersistedState } from "../domain/economy/valleyOrders";
+import type { DailyRitualPersistedState } from "../domain/pet/dailyRitualEngine";
 
 export interface PetSaveRecord {
   id: string; // "current"
@@ -54,6 +56,13 @@ export interface PreferencesSaveRecord {
   id: string; // "current"
   theme: "light" | "dark";
   soundEnabled: boolean;
+  masterVolume?: number;
+  bgmVolume?: number;
+  sfxVolume?: number;
+  actionMenuStyle?: "floating" | "dock";
+  hasSeenIntro?: boolean;
+  hasSeenValleyTour?: boolean;
+  saveRevision?: number;
 }
 
 export interface FarmSaveRecord extends FarmSnapshot {
@@ -82,6 +91,24 @@ export interface PersonalitySaveRecord {
   episodicMemory: EpisodicMemoryEntry[];
 }
 
+export interface CookingSaveRecord {
+  id: string; // "current"
+  cookedInventory: Record<string, number>;
+}
+
+export interface VisitorTradesSaveRecord {
+  id: string; // "current"
+  tradedDates: string[];
+}
+
+export interface ValleyOrdersSaveRecord extends ValleyOrderPersistedState {
+  id: string; // "current"
+}
+
+export interface SocialRitualSaveRecord extends DailyRitualPersistedState {
+  id: string; // "current"
+}
+
 // Dexie IndexedDB Database Instance
 class JuroDatabase extends Dexie {
   pets!: EntityTable<PetSaveRecord, "id">;
@@ -91,6 +118,10 @@ class JuroDatabase extends Dexie {
   journal!: EntityTable<JournalSaveRecord, "id">;
   milestones!: EntityTable<MilestoneSaveRecord, "id">;
   personality!: EntityTable<PersonalitySaveRecord, "id">;
+  cooking!: EntityTable<CookingSaveRecord, "id">;
+  visitorTrades!: EntityTable<VisitorTradesSaveRecord, "id">;
+  valleyOrders!: EntityTable<ValleyOrdersSaveRecord, "id">;
+  socialRitual!: EntityTable<SocialRitualSaveRecord, "id">;
 
   constructor() {
     super("JuroVirtualPetDB");
@@ -107,6 +138,19 @@ class JuroDatabase extends Dexie {
       journal: "id",
       milestones: "id",
       personality: "id",
+    });
+    this.version(3).stores({
+      pets: "id, lastUpdated",
+      game: "id",
+      preferences: "id",
+      farm: "id",
+      journal: "id",
+      milestones: "id",
+      personality: "id",
+      cooking: "id",
+      visitorTrades: "id",
+      valleyOrders: "id",
+      socialRitual: "id",
     });
   }
 }

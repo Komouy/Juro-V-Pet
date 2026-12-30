@@ -6,6 +6,7 @@ export interface DomainEventMap {
   "crystal:mined": { crystalId: string; amount: number };
   "pet:slept": { energy: number };
   "pet:ritual_speech": { text: string };
+  "pet:full_belly": { text: string };
 }
 
 export type DomainEventName = keyof DomainEventMap;

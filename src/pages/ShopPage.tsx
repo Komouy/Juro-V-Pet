@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useShallow } from "zustand/react/shallow";
 import {
   RpgCloseIcon,
   RpgCoinIcon,
@@ -115,7 +116,34 @@ export const ShopPage: React.FC = () => {
     sellAllCrystals,
     upgradePickaxe,
     addLog,
-  } = useGameStore();
+  } = useGameStore(
+    useShallow((s) => ({
+      coins: s.coins,
+      crystals: s.crystals,
+      caughtFish: s.caughtFish,
+      foodInventory: s.foodInventory,
+      potionInventory: s.potionInventory,
+      ownedToys: s.ownedToys,
+      unlockedSkins: s.unlockedSkins,
+      activeSkin: s.activeSkin,
+      unlockedHats: s.unlockedHats,
+      activeHat: s.activeHat,
+      warungLevel: s.warungLevel,
+      pickaxeLevel: s.pickaxeLevel,
+      buyFood: s.buyFood,
+      buyPotion: s.buyPotion,
+      consumePotion: s.consumePotion,
+      buyToy: s.buyToy,
+      unlockSkin: s.unlockSkin,
+      equipSkin: s.equipSkin,
+      unlockHat: s.unlockHat,
+      equipHat: s.equipHat,
+      sellCrystal: s.sellCrystal,
+      sellAllCrystals: s.sellAllCrystals,
+      upgradePickaxe: s.upgradePickaxe,
+      addLog: s.addLog,
+    }))
+  );
 
   const [walletPulse, setWalletPulse] = useState(false);
   const [coinGain, setCoinGain] = useState<CoinGainEvent | null>(null);
@@ -344,11 +372,11 @@ export const ShopPage: React.FC = () => {
   return (
     <section className="w-full space-y-3.5 sm:space-y-4">
       {/* Striped Warung Awning Canopy + Oak Counter Header */}
-      <div className="overflow-hidden border-b-2 border-[#3E2411]">
+      <div className="overflow-hidden border-b-2 border-[#3B2314]">
         <div aria-hidden="true" className="ui-awning-warung h-2.5 w-full" />
-        <div className="px-3.5 sm:px-6 py-3 bg-[#EAE0CC] dark:bg-[#1A1410] flex items-center justify-between gap-2">
-          <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-[#2D1A0E] dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-            <span className="w-8 h-8 rounded-[7px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#3E2411] shadow-[0_2px_0_#241409] flex items-center justify-center shrink-0">
+        <div className="px-3.5 sm:px-6 py-3 bg-[#E9DCC3] dark:bg-[#1A1410] flex items-center justify-between gap-2">
+          <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-[#2B190E] dark:text-white tracking-wide flex items-center gap-2 shrink-0">
+            <span className="w-8 h-8 rounded-[7px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-center shrink-0">
               <RpgShopIcon size={18} />
             </span>
             <span>Warung</span>
@@ -363,7 +391,7 @@ export const ShopPage: React.FC = () => {
               }}
               title="Top Up Berlian (Segera Hadir)"
               aria-label={`Saldo: ${coins} Koin dan ${crystals.diamond ?? 0} Berlian`}
-              className={`console-btn-bevel relative inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs sm:text-sm font-bold hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
+              className={`console-btn-bevel relative inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1 rounded-[8px] bg-[#3B2314] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs sm:text-sm font-bold hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
                 walletPulse ? "animate-wallet-pop text-[#FDE047]" : "text-[#FEF3C7]"
               }`}
             >
@@ -385,7 +413,7 @@ export const ShopPage: React.FC = () => {
                 soundEffects.playDismiss();
                 navigate("/");
               }}
-              className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#241409] inline-flex items-center justify-center text-[#3E2411] hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
+              className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
               aria-label="Tutup dan kembali ke Home"
               title="Kembali ke Home"
             >
@@ -396,13 +424,13 @@ export const ShopPage: React.FC = () => {
       </div>
 
       <div className="px-3.5 sm:px-6 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
-      <div className="ui-shelf-card px-3 py-2.5 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#3E2411]/80 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.65),0_3px_0_#241409] space-y-2">
+      <div className="ui-shelf-card px-3.5 py-2.5 rounded-[10px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] space-y-2">
         <div className="flex items-center gap-3">
           <div className="animate-ui-bob shrink-0">
             <ShopkeeperPortrait />
           </div>
           <div className="min-w-0 flex-1 flex items-center gap-1.5">
-            <div className="font-sans text-xs font-bold uppercase tracking-wide text-[#2D1A0E] dark:text-white truncate">
+            <div className="font-sans text-xs font-bold uppercase tracking-wide text-[#2B190E] dark:text-white truncate">
               Pak Koko · Penjaga Warung
             </div>
             <HelpHintPopover
@@ -412,9 +440,9 @@ export const ShopPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2 border-t border-[#8B5A2B]/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+        <div className="pt-2 border-t-2 border-[#3B2314]/20 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-[7px] bg-[#EFE9DC] border-2 border-[#3E2411] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.65)] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[7px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_2px_0_#241409] flex items-center justify-center shrink-0">
               <GameItemSvg
                 kind={kokoRequest.itemKind}
                 itemId={kokoRequest.itemId}
@@ -422,11 +450,11 @@ export const ShopPage: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="font-sans text-[11px] font-bold text-[#2D1A0E] truncate">
+              <div className="font-sans text-[11px] font-bold text-[#2B190E] truncate">
                 Permintaan: {kokoRequest.itemName} ×{kokoRequest.qty}
               </div>
               <div className="font-mono-hud text-[10px] font-bold text-[#5C3D23] flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
-                <span className="inline-flex items-center gap-1 text-[#2D1A0E]">
+                <span className="inline-flex items-center gap-1 text-[#2B190E]">
                   <RpgCoinIcon size={12} />
                   <span>+{kokoRequest.rewardCoins}</span>
                 </span>
@@ -446,14 +474,14 @@ export const ShopPage: React.FC = () => {
             </div>
           </div>
           {kokoRequestDone ? (
-            <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
+            <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1.5 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
               Selesai
             </span>
           ) : kokoStock.canFulfill ? (
             <button
               type="button"
               onClick={handleFulfillKokoRequest}
-              className="rpg-slot shrink-0 px-2.5 py-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap bg-juro-orange text-white border-2 border-[#3E2411] shadow-[0_2px_0_#241409] cursor-pointer"
+              className="rpg-slot shrink-0 px-3 py-1.5 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap bg-[#E86A17] hover:bg-[#D45B0E] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
             >
               Kirim
             </button>

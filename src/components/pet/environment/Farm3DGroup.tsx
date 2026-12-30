@@ -36,6 +36,55 @@ function getBlendedCropColor(baseHex: string, mutation: FarmPlotState["mutation"
   return `#${_blendBase.lerp(_blendTint, weight).getHexString()}`;
 }
 
+interface SharedCropAssets {
+  readyGemGeo: THREE.OctahedronGeometry;
+  readyGemMat: THREE.MeshStandardMaterial;
+  dropletGeo: THREE.SphereGeometry;
+  dropletMatA: THREE.MeshStandardMaterial;
+  dropletMatB: THREE.MeshStandardMaterial;
+  haloGeo: THREE.RingGeometry;
+  leafGreenMat: THREE.MeshStandardMaterial;
+  leafLightMat: THREE.MeshStandardMaterial;
+  stemDarkMat: THREE.MeshStandardMaterial;
+  seedDotGeo: THREE.SphereGeometry;
+  seedDotMat: THREE.MeshBasicMaterial;
+}
+
+let _sharedCropAssets: SharedCropAssets | null = null;
+function getSharedCropAssets(): SharedCropAssets {
+  if (!_sharedCropAssets) {
+    _sharedCropAssets = {
+      readyGemGeo: new THREE.OctahedronGeometry(0.085, 0),
+      readyGemMat: new THREE.MeshStandardMaterial({
+        color: "#facc15",
+        emissive: "#f59e0b",
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+      }),
+      dropletGeo: new THREE.SphereGeometry(0.04, 7, 6),
+      dropletMatA: new THREE.MeshStandardMaterial({
+        color: "#38bdf8",
+        emissive: "#0ea5e9",
+        emissiveIntensity: 0.35,
+        roughness: 0.15,
+      }),
+      dropletMatB: new THREE.MeshStandardMaterial({
+        color: "#7dd3fc",
+        emissive: "#0ea5e9",
+        emissiveIntensity: 0.35,
+        roughness: 0.15,
+      }),
+      haloGeo: new THREE.RingGeometry(0.42, 0.465, 24),
+      leafGreenMat: new THREE.MeshStandardMaterial({ color: "#16a34a", roughness: 0.76 }),
+      leafLightMat: new THREE.MeshStandardMaterial({ color: "#22c55e", roughness: 0.68 }),
+      stemDarkMat: new THREE.MeshStandardMaterial({ color: "#15803d", roughness: 0.82 }),
+      seedDotGeo: new THREE.SphereGeometry(0.026, 6, 5),
+      seedDotMat: new THREE.MeshBasicMaterial({ color: "#fef08a" }),
+    };
+  }
+  return _sharedCropAssets;
+}
+
 const CropMesh: React.FC<{
   seed: SeedSpec;
   stage: "sprout" | "growing" | "ready";
@@ -59,18 +108,29 @@ const CropMesh: React.FC<{
     readyGroupRef.current.position.y = 0.29 + Math.max(0, bob);
   });
 
+  const sharedAssets = useMemo(() => getSharedCropAssets(), []);
   const blendedColor = useMemo(
     () => getBlendedCropColor(seed.cropColor, mutation),
     [seed.cropColor, mutation]
   );
 
-  const cropMatProps = {
-    color: blendedColor,
-    emissive: mutSpec.emissiveColor,
-    emissiveIntensity: mutation === "normal" ? 0.06 : mutSpec.emissiveIntensity * 0.85,
-    roughness: mutation === "golden" ? 0.24 : mutation === "dewy" ? 0.26 : 0.48,
-    metalness: mutation === "golden" ? 0.55 : 0.05,
-  };
+  const cropMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: blendedColor,
+        emissive: mutSpec.emissiveColor,
+        emissiveIntensity: mutation === "normal" ? 0.06 : mutSpec.emissiveIntensity * 0.85,
+        roughness: mutation === "golden" ? 0.24 : mutation === "dewy" ? 0.26 : 0.48,
+        metalness: mutation === "golden" ? 0.55 : 0.05,
+      }),
+    [blendedColor, mutSpec.emissiveColor, mutSpec.emissiveIntensity, mutation]
+  );
+
+  useEffect(() => {
+    return () => {
+      cropMat.dispose();
+    };
+  }, [cropMat]);
 
   return (
     <group ref={readyGroupRef} position={[0, 0.29, 0]} scale={baseScale}>
@@ -120,13 +180,11 @@ const CropMesh: React.FC<{
           ))}
           {/* Main upright plump berry (wider top shoulder, tapered lower tip) */}
           <group position={[0, 0.24, 0.02]}>
-            <mesh position={[0, 0.06, 0]} scale={[1.08, 0.92, 1.08]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.06, 0]} scale={[1.08, 0.92, 1.08]} material={cropMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.24, 14, 10]} />
-              <meshStandardMaterial {...cropMatProps} />
             </mesh>
-            <mesh position={[0, -0.09, 0]} rotation={[Math.PI, 0, 0]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, -0.09, 0]} rotation={[Math.PI, 0, 0]} material={cropMat} raycast={NOOP_RAYCAST}>
               <coneGeometry args={[0.22, 0.28, 12]} />
-              <meshStandardMaterial {...cropMatProps} />
             </mesh>
             {/* Tiny yellow strawberry seeds */}
             {[
@@ -138,10 +196,13 @@ const CropMesh: React.FC<{
               [0.08, 0.08, -0.22],
               [-0.1, 0.06, -0.21],
             ].map(([sx, sy, sz], idx) => (
-              <mesh key={idx} position={[sx, sy, sz]} raycast={NOOP_RAYCAST}>
-                <sphereGeometry args={[0.026, 6, 5]} />
-                <meshBasicMaterial color="#fef08a" />
-              </mesh>
+              <mesh
+                key={idx}
+                position={[sx, sy, sz]}
+                geometry={sharedAssets.seedDotGeo}
+                material={sharedAssets.seedDotMat}
+                raycast={NOOP_RAYCAST}
+              />
             ))}
             {/* Green calyx crown leaves on top of berry */}
             {[0, 1, 2, 3, 4].map((idx) => {
@@ -152,16 +213,15 @@ const CropMesh: React.FC<{
                   position={[Math.cos(ang) * 0.12, 0.25, Math.sin(ang) * 0.12]}
                   rotation={[Math.sin(ang) * 0.35, -ang, -Math.cos(ang) * 0.35]}
                   scale={[1.45, 0.22, 0.72]}
+                  material={sharedAssets.leafLightMat}
                   raycast={NOOP_RAYCAST}
                 >
                   <sphereGeometry args={[0.1, 7, 5]} />
-                  <meshStandardMaterial color="#22c55e" roughness={0.68} />
                 </mesh>
               );
             })}
-            <mesh position={[0, 0.33, 0]} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.33, 0]} material={sharedAssets.stemDarkMat} raycast={NOOP_RAYCAST}>
               <cylinderGeometry args={[0.028, 0.04, 0.16, 6]} />
-              <meshStandardMaterial color="#15803d" roughness={0.8} />
             </mesh>
           </group>
         </group>
@@ -171,14 +231,12 @@ const CropMesh: React.FC<{
       {stage !== "sprout" && seed.shape === "root" && (
         <group position={[0, 0.02, 0]} rotation={[0.06, 0.2, -0.05]}>
           {/* Lower tapered root partly buried in soil */}
-          <mesh position={[0, 0.1, 0]} rotation={[Math.PI, 0, 0]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.1, 0]} rotation={[Math.PI, 0, 0]} material={cropMat} raycast={NOOP_RAYCAST}>
             <coneGeometry args={[0.21, 0.32, 12]} />
-            <meshStandardMaterial {...cropMatProps} />
           </mesh>
           {/* Rounded carrot shoulder (removes harsh flat cup rim) */}
-          <mesh position={[0, 0.25, 0]} scale={[1.0, 0.62, 1.0]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.25, 0]} scale={[1.0, 0.62, 1.0]} material={cropMat} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.21, 12, 9]} />
-            <meshStandardMaterial {...cropMatProps} />
           </mesh>
           {/* Cheerful fanned bright-green carrot tops */}
           {[0, 1, 2, 3, 4].map((idx) => {
@@ -214,16 +272,15 @@ const CropMesh: React.FC<{
                 key={idx}
                 position={[Math.cos(ang) * 0.12, 0, Math.sin(ang) * 0.12]}
                 scale={[0.85, 0.78, 0.85]}
+                material={cropMat}
                 raycast={NOOP_RAYCAST}
               >
                 <sphereGeometry args={[0.24, 10, 8]} />
-                <meshStandardMaterial {...cropMatProps} />
               </mesh>
             );
           })}
-          <mesh position={[0, 0.24, 0]} rotation={[0.15, 0, -0.22]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.24, 0]} rotation={[0.15, 0, -0.22]} material={sharedAssets.stemDarkMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.04, 0.065, 0.18, 7]} />
-            <meshStandardMaterial color="#15803d" roughness={0.85} />
           </mesh>
         </group>
       )}
@@ -231,9 +288,8 @@ const CropMesh: React.FC<{
       {/* 4. MELON KRISTAL: glossy striped round melon with curled vine stem */}
       {stage !== "sprout" && seed.shape === "melon" && (
         <group position={[0, 0.24, 0]}>
-          <mesh scale={[1.05, 0.96, 1.05]} raycast={NOOP_RAYCAST}>
+          <mesh scale={[1.05, 0.96, 1.05]} material={cropMat} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.27, 16, 12]} />
-            <meshStandardMaterial {...cropMatProps} />
           </mesh>
           {/* Dark green melon meridian stripes */}
           {[0, Math.PI / 3, (2 * Math.PI) / 3].map((rot, idx) => (
@@ -256,9 +312,8 @@ const CropMesh: React.FC<{
             <cylinderGeometry args={[0.1, 0.15, 0.34, 10]} />
             <meshStandardMaterial color="#fef3c7" roughness={0.72} />
           </mesh>
-          <mesh position={[0, 0.32, 0]} scale={[1.22, 0.72, 1.22]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.32, 0]} scale={[1.22, 0.72, 1.22]} material={cropMat} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.28, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
-            <meshStandardMaterial {...cropMatProps} />
           </mesh>
           {[
             { pos: [-0.14, 0.44, 0.16] as [number, number, number], c: "#f472b6", r: 0.058 },
@@ -302,10 +357,10 @@ const CropMesh: React.FC<{
                   position={[Math.cos(ang) * 0.2, 0, Math.sin(ang) * 0.2]}
                   rotation={[0, -ang, 0]}
                   scale={[1.25, 0.42, 0.85]}
+                  material={cropMat}
                   raycast={NOOP_RAYCAST}
                 >
                   <sphereGeometry args={[0.115, 8, 6]} />
-                  <meshStandardMaterial {...cropMatProps} />
                 </mesh>
               );
             })}
@@ -315,8 +370,12 @@ const CropMesh: React.FC<{
 
       {/* Sleek thin mutation halo ring at soil base */}
       {mutation !== "normal" && (
-        <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
-          <ringGeometry args={[0.42, 0.465, 24]} />
+        <mesh
+          position={[0, 0.025, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          geometry={sharedAssets.haloGeo}
+          raycast={NOOP_RAYCAST}
+        >
           <meshBasicMaterial
             color={mutSpec.emissiveColor}
             transparent
@@ -329,28 +388,31 @@ const CropMesh: React.FC<{
       {/* Subtle blue water droplets when plot is watered & still growing */}
       {watered && !isReady && (
         <group position={[0, 0.34, 0]}>
-          <mesh position={[-0.24, 0.06, 0.14]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.042, 7, 6]} />
-            <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={0.35} roughness={0.15} />
-          </mesh>
-          <mesh position={[0.24, 0.12, -0.1]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.038, 7, 6]} />
-            <meshStandardMaterial color="#7dd3fc" emissive="#0ea5e9" emissiveIntensity={0.35} roughness={0.15} />
-          </mesh>
+          <mesh
+            position={[-0.24, 0.06, 0.14]}
+            geometry={sharedAssets.dropletGeo}
+            material={sharedAssets.dropletMatA}
+            raycast={NOOP_RAYCAST}
+          />
+          <mesh
+            position={[0.24, 0.12, -0.1]}
+            geometry={sharedAssets.dropletGeo}
+            material={sharedAssets.dropletMatB}
+            scale={0.9}
+            raycast={NOOP_RAYCAST}
+          />
         </group>
       )}
 
       {/* Subtle golden ready-to-harvest indicator diamond */}
       {isReady && (
-        <mesh position={[0, 0.84, 0]} rotation={[0, Math.PI / 4, 0]} raycast={NOOP_RAYCAST}>
-          <octahedronGeometry args={[0.085, 0]} />
-          <meshStandardMaterial
-            color="#facc15"
-            emissive="#f59e0b"
-            emissiveIntensity={0.45}
-            roughness={0.25}
-          />
-        </mesh>
+        <mesh
+          position={[0, 0.84, 0]}
+          rotation={[0, Math.PI / 4, 0]}
+          geometry={sharedAssets.readyGemGeo}
+          material={sharedAssets.readyGemMat}
+          raycast={NOOP_RAYCAST}
+        />
       )}
     </group>
   );

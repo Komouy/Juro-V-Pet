@@ -90,7 +90,7 @@ export function buildJuroSystemPrompt(context?: PetChatContext): string {
     : "Berikan reaksi singkat yang manis sesuai kondisimu.";
 
   return [
-    `Kamu adalah ${petName}, slime jeli oranye yang imut, polos, ceria, dan manja.`,
+    `Kamu adalah ${petName}, pangsit oranye mungil yang imut, polos, ceria, dan manja.`,
     `Fase ${tier.tier} (${tier.name}): ${tier.speechGuidance}`,
     hungerInfo,
     energyInfo,

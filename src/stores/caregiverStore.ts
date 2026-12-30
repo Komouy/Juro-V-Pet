@@ -19,6 +19,7 @@ import { useCareLogStore, computeCaregiverRelationship } from "./careLogStore";
 import { useMilestoneStore } from "./milestoneStore";
 import { useValleyOrderStore } from "./valleyOrderStore";
 import { useSocialRitualStore } from "./socialRitualStore";
+import { registerCaregiverBridge } from "../core/bridges/caregiverBridge";
 import { sanitizeWarungLevel } from "../domain/economy/warungUpgrades";
 import { sanitizeFloraLevel } from "../domain/farm/floraUpgrades";
 import { soundEffects } from "../engine/audio/soundEffects";
@@ -360,11 +361,20 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         if (room.juro) {
           const roomJuro = room.juro;
           const prevPet = usePetStore.getState();
+          const remoteLevel = clampMinInt(roomJuro.level, 1, prevPet.level);
+          const remoteXp = clampMinInt(roomJuro.xp, 0, prevPet.xp);
+          const keepLocalPetProgress = prevPet.level > remoteLevel;
           usePetStore.setState({
             name: sanitizeCaregiverText(roomJuro.name || prevPet.name, 24) || prevPet.name,
-            level: clampMinInt(roomJuro.level, 1, prevPet.level),
-            xp: clampMinInt(roomJuro.xp, 0, prevPet.xp),
-            xpToNextLevel: clampMinInt(roomJuro.xpToNextLevel, 1, prevPet.xpToNextLevel),
+            level: keepLocalPetProgress ? prevPet.level : remoteLevel,
+            xp: keepLocalPetProgress
+              ? prevPet.xp
+              : remoteLevel === prevPet.level
+              ? Math.max(prevPet.xp, remoteXp)
+              : remoteXp,
+            xpToNextLevel: keepLocalPetProgress
+              ? prevPet.xpToNextLevel
+              : clampMinInt(roomJuro.xpToNextLevel, 1, prevPet.xpToNextLevel),
             hunger: clampPetStat(roomJuro.hunger, prevPet.hunger),
             energy: clampPetStat(roomJuro.energy, prevPet.energy),
             happiness: clampPetStat(roomJuro.happiness, prevPet.happiness),
@@ -373,6 +383,21 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
             currentState: toValidBehaviorState(roomJuro.currentState),
             lastUpdated: clampMinInt(roomJuro.lastUpdated, 0, Date.now()),
           });
+
+          const mergeQtyRecord = (
+            localRec: Record<string, number> | undefined,
+            remoteRec: Record<string, number> | undefined
+          ): Record<string, number> => {
+            const merged: Record<string, number> = { ...(localRec || {}) };
+            if (remoteRec) {
+              for (const [k, v] of Object.entries(remoteRec)) {
+                if (typeof v === "number" && Number.isFinite(v)) {
+                  merged[k] = Math.max(merged[k] ?? 0, Math.floor(Math.max(0, v)));
+                }
+              }
+            }
+            return merged;
+          };
 
           useGameStore.setState((prev) => ({
             activeSkin: roomJuro.activeSkin || prev.activeSkin,
@@ -389,19 +414,35 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
             ),
             coins:
               typeof roomJuro.coins === "number"
-                ? Math.floor(toNonNegativeFinite(roomJuro.coins, prev.coins))
+                ? Math.max(prev.coins, Math.floor(toNonNegativeFinite(roomJuro.coins, prev.coins)))
                 : prev.coins,
             crystals: roomJuro.crystals
-              ? { ...prev.crystals, ...roomJuro.crystals }
+              ? (mergeQtyRecord(
+                  prev.crystals as Record<string, number>,
+                  roomJuro.crystals as Record<string, number>
+                ) as typeof prev.crystals)
               : prev.crystals,
             caughtFish: roomJuro.caughtFish
-              ? sanitizeCaughtFishRecord(roomJuro.caughtFish)
+              ? (() => {
+                  const remoteFish = sanitizeCaughtFishRecord(roomJuro.caughtFish);
+                  const merged = { ...(prev.caughtFish || {}) };
+                  for (const [id, rec] of Object.entries(remoteFish)) {
+                    const cur = merged[id];
+                    merged[id] = cur
+                      ? {
+                          count: Math.max(cur.count, rec.count),
+                          bestWeight: Math.max(cur.bestWeight, rec.bestWeight),
+                        }
+                      : rec;
+                  }
+                  return merged;
+                })()
               : prev.caughtFish,
             foodInventory: roomJuro.foodInventory
-              ? { ...prev.foodInventory, ...roomJuro.foodInventory }
+              ? mergeQtyRecord(prev.foodInventory, roomJuro.foodInventory)
               : prev.foodInventory,
             potionInventory: roomJuro.potionInventory
-              ? { ...prev.potionInventory, ...roomJuro.potionInventory }
+              ? mergeQtyRecord(prev.potionInventory, roomJuro.potionInventory)
               : prev.potionInventory,
             ownedToys: Array.from(
               new Set([...(prev.ownedToys || []), ...(roomJuro.ownedToys || [])])
@@ -893,3 +934,17 @@ function ensureStoreSyncSubscriptions(): void {
     }
   });
 }
+
+registerCaregiverBridge({
+  getActiveRoomCode: () => useCaregiverStore.getState().activeRoomCode,
+  getMyProfileId: () => useCaregiverStore.getState().myProfile?.id ?? null,
+  hasProfile: () => Boolean(useCaregiverStore.getState().myProfile),
+  recordAction: (actionType, description, statChanges, itemUsedName) => {
+    void useCaregiverStore
+      .getState()
+      .recordAction(actionType, description, statChanges, itemUsedName);
+  },
+  triggerDebouncedPetSync: () => {
+    triggerDebouncedPetSync();
+  },
+});

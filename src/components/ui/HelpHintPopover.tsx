@@ -73,7 +73,7 @@ export const HelpHintPopover: React.FC<HelpHintPopoverProps> = ({
       {open && (
         <span
           role="note"
-          className={`absolute top-6 ${posClass} z-50 w-52 sm:w-60 rounded-[7px] bg-[#FDFBF7] border-2 border-[#3E2411] shadow-[0_3px_0_#241409] px-2.5 py-2 font-sans text-[11px] font-medium leading-snug text-[#3E2411] text-left whitespace-normal`}
+          className={`absolute top-6 ${posClass} z-50 w-52 sm:w-60 rounded-[8px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.75),0_3px_0_#241409] px-2.5 py-2 font-sans text-[11px] font-semibold leading-snug text-[#2D1A0E] text-left whitespace-normal animate-tray-enter`}
         >
           {text}
         </span>

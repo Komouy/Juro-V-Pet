@@ -82,7 +82,7 @@ describe("Virtual Pet Core & Progression", () => {
     expect(state.pendingEvolutionAlert).toBeNull();
   });
 
-  it("triggers evolution alert for Stage 2 (Slime Memantul) upon reaching Level 5", () => {
+  it("triggers evolution alert for Stage 2 (Pangsit Kenyal) upon reaching Level 5", () => {
     usePetStore.setState({ level: 4, xp: 350, xpToNextLevel: 400 });
     usePetStore.getState().addXP(60); // Crosses into Level 5
 
@@ -90,7 +90,7 @@ describe("Virtual Pet Core & Progression", () => {
     expect(state.level).toBe(5);
     expect(state.pendingEvolutionAlert).not.toBeNull();
     expect(state.pendingEvolutionAlert?.stageNumber).toBe(2);
-    expect(state.pendingEvolutionAlert?.stageName).toBe("Slime Memantul");
+    expect(state.pendingEvolutionAlert?.stageName).toBe("Pangsit Kenyal");
 
     usePetStore.getState().clearEvolutionAlert();
     expect(usePetStore.getState().pendingEvolutionAlert).toBeNull();
@@ -117,7 +117,7 @@ describe("Virtual Pet Core & Progression", () => {
     expect(calcGrowth(15)).toBe(1.2); // Capped at adult maximum
   });
 
-  it("handles claiming Stage 2 evolution reward (+250 coins and Sakura Jeli skin)", () => {
+  it("handles claiming Stage 2 evolution reward (+250 coins and Sakura Lembut skin)", () => {
     useGameStore.setState({
       coins: 100,
       unlockedSkins: ["classic-orange"],

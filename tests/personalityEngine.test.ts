@@ -28,7 +28,7 @@ describe("Personality & Cognition Engine (Phase 1)", () => {
     expect(res.showButterflies).toBe(false);
   });
 
-  it("shows sad mood when cleanliness or hunger is low", () => {
+  it("separates dirty, hungry, and bored moods cleanly", () => {
     const dirtyRes = evaluatePersonalityState({
       affection: 80,
       cleanliness: 20,
@@ -36,9 +36,9 @@ describe("Personality & Cognition Engine (Phase 1)", () => {
       energy: 80,
       happiness: 80,
     });
-    expect(dirtyRes.mood).toBe("sad");
-    expect(dirtyRes.label).toBe("Sedih");
-    expect(dirtyRes.expressionKey).toBe("sad");
+    expect(dirtyRes.mood).toBe("dirty");
+    expect(dirtyRes.label).toBe("Kotor");
+    expect(dirtyRes.expressionKey).toBe("dirty");
 
     const hungryRes = evaluatePersonalityState({
       affection: 80,
@@ -47,8 +47,33 @@ describe("Personality & Cognition Engine (Phase 1)", () => {
       energy: 80,
       happiness: 80,
     });
-    expect(hungryRes.mood).toBe("sad");
+    expect(hungryRes.mood).toBe("hungry");
+    expect(hungryRes.label).toBe("Lapar");
+    expect(hungryRes.expressionKey).toBe("hungry");
     expect(hungryRes.reason).toContain("lapar");
+
+    const boredRes = evaluatePersonalityState({
+      affection: 80,
+      cleanliness: 80,
+      hunger: 80,
+      energy: 80,
+      happiness: 22,
+    });
+    expect(boredRes.mood).toBe("bored");
+    expect(boredRes.label).toBe("Bosan");
+    expect(boredRes.expressionKey).toBe("bored");
+  });
+
+  it("prioritizes the numerically lowest stat below threshold across all needs", () => {
+    const res = evaluatePersonalityState({
+      affection: 24,
+      cleanliness: 20,
+      hunger: 12,
+      energy: 25,
+      happiness: 25,
+    });
+    expect(res.mood).toBe("hungry");
+    expect(res.expressionKey).toBe("hungry");
   });
 
   it("shows sleepy mood when energy is low and others are fine", () => {

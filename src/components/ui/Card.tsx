@@ -15,27 +15,27 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   const variantStyles = {
     default:
-      "bg-[#FDFBF7] border-2 border-charcoal shadow-[inset_0_2px_0_rgba(255,255,255,0.72)] dark:bg-[#121216] dark:border-[#232328] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+      "bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.78)] dark:bg-[#1C1917] dark:border-[#4A3628]",
     warm:
-      "bg-[#FFF6EB] border-2 border-charcoal border-t-4 border-t-juro-orange shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] dark:bg-[#231F1D] dark:border-[#232328] dark:border-t-juro-orange dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+      "bg-[#FFF5E2] border-2 border-[#3B2314] border-t-[4px] border-t-[#E86A17] shadow-[inset_0_2px_0_rgba(255,255,255,0.75)] dark:bg-[#231E1A] dark:border-[#4A3628] dark:border-t-[#E86A17]",
     inset:
-      "bg-[#EFE9DC] border-2 border-charcoal/80 shadow-[inset_0_2px_0_rgba(24,24,27,0.1)] dark:bg-[#09090B] dark:border-[#232328] dark:shadow-[inset_0_2px_0_rgba(0,0,0,0.4)]",
+      "bg-[#EDE3CE] border-2 border-[#3B2314]/65 shadow-[inset_0_2px_0_rgba(59,35,20,0.08)] dark:bg-[#141210] dark:border-[#3B2D24]",
     wood:
-      "bg-[#F5EFE2] border-2 border-[#3E2411] shadow-[inset_0_2px_0_rgba(255,255,255,0.7)] dark:bg-[#1A1410] dark:border-[#4A3728]",
+      "bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.75)] dark:bg-[#1C1713] dark:border-[#4A3628]",
     stone:
-      "bg-[#262321] border-2 border-[#18181B] text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.08)]",
+      "bg-[#2F2A27] border-2 border-[#171412] text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.1)]",
   };
 
   const shadowStyles = {
-    sm: "shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000]",
-    md: "shadow-[0_3px_0_#18181B] dark:shadow-[0_3px_0_#000000]",
-    lg: "shadow-[0_5px_0_#18181B] dark:shadow-[0_5px_0_#000000]",
+    sm: "shadow-[0_3px_0_#241409] dark:shadow-[0_3px_0_#000000]",
+    md: "shadow-[0_4px_0_#241409] dark:shadow-[0_4px_0_#000000]",
+    lg: "shadow-[0_5px_0_#241409] dark:shadow-[0_5px_0_#000000]",
   };
 
   return (
     <div
       className={`
-        p-4 relative rounded-[8px]
+        p-3.5 relative rounded-[8px]
         ${variantStyles[variant]}
         ${variant !== "inset" ? shadowStyles[shadowOffset] : ""}
         ${className}

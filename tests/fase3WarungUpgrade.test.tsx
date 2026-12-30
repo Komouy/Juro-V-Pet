@@ -171,7 +171,7 @@ describe("Fase 3: Upgrade Warung Pak Koko (Tanpa Dekorasi Lembah)", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getAllByText(/Kurang 80 Poin/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/-80 Poin/i).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Renovasi/i }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/\b\d+\/\d+\b/)).toBeNull();
     cleanup();

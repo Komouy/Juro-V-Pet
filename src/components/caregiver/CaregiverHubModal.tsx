@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  RpgAlertIcon,
   RpgBagIcon,
   RpgBathIcon,
   RpgBookIcon,
@@ -10,11 +11,14 @@ import {
   RpgFoodIcon,
   RpgHandshakeIcon,
   RpgHeartIcon,
+  RpgLockIcon,
   RpgLogoutIcon,
   RpgMoonIcon,
+  RpgResetIcon,
   RpgToyIcon,
   RpgUsersIcon,
 } from "../ui/JuroRpgIcons";
+import { useShallow } from "zustand/react/shallow";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import type { CareActionType } from "../../types/caregiver";
@@ -22,6 +26,15 @@ import { PixelSegmented } from "../ui/PixelSegmented";
 import { PixelInput } from "../ui/PixelInput";
 import { HelpHintPopover } from "../ui/HelpHintPopover";
 import { Button } from "../ui/Button";
+import {
+  checkDisplayNameAvailable,
+  claimUniqueDisplayName,
+  getCloudAccountSnapshot,
+  linkAccountWithEmail,
+  subscribeCloudAccount,
+  type CloudAccountSnapshot,
+} from "../../services/supabase/cloudSaveService";
+import { persistenceService } from "../../services/persistenceService";
 
 interface CaregiverHubModalProps {
   isOpen: boolean;
@@ -73,7 +86,29 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
   const [copiedCode, setCopiedCode] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
+  const [nameFeedback, setNameFeedback] = useState<{
+    kind: "ok" | "error" | "info";
+    text: string;
+  } | null>(null);
+  const [checkingName, setCheckingName] = useState(false);
+  const [savingName, setSavingName] = useState(false);
+  const [syncingCloud, setSyncingCloud] = useState(false);
+  const [showLinkForm, setShowLinkForm] = useState(false);
+  const [linkEmail, setLinkEmail] = useState("");
+  const [linkPassword, setLinkPassword] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [linkFeedback, setLinkFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [cloud, setCloud] = useState<CloudAccountSnapshot>(() =>
+    getCloudAccountSnapshot()
+  );
   const avatarInputRef = React.useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return subscribeCloudAccount((next) => setCloud(next));
+  }, []);
 
   const {
     myProfile,
@@ -88,7 +123,22 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
     createRoom,
     joinRoom,
     disconnectRoom,
-  } = useCaregiverStore();
+  } = useCaregiverStore(
+    useShallow((s) => ({
+      myProfile: s.myProfile,
+      activeRoomCode: s.activeRoomCode,
+      partnerProfile: s.partnerProfile,
+      pairingStatus: s.pairingStatus,
+      connectionState: s.connectionState,
+      errorMessage: s.errorMessage,
+      activityLogs: s.activityLogs,
+      setProfile: s.setProfile,
+      setAvatarDataUrl: s.setAvatarDataUrl,
+      createRoom: s.createRoom,
+      joinRoom: s.joinRoom,
+      disconnectRoom: s.disconnectRoom,
+    }))
+  );
 
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -163,41 +213,120 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
     await joinRoom(joinCodeInput);
   };
 
-  const handleSaveEditName = (e: React.FormEvent) => {
+  const effectiveDisplayName = cloud.displayName.trim() || myProfile?.name || "Perawat";
+
+  const handleSyncCloudNow = async () => {
+    soundEffects.playClick();
+    setSyncingCloud(true);
+    const ok = await persistenceService.syncCloudNow();
+    setSyncingCloud(false);
+    if (ok) soundEffects.playSuccess();
+    else soundEffects.playWarning();
+  };
+
+  const handleCheckUniqueName = async () => {
+    soundEffects.playClick();
+    setCheckingName(true);
+    const res = await checkDisplayNameAvailable(editNameValue);
+    setCheckingName(false);
+    setNameFeedback({
+      kind: res.available ? "info" : "error",
+      text: res.message,
+    });
+    if (res.available) soundEffects.playPop();
+    else soundEffects.playWarning();
+  };
+
+  const handleSaveEditName = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = editNameValue.trim();
+    if (!clean) return;
+
+    if (cloud.configured) {
+      soundEffects.playClick();
+      setSavingName(true);
+      const res = await claimUniqueDisplayName(clean);
+      setSavingName(false);
+      setNameFeedback({
+        kind: res.ok ? "ok" : "error",
+        text: res.message,
+      });
+      if (res.ok && res.displayName) {
+        setProfile(res.displayName);
+        setIsEditingName(false);
+        soundEffects.playSuccess();
+      } else {
+        soundEffects.playWarning();
+      }
+      return;
+    }
+
     if (clean.length >= 2 && clean.length <= 20) {
       setProfile(clean);
       setIsEditingName(false);
+      setNameFeedback(null);
       soundEffects.playSuccess();
+    }
+  };
+
+  const handleLinkEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    soundEffects.playClick();
+    setLinking(true);
+    const res = await linkAccountWithEmail(linkEmail, linkPassword);
+    setLinking(false);
+    setLinkFeedback({
+      kind: res.ok ? "ok" : "error",
+      text: res.message,
+    });
+    if (res.ok) {
+      setLinkPassword("");
+      setShowLinkForm(false);
+      soundEffects.playSuccess();
+    } else {
+      soundEffects.playWarning();
     }
   };
 
   return (
     <div className="flex flex-col min-h-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-3 mb-3 shrink-0">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#2D2A27] pb-3 mb-3 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <RpgUsersIcon size={17} />
-          <div>
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white leading-tight">
-              Profil &amp; Perawat
+          <div className="min-w-0">
+            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white leading-tight truncate">
+              Profil &amp; Pairing
             </h2>
-            <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400">
+            <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 truncate">
               {isPaired ? `Kamar 2P (${activeRoomCode})` : "Perawatan mandiri"}
             </p>
           </div>
         </div>
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="console-btn-bevel w-8 h-8 rounded-[4px] border-2 border-charcoal dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#18181B] inline-flex items-center justify-center text-charcoal hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
-            aria-label="Tutup dialog"
-          >
-            <RpgCloseIcon size={15} />
-          </button>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {cloud.configured && (
+            <button
+              type="button"
+              disabled={syncingCloud}
+              onClick={handleSyncCloudNow}
+              title="Sinkronkan save ke Cloud"
+              aria-label="Sinkronkan save ke Cloud"
+              className="console-btn-bevel w-7 h-7 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer disabled:opacity-60"
+            >
+              <RpgResetIcon size={13} />
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="console-btn-bevel w-7 h-7 rounded-[7px] border-2 border-[#3B2314] dark:border-[#3A3530] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] dark:text-neutral-200 cursor-pointer"
+              aria-label="Tutup dialog"
+            >
+              <RpgCloseIcon size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Console Tab Switcher */}
@@ -221,37 +350,41 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
       {/* Tab 1: Kemitraan (Pairing) */}
       {activeTab === "pairing" && (
         <div className="space-y-3">
-          {/* Profil Saya Card */}
-          <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328]">
+          {/* Profil Saya & Identitas Cloud (Unboxed, divider-separated) */}
+          <div className="space-y-2.5">
+            {cloud.errorMessage && (
+              <div className="flex items-start gap-2 p-2 rounded-[7px] bg-[#FEF3C7] border-2 border-[#9A5B13] text-[#78350F] shadow-[0_2px_0_#78350F]">
+                <RpgAlertIcon size={14} className="shrink-0 mt-0.5" />
+                <p className="text-[11px] font-semibold leading-snug">{cloud.errorMessage}</p>
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <span className="font-sans text-[10px] font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                  Profil kamu
-                </span>
-                {isEditingName ? (
-                  <form onSubmit={handleSaveEditName} className="flex items-center gap-2 mt-1.5">
-                    <div className="flex-1 min-w-0">
-                      <PixelInput
-                        compact
-                        hideCounter
-                        type="text"
-                        value={editNameValue}
-                        onChange={(e) => setEditNameValue(e.target.value)}
-                        autoFocus
-                        maxLength={20}
-                      />
-                    </div>
-                    <Button type="submit" label="Simpan" size="sm" variant="accent" />
-                  </form>
-                ) : (
+                <div className="flex items-center gap-2">
+                  <span className="font-sans text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400">
+                    {cloud.configured ? "Nama Pemain" : "Profil Kamu"}
+                  </span>
+                  {cloud.lastSyncedAt && (
+                    <span className="font-mono-hud text-[10px] text-[#6E492B]/80">
+                      {new Date(cloud.lastSyncedAt).toLocaleTimeString("id-ID", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  )}
+                </div>
+
+                {!isEditingName && (
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <h3 className="font-bold text-charcoal dark:text-white text-sm truncate">
-                      {myProfile?.name || "Perawat"}
+                      {effectiveDisplayName}
                     </h3>
                     <button
                       type="button"
                       onClick={() => {
-                        setEditNameValue(myProfile?.name || "");
+                        setEditNameValue(effectiveDisplayName);
+                        setNameFeedback(null);
                         setIsEditingName(true);
                       }}
                       className="font-sans text-[10px] font-bold uppercase text-juro-orange hover:underline cursor-pointer"
@@ -273,6 +406,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                   </div>
                 )}
               </div>
+
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -286,24 +420,156 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                 onClick={() => avatarInputRef.current?.click()}
                 title="Klik untuk unggah foto profil"
                 aria-label="Unggah foto profil"
-                className="w-11 h-11 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal flex items-center justify-center font-sans font-bold text-sm shrink-0 overflow-hidden cursor-pointer hover:ring-2 hover:ring-juro-orange/50 transition-shadow"
+                className="w-10 h-10 rounded-[8px] bg-[#E86A17] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] flex items-center justify-center font-sans font-bold text-sm shrink-0 overflow-hidden cursor-pointer hover:bg-[#D45B0E] transition-colors"
               >
                 {myProfile?.avatarDataUrl ? (
                   <img
                     src={myProfile.avatarDataUrl}
-                    alt={myProfile.name || "Foto profil"}
+                    alt={effectiveDisplayName}
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span>{myProfile?.name?.charAt(0).toUpperCase() || "P"}</span>
+                  <span>{effectiveDisplayName.charAt(0).toUpperCase() || "P"}</span>
                 )}
               </button>
             </div>
+
+            {isEditingName && (
+              <form onSubmit={handleSaveEditName} className="space-y-2">
+                <PixelInput
+                  compact
+                  hideCounter
+                  type="text"
+                  value={editNameValue}
+                  onChange={(e) => {
+                    setEditNameValue(e.target.value);
+                    setNameFeedback(null);
+                  }}
+                  placeholder="Nama unik (3-20 karakter)"
+                  autoFocus
+                  maxLength={20}
+                  isSuccess={nameFeedback?.kind === "ok"}
+                />
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <Button
+                    type="button"
+                    label="Batal"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setIsEditingName(false);
+                      setNameFeedback(null);
+                    }}
+                  />
+                  {cloud.configured && (
+                    <Button
+                      type="button"
+                      label={checkingName ? "Cek..." : "Cek"}
+                      size="sm"
+                      variant="secondary"
+                      disabled={checkingName || editNameValue.trim().length < 3}
+                      onClick={handleCheckUniqueName}
+                    />
+                  )}
+                  <Button
+                    type="submit"
+                    label={savingName ? "Simpan..." : "Simpan"}
+                    size="sm"
+                    variant="primary"
+                    disabled={savingName || editNameValue.trim().length < 3}
+                  />
+                </div>
+              </form>
+            )}
+
+            {nameFeedback && (
+              <p
+                className={`text-[11px] font-semibold ${
+                  nameFeedback.kind === "error"
+                    ? "text-rose-700"
+                    : nameFeedback.kind === "ok"
+                    ? "text-[#15803D]"
+                    : "text-[#5C3D23]"
+                }`}
+              >
+                {nameFeedback.text}
+              </p>
+            )}
+
+            {cloud.configured && (
+              <div className="pt-1.5 space-y-2">
+                {cloud.isAnonymous ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#6E492B] flex items-center gap-1.5">
+                        <RpgLockIcon size={12} />
+                        <span>Akun Tamu Otomatis</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEffects.playClick();
+                          setShowLinkForm((prev) => !prev);
+                          setLinkFeedback(null);
+                        }}
+                        className="font-sans text-[10px] font-bold uppercase text-juro-orange hover:underline cursor-pointer shrink-0"
+                      >
+                        {showLinkForm ? "Tutup" : "Tautkan Email"}
+                      </button>
+                    </div>
+                    {showLinkForm && (
+                      <form onSubmit={handleLinkEmail} className="space-y-2">
+                        <PixelInput
+                          compact
+                          hideCounter
+                          type="email"
+                          value={linkEmail}
+                          onChange={(e) => setLinkEmail(e.target.value)}
+                          placeholder="Email..."
+                        />
+                        <PixelInput
+                          compact
+                          hideCounter
+                          type="password"
+                          value={linkPassword}
+                          onChange={(e) => setLinkPassword(e.target.value)}
+                          placeholder="Kata sandi (min. 6)"
+                        />
+                        <div className="flex justify-end">
+                          <Button
+                            type="submit"
+                            label={linking ? "Menautkan..." : "Simpan Akun"}
+                            size="sm"
+                            variant="primary"
+                            disabled={linking || !linkEmail.trim() || linkPassword.length < 6}
+                          />
+                        </div>
+                      </form>
+                    )}
+                    {linkFeedback && (
+                      <p
+                        className={`text-[11px] font-semibold ${
+                          linkFeedback.kind === "error" ? "text-rose-700" : "text-[#15803D]"
+                        }`}
+                      >
+                        {linkFeedback.text}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  cloud.email && (
+                    <div className="text-[11px] font-semibold text-[#5C3D23] truncate">
+                      Email: <span className="font-mono-hud text-[#2D1A0E]">{cloud.email}</span>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
           </div>
 
           {/* Status Kemitraan */}
           {isPaired ? (
-            <div className="p-3 rounded-[6px] bg-[#FFF5E9] dark:bg-[#231B16] border-2 border-juro-orange shadow-[0_2px_0_#C2410C] space-y-2.5">
+            <div className="p-3 rounded-[8px] bg-[#FFF5E9] dark:bg-[#231B16] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
@@ -323,7 +589,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               </div>
 
               {/* Kode Pairing Box */}
-              <div className="flex items-center justify-between rounded-[4px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] p-2.5">
+              <div className="flex items-center justify-between rounded-[7px] bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#3A3530] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] p-2.5">
                 <div>
                   <span className="font-sans text-[10px] uppercase text-neutral-500 dark:text-neutral-400 block">
                     Kode pairing
@@ -359,9 +625,9 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
           ) : (
             <div className="space-y-3">
               {/* Buat Kamar Baru */}
-              <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] space-y-2">
+              <div className="pt-3 border-t-2 border-[#3B2314]/20 space-y-2">
                 <div className="flex items-center gap-1.5">
-                  <h4 className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
+                  <h4 className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white">
                     Buat Kamar Baru
                   </h4>
                   <HelpHintPopover
@@ -381,19 +647,19 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               </div>
 
               {/* Gabung Kamar Pasangan */}
-              <div className="p-3 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/80 dark:border-[#232328] space-y-2">
-                <h4 className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white">
+              <div className="pt-3 border-t-2 border-[#3B2314]/20 space-y-2">
+                <h4 className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white">
                   Gabung Kamar
                 </h4>
                 <form onSubmit={handleStartJoinRoom} className="flex items-center gap-2">
                   <div className="flex-1 min-w-0">
                     <PixelInput
                       compact
+                      hideCounter
                       type="text"
                       value={joinCodeInput}
                       onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                      placeholder="Contoh: JURO-5821"
-                      className="uppercase"
+                      placeholder="Kode Pairing..."
                     />
                   </div>
                   <Button
@@ -402,6 +668,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                     label="Gabung"
                     variant="primary"
                     size="sm"
+                    className="shrink-0"
                   />
                 </form>
               </div>
@@ -439,9 +706,9 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               return (
                 <div
                   key={log.id}
-                  className="p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal/75 dark:border-[#232328] flex items-start gap-2.5"
+                  className="p-2.5 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/85 dark:border-[#3A3530] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_2px_0_#241409] flex items-start gap-2.5"
                 >
-                  <span className="p-1.5 rounded-[3px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/60 dark:border-[#232328] shrink-0 mt-0.5">
+                  <span className="p-1.5 rounded-[6px] bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#3A3530] shrink-0 mt-0.5">
                     {getActionIcon(log.actionType)}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -474,13 +741,13 @@ export const CaregiverHubModal: React.FC<CaregiverHubModalProps> = ({ isOpen, on
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-100 flex items-center justify-center p-3 sm:p-4 bg-charcoal/65 select-none animate-fade-in"
+      className="fixed inset-0 z-100 flex items-center justify-center p-3 sm:p-4 bg-[#1A1008]/60 select-none animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ui-wood-shell relative w-full max-w-md rounded-[14px] p-1.5 max-h-[85vh] overflow-y-auto animate-scale-up"
+        className="ui-wood-shell relative w-full max-w-md rounded-[12px] p-1.5 max-h-[85vh] overflow-y-auto animate-scale-up"
       >
-        <div className="ui-parchment-well rounded-[10px] p-4">
+        <div className="ui-parchment-well rounded-[8px] p-4">
           <CaregiverHubPanel onClose={onClose} />
         </div>
       </div>

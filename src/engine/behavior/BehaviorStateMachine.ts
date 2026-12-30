@@ -8,7 +8,10 @@ import {
   pickScenicWaypoint,
   getTerrainHeightAt,
 } from "../world/mapTerrain";
-import { shouldPauseAutonomousWander } from "../../domain/cognition/personalityEngine";
+import {
+  evaluatePersonalityState,
+  shouldPauseAutonomousWander,
+} from "../../domain/cognition/personalityEngine";
 
 export class BehaviorStateMachine {
   currentState: PetBehaviorState = "idle";
@@ -98,9 +101,10 @@ export class BehaviorStateMachine {
   }
 
   private pickCuriousTarget() {
-    // Focus look target at an interest point
-    const side = Math.random() > 0.5 ? 0.8 : -0.8;
-    this.lookTarget.set(side, 0.4 + Math.random() * 0.4, 0.5);
+    // Alternate left/right look side organically so Juro scans the valley naturally
+    const prevSide = this.lookTarget.x >= 0 ? 1 : -1;
+    const side = (Math.random() < 0.72 ? -prevSide : prevSide) * (0.65 + Math.random() * 0.3);
+    this.lookTarget.set(side, 0.28 + Math.random() * 0.48, 0.5);
   }
 
   // Update tick called from requestAnimationFrame loop
@@ -161,13 +165,14 @@ export class BehaviorStateMachine {
 
     const wanderPaused = this.isWanderPaused();
 
-    // 2. High priority need-based behavioral transitions
+    // 2. High priority need-based behavioral transitions aligned with personalityEngine
     const roll = Math.random();
+    const personality = evaluatePersonalityState(attributes, { isSleeping: false });
 
     // Mengantuk / energi rendah: tetap terjaga lesu (idle) atau berjalan lambat
     // Catatan: Juro TIDAK otomatis tidur sendiri; tidur hanya atas instruksi pengguna
-    if (attributes.energy < 45 || mood === "sleepy") {
-      if (roll < 0.65 || wanderPaused) {
+    if (personality.mood === "sleepy" || mood === "sleepy") {
+      if (roll < 0.68 || wanderPaused) {
         this.transitionTo("idle");
       } else {
         this.transitionTo("wander", false, attributes); // bias ke dekat kasur/bangku untuk istirahat santai
@@ -175,8 +180,8 @@ export class BehaviorStateMachine {
       return;
     }
 
-    // Hungry: curious sniffing grass or wandering towards picnic area
-    if (attributes.hunger < 45) {
+    // Lapar: mengendus penasaran atau berjalan santai mencari makanan
+    if (personality.mood === "hungry" || mood === "hungry") {
       if (this.currentState === "idle") {
         this.transitionOrStayIdle(roll < 0.55 ? "curious" : "wander", false, attributes);
       } else if (this.currentState === "wander") {
@@ -187,8 +192,8 @@ export class BehaviorStateMachine {
       return;
     }
 
-    // Dirty: higher probability of heading to water brook or shaking dust
-    if (attributes.cleanliness < 45) {
+    // Kotor: lebih sering mendekati sungai atau diam tidak nyaman
+    if (personality.mood === "dirty" || mood === "dirty") {
       if (this.currentState === "wander") {
         this.transitionTo(roll < 0.5 ? "idle" : "curious");
       } else {
@@ -197,21 +202,23 @@ export class BehaviorStateMachine {
       return;
     }
 
-    // Lonely / low affection: stay seated waiting for player
-    if (attributes.affection < 40) {
-      if (this.currentState !== "idle") {
-        this.transitionTo(roll < 0.65 ? "idle" : "curious");
-      } else {
-        this.transitionTo(roll < 0.7 ? "idle" : "curious");
-      }
+    // Marah / kurang kasih sayang: diam cemberut menunggu diperhatikan
+    if (personality.mood === "angry" || mood === "angry") {
+      this.transitionTo(roll < 0.72 ? "idle" : "curious");
       return;
     }
 
-    // Thriving (well-fed, rested, clean, happy): spontaneous happy hops
-    if (attributes.happiness > 75 && attributes.hunger > 60 && attributes.cleanliness > 60) {
+    // Bosan: sesekali menoleh mencari mainan atau berdiam diri
+    if (personality.mood === "bored" || mood === "bored") {
+      this.transitionOrStayIdle(roll < 0.45 ? "curious" : roll < 0.8 ? "idle" : "wander", false, attributes);
+      return;
+    }
+
+    // Ceria / terpenuhi baik: lompatan gembira spontan dan eksplorasi aktif
+    if (personality.mood === "happy" || personality.mood === "butterfly_joy") {
       if (this.currentState === "idle") {
-        if (roll < 0.35) this.transitionTo("happy");
-        else if (roll < 0.75 && !wanderPaused) this.transitionTo("wander", false, attributes);
+        if (roll < 0.38) this.transitionTo("happy");
+        else if (roll < 0.76 && !wanderPaused) this.transitionTo("wander", false, attributes);
         else this.transitionTo("curious");
         return;
       }

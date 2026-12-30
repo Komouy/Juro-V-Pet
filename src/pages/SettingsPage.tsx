@@ -3,18 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { PixelInput } from "../components/ui/PixelInput";
-import { PixelSwitch } from "../components/ui/PixelSwitch";
 import { CaregiverHubPanel } from "../components/caregiver/CaregiverHubModal";
 import { usePetStore } from "../stores/petStore";
 import { useUIStore } from "../stores/uiStore";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { persistenceService } from "../services/persistenceService";
-import { notificationService } from "../services/notificationService";
 import {
-  RpgBellIcon,
+  RpgAlertIcon,
   RpgChatIcon,
   RpgCloseIcon,
-  RpgDatabaseIcon,
   RpgDockIcon,
   RpgDownloadIcon,
   RpgGearIcon,
@@ -22,24 +19,31 @@ import {
   RpgPlayIcon,
   RpgResetIcon,
   RpgShareIcon,
-  RpgUploadIcon,
+  RpgSoundOffIcon,
+  RpgSoundOnIcon,
   RpgUserIcon,
 } from "../components/ui/JuroRpgIcons";
 
 export const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { name } = usePetStore();
-  const {
-    actionMenuStyle,
-    setActionMenuStyle,
-  } = useUIStore();
+  const name = usePetStore((s) => s.name);
+  const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
+  const setActionMenuStyle = useUIStore((s) => s.setActionMenuStyle);
+  const soundEnabled = useUIStore((s) => s.soundEnabled);
+  const masterVolume = useUIStore((s) => s.masterVolume);
+  const bgmVolume = useUIStore((s) => s.bgmVolume);
+  const sfxVolume = useUIStore((s) => s.sfxVolume);
+  const toggleSound = useUIStore((s) => s.toggleSound);
+  const setMasterVolume = useUIStore((s) => s.setMasterVolume);
+  const setBgmVolume = useUIStore((s) => s.setBgmVolume);
+  const setSfxVolume = useUIStore((s) => s.setSfxVolume);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const [notifEnabled, setNotifEnabled] = useState(() => notificationService.isEnabled());
-  const [testingNotif, setTestingNotif] = useState(false);
+  const [hydrationError, setHydrationError] = useState(() =>
+    persistenceService.hasHydrationError()
+  );
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -48,32 +52,14 @@ export const SettingsPage: React.FC = () => {
     };
   }, []);
 
-  const handleToggleNotifications = async () => {
-    if (!notifEnabled) {
-      const granted = await notificationService.requestPermission();
-      if (granted) {
-        setNotifEnabled(true);
-        notificationService.setEnabled(true);
-        soundEffects.playSuccess();
-      } else {
-        soundEffects.playWarning();
-      }
+  const handleToggleMute = () => {
+    soundEffects.unlockAudio();
+    if (!soundEnabled) {
+      toggleSound();
+      soundEffects.playToggle(true);
     } else {
-      setNotifEnabled(false);
-      notificationService.setEnabled(false);
-      soundEffects.playDismiss();
-    }
-  };
-
-  const handleTestNotification = async () => {
-    setTestingNotif(true);
-    const success = await notificationService.sendTestNotification();
-    setTestingNotif(false);
-    if (success) {
-      setNotifEnabled(true);
-      soundEffects.playSuccess();
-    } else {
-      soundEffects.playWarning();
+      soundEffects.playToggle(false);
+      toggleSound();
     }
   };
 
@@ -126,43 +112,11 @@ export const SettingsPage: React.FC = () => {
     }, 2200);
   };
 
-  const handleExportBackup = async () => {
-    const jsonString = await persistenceService.exportSaveFile();
-    const blob = new Blob([jsonString], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `juro-save-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    soundEffects.playSuccess();
-  };
-
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const content = event.target?.result as string;
-      if (content) {
-        const success = await persistenceService.importSaveFile(content);
-        if (success) {
-          setDraftName(null);
-          soundEffects.playSuccess();
-        } else {
-          soundEffects.playError();
-        }
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = "";
-  };
-
   const handleConfirmReset = async () => {
     await persistenceService.resetAll();
     setDraftName(null);
     setConfirmingReset(false);
+    setHydrationError(false);
     soundEffects.playWarning();
     navigate("/");
   };
@@ -177,7 +131,7 @@ export const SettingsPage: React.FC = () => {
     <section className="w-full space-y-4">
       <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
         <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
-          <span className="w-8 h-8 rounded-[7px] bg-[#5B3618] border-2 border-[#3E2411] flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-[7px] bg-[#5C3A21] border-2 border-[#2A180B] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center shrink-0">
             <RpgGearIcon size={18} />
           </span>
           <span>Pengaturan</span>
@@ -188,7 +142,7 @@ export const SettingsPage: React.FC = () => {
             soundEffects.playDismiss();
             navigate("/");
           }}
-          className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3E2411] dark:border-[#232328] bg-[#FDFBF7] dark:bg-[#09090B] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] hover:text-juro-orange dark:text-neutral-200 cursor-pointer"
+          className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
           aria-label="Tutup dan kembali ke Home"
           title="Kembali ke Home"
         >
@@ -196,70 +150,25 @@ export const SettingsPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="px-4 sm:px-6 pb-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
-        {/* Column 1: Profil & Perawat + Aplikasi Android */}
-        <div className="space-y-3.5">
-          {/* Profil & Perawat (2P Pairing & Buku Harian) */}
-          <Card shadowOffset="sm" className="p-4">
-            <CaregiverHubPanel />
-          </Card>
+      <div className="px-4 sm:px-6 pb-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
+        {/* Column 1: Profil & Pairing (Unified Cloud + 2P + Buku Harian) */}
+        <Card shadowOffset="sm" className="p-3.5 sm:p-4 h-full flex flex-col">
+          <CaregiverHubPanel />
+        </Card>
 
-          {/* Android App (.apk) */}
-          <Card shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
-                  <RpgPhoneIcon size={17} />
-                  <span>Aplikasi Android</span>
-                </h2>
-              </div>
-
-              <div className="pt-3 border-t-2 border-[#8B5A2B]/20">
-                <div className="font-mono-hud flex items-center gap-2 text-xs text-neutral-500">
-                  <span>Juro-Virtual-Pet.apk</span>
-                  <span>·</span>
-                  <a
-                    href={RELEASES_PAGE_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline hover:text-juro-orange"
-                  >
-                    Rilis GitHub
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 flex flex-wrap items-center gap-2">
-              <Button
-                label="Unduh APK"
-                icon={RpgDownloadIcon}
-                size="sm"
-                variant="primary"
-                onClick={handleDownloadApk}
-              />
-              <Button
-                label="Bagikan"
-                icon={RpgShareIcon}
-                size="sm"
-                variant="secondary"
-                onClick={handleShareApk}
-              />
-            </div>
-          </Card>
-        </div>
-
-        {/* Column 2: Nama Juro + Gaya Menu Interaksi + Notifikasi + Cadangan Data */}
-        <div className="space-y-3.5">
+        {/* Column 2: Nama Juro + Gaya Menu Interaksi + Volume Audio + Panduan & Reset */}
+        <div className="flex flex-col gap-3.5 h-full">
           {/* Pet Name */}
-          <Card shadowOffset="sm" className="p-4">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal mb-3 flex items-center gap-2">
-              <RpgUserIcon size={17} />
+          <Card shadowOffset="sm" className="p-3.5">
+            <h2 className="font-sans text-xs font-bold uppercase text-charcoal mb-2 flex items-center gap-2">
+              <RpgUserIcon size={16} />
               <span>Nama Juro</span>
             </h2>
-            <form onSubmit={handleSaveName} className="flex flex-col sm:flex-row sm:items-end gap-2.5">
-              <div className="flex-1">
+            <form onSubmit={handleSaveName} className="flex items-center gap-2">
+              <div className="flex-1 min-w-0">
                 <PixelInput
+                  compact
+                  hideCounter
                   value={petNameInput}
                   onChange={(e) => setDraftName(e.target.value)}
                   onClear={() => setDraftName("")}
@@ -269,134 +178,168 @@ export const SettingsPage: React.FC = () => {
               </div>
               <Button
                 label={savedSuccess ? "Tersimpan" : "Simpan"}
-                size="md"
+                size="sm"
                 variant="primary"
                 type="submit"
                 disabled={!canSaveName && !savedSuccess}
+                className="shrink-0"
               />
             </form>
           </Card>
 
           {/* Interaction Style */}
-          <Card shadowOffset="sm" className="p-4 space-y-3">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
-              <RpgGearIcon size={17} />
+          <Card shadowOffset="sm" className="p-3.5 space-y-2.5">
+            <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
+              <RpgGearIcon size={16} />
               <span>Gaya Menu Interaksi</span>
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {/* Option 1: Floating */}
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setActionMenuStyle("floating");
                   soundEffects.playPop();
                 }}
-                className={`console-btn-bevel p-3 rounded-[4px] text-left border-2 cursor-pointer ${
+                className={`console-btn-bevel px-2.5 py-2 rounded-[7px] border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
                   actionMenuStyle === "floating"
-                    ? "bg-[#FFF6EB] border-juro-orange shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] border-charcoal/70 hover:border-juro-orange"
+                    ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#9A3D08]"
+                    : "bg-[#EFE4CE] border-[#3B2314] text-[#2B190E] shadow-[inset_0_2px_0_rgba(255,255,255,0.6),0_2px_0_#241409] hover:bg-[#E7D8BD]"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal flex items-center gap-1.5">
-                    <RpgChatIcon size={16} />
-                    <span>Melayang</span>
-                  </span>
-                </div>
+                <RpgChatIcon size={15} />
+                <span className="font-sans text-[11px] font-bold uppercase text-charcoal whitespace-nowrap">
+                  Melayang
+                </span>
               </button>
 
-              {/* Option 2: Bottom Dock */}
               <button
                 type="button"
                 onClick={() => {
                   setActionMenuStyle("dock");
                   soundEffects.playPop();
                 }}
-                className={`console-btn-bevel p-3 rounded-[4px] text-left border-2 cursor-pointer ${
+                className={`console-btn-bevel px-2.5 py-2 rounded-[7px] border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
                   actionMenuStyle === "dock"
-                    ? "bg-[#FFF6EB] border-juro-orange shadow-[0_2px_0_#18181B]"
-                    : "bg-[#EFE9DC] border-charcoal/70 hover:border-juro-orange"
+                    ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#9A3D08]"
+                    : "bg-[#EFE4CE] border-[#3B2314] text-[#2B190E] shadow-[inset_0_2px_0_rgba(255,255,255,0.6),0_2px_0_#241409] hover:bg-[#E7D8BD]"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-sans text-[11px] font-bold uppercase text-charcoal flex items-center gap-1.5">
-                    <RpgDockIcon size={16} />
-                    <span>Bilah Bawah</span>
-                  </span>
-                </div>
+                <RpgDockIcon size={15} />
+                <span className="font-sans text-[11px] font-bold uppercase text-charcoal whitespace-nowrap">
+                  Bilah Bawah
+                </span>
               </button>
             </div>
           </Card>
 
-          {/* Notifications & Reminders */}
-          <Card shadowOffset="sm" className="p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
-                <RpgBellIcon size={17} />
-                <span>Notifikasi</span>
+          {/* Audio & Volume Sliders */}
+          <Card shadowOffset="sm" className="p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
+                {soundEnabled ? (
+                  <RpgSoundOnIcon size={16} />
+                ) : (
+                  <RpgSoundOffIcon size={16} />
+                )}
+                <span>Volume Audio</span>
               </h2>
               <Button
-                label={testingNotif ? "Mengirim..." : "Tes Notifikasi"}
+                label={soundEnabled ? "Bisukan" : "Aktifkan"}
                 size="sm"
                 variant="secondary"
-                disabled={testingNotif}
-                onClick={handleTestNotification}
+                onClick={handleToggleMute}
               />
             </div>
 
-            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 space-y-1.5">
-              <PixelSwitch
-                label="Pengingat"
-                checked={notifEnabled}
-                onChange={handleToggleNotifications}
-              />
+            <div className="pt-2 border-t-2 border-[#3B2314]/20 space-y-2">
+              {[
+                {
+                  id: "vol-master",
+                  label: "Master",
+                  value: soundEnabled ? masterVolume : 0,
+                  onChange: (val: number) => {
+                    soundEffects.unlockAudio();
+                    setMasterVolume(val);
+                  },
+                },
+                {
+                  id: "vol-bgm",
+                  label: "BGM",
+                  value: bgmVolume,
+                  onChange: (val: number) => {
+                    soundEffects.unlockAudio();
+                    setBgmVolume(val);
+                  },
+                },
+                {
+                  id: "vol-sfx",
+                  label: "SFX",
+                  value: sfxVolume,
+                  onChange: (val: number) => {
+                    soundEffects.unlockAudio();
+                    setSfxVolume(val);
+                  },
+                  onCommit: () => {
+                    if (useUIStore.getState().soundEnabled) {
+                      soundEffects.playClick();
+                    }
+                  },
+                },
+              ].map((row) => (
+                <div key={row.id} className="flex items-center gap-2.5">
+                  <label
+                    htmlFor={row.id}
+                    className="w-14 shrink-0 font-sans text-xs font-semibold text-[#2D1A0E]"
+                  >
+                    {row.label}
+                  </label>
+                  <input
+                    id={row.id}
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={row.value}
+                    onChange={(e) => row.onChange(Number(e.target.value))}
+                    onPointerUp={row.onCommit}
+                    onKeyUp={row.onCommit}
+                    className="flex-1 min-w-0 h-2.5 rounded-[4px] bg-[#E5D8BF] border border-[#3B2314]/60 accent-[#E86A17] cursor-pointer"
+                  />
+                  <span className="font-mono-hud text-[11px] font-bold text-[#5C3D23] w-9 text-right shrink-0">
+                    {row.value}%
+                  </span>
+                </div>
+              ))}
             </div>
           </Card>
 
-          {/* Backup & Reset */}
-          <Card shadowOffset="sm" className="p-4 flex flex-col justify-between gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal flex items-center gap-2">
-                <RpgDatabaseIcon size={17} />
-                <span>Cadangan Data</span>
-              </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  label="Ekspor JSON"
-                  icon={RpgDownloadIcon}
-                  size="sm"
-                  variant="secondary"
-                  onClick={handleExportBackup}
-                />
-                <Button
-                  label="Impor JSON"
-                  icon={RpgUploadIcon}
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => fileInputRef.current?.click()}
-                />
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleImportFile}
-                  accept=".json"
-                  className="hidden"
-                />
+          {/* Guide & Reset */}
+          <Card shadowOffset="sm" className="p-3.5 flex-1 flex flex-col justify-between gap-3">
+            {hydrationError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 p-2.5 rounded-[7px] bg-[#FEF3C7] border-2 border-[#9A5B13] shadow-[0_2px_0_#78350F] text-[#78350F]"
+              >
+                <RpgAlertIcon size={16} className="shrink-0 mt-0.5" />
+                <p className="text-[11px] font-semibold leading-snug">
+                  Database lokal sedang terkunci untuk mencegah kehilangan data. Muat ulang halaman untuk memulihkan otomatis.
+                </p>
               </div>
-            </div>
+            )}
 
-            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-charcoal flex items-center gap-1.5">
+            <div className="space-y-2">
+              <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
                 <RpgPlayIcon size={15} />
-                <span>Animasi Pembuka</span>
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
+                <span>Panduan &amp; Intro</span>
+              </h2>
+              <div className="grid grid-cols-2 gap-2">
                 <Button
-                  label="Ulangi Panduan"
+                  label="Panduan"
                   icon={RpgPlayIcon}
                   size="sm"
                   variant="secondary"
+                  className="w-full"
                   onClick={() => {
                     useUIStore.getState().markIntroSeen();
                     useUIStore.getState().startValleyTour();
@@ -404,25 +347,26 @@ export const SettingsPage: React.FC = () => {
                   }}
                 />
                 <Button
-                  label="Putar Ulang Intro"
+                  label="Ulangi Intro"
                   icon={RpgPlayIcon}
                   size="sm"
                   variant="secondary"
+                  className="w-full"
                   onClick={handleReplayIntro}
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t-2 border-[#8B5A2B]/20 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+            <div className="pt-2.5 border-t-2 border-[#3B2314]/20 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#9E353A] flex items-center gap-1.5">
                 <RpgResetIcon size={14} />
                 <span>Reset Progres</span>
               </span>
 
               {confirmingReset ? (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <Button
-                    label="Yakin Reset"
+                    label="Yakin"
                     size="sm"
                     variant="danger"
                     onClick={handleConfirmReset}
@@ -445,6 +389,48 @@ export const SettingsPage: React.FC = () => {
             </div>
           </Card>
         </div>
+
+        {/* Full-width slim footer bar: Android App (.apk) */}
+        <Card
+          shadowOffset="sm"
+          className="md:col-span-2 p-3.5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <RpgPhoneIcon size={18} />
+            <div className="min-w-0">
+              <div className="font-sans text-xs font-bold uppercase text-charcoal leading-tight">
+                Aplikasi Android
+              </div>
+              <div className="font-mono-hud text-[11px] text-[#5C3D23] truncate">
+                Juro-Virtual-Pet.apk ·{" "}
+                <a
+                  href={RELEASES_PAGE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-juro-orange"
+                >
+                  Rilis GitHub
+                </a>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              label="Unduh APK"
+              icon={RpgDownloadIcon}
+              size="sm"
+              variant="primary"
+              onClick={handleDownloadApk}
+            />
+            <Button
+              label="Bagikan"
+              icon={RpgShareIcon}
+              size="sm"
+              variant="secondary"
+              onClick={handleShareApk}
+            />
+          </div>
+        </Card>
       </div>
     </section>
   );

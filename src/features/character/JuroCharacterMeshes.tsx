@@ -52,6 +52,10 @@ const CRUMB_PALETTES: Record<string, [string, string, string, string]> = {
   "honey-drop": ["#FBBF24", "#FDE047", "#F59E0B", "#FEF3C7"],
   biscuit: ["#D97706", "#F59E0B", "#FBBF24", "#FDE68A"],
   "warm-milk": ["#FFFBEB", "#FFFFFF", "#FEF3C7", "#F8FAFC"],
+  "french-fries": ["#FACC15", "#EAB308", "#FEF08A", "#DC2626"],
+  "fizz-soda": ["#FB923C", "#FDBA74", "#FEF08A", "#FFF7ED"],
+  "cheese-burger": ["#FACC15", "#78350F", "#22C55E", "#EA580C"],
+  "boba-milk-tea": ["#3B2314", "#E7C697", "#B45309", "#FFFBEB"],
   default: ["#F97316", "#FB923C", "#F97316", "#FED7AA"],
 };
 
@@ -147,22 +151,23 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           {usePhysicalMaterial ? (
             <meshPhysicalMaterial
               vertexColors={true}
-              roughness={0.64}
+              roughness={0.76}
               metalness={0.0}
-              clearcoat={0.08}
-              clearcoatRoughness={0.65}
-              sheen={0.72}
+              clearcoat={0.04}
+              clearcoatRoughness={0.82}
+              sheen={0.85}
+              sheenRoughness={0.78}
               sheenColor={skinPalette.centerColor}
               emissive={skinPalette.midColor}
-              emissiveIntensity={0.14}
+              emissiveIntensity={0.16}
             />
           ) : (
             <meshStandardMaterial
               vertexColors={true}
-              roughness={0.68}
+              roughness={0.78}
               metalness={0.0}
               emissive={skinPalette.midColor}
-              emissiveIntensity={0.14}
+              emissiveIntensity={0.16}
             />
           )}
         </mesh>
@@ -170,24 +175,36 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         {/* Left & Right Tiny Round Dumpling Arms (hidden when costume provides custom wings/paws) */}
         {!costumeReplacesDefaultArms(skinPalette.modelVariant) && (
           <>
-            <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+            <mesh
+              ref={refs.leftArmRef}
+              position={[-1.08, -0.18, 0.08]}
+              scale={[1.05, 0.98, 0.96]}
+              castShadow={shadowsEnabled}
+              raycast={NOOP_RAYCAST}
+            >
               <sphereGeometry args={[0.175, 16, 14]} />
               <meshStandardMaterial
                 color={skinPalette.limbColor}
-                roughness={0.66}
+                roughness={0.76}
                 metalness={0.0}
                 emissive={skinPalette.midColor}
-                emissiveIntensity={0.14}
+                emissiveIntensity={0.16}
               />
             </mesh>
-            <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+            <mesh
+              ref={refs.rightArmRef}
+              position={[1.08, -0.18, 0.08]}
+              scale={[1.05, 0.98, 0.96]}
+              castShadow={shadowsEnabled}
+              raycast={NOOP_RAYCAST}
+            >
               <sphereGeometry args={[0.175, 16, 14]} />
               <meshStandardMaterial
                 color={skinPalette.limbColor}
-                roughness={0.66}
+                roughness={0.76}
                 metalness={0.0}
                 emissive={skinPalette.midColor}
-                emissiveIntensity={0.14}
+                emissiveIntensity={0.16}
               />
             </mesh>
           </>
@@ -197,7 +214,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         <group ref={refs.leftEyeRef} position={[-0.39, 0.01, 1.005]} rotation={[0, -0.32, -0.02]}>
           <mesh scale={[1.02, 1.08, 0.56]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.118, 16, 12]} />
-            <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
+            <meshStandardMaterial color="#2B1E18" roughness={0.18} metalness={0.02} />
           </mesh>
           <mesh ref={refs.leftCatchlightRef} position={[0.032, 0.040, 0.062]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.030, 10, 8]} />
@@ -212,7 +229,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         <group ref={refs.rightEyeRef} position={[0.39, 0.01, 1.005]} rotation={[0, 0.32, 0.02]}>
           <mesh scale={[1.02, 1.08, 0.56]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.118, 16, 12]} />
-            <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
+            <meshStandardMaterial color="#2B1E18" roughness={0.18} metalness={0.02} />
           </mesh>
           <mesh ref={refs.rightCatchlightRef} position={[0.032, 0.040, 0.062]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.030, 10, 8]} />
@@ -228,11 +245,11 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         <group ref={refs.dizzyEyesGroupRef} visible={false}>
           {dizzyEyeTexture && (
             <>
-              <mesh ref={refs.dizzyLeftEyeRef} position={[-0.39, 0.01, 1.035]} rotation={[0, -0.32, 0]}>
+              <mesh ref={refs.dizzyLeftEyeRef} position={[-0.39, 0.01, 1.035]} rotation={[0, -0.32, 0]} raycast={NOOP_RAYCAST}>
                 <planeGeometry args={[0.26, 0.26]} />
                 <meshBasicMaterial map={dizzyEyeTexture} transparent depthWrite={false} />
               </mesh>
-              <mesh ref={refs.dizzyRightEyeRef} position={[0.39, 0.01, 1.035]} rotation={[0, 0.32, 0]}>
+              <mesh ref={refs.dizzyRightEyeRef} position={[0.39, 0.01, 1.035]} rotation={[0, 0.32, 0]} raycast={NOOP_RAYCAST}>
                 <planeGeometry args={[0.26, 0.26]} />
                 <meshBasicMaterial map={dizzyEyeTexture} transparent depthWrite={false} />
               </mesh>
@@ -242,11 +259,11 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
 
         {/* === SLEEPING CLOSED EYELIDS === */}
         <group ref={refs.sleepEyesRef} visible={false}>
-          <mesh position={[-0.39, 0.04, 1.028]} rotation={[0, -0.32, Math.PI + 0.06]}>
+          <mesh position={[-0.39, 0.04, 1.028]} rotation={[0, -0.32, Math.PI + 0.06]} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.092, 0.022, 12, 24, Math.PI]} />
             <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
-          <mesh position={[0.39, 0.04, 1.028]} rotation={[0, 0.32, Math.PI - 0.06]}>
+          <mesh position={[0.39, 0.04, 1.028]} rotation={[0, 0.32, Math.PI - 0.06]} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.092, 0.022, 12, 24, Math.PI]} />
             <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
@@ -254,11 +271,11 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
 
         {/* === HAPPY SMILING CRESCENT EYELIDS === */}
         <group ref={refs.petEyesRef} visible={false}>
-          <mesh position={[-0.39, -0.02, 1.028]} rotation={[0, -0.32, -0.05]}>
+          <mesh position={[-0.39, -0.02, 1.028]} rotation={[0, -0.32, -0.05]} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.096, 0.024, 12, 24, Math.PI]} />
             <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
-          <mesh position={[0.39, -0.02, 1.028]} rotation={[0, 0.32, 0.05]}>
+          <mesh position={[0.39, -0.02, 1.028]} rotation={[0, 0.32, 0.05]} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.096, 0.024, 12, 24, Math.PI]} />
             <meshStandardMaterial color="#2A1C16" roughness={0.35} />
           </mesh>
@@ -271,46 +288,50 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           rotation={[0.08, 0, 0]}
           scale={costumeHidesDefaultMouth(skinPalette.modelVariant) ? 0.001 : 1}
         >
-          <mesh>
+          <mesh raycast={NOOP_RAYCAST}>
             <shapeGeometry args={[mouthShapes.mouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
-          <mesh position={[0, 0.008, 0.006]} visible={false}>
+          <mesh position={[0, 0.008, 0.006]} visible={false} raycast={NOOP_RAYCAST}>
             <shapeGeometry args={[mouthShapes.tongueShape]} />
             <meshBasicMaterial color="#FB7185" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
         <group ref={refs.hungryMouthGroupRef} position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]} visible={false}>
-          <mesh>
+          <mesh raycast={NOOP_RAYCAST}>
             <shapeGeometry args={[mouthShapes.hungryMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
+          <mesh position={[0, -0.028, 0.003]} scale={[1.25, 0.62, 1]} raycast={NOOP_RAYCAST}>
+            <circleGeometry args={[0.024, 16, 0, Math.PI]} />
+            <meshBasicMaterial color="#FB7185" side={THREE.DoubleSide} />
+          </mesh>
         </group>
 
-        <group ref={refs.poutMouthGroupRef} position={[0, -0.04, 1.078]} rotation={[0.06, 0, 0]} visible={false}>
-          <mesh>
+        <group ref={refs.poutMouthGroupRef} position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]} visible={false}>
+          <mesh raycast={NOOP_RAYCAST}>
             <shapeGeometry args={[mouthShapes.poutMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.flatMouthGroupRef} position={[0, -0.045, 1.078]} rotation={[0.06, 0, 0]} visible={false}>
-          <mesh>
+        <group ref={refs.flatMouthGroupRef} position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]} visible={false}>
+          <mesh raycast={NOOP_RAYCAST}>
             <shapeGeometry args={[mouthShapes.flatMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
-        <group ref={refs.sleepyMouthGroupRef} position={[0, -0.055, 1.078]} rotation={[0.08, 0, 0]} visible={false}>
-          <mesh>
+        <group ref={refs.sleepyMouthGroupRef} position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]} visible={false}>
+          <mesh raycast={NOOP_RAYCAST}>
             <shapeGeometry args={[mouthShapes.sleepyMouthShape]} />
             <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
           </mesh>
         </group>
 
         {dizzyMouthTexture && (
-          <mesh ref={refs.dizzyMouthRef} position={[0, -0.065, 1.074]} rotation={[0.08, 0, 0]} visible={false}>
+          <mesh ref={refs.dizzyMouthRef} position={[0, -0.065, 1.074]} rotation={[0.08, 0, 0]} visible={false} raycast={NOOP_RAYCAST}>
             <planeGeometry args={[0.28, 0.14]} />
             <meshBasicMaterial map={dizzyMouthTexture} transparent depthWrite={false} />
           </mesh>
@@ -318,7 +339,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
 
         {/* === ORBITING DIZZY STARS HALO === */}
         <group ref={refs.dizzyHaloRef} position={[0, 1.18, 0.05]} visible={false}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
             <torusGeometry args={[0.66, 0.015, 8, 32]} />
             <meshBasicMaterial color="#FDE047" transparent opacity={0.45} depthWrite={false} />
           </mesh>
@@ -329,6 +350,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
                 ref={(el) => {
                   refs.dizzyStarRefs.current[idx] = el;
                 }}
+                raycast={NOOP_RAYCAST}
               >
                 <spriteMaterial map={dizzyStarTexture} transparent depthWrite={false} opacity={1} />
               </sprite>
@@ -337,17 +359,17 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
 
         {/* === SLEEPING BREATHING MOUTH + BUBBLE === */}
         <group ref={refs.sleepMouthGroupRef} position={[0, -0.075, 1.072]} rotation={[0.09, 0, 0]} visible={false}>
-          <mesh>
+          <mesh raycast={NOOP_RAYCAST}>
             <circleGeometry args={[0.044, 20]} />
             <meshBasicMaterial color="#3B241A" />
           </mesh>
-          <mesh position={[0, -0.011, 0.003]}>
+          <mesh position={[0, -0.011, 0.003]} raycast={NOOP_RAYCAST}>
             <circleGeometry args={[0.026, 16]} />
             <meshBasicMaterial color="#FB7185" />
           </mesh>
         </group>
 
-        <mesh ref={refs.sleepBubbleRef} position={[0.06, -0.06, 1.15]} visible={false}>
+        <mesh ref={refs.sleepBubbleRef} position={[0.06, -0.06, 1.15]} visible={false} raycast={NOOP_RAYCAST}>
           <sphereGeometry args={[0.088, 16, 14]} />
           <meshStandardMaterial
             color="#E0F2FE"
@@ -358,7 +380,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
             emissive="#BAE6FD"
             emissiveIntensity={0.2}
           />
-          <mesh position={[-0.025, 0.03, 0.072]}>
+          <mesh position={[-0.025, 0.03, 0.072]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.018, 8, 8]} />
             <meshBasicMaterial color="#FFFFFF" />
           </mesh>
@@ -384,19 +406,19 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           <group ref={refs.foodPropRef} position={[0, -0.14, 1.48]}>
             <FoodProp3D foodId={currentFoodBeingEaten?.id} />
             <group ref={refs.crumbsGroupRef} visible={false}>
-              <mesh position={[0.16, 0.09, 0.05]}>
+              <mesh position={[0.16, 0.09, 0.05]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.024, 8, 8]} />
                 <meshBasicMaterial color={crumbColors[0]} />
               </mesh>
-              <mesh position={[-0.14, 0.1, 0.06]}>
+              <mesh position={[-0.14, 0.1, 0.06]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.022, 8, 8]} />
                 <meshBasicMaterial color={crumbColors[1]} />
               </mesh>
-              <mesh position={[0.1, -0.09, 0.07]}>
+              <mesh position={[0.1, -0.09, 0.07]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.025, 8, 8]} />
                 <meshBasicMaterial color={crumbColors[2]} />
               </mesh>
-              <mesh position={[-0.09, -0.08, 0.06]}>
+              <mesh position={[-0.09, -0.08, 0.06]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.02, 8, 8]} />
                 <meshBasicMaterial color={crumbColors[3]} />
               </mesh>
@@ -413,25 +435,8 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
           visible={isFishingOnPier}
         />
 
-        {/* Emotion & Status Overlays */}
-        <group ref={refs.salivaDripRef} position={[-0.08, -0.15, 1.05]} visible={false}>
-          <mesh scale={[0.024, 0.048, 0.024]}>
-            <sphereGeometry args={[1, 10, 10]} />
-            <meshStandardMaterial
-              color="#BAE6FD"
-              roughness={0.08}
-              metalness={0.1}
-              transparent
-              opacity={0.85}
-              emissive="#E0F2FE"
-              emissiveIntensity={0.2}
-            />
-          </mesh>
-          <mesh position={[0, 0.032, 0]} scale={[0.014, 0.028, 0.014]}>
-            <coneGeometry args={[1, 1.5, 8]} />
-            <meshStandardMaterial color="#BAE6FD" roughness={0.08} metalness={0.1} transparent opacity={0.85} />
-          </mesh>
-        </group>
+        {/* Emotion & Status Overlays (saliva drip mesh removed to prevent face clipping) */}
+        <group ref={refs.salivaDripRef} visible={false} />
 
         {/* Sweat drop mesh removed to prevent visual clipping on Juro's temple */}
         <group ref={refs.sweatDropRef} visible={false} />
@@ -439,15 +444,15 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         <group ref={refs.angerSteamGroupRef} visible={false}>
           {([-0.45, 0.45] as const).map((xPos, idx) => (
             <group key={idx} position={[xPos, 0.95, 0.15]}>
-              <mesh>
+              <mesh raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.068, 12, 12]} />
                 <meshBasicMaterial color="#FFFFFF" transparent opacity={0.85} />
               </mesh>
-              <mesh position={[idx === 0 ? -0.035 : 0.035, 0.052, 0]}>
+              <mesh position={[idx === 0 ? -0.035 : 0.035, 0.052, 0]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.048, 10, 10]} />
                 <meshBasicMaterial color="#FFFFFF" transparent opacity={0.75} />
               </mesh>
-              <mesh position={[idx === 0 ? 0.032 : -0.032, 0.045, 0]}>
+              <mesh position={[idx === 0 ? 0.032 : -0.032, 0.045, 0]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.04, 10, 10]} />
                 <meshBasicMaterial color="#FFFFFF" transparent opacity={0.7} />
               </mesh>
@@ -456,15 +461,15 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         </group>
 
         <group ref={refs.sighCloudRef} position={[0.12, -0.02, 1.05]} visible={false}>
-          <mesh>
+          <mesh raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.052, 12, 12]} />
             <meshBasicMaterial color="#F3F4F6" transparent opacity={0.7} />
           </mesh>
-          <mesh position={[0.038, 0.02, 0]}>
+          <mesh position={[0.038, 0.02, 0]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.036, 10, 10]} />
             <meshBasicMaterial color="#F3F4F6" transparent opacity={0.65} />
           </mesh>
-          <mesh position={[-0.032, 0.015, 0]}>
+          <mesh position={[-0.032, 0.015, 0]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.03, 10, 10]} />
             <meshBasicMaterial color="#F3F4F6" transparent opacity={0.6} />
           </mesh>
@@ -472,7 +477,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
 
         <group ref={refs.mudGroupRef} visible={false}>
           {MUD_SPOTS_DATA.map((spot, idx) => (
-            <mesh key={`mud-${idx}`} position={spot.pos} rotation={spot.rot} scale={spot.scale}>
+            <mesh key={`mud-${idx}`} position={spot.pos} rotation={spot.rot} scale={spot.scale} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[spot.radius, 10, 10]} />
               <meshStandardMaterial color={spot.color} roughness={0.88} metalness={0.02} />
             </mesh>
@@ -486,6 +491,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
               ref={(el) => {
                 refs.dustSpeckRefs.current[idx] = el;
               }}
+              raycast={NOOP_RAYCAST}
             >
               <sphereGeometry args={[0.016, 6, 6]} />
               <meshBasicMaterial color="#1C1917" />
@@ -505,6 +511,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
                 ref={(el) => {
                   refs.zSpriteRefs.current[idx] = el;
                 }}
+                raycast={NOOP_RAYCAST}
               >
                 <spriteMaterial map={sleepZTexture} transparent depthWrite={false} opacity={0.9} />
               </sprite>

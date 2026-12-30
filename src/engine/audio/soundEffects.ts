@@ -17,6 +17,7 @@ export const soundEffects = {
   stopBgm: () => ambient.stopBgm(),
   setBgmTrack: (track: BgmTrack) => ambient.setBgmTrack(track),
   syncSoundEnabled: (enabled: boolean) => ambient.syncSoundEnabled(enabled),
+  syncVolumes: () => core.syncVolumes(),
   playWeatherChange: (isRain: boolean) => ambient.playWeatherChange(isRain),
   playRainDrop: () => ambient.playRainDrop(),
   handleAppBackground: () => ambient.handleAppBackground(),
@@ -42,6 +43,13 @@ if (typeof window !== "undefined") {
   useUIStore.subscribe((state, prev) => {
     if (state.soundEnabled !== prev.soundEnabled) {
       soundEffects.syncSoundEnabled(state.soundEnabled);
+    }
+    if (
+      state.masterVolume !== prev.masterVolume ||
+      state.bgmVolume !== prev.bgmVolume ||
+      state.sfxVolume !== prev.sfxVolume
+    ) {
+      core.syncVolumes();
     }
   });
 

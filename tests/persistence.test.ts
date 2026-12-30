@@ -50,7 +50,7 @@ describe("PersistenceService", () => {
     expect(jsonString).toBeDefined();
 
     const parsed = JSON.parse(jsonString);
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(3);
     expect(parsed.pet).toBeDefined();
     expect(parsed.pet.name).toBe("Juro");
     expect(parsed.pet.level).toBe(3);
@@ -293,7 +293,7 @@ describe("PersistenceService", () => {
 
     const exported = await persistenceService.exportSaveFile();
     const parsed = JSON.parse(exported);
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(3);
     expect(parsed.game.claimedEvolutionRewards).toEqual([3, 6]);
     expect(parsed.farm.unlockedPlotCount).toBe(5);
     expect(parsed.farm.seedInventory.carrot).toBe(4);
@@ -327,5 +327,111 @@ describe("PersistenceService", () => {
     expect(usePersonalityStore.getState().episodicMemory).toHaveLength(1);
     expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(3);
     expect(useVisitorStore.getState().tradedDates).toEqual(["2026-12-25:lantern-fox"]);
+  });
+
+  it("blocks accidental HMR/default overwrite in saveNow and keeps a rolling localStorage backup", async () => {
+    localStorage.clear();
+    usePetStore.setState({ level: 4, xp: 120, xpToNextLevel: 400 });
+    useGameStore.setState({ coins: 350, warungLevel: 2 });
+
+    const saved = await persistenceService.saveNow();
+    expect(saved).toBe(true);
+
+    const backupRaw = localStorage.getItem("juro_auto_backup_v1");
+    expect(backupRaw).toBeTruthy();
+    const backup = JSON.parse(backupRaw!);
+    expect(backup.pet.level).toBe(4);
+    expect(backup.game.coins).toBe(350);
+
+    // Simulate Vite HMR resetting stores back to default values while IndexedDB holds real progress
+    usePetStore.setState({ level: 1, xp: 35, xpToNextLevel: 100 });
+    useGameStore.setState({ coins: 50, warungLevel: 1, deepestFloor: 1 });
+
+    const blocked = await persistenceService.saveNow();
+    expect(blocked).toBe(false);
+
+    // Explicit resetAll() still clears everything cleanly, including the rolling backup
+    await persistenceService.resetAll();
+    expect(localStorage.getItem("juro_auto_backup_v1")).toBeNull();
+  });
+
+  it("exposes getAutoBackupInfo and restores Dexie v3 tables from the rolling backup", async () => {
+    localStorage.clear();
+    usePetStore.setState({ name: "JuroBackup", level: 6, xp: 210, xpToNextLevel: 600 });
+    useGameStore.setState({ coins: 880, warungLevel: 3 });
+    useCookingStore.setState((s) => ({
+      cookedInventory: { ...s.cookedInventory, "strawberry-jam": 4 },
+    }));
+    useVisitorStore.setState({ tradedDates: ["2026-12-30:lantern-fox"] });
+
+    expect(await persistenceService.saveNow()).toBe(true);
+    const info = persistenceService.getAutoBackupInfo();
+    expect(info).toEqual(
+      expect.objectContaining({
+        petName: "JuroBackup",
+        level: 6,
+        coins: 880,
+      })
+    );
+
+    // Wipe in-memory stores to simulate sudden data loss, then recover via restoreFromAutoBackup()
+    usePetStore.setState({ name: "Juro", level: 1, xp: 0, xpToNextLevel: 100 });
+    useGameStore.setState({ coins: 50, warungLevel: 1 });
+    useCookingStore.getState().resetCooking();
+    useVisitorStore.getState().resetVisitorTrades();
+
+    const restored = await persistenceService.restoreFromAutoBackup();
+    expect(restored).toBe(true);
+    expect(usePetStore.getState().name).toBe("JuroBackup");
+    expect(usePetStore.getState().level).toBe(6);
+    expect(useGameStore.getState().coins).toBe(880);
+    expect(useGameStore.getState().warungLevel).toBe(3);
+    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(4);
+    expect(useVisitorStore.getState().tradedDates).toEqual(["2026-12-30:lantern-fox"]);
+  });
+
+  it("increments monotonic saveRevision on every atomic save and persists full preferences in mirror", async () => {
+    localStorage.clear();
+    usePetStore.setState({ name: "JuroSticky", level: 4, xp: 90, xpToNextLevel: 400 });
+    useGameStore.setState({ coins: 420, warungLevel: 2 });
+
+    const beforeRev = persistenceService.getSaveRevision();
+    expect(await persistenceService.saveNow()).toBe(true);
+    const afterRev = persistenceService.getSaveRevision();
+    expect(afterRev).toBeGreaterThan(beforeRev);
+
+    const mirrorRaw = localStorage.getItem("juro_auto_backup_v1");
+    expect(mirrorRaw).toBeTruthy();
+    const mirror = JSON.parse(mirrorRaw!);
+    expect(mirror.saveRevision).toBe(afterRev);
+    expect(mirror.preferences.saveRevision).toBe(afterRev);
+    expect(mirror.pet.name).toBe("JuroSticky");
+  });
+
+  it("preserves original historical pet.lastUpdated timestamp during importSaveFile so offline decay runs accurately", async () => {
+    const sixHoursAgo = Date.now() - 6 * 60 * 60 * 1000;
+    const imported = await persistenceService.importSaveFile(
+      JSON.stringify({
+        version: 3,
+        pet: {
+          id: "current",
+          name: "JuroOffline",
+          level: 4,
+          xp: 60,
+          xpToNextLevel: 400,
+          hunger: 80,
+          energy: 80,
+          happiness: 80,
+          cleanliness: 80,
+          affection: 80,
+          lastUpdated: sixHoursAgo,
+        },
+        game: { id: "current", coins: 200, logs: [] },
+        preferences: { id: "current", theme: "light", soundEnabled: true, saveRevision: 5 },
+      })
+    );
+
+    expect(imported).toBe(true);
+    expect(usePetStore.getState().lastUpdated).toBe(sixHoursAgo);
   });
 });

@@ -439,9 +439,9 @@ export function usePetSpeech({
           : interaction === "play"
           ? `Kamu baru main ${detail?.toy?.name || "mainan"}. Gumamkan reaksi ceria dan lucu (1 kalimat pendek, tanpa emoji).`
           : interaction === "bath_scrub"
-          ? "Tubuh jeli kamu sedang disabuni busa wangi. Gumamkan reaksi geli dan lucu (1 kalimat pendek, tanpa emoji)."
+          ? "Tubuh pangsitmu sedang disabuni busa wangi. Gumamkan reaksi geli dan lucu (1 kalimat pendek, tanpa emoji)."
           : interaction === "bath_rinse"
-          ? "Tubuh jeli kamu baru dibilas air sejuk. Gumamkan reaksi segar dan bersih (1 kalimat pendek, tanpa emoji)."
+          ? "Tubuh pangsitmu baru dibilas air sejuk. Gumamkan reaksi segar dan bersih (1 kalimat pendek, tanpa emoji)."
           : "Pengasuh baru mengelusmu lembut. Gumamkan reaksi manja dan lucu (1 kalimat pendek, tanpa emoji).";
 
       try {
@@ -486,6 +486,7 @@ export function usePetSpeech({
     const clean = text.trim();
     if (!clean) return;
     ++speechRequestSeqRef.current;
+    isSpeechBusyRef.current = false;
     if (speechTimerRef.current) {
       clearTimeout(speechTimerRef.current);
       speechTimerRef.current = null;
@@ -502,6 +503,14 @@ export function usePetSpeech({
     return domainEvents.on("pet:ritual_speech", ({ text }) => {
       if (isChatOpenRef.current || isFishingOpenRef.current) return;
       showDirectSpeech(text, 5600);
+    });
+  }, [showDirectSpeech]);
+
+  // Show cute refusal bubble immediately when player tries to feed a full Juro
+  useEffect(() => {
+    return domainEvents.on("pet:full_belly", ({ text }) => {
+      if (isChatOpenRef.current || isFishingOpenRef.current) return;
+      showDirectSpeech(text, 4200);
     });
   }, [showDirectSpeech]);
 

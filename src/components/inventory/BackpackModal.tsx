@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
+import { useShallow } from "zustand/react/shallow";
 import {
   RpgBackpackIcon,
   RpgCloseIcon,
@@ -29,6 +30,7 @@ import { useGameStore } from "../../stores/gameStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { useFarmStore } from "../../stores/farmStore";
 import { useCookingStore } from "../../stores/cookingStore";
+import { isPetFull, usePetStore } from "../../stores/petStore";
 import { RECIPE_CATALOG, type RecipeId } from "../../data/recipeCatalog";
 import { DishIllustration } from "../cooking/DishIllustration";
 import { CropIllustration } from "../farm/CropIllustration";
@@ -99,7 +101,27 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     sellCrystal,
     sellAllCrystals,
     addLog,
-  } = useGameStore();
+  } = useGameStore(
+    useShallow((s) => ({
+      coins: s.coins,
+      unlockedSkins: s.unlockedSkins,
+      activeSkin: s.activeSkin,
+      unlockedHats: s.unlockedHats,
+      activeHat: s.activeHat,
+      foodInventory: s.foodInventory,
+      ownedToys: s.ownedToys,
+      caughtFish: s.caughtFish,
+      crystals: s.crystals,
+      warungLevel: s.warungLevel,
+      equipSkin: s.equipSkin,
+      equipHat: s.equipHat,
+      sellFish: s.sellFish,
+      sellAllFish: s.sellAllFish,
+      sellCrystal: s.sellCrystal,
+      sellAllCrystals: s.sellAllCrystals,
+      addLog: s.addLog,
+    }))
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -146,6 +168,8 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   const cookedInventory = useCookingStore((s) => s.cookedInventory);
   const feedDishToJuro = useCookingStore((s) => s.feedDishToJuro);
   const sellDish = useCookingStore((s) => s.sellDish);
+  const petHunger = usePetStore((s) => s.hunger);
+  const isFull = isPetFull(petHunger);
 
   const ownedDishList = useMemo(
     () => RECIPE_CATALOG.filter((r) => (cookedInventory[r.id] ?? 0) > 0),
@@ -541,11 +565,15 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                 type="button"
                 onClick={() => {
                   feedDishToJuro(dish.id);
-                  onClose();
                 }}
-                className="rpg-slot px-3 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+                title={isFull ? "Perut Juro sudah penuh" : `Berikan ${dish.name}`}
+                className={`rpg-slot px-3 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
+                  isFull
+                    ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
+                    : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+                }`}
               >
-                Beri
+                {isFull ? "Kenyang" : "Beri"}
               </button>
               <button
                 type="button"
@@ -584,11 +612,15 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
             type="button"
             onClick={() => {
               onFeedFood(food);
-              onClose();
             }}
-            className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            title={isFull ? "Perut Juro sudah penuh" : `Berikan ${food.name}`}
+            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
+              isFull
+                ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
+                : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+            }`}
           >
-            Beri
+            {isFull ? "Kenyang" : "Beri"}
           </button>
         </div>
       );
@@ -653,11 +685,15 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
               type="button"
               onClick={() => {
                 onFeedFish(fish);
-                onClose();
               }}
-              className="rpg-slot px-3 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              title={isFull ? "Perut Juro sudah penuh" : `Suapi ${fish.name}`}
+              className={`rpg-slot px-3 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
+                isFull
+                  ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
+                  : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+              }`}
             >
-              Suapi
+              {isFull ? "Kenyang" : "Suapi"}
             </button>
             <button
               type="button"
@@ -737,9 +773,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
             <button
               type="button"
               onClick={() => feedCropToJuro(farmItem.cropKey)}
-              className="rpg-slot px-2.5 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              title={isFull ? "Perut Juro sudah penuh" : `Berikan ${spec.cropName}`}
+              className={`rpg-slot px-2.5 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
+                isFull
+                  ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
+                  : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+              }`}
             >
-              Makan
+              {isFull ? "Kenyang" : "Makan"}
             </button>
             <button
               type="button"

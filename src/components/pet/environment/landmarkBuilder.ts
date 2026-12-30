@@ -26,6 +26,8 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     trackGeo,
     trackMat,
     trackTex,
+    getCachedStdMat,
+    getCachedBasicMat,
     woodMat,
     stoneMat,
     darkIronMat,
@@ -70,6 +72,8 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
   );
   const sharedGroundPoolGeo = trackGeo(new THREE.CircleGeometry(4.8, 24));
   const sharedCafePoolGeo = trackGeo(new THREE.CircleGeometry(6.2, 24));
+  const groundPoolMatCache = new Map<string, THREE.MeshBasicMaterial>();
+  let sharedBulbHaloMat: THREE.SpriteMaterial | null = null;
 
   const createGroundLightPool = (
     parent: THREE.Object3D,
@@ -80,17 +84,22 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     isCafe = false
   ) => {
     if (!groundPoolTex) return;
-    const mat = trackMat(
-      new THREE.MeshBasicMaterial({
-        map: groundPoolTex,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-      })
-    );
+    const matKey = `${baseOpacity.toFixed(2)}|${isCafe ? 1 : 0}`;
+    let mat = groundPoolMatCache.get(matKey);
+    if (!mat) {
+      mat = trackMat(
+        new THREE.MeshBasicMaterial({
+          map: groundPoolTex,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        })
+      );
+      groundPoolMatCache.set(matKey, mat);
+    }
     const pool = new THREE.Mesh(isCafe ? sharedCafePoolGeo : sharedGroundPoolGeo, mat);
     pool.rotation.x = -Math.PI / 2;
     pool.position.set(x, y, z);
@@ -103,16 +112,18 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
 
   const createBulbHalo = (parent: THREE.Object3D, x: number, y: number, z: number, scale = 1.65) => {
     if (!bulbHaloTex) return;
-    const mat = trackMat(
-      new THREE.SpriteMaterial({
-        map: bulbHaloTex,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    const sprite = new THREE.Sprite(mat);
+    if (!sharedBulbHaloMat) {
+      sharedBulbHaloMat = trackMat(
+        new THREE.SpriteMaterial({
+          map: bulbHaloTex,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+    }
+    const sprite = new THREE.Sprite(sharedBulbHaloMat);
     sprite.position.set(x, y, z);
     sprite.scale.set(scale, scale, 1);
     sprite.userData = { baseOpacity: 0.72 };
@@ -405,15 +416,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     disableRaycast(shade);
     lounge.add(shade);
 
-    const bedBulbMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: "#ffebb3",
-        emissive: "#ffb84d",
-        emissiveIntensity: 1.1,
-        roughness: 0.25,
-      })
-    );
-    const bedBulb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 8, 8)), bedBulbMat);
+    const bedBulb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 8, 8)), bulbMat);
     bedBulb.position.set(-0.35, 0.80, -2.65);
     bedBulb.userData = { isBedLamp: true };
     disableRaycast(bedBulb);
@@ -495,21 +498,23 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     mainBody.add(backInterior);
 
     for (const side of [-1, 1] as const) {
-      const sideWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 2.8, 4.4)), wallMat);
+      // Depth inset to 3.96 so side walls butt cleanly between front/back walls (zero corner Z-fighting)
+      const sideWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 2.8, 3.96)), wallMat);
       sideWall.position.set(side * 2.29, 1.75, 0);
       sideWall.castShadow = shadowsEnabled;
       sideWall.receiveShadow = shadowsEnabled;
       mainBody.add(sideWall);
 
       const sideInterior = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(0.06, 2.6, 4.0)),
+        trackGeo(new THREE.BoxGeometry(0.06, 2.6, 3.92)),
         interiorWallMat
       );
       sideInterior.position.set(side * 2.15, 1.75, 0);
       mainBody.add(sideInterior);
     }
 
-    const ceilingSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.8, 0.2, 4.4)), wallMat);
+    // Inset ceiling slab inside wall envelope to prevent coplanar Z-fighting on outer walls
+    const ceilingSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.36, 0.2, 3.96)), wallMat);
     ceilingSlab.position.set(0, 3.05, 0);
     ceilingSlab.castShadow = shadowsEnabled;
     mainBody.add(ceilingSlab);
@@ -622,11 +627,11 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
         { x: -1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#fb7185" },
         { x: 1.68, y: 1.77, z: 1.15, kind: "box", color: "#38bdf8" },
         { x: 1.68, y: 1.8, z: 1.4, kind: "bottle", color: "#4ade80" },
-        // Countertop items beside Pak Koko (at window edges)
-        { x: -1.24, y: 1.38, z: 2.26, kind: "jar", color: "#fde047" },
-        { x: -0.96, y: 1.36, z: 2.26, kind: "box", color: "#f43f5e" },
-        { x: 0.98, y: 1.36, z: 2.26, kind: "box", color: "#38bdf8" },
-        { x: 1.24, y: 1.4, z: 2.26, kind: "bottle", color: "#34d399" },
+        // Countertop items beside Pak Koko (resting cleanly on raised counter top y=1.305)
+        { x: -1.24, y: 1.405, z: 2.26, kind: "jar", color: "#fde047" },
+        { x: -0.96, y: 1.385, z: 2.26, kind: "box", color: "#f43f5e" },
+        { x: 0.98, y: 1.385, z: 2.26, kind: "box", color: "#38bdf8" },
+        { x: 1.24, y: 1.425, z: 2.26, kind: "bottle", color: "#34d399" },
       ];
     const bottleGeo = trackGeo(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8));
     const jarGeo = trackGeo(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 8));
@@ -635,7 +640,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     const corkMat = trackMat(new THREE.MeshStandardMaterial({ color: "#d6b88d", roughness: 0.85 }));
 
     for (const p of propSpecs) {
-      const mat = trackMat(new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.38 }));
+      const mat = getCachedStdMat(p.color, 0.38, 0);
       const geo = p.kind === "bottle" ? bottleGeo : p.kind === "jar" ? jarGeo : boxGeo;
       const item = new THREE.Mesh(geo, mat);
       item.position.set(p.x, p.y, p.z);
@@ -647,8 +652,9 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       }
     }
 
+    // Raised 0.025 above frontLower (top y=1.28) so counter ledge never Z-fights
     const serviceShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.2, 0.2, 0.82)), woodMat);
-    serviceShelf.position.set(0, 1.18, 2.2);
+    serviceShelf.position.set(0, 1.205, 2.2);
     cafe.add(serviceShelf);
 
     // --- Shopkeeper NPC ("Pak Koko") standing INSIDE behind the counter ---
@@ -789,9 +795,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
           bush.scale.set(1.0, 0.85, 0.9);
           planter.add(bush);
 
-          const bloomMat = trackMat(
-            new THREE.MeshStandardMaterial({ color: flowerColors[idx % flowerColors.length], roughness: 0.6 })
-          );
+          const bloomMat = getCachedStdMat(flowerColors[idx % flowerColors.length], 0.6, 0);
           const bloom = new THREE.Mesh(blossomGeo, bloomMat);
           bloom.position.set(bx, 0.34, 0.03);
           planter.add(bloom);
@@ -892,9 +896,7 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       const flagGeo = trackGeo(new THREE.ConeGeometry(0.11, 0.22, 3));
       for (let i = 0; i < 7; i++) {
         const fx = -1.35 + i * 0.45;
-        const flagMat = trackMat(
-          new THREE.MeshStandardMaterial({ color: flagColors[i % flagColors.length], roughness: 0.65 })
-        );
+        const flagMat = getCachedStdMat(flagColors[i % flagColors.length], 0.65, 0);
         const flag = new THREE.Mesh(flagGeo, flagMat);
         flag.position.set(fx, 2.24, 3.32);
         flag.rotation.z = Math.PI;
@@ -1128,10 +1130,10 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
     pierGroup.position.set(JURO_FISHING_PIER_POS.x, 0, JURO_FISHING_PIER_POS.z);
     pierGroup.rotation.y = JURO_FISHING_PIER_POS.rotY;
 
-    const plankMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.woodPlank, roughness: 0.78 }));
-    const ropeMat = trackMat(new THREE.MeshStandardMaterial({ color: "#d6b88d", roughness: 0.9 }));
-    const crateMat = trackMat(new THREE.MeshStandardMaterial({ color: "#b57d47", roughness: 0.8 }));
-    const bambooMat = trackMat(new THREE.MeshStandardMaterial({ color: "#caa24e", roughness: 0.58 }));
+    const plankMat = woodMat;
+    const ropeMat = getCachedStdMat("#d6b88d", 0.9, 0);
+    const crateMat = getCachedStdMat("#b57d47", 0.8, 0);
+    const bambooMat = getCachedStdMat("#caa24e", 0.58, 0);
 
     // 6 Support pilings anchored into riverbed/shore (widened 6.0m deck for dual-Juro pairing fishing)
     const pilingGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.13, 1.85, 8));
@@ -1145,16 +1147,21 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       }
     }
 
-    // Wooden plank deck (length 2.55m along local Z pointing out over river, width 6.0m for 2 Juros)
+    // Wooden plank deck (7 planks merged into 1 InstancedMesh -> 1 draw call instead of 7)
     const plankGeo = trackGeo(new THREE.BoxGeometry(6.0, 0.12, 0.34));
+    const plankInst = new THREE.InstancedMesh(plankGeo, plankMat, 7);
+    const plankDummy = new THREE.Object3D();
     for (let i = 0; i < 7; i++) {
-      const plank = new THREE.Mesh(plankGeo, plankMat);
-      plank.position.set(0, JURO_FISHING_PIER_POS.deckY - 0.04, -1.08 + i * 0.36);
-      plank.castShadow = shadowsEnabled;
-      plank.receiveShadow = shadowsEnabled;
-      plank.userData.landmarkId = "fishing_pier";
-      pierGroup.add(plank);
+      plankDummy.position.set(0, JURO_FISHING_PIER_POS.deckY - 0.04, -1.08 + i * 0.36);
+      plankDummy.updateMatrix();
+      plankInst.setMatrixAt(i, plankDummy.matrix);
     }
+    plankInst.instanceMatrix.needsUpdate = true;
+    plankInst.castShadow = shadowsEnabled;
+    plankInst.receiveShadow = shadowsEnabled;
+    plankInst.computeBoundingSphere();
+    plankInst.userData.landmarkId = "fishing_pier";
+    pierGroup.add(plankInst);
 
     // Stringer beams under widened deck
     const beamGeo = trackGeo(new THREE.BoxGeometry(0.14, 0.14, 2.55));
@@ -1576,13 +1583,11 @@ export function buildLandmarks(ctx: WorldBuildContext): THREE.Mesh[] {
       sheetGroup.position.set(s.x, s.y, 0.055);
       sheetGroup.rotation.z = s.rot;
 
-      const sheetMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: s.paper, roughness: 0.85 })
-      );
+      const sheetMat = getCachedStdMat(s.paper, 0.85, 0);
       const sheet = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(s.w, s.h, 0.02)), sheetMat);
       sheetGroup.add(sheet);
 
-      const pinMat = trackMat(new THREE.MeshBasicMaterial({ color: s.pin }));
+      const pinMat = getCachedBasicMat(s.pin);
       const pin = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8)), pinMat);
       pin.rotation.x = Math.PI / 2;
       pin.position.set(0, s.h * 0.36, 0.015);

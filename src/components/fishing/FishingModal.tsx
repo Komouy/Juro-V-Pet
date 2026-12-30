@@ -678,7 +678,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           className={`pointer-events-auto absolute ${bottomAnchorClass} left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[260px]`}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div className="rounded-[6px] bg-[#FDFBF7]/95 dark:bg-[#121216]/95 border-2 border-charcoal dark:border-[#232328] shadow-[0_4px_0_#18181B] p-2.5 flex flex-col gap-2">
+          <div className="rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] p-2.5 flex flex-col gap-2">
             <div className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <RpgFishIcon size={14} />
@@ -686,7 +686,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={handleClose}
-                className="p-0.5 rounded-[3px] text-neutral-500 hover:text-charcoal dark:hover:text-white cursor-pointer"
+                className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer transition-colors"
                 aria-label="Tutup dermaga"
               >
                 <RpgCloseIcon size={13} />
@@ -703,24 +703,24 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               data-testid="fishing-cast-meter"
               data-cast-zone={stage === "charging" ? castZonePreview : "idle"}
               data-cast-sweet={isCastSweet ? "true" : "false"}
-              className="relative h-4 w-full rounded-[3px] bg-[#E5DEC9] dark:bg-[#1F1F24] border-2 border-charcoal overflow-hidden"
+              className="relative h-4 w-full rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border-2 border-[#3B2314] overflow-hidden"
             >
                 {/* Medium Zone Marker Divider */}
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 w-[1.5px] bg-charcoal/25 dark:bg-white/20 z-10 pointer-events-none"
+                  className="absolute top-0 bottom-0 w-[1.5px] bg-[#3A2B20]/25 dark:bg-white/20 z-10 pointer-events-none"
                   style={{ left: `${CAST_MEDIUM_MIN * 100}%` }}
                 />
                 {/* Overcast Zone Tint (> CAST_SWEET_MAX) */}
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 right-0 bg-rose-400/35 pointer-events-none"
+                  className="absolute top-0 bottom-0 right-0 bg-[#C84B50]/30 pointer-events-none"
                   style={{ width: `${(1 - CAST_SWEET_MAX) * 100}%` }}
                 />
                 {/* Deep Cast Sweet Spot Backdrop */}
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 bg-emerald-400/45 pointer-events-none"
+                  className="absolute top-0 bottom-0 bg-[#48A878]/40 pointer-events-none"
                   style={{
                     left: `${CAST_SWEET_MIN * 100}%`,
                     width: `${(CAST_SWEET_MAX - CAST_SWEET_MIN) * 100}%`,
@@ -731,16 +731,16 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                   style={{ transform: `scaleX(${stage === "charging" ? castPower : 0})` }}
                   className={`h-full w-full origin-left ${
                     isCastSweet
-                      ? "bg-emerald-500"
+                      ? "bg-[#2F855A]"
                       : isCastOver
-                      ? "bg-rose-500"
-                      : "bg-juro-orange"
+                      ? "bg-[#C84B50]"
+                      : "bg-[#E0702B]"
                   }`}
                 />
                 {/* Sweet Spot Boundary Guides (always visible above fill) */}
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 border-x-2 border-emerald-800 dark:border-emerald-300 z-20 pointer-events-none"
+                  className="absolute top-0 bottom-0 border-x border-[#1E6040] dark:border-emerald-300 z-20 pointer-events-none"
                   style={{
                     left: `${CAST_SWEET_MIN * 100}%`,
                     width: `${(CAST_SWEET_MAX - CAST_SWEET_MIN) * 100}%`,
@@ -751,7 +751,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                   <div
                     aria-hidden="true"
                     style={{ left: `clamp(2px, calc(${castPower * 100}% - 2px), calc(100% - 4px))` }}
-                    className="absolute top-0 bottom-0 w-1 bg-white border-x border-charcoal z-30 pointer-events-none"
+                    className="absolute top-0 bottom-0 w-1 bg-[#FCFAF6] border-x border-[#3A2B20]/70 z-30 pointer-events-none"
                   />
                 )}
               </div>
@@ -789,14 +789,14 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                   launchCast(DEFAULT_QUICK_CAST_POWER);
                 }
               }}
-              className={`console-btn-bevel touch-none select-none w-full py-2.5 px-4 rounded-[4px] border-2 border-charcoal shadow-[0_3px_0_#18181B] font-sans text-xs font-bold uppercase cursor-pointer transition-colors ${
+              className={`console-btn-bevel touch-none select-none w-full py-2.5 px-4 rounded-[7px] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] font-sans text-xs font-bold uppercase cursor-pointer transition-colors ${
                 stage === "charging"
                   ? isCastSweet
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-[#267347] text-white"
                     : isCastOver
-                    ? "bg-rose-600 text-white"
-                    : "bg-[#EA580C] text-white"
-                  : "bg-juro-orange hover:bg-[#EA580C] text-white"
+                    ? "bg-[#C83E43] text-white"
+                    : "bg-[#D85E10] text-white"
+                  : "bg-[#E86A17] hover:bg-[#D85E10] text-white"
               }`}
             >
               {stage === "charging"
@@ -814,8 +814,8 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none px-4">
           <div className="h-11 mb-1 flex items-end justify-center">
             {stage === "bite" && (
-              <div className="px-4 py-1 rounded-[5px] bg-[#FACC15] border-2 border-charcoal shadow-[0_4px_0_#18181B] animate-bounce">
-                <span className="font-sans text-2xl font-extrabold text-charcoal leading-none block">
+              <div className="px-4 py-1 rounded-[9px] bg-[#F2C94C] border border-[#8C6414]/65 shadow-[0_6px_14px_-4px_rgba(46,36,29,0.32),0_2px_0_rgba(140,100,20,0.45)] animate-bounce">
+                <span className="font-sans text-2xl font-extrabold text-[#2E241D] leading-none block">
                   !
                 </span>
               </div>
@@ -867,7 +867,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 
           {/* Warm Wood & Parchment Tackle Case Frame */}
           <div
-            className={`relative flex items-end gap-1.5 p-2 rounded-[6px] bg-[#E8C58E] border-[3px] border-[#4E2F14] shadow-[0_6px_0_#18181B] transition-transform duration-75 ${
+            className={`relative flex items-end gap-1.5 p-2 rounded-[10px] bg-[#DFC397] border-2 border-[#6C492B] shadow-[0_10px_24px_-8px_rgba(46,36,29,0.38),0_3px_0_rgba(78,47,20,0.45)] transition-transform duration-75 ${
               isLowTensionDanger ? "translate-x-[2px]" : ""
             }`}
           >
@@ -989,31 +989,31 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               )}
             </div>
 
-            <div className="animate-ui-bob">
+            <div>
               <FishIllustration fishId={activeFish.id} size={58} />
             </div>
 
             <div className="space-y-1">
-              <h3 className="font-sans text-sm font-bold text-charcoal dark:text-white">
+              <h3 className="font-sans text-sm font-bold text-[#2E241D] dark:text-white">
                 {activeFish.name}
               </h3>
               <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 font-mono-hud text-xs font-bold tabular-nums">
-                <span className="text-sky-700 dark:text-sky-400">
+                <span className="text-[#2473A8] dark:text-sky-400">
                   {caughtWeight.toFixed(1)} kg
                 </span>
-                <span className="text-neutral-400" aria-hidden="true">
+                <span className="text-[#A89A8D]" aria-hidden="true">
                   ·
                 </span>
-                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 text-[#A6651A] dark:text-amber-400">
                   <RpgCoinIcon size={13} />
                   {activeFish.sellPrice}
                 </span>
                 {lastRewards && (
                   <>
-                    <span className="text-neutral-400" aria-hidden="true">
+                    <span className="text-[#A89A8D]" aria-hidden="true">
                       ·
                     </span>
-                    <span className="text-emerald-700 dark:text-emerald-400">
+                    <span className="text-[#276E4A] dark:text-emerald-400">
                       +{lastRewards.totalXp} XP
                     </span>
                   </>
@@ -1022,25 +1022,25 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 
               {/* Clean unboxed bonus summary line */}
               {lastRewards && lastRewards.perfectBonusXp > 0 && (
-                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">
-                  <span className="text-emerald-700 dark:text-emerald-400">Sempurna</span>
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#6B5A4D] dark:text-neutral-400">
+                  <span className="text-[#276E4A] dark:text-emerald-400">Sempurna</span>
                 </div>
               )}
             </div>
 
             {/* Bonus Treasure Chest Loot Row */}
             {lastRewards?.treasureLoot && (
-              <div className="w-full pt-2 border-t border-charcoal/20 dark:border-neutral-700 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-bold text-charcoal dark:text-neutral-100">
+              <div className="w-full pt-2 border-t-2 border-[#3B2314]/20 dark:border-[#2F2925] flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-bold text-[#2B190E] dark:text-neutral-100">
                 <TreasureChestSvg size={18} captured />
-                <span className="font-mono-hud text-amber-700 dark:text-amber-400">
+                <span className="font-mono-hud text-[#A6651A] dark:text-amber-400">
                   +{lastRewards.treasureLoot.coins} koin
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono-hud text-purple-700 dark:text-purple-300">
+                <span className="inline-flex items-center gap-1 font-mono-hud text-[#6E48A3] dark:text-purple-300">
                   · <RpgGemIcon size={13} /> +{lastRewards.treasureLoot.crystalReward.amount}{" "}
                   {lastRewards.treasureLoot.crystalReward.label}
                 </span>
                 {lastRewards.treasureLoot.diamondAwarded && (
-                  <span className="inline-flex items-center gap-1 font-mono-hud text-sky-600 dark:text-sky-400">
+                  <span className="inline-flex items-center gap-1 font-mono-hud text-[#2473A8] dark:text-sky-400">
                     · <DiamondGemSvg size={14} /> +1 Berlian
                   </span>
                 )}
@@ -1048,8 +1048,8 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             )}
 
             {unlockedRewardSkinName && (
-              <div className="w-full pt-2 border-t border-juro-orange/40 text-center">
-                <p className="font-sans text-[11px] font-bold text-juro-orange">
+              <div className="w-full pt-2 border-t border-[#E0702B]/35 text-center">
+                <p className="font-sans text-[11px] font-bold text-[#D46522]">
                   Skin Baru: {unlockedRewardSkinName}
                 </p>
               </div>
@@ -1059,7 +1059,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={resetToReady}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[7px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
               >
                 <RpgResetIcon size={13} />
                 <span>Lagi</span>
@@ -1068,10 +1068,10 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 type="button"
                 disabled={soldCurrentCatch}
                 onClick={handleSellCaughtFish}
-                className={`console-btn-bevel inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[5px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                className={`console-btn-bevel inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
                   soldCurrentCatch
                     ? "ui-plaque-done cursor-not-allowed"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] cursor-pointer"
+                    : "bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] cursor-pointer"
                 }`}
               >
                 <span>{soldCurrentCatch ? "Terjual" : "Jual"}</span>
@@ -1079,7 +1079,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={handleClose}
-                className="console-btn-bevel inline-flex items-center justify-center py-2 px-2 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center py-2 px-2 rounded-[7px] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] font-sans text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
               >
                 <span>Selesai</span>
               </button>
@@ -1094,11 +1094,11 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
         <div className="h-full w-full flex items-center justify-center p-4 pointer-events-none animate-fade-in">
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="ui-wood-shell pointer-events-auto w-full max-w-[300px] rounded-[14px] p-1.5 animate-scale-up"
+            className="ui-wood-shell pointer-events-auto w-full max-w-[300px] rounded-[12px] p-1.5 animate-scale-up"
           >
-            <div className="ui-parchment-well rounded-[10px] p-4 flex flex-col items-center text-center gap-3">
+            <div className="ui-parchment-well rounded-[8px] p-4 flex flex-col items-center text-center gap-3">
             <div className="flex items-center justify-center gap-1.5">
-              <h3 className="font-sans text-xs font-bold uppercase text-rose-700 dark:text-rose-300">
+              <h3 className="font-sans text-xs font-extrabold uppercase text-[#9E2B30] dark:text-rose-300">
                 {missTitle}
               </h3>
               <HelpHintPopover label={`Petunjuk ${missTitle}`} text={missSubtitle} align="center" />
@@ -1107,7 +1107,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={resetToReady}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 <RpgResetIcon size={14} />
                 <span>Lempar</span>
@@ -1115,7 +1115,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
               <button
                 type="button"
                 onClick={handleClose}
-                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] bg-[#EFE9DC] hover:bg-[#E5DEC9] dark:bg-[#09090B] text-charcoal dark:text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                className="console-btn-bevel inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 <span>Tutup</span>
               </button>

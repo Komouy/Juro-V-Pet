@@ -40,19 +40,19 @@ export const LandmarkActionMenuCard: React.FC<LandmarkActionMenuCardProps> = ({
       data-landmark-menu={menuId}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.72),0_5px_0_#241409] min-w-[178px] pointer-events-auto select-none"
+      className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] min-w-[172px] pointer-events-auto select-none"
     >
-      <div className="flex items-center justify-between gap-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-1.5">
+      <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
         <div className="flex items-center gap-1.5">
           {headerIcon}
-          <span className="font-sans text-[11px] font-bold uppercase text-[#2D1A0E] dark:text-white whitespace-nowrap">
+          <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white whitespace-nowrap">
             {title}
           </span>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rpg-slot p-1 rounded-[5px] bg-[#FDFBF7] dark:bg-[#09090B] border border-[#3E2411]/40 text-[#5C3D23] hover:text-charcoal dark:text-neutral-300 dark:hover:text-white cursor-pointer"
+          className="rpg-slot p-1 rounded-[6px] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#141210] border-2 border-[#3B2314]/50 hover:border-[#3B2314] text-[#3B2314] dark:text-neutral-300 cursor-pointer transition-colors"
           aria-label={closeLabel}
         >
           <RpgCloseIcon size={13} />
@@ -61,7 +61,7 @@ export const LandmarkActionMenuCard: React.FC<LandmarkActionMenuCardProps> = ({
       <button
         type="button"
         onClick={onAction}
-        className={`rpg-slot w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] border-2 border-[#3E2411] shadow-[0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer whitespace-nowrap ${actionColorClass}`}
+        className={`rpg-slot w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer whitespace-nowrap ${actionColorClass}`}
       >
         <span className="rpg-slot-icon inline-flex items-center">{actionIcon}</span>
         {actionLabel}

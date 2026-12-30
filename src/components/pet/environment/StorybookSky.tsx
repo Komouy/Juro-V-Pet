@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { NormalizedWeather } from "../../../types/ui";
 import { evaluateTimeLapseAtmosphere } from "../../../features/intro/introTimeline";
 import { createCloudSpriteTextures } from "./cloudSpriteTextures";
+import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
 export interface StorybookSkyProps {
   weather: NormalizedWeather;
@@ -506,14 +507,14 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       {(introActive || (!isNight && !raining)) && (
         <group ref={sunGroupRef} position={sunConfig.position}>
           {/* Crisp 3D Luminous Core */}
-          <mesh>
+          <mesh raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[sunConfig.radius, 24, 24]} />
             <meshBasicMaterial color={sunConfig.coreColor} fog={false} />
           </mesh>
 
           {/* Soft Circular Radial Glow Sprite (always faces camera, never distorts) */}
           {sunGlowTex && (
-            <sprite ref={sunGlowSpriteRef} scale={sunConfig.glowScale}>
+            <sprite ref={sunGlowSpriteRef} scale={sunConfig.glowScale} raycast={NOOP_RAYCAST}>
               <spriteMaterial
                 ref={sunGlowMatRef}
                 map={sunGlowTex}
@@ -529,7 +530,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
 
           {/* Rotating Soft Sunbeams Sprite */}
           {sunRayTex && (
-            <sprite ref={sunRaysSpriteRef} scale={sunConfig.rayScale}>
+            <sprite ref={sunRaysSpriteRef} scale={sunConfig.rayScale} raycast={NOOP_RAYCAST}>
               <spriteMaterial
                 ref={sunRayMatRef}
                 map={sunRayTex}
@@ -549,22 +550,22 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       {(introActive || (isNight && !raining)) && (
         <group ref={moonGroupRef} position={[-16, 13.5, -27]}>
           {/* Luminous Ivory Moon Sphere */}
-          <mesh>
+          <mesh raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[2.0, 20, 20]} />
             <meshBasicMaterial color="#fffef0" fog={false} />
           </mesh>
           {/* Subtle Crater Markings on Moon Face */}
-          <mesh position={[0.6, 0.45, 1.85]}>
+          <mesh position={[0.6, 0.45, 1.85]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.38, 10, 10]} />
             <meshBasicMaterial color="#e2e8f0" fog={false} />
           </mesh>
-          <mesh position={[-0.55, -0.35, 1.88]}>
+          <mesh position={[-0.55, -0.35, 1.88]} raycast={NOOP_RAYCAST}>
             <sphereGeometry args={[0.26, 10, 10]} />
             <meshBasicMaterial color="#cbd5e1" fog={false} />
           </mesh>
           {/* Circular Billboarded Moonbeam Glow */}
           {sunGlowTex && (
-            <sprite ref={moonGlowSpriteRef} scale={9.5}>
+            <sprite ref={moonGlowSpriteRef} scale={9.5} raycast={NOOP_RAYCAST}>
               <spriteMaterial
                 ref={moonGlowMatRef}
                 map={sunGlowTex}
@@ -583,7 +584,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       {/* --- 3. TWINKLING STARFIELD (Malam) --- */}
       {needNightSky && starGeos && (
         <group ref={starsGroupRef}>
-          <points ref={starsLayerARef} geometry={starGeos.geoA}>
+          <points ref={starsLayerARef} geometry={starGeos.geoA} raycast={NOOP_RAYCAST}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.25}
@@ -597,7 +598,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
             />
           </points>
 
-          <points ref={starsLayerBRef} geometry={starGeos.geoB}>
+          <points ref={starsLayerBRef} geometry={starGeos.geoB} raycast={NOOP_RAYCAST}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.8}
@@ -614,7 +615,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
           {starTex && (
             <group ref={heroStarsRef}>
               {HERO_NIGHT_STARS.map((hero, idx) => (
-                <sprite key={idx} position={hero.pos} scale={hero.size}>
+                <sprite key={idx} position={hero.pos} scale={hero.size} raycast={NOOP_RAYCAST}>
                   <spriteMaterial
                     map={starTex}
                     color={hero.color}
@@ -646,6 +647,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
                 }}
                 position={[cfg.baseX, cfg.y, cfg.z]}
                 scale={[s * 3.8 * dir, s * 1.9, 1]}
+                raycast={NOOP_RAYCAST}
               >
                 <spriteMaterial
                   ref={(el) => {

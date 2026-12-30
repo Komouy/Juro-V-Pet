@@ -1,19 +1,18 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type * as THREE from "three";
 import type { PetBehaviorState } from "../../../types/pet";
 import type { PartnerPetState } from "../../../types/caregiver";
 import {
+  RpgBellIcon,
   RpgCoinIcon,
   RpgDiamondIcon,
   RpgGearIcon,
   RpgQuestScrollIcon,
-  RpgSoundOffIcon,
-  RpgSoundOnIcon,
 } from "../../ui/JuroRpgIcons";
 import { soundEffects } from "../../../engine/audio/soundEffects";
+import { notificationService } from "../../../services/notificationService";
 import { useGameStore } from "../../../stores/gameStore";
-import { useUIStore } from "../../../stores/uiStore";
 import { StatBars } from "./StatBars";
 import { MiniMap } from "./MiniMap";
 
@@ -41,7 +40,7 @@ export interface ViewportHUDProps {
 
 /**
  * Overlay HUD for the 3D valley viewport: StatBars (left) and
- * MiniMap + Wallet + Misi + Sound + Settings controls (right).
+ * MiniMap + Wallet + Misi + Notification + Settings controls (right).
  */
 export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   name,
@@ -67,17 +66,24 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   const navigate = useNavigate();
   const coins = useGameStore((s) => s.coins);
   const diamonds = useGameStore((s) => s.crystals.diamond ?? 0);
-  const soundEnabled = useUIStore((s) => s.soundEnabled);
-  const toggleSound = useUIStore((s) => s.toggleSound);
+  const [notifEnabled, setNotifEnabled] = useState(() =>
+    notificationService.isEnabled()
+  );
 
-  const handleToggleSound = () => {
-    soundEffects.unlockAudio();
-    if (!soundEnabled) {
-      toggleSound();
-      soundEffects.playToggle(true);
+  const handleToggleNotifications = async () => {
+    if (!notifEnabled) {
+      const granted = await notificationService.requestPermission();
+      if (granted) {
+        setNotifEnabled(true);
+        notificationService.setEnabled(true);
+        soundEffects.playSuccess();
+      } else {
+        soundEffects.playWarning();
+      }
     } else {
-      soundEffects.playToggle(false);
-      toggleSound();
+      setNotifEnabled(false);
+      notificationService.setEnabled(false);
+      soundEffects.playDismiss();
     }
   };
 
@@ -97,7 +103,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         onOpenTray={onOpenTray}
       />
 
-      {/* Top-Right HUD Instrument Column (Wallet + MiniMap + Misi + Suara/Pengaturan + Partner) */}
+      {/* Top-Right HUD Instrument Column (Wallet + MiniMap + Misi + Notifikasi/Pengaturan + Partner) */}
       <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 z-30 pointer-events-auto flex flex-col items-end gap-1.5">
         <button
           type="button"
@@ -107,7 +113,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           }}
           title="Top Up Berlian (Segera Hadir)"
           aria-label={`Saldo: ${coins} Koin dan ${diamonds} Berlian`}
-          className="console-btn-bevel w-full inline-flex items-center justify-center gap-2 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_3px_0_#241409] text-[#FEF3C7] hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap"
+          className="console-btn-bevel w-full inline-flex items-center justify-center gap-2 px-2.5 py-1 rounded-[8px] bg-[#3B2314] border-2 border-[#D98B2B] shadow-[inset_0_1px_0_rgba(255,240,200,0.22),0_3px_0_#241409] text-[#FEF3C7] hover:bg-[#4F311D] hover:border-[#F5B951] cursor-pointer transition-colors whitespace-nowrap"
         >
           <span className="inline-flex items-center gap-1">
             <RpgCoinIcon size={13} />
@@ -115,7 +121,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
               {coins}
             </span>
           </span>
-          <span className="w-0.5 h-3 bg-[#D97706]/50" aria-hidden="true" />
+          <span className="w-0.5 h-3 bg-[#D98B2B]/65" aria-hidden="true" />
           <span className="inline-flex items-center gap-1">
             <RpgDiamondIcon size={12} />
             <span className="font-mono-hud text-[11px] font-bold text-sky-300">
@@ -137,7 +143,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         <button
           type="button"
           onClick={() => openJournal()}
-          className="rpg-slot w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[7px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.75),0_3px_0_#241409] text-[#3E2411] dark:text-neutral-100 hover:border-juro-orange cursor-pointer"
+          className="rpg-slot w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[8px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
           title="Pratinjau Misi Harian & Pesanan (klaim di Papan Pengumuman)"
           aria-label="Buka Misi Harian"
         >
@@ -145,7 +151,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
             <RpgQuestScrollIcon size={16} />
           </span>
           {pendingQuestsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-[3px] bg-juro-orange text-white border border-[#3E2411] font-mono-hud text-[10px] font-bold leading-none">
+            <span className="px-1.5 py-0.5 rounded-[4px] bg-[#E86A17] text-white border border-[#3B2314] font-mono-hud text-[10px] font-bold leading-none">
               {pendingQuestsCount}
             </span>
           )}
@@ -154,16 +160,43 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         <div className="w-full grid grid-cols-2 gap-1.5">
           <button
             type="button"
-            onClick={handleToggleSound}
-            title={soundEnabled ? "Matikan Suara" : "Aktifkan Suara"}
-            aria-label={soundEnabled ? "Matikan Suara" : "Aktifkan Suara"}
-            className="rpg-slot flex items-center justify-center py-1.5 rounded-[7px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.75),0_3px_0_#241409] text-[#3E2411] dark:text-neutral-100 hover:border-juro-orange cursor-pointer"
+            onClick={handleToggleNotifications}
+            title={notifEnabled ? "Matikan Notifikasi" : "Aktifkan Notifikasi"}
+            aria-label={notifEnabled ? "Matikan Notifikasi" : "Aktifkan Notifikasi"}
+            className="rpg-slot flex items-center justify-center py-1.5 rounded-[8px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
           >
-            <span className="rpg-slot-icon inline-flex items-center">
-              {soundEnabled ? (
-                <RpgSoundOnIcon size={15} className="text-emerald-600" />
-              ) : (
-                <RpgSoundOffIcon size={15} className="text-neutral-400" />
+            <span className="rpg-slot-icon relative inline-flex items-center justify-center">
+              <RpgBellIcon
+                size={15}
+                className={notifEnabled ? "opacity-100" : "opacity-65"}
+              />
+              {!notifEnabled && (
+                <svg
+                  viewBox="0 0 16 16"
+                  width={16}
+                  height={16}
+                  className="absolute inset-0 m-auto pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <line
+                    x1="2.5"
+                    y1="2.5"
+                    x2="13.5"
+                    y2="13.5"
+                    stroke="#FAF3E3"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="2.5"
+                    y1="2.5"
+                    x2="13.5"
+                    y2="13.5"
+                    stroke="#C83E43"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                  />
+                </svg>
               )}
             </span>
           </button>
@@ -176,7 +209,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
             }}
             title="Buka Pengaturan"
             aria-label="Buka Pengaturan"
-            className="rpg-slot flex items-center justify-center py-1.5 rounded-[7px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.75),0_3px_0_#241409] text-[#3E2411] dark:text-neutral-100 hover:border-juro-orange cursor-pointer"
+            className="rpg-slot flex items-center justify-center py-1.5 rounded-[8px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
           >
             <span className="rpg-slot-icon inline-flex items-center">
               <RpgGearIcon size={15} />
@@ -185,9 +218,9 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         </div>
 
         {partnerPet && (
-          <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[6px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[0_3px_0_#241409]">
+          <div className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-[7px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[0_3px_0_#241409]">
             <span
-              className={`w-2 h-2 rounded-full border border-[#3E2411] shrink-0 ${
+              className={`w-2 h-2 rounded-full border border-[#3B2314] shrink-0 ${
                 partnerPet.isOnline ? "bg-emerald-500" : "bg-amber-400"
               }`}
               aria-hidden="true"

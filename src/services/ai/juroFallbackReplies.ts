@@ -253,7 +253,7 @@ export function getContextualFallbackReply(
       : "Hari ini damai sekali deh.",
     "Semilir anginnya bikin adem.",
     "Enaknya rebahan di rumput.",
-    "Tubuh jeli Juro kenyal banget!",
+    "Tubuh pangsit Juro kenyal banget!",
     "Lembahnya tenang dan hangat.",
   ];
   return defaultOptions[Math.floor(Math.random() * defaultOptions.length)];

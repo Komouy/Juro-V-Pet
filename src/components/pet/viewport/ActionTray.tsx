@@ -4,6 +4,7 @@ import { RpgCloseIcon, RpgShopIcon } from "../../ui/JuroRpgIcons";
 import { ItemIllustration } from "../../items/ItemIllustration";
 import { SHOP_FOODS, SHOP_TOYS } from "../../../data/economyCatalog";
 import { soundEffects } from "../../../engine/audio/soundEffects";
+import { isPetFull, usePetStore } from "../../../stores/petStore";
 import type { FoodItem, ToyItem } from "../../../types/pet";
 
 export type DragPayload =
@@ -35,6 +36,8 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
   onStartItemDrag,
   onDirectUse,
 }) => {
+  const hunger = usePetStore((s) => s.hunger);
+  const isFull = isPetFull(hunger);
   if (activeTray === "none") return null;
 
   return (
@@ -47,25 +50,20 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
       {activeTray === "food" && (() => {
         const availableFoods = SHOP_FOODS.filter((f) => (foodInventory[f.id] ?? 0) > 0);
         return (
-          <div className="animate-tray-enter w-full rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_5px_0_#241409] dark:shadow-[0_4px_0_#000000] p-3">
-            <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328]">
-              <span className="font-sans text-xs font-bold uppercase text-[#2D1A0E] dark:text-white">
-                Stok Makanan
-              </span>
+          <div className="animate-tray-enter w-full rounded-[10px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] p-2.5">
+            <div className="flex items-center justify-between gap-3 pb-2 mb-2 border-b-2 border-[#3B2314]/20">
               <div className="flex items-center gap-2">
-                <Link
-                  to="/shop?tab=food"
-                  className="console-btn-bevel inline-flex items-center gap-1 font-sans text-[11px] font-bold uppercase px-2.5 py-1 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C]"
-                >
-                  <RpgShopIcon size={13} />
-                  <span>Warung</span>
-                </Link>
+                <span className="font-sans text-xs font-extrabold uppercase text-[#2D1A0E]">
+                  Stok Makanan
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => {
                     soundEffects.playDismiss();
                     onClose();
                   }}
-                  className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
+                  className="p-1 rounded-[6px] border-2 border-[#3B2314]/40 hover:border-[#3B2314] text-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] cursor-pointer"
                   aria-label="Tutup menu makanan"
                 >
                   <RpgCloseIcon size={14} />
@@ -75,7 +73,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
 
             {availableFoods.length === 0 ? (
               <div className="py-3 px-2 text-center space-y-2.5">
-                <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                <p className="text-xs font-semibold text-[#6B4F37]">
                   Stok makanan habis.
                 </p>
               </div>
@@ -89,7 +87,12 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                       type="button"
                       onPointerDown={(e) => onStartItemDrag({ kind: "food", food }, e)}
                       onClick={() => onDirectUse?.({ kind: "food", food })}
-                      className="console-btn-bevel relative group shrink-0 w-24 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:bg-[#FFF6EB] dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none"
+                      className={`console-btn-bevel relative group shrink-0 w-24 p-2 rounded-[8px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] flex flex-col items-center text-center gap-1 touch-none ${
+                        isFull
+                          ? "opacity-60 cursor-pointer"
+                          : "hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing"
+                      }`}
+                      title={isFull ? "Perut Juro sudah penuh" : `Berikan ${food.name}`}
                     >
                       <span className="font-mono-hud absolute top-1 right-1.5 text-[10px] font-bold text-charcoal/75 dark:text-neutral-300 leading-none">
                         ×{stock}
@@ -118,16 +121,16 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
       {activeTray === "toy" && (() => {
         const myToys = SHOP_TOYS.filter((t) => ownedToys.includes(t.id));
         return (
-          <div className="animate-tray-enter w-full rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_5px_0_#241409] dark:shadow-[0_4px_0_#000000] p-3">
-            <div className="flex items-center justify-between gap-3 pb-2 mb-2.5 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328]">
-              <span className="font-sans text-xs font-bold uppercase text-[#2D1A0E] dark:text-white">
+          <div className="animate-tray-enter w-full rounded-[10px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] p-2.5">
+            <div className="flex items-center justify-between gap-3 pb-2 mb-2 border-b-2 border-[#3B2314]/20">
+              <span className="font-sans text-xs font-extrabold uppercase text-[#2D1A0E]">
                 Koleksi Mainan
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {myToys.length < SHOP_TOYS.length && (
                   <Link
                     to="/shop?tab=toy"
-                    className="console-btn-bevel inline-flex items-center gap-1 font-sans text-[11px] font-bold uppercase px-2.5 py-1 rounded-[4px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:bg-[#EA580C]"
+                    className="console-btn-bevel inline-flex items-center gap-1 font-sans text-[11px] font-bold uppercase px-2.5 py-1 rounded-[6px] bg-[#E86A17] text-white border-2 border-[#3B2314] shadow-[0_2px_0_#241409] hover:bg-[#D85E10]"
                   >
                     <RpgShopIcon size={13} />
                     <span>Warung</span>
@@ -138,31 +141,24 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                     soundEffects.playDismiss();
                     onClose();
                   }}
-                  className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
+                  className="p-1 rounded-[6px] border-2 border-[#3B2314]/40 hover:border-[#3B2314] text-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] cursor-pointer"
                   aria-label="Tutup menu mainan"
                 >
                   <RpgCloseIcon size={14} />
                 </button>
               </div>
             </div>
-            <div
-              className={`grid gap-2 ${myToys.length === 1
-                  ? "grid-cols-1"
-                  : myToys.length === 2
-                    ? "grid-cols-2"
-                    : "grid-cols-3"
-                }`}
-            >
+            <div className="flex items-stretch gap-2 overflow-x-auto max-w-[92vw] pb-1">
               {myToys.map((toy) => (
                 <button
                   key={toy.id}
                   type="button"
                   onPointerDown={(e) => onStartItemDrag({ kind: "toy", toy }, e)}
                   onClick={() => onDirectUse?.({ kind: "toy", toy })}
-                  className="console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-juro-orange hover:bg-[#FFF6EB] dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none"
+                  className="console-btn-bevel group shrink-0 w-24 p-2 rounded-[8px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1 touch-none"
                 >
                   <ItemIllustration id={toy.id} size={36} />
-                  <span className="text-xs text-charcoal dark:text-white font-semibold leading-tight">
+                  <span className="text-xs text-charcoal dark:text-white font-semibold leading-tight line-clamp-2">
                     {toy.name}
                   </span>
                   <div className="font-mono-hud flex items-center gap-1 text-[10px] font-bold">
@@ -181,9 +177,9 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
 
       {/* Interactive Bath Kit Strip */}
       {activeTray === "bath" && (
-        <div className="animate-tray-enter w-full rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_5px_0_#241409] dark:shadow-[0_4px_0_#000000] p-3">
-          <div className="flex items-center justify-between gap-4 pb-2 mb-2.5 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328]">
-            <span className="font-sans text-xs font-bold uppercase text-[#2D1A0E] dark:text-white">
+        <div className="animate-tray-enter w-full rounded-[10px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] p-2.5">
+          <div className="flex items-center justify-between gap-4 pb-2 mb-2 border-b-2 border-[#3B2314]/20">
+            <span className="font-sans text-xs font-extrabold uppercase text-[#2D1A0E]">
               Peralatan Mandi
             </span>
             <button
@@ -191,49 +187,49 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                 soundEffects.playDismiss();
                 onClose();
               }}
-              className="p-1 rounded-[4px] border-2 border-transparent hover:border-charcoal text-charcoal/70 hover:text-charcoal hover:bg-[#EFE9DC] dark:text-neutral-300 dark:hover:bg-[#09090B] cursor-pointer"
+              className="p-1 rounded-[6px] border-2 border-[#3B2314]/40 hover:border-[#3B2314] text-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] cursor-pointer"
               aria-label="Tutup alat mandi"
             >
               <RpgCloseIcon size={14} />
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             {/* Sabun Busa */}
             <button
               type="button"
               onPointerDown={(e) => onStartItemDrag({ kind: "soap" }, e)}
               onClick={() => onDirectUse?.({ kind: "soap" })}
-              className="console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] hover:border-sky-500 hover:bg-sky-50 dark:hover:bg-[#191B22] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="console-btn-bevel group min-w-0 p-2.5 rounded-[8px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-sky-600 hover:bg-sky-50 cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
               <ItemIllustration id="soap-bar" size={38} />
               <div className="flex flex-col items-center">
-                <span className="text-xs text-charcoal dark:text-white font-semibold">
+                <span className="text-xs text-[#2D1A0E] font-bold">
                   Sabun Busa
                 </span>
-                <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
+                <span className="text-[11px] font-medium text-[#6B4F37]">
                   Gosokkan sabun
                 </span>
               </div>
             </button>
 
-            {/* Ember Air */}
+            {/* Shower */}
             <button
               type="button"
               onPointerDown={(e) => onStartItemDrag({ kind: "bucket" }, e)}
               onClick={() => onDirectUse?.({ kind: "bucket" })}
-              className={`console-btn-bevel group min-w-0 p-2.5 rounded-[4px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 shadow-[0_2px_0_#18181B] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${soapBadgePercent >= 40
-                  ? "border-sky-500 bg-sky-50 dark:bg-sky-950/30"
-                  : "border-charcoal dark:border-[#232328] hover:border-sky-500 hover:bg-sky-50"
+              className={`console-btn-bevel group min-w-0 p-2.5 rounded-[8px] border-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] cursor-grab active:cursor-grabbing flex flex-col items-center text-center gap-1.5 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${soapBadgePercent >= 40
+                  ? "border-sky-700 bg-sky-100"
+                  : "border-[#3B2314] bg-[#EFE4CE] hover:border-sky-600 hover:bg-sky-50"
                 }`}
             >
-              <ItemIllustration id="water-bucket" size={38} />
+              <ItemIllustration id="shower-head" size={38} />
               <div className="flex flex-col items-center">
-                <span className="text-xs text-charcoal dark:text-white font-semibold">
-                  Ember Air
+                <span className="text-xs text-[#2D1A0E] font-bold">
+                  Shower
                 </span>
-                <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
-                  Siram bersih
+                <span className="text-[11px] font-medium text-[#6B4F37]">
+                  Bilas bersih
                 </span>
               </div>
             </button>

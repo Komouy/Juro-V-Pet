@@ -32,7 +32,7 @@ export function PixelSegmented<T extends string = string>({
   mobileDropdown = false,
   className = "",
 }: PixelSegmentedProps<T>) {
-  const { soundEnabled } = useUIStore();
+  const soundEnabled = useUIStore((s) => s.soundEnabled);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -177,7 +177,7 @@ export function PixelSegmented<T extends string = string>({
 
       {/* Segmented Tab Strip (Desktop / Default) */}
       <div
-        className={`rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] p-1 border-2 border-charcoal dark:border-[#232328] shadow-[inset_0_2px_0_rgba(24,24,27,0.08)] ${mobileDropdown ? "hidden sm:grid sm:grid-flow-col sm:auto-cols-fr gap-1 w-full" : ""
+        className={`rounded-[8px] bg-[#E5D7BC] dark:bg-[#141210] p-1 border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_rgba(59,35,20,0.12)] ${mobileDropdown ? "hidden sm:grid sm:grid-flow-col sm:auto-cols-fr gap-1 w-full" : ""
           } ${!mobileDropdown && fullWidth
             ? "grid grid-flow-col auto-cols-fr gap-1 w-full overflow-x-auto"
             : !mobileDropdown && fullWidthOnMobile
@@ -195,13 +195,13 @@ export function PixelSegmented<T extends string = string>({
               type="button"
               onClick={() => handleSelect(opt.value)}
               className={`
-                rounded-[3px] font-sans font-bold uppercase tracking-wide transition-all duration-120 select-none
+                rounded-[6px] font-sans font-bold uppercase tracking-wide transition-all duration-120 select-none
                 inline-flex items-center justify-center whitespace-nowrap cursor-pointer min-w-0
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange
                 ${sizeClasses[size]}
                 ${isSelected
-                  ? "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] dark:border-[#18181B]"
-                  : "bg-transparent border-2 border-transparent text-charcoal/70 dark:text-neutral-400 hover:text-charcoal hover:bg-[#FDFBF7]/60 dark:hover:text-white dark:hover:bg-[#121216]"
+                  ? "bg-[#E86A17] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409]"
+                  : "bg-transparent border-2 border-transparent text-[#4F3520] dark:text-neutral-300 hover:text-[#2D1A0E] hover:bg-[#FAF3E3]/70 dark:hover:text-white dark:hover:bg-[#1C1917]"
                 }
               `}
             >
@@ -209,10 +209,10 @@ export function PixelSegmented<T extends string = string>({
               {opt.badge && (
                 <span
                   className={`
-                    font-mono-hud text-[10px] px-1.5 py-0.5 rounded-[2px] border shrink-0 font-bold leading-none
+                    font-mono-hud text-[10px] px-1.5 py-0.5 rounded-[4px] border shrink-0 font-bold leading-none
                     ${isSelected
-                      ? "bg-[#FDFBF7] text-charcoal border-charcoal"
-                      : "bg-charcoal/10 dark:bg-[#121216] text-charcoal dark:text-neutral-200 border-charcoal/25 dark:border-[#232328]"
+                      ? "bg-[#FAF3E3] text-[#2D1A0E] border-[#3B2314]"
+                      : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#3B2314] dark:text-neutral-200 border-[#3B2314]/45 dark:border-[#4A3628]"
                     }
                   `}
                 >

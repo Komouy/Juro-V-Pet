@@ -4,7 +4,7 @@ import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { SKIN_CATALOG } from "../../data/economyCatalog";
 import { buildJuroBodyGeometry } from "../../features/character/juroBodyGeometry";
-import { createMouthShapes } from "../../features/character/juroMouthShapes";
+import { getSharedMouthShapes } from "../../features/character/juroMouthShapes";
 import { JuroHeadwear } from "../../features/character/JuroHats";
 import { JuroCostumeAccessory } from "../../features/character/JuroCostumeAccessory";
 import {
@@ -24,6 +24,8 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
   activeHat,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const leftArmRef = useRef<THREE.Mesh>(null);
+  const rightArmRef = useRef<THREE.Mesh>(null);
   const leafUmbrellaRef = useRef<THREE.Group>(null);
   const crownRef = useRef<THREE.Group>(null);
   const propellerRef = useRef<THREE.Group>(null);
@@ -56,7 +58,7 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
     ]
   );
 
-  const mouthShapes = useMemo(() => createMouthShapes(), []);
+  const mouthShapes = useMemo(() => getSharedMouthShapes(), []);
 
   useEffect(() => {
     return () => {
@@ -69,14 +71,21 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     if (groupRef.current) {
-      const bob = Math.sin(t * 2.4) * 0.045;
-      const squash = 1 + Math.sin(t * 2.4) * 0.025;
+      const breath = Math.sin(t * 2.35);
+      const bob = breath * 0.042 + Math.sin(t * 1.15) * 0.012;
+      const squash = 1 + breath * 0.024;
       groupRef.current.position.y = bob;
+      groupRef.current.rotation.z = Math.sin(t * 1.1) * 0.028;
       groupRef.current.scale.set(
         stageScale / squash,
         stageScale * squash,
         stageScale / squash
       );
+    }
+    if (leftArmRef.current && rightArmRef.current) {
+      const sway = Math.sin(t * 2.35 + 0.5) * 0.032;
+      leftArmRef.current.position.y = -0.18 + sway;
+      rightArmRef.current.position.y = -0.18 - sway * 0.65;
     }
     if (propellerRef.current) {
       propellerRef.current.rotation.y += 0.14;
@@ -99,7 +108,7 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
       {/* Left & Right Tiny Round Dumpling Arms (hidden when costume provides custom wings/paws) */}
       {!costumeReplacesDefaultArms(skinPalette.modelVariant) && (
         <>
-          <mesh position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
+          <mesh ref={leftArmRef} position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
             <sphereGeometry args={[0.175, 16, 14]} />
             <meshStandardMaterial
               color={skinPalette.limbColor}
@@ -109,7 +118,7 @@ const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
               emissiveIntensity={0.04}
             />
           </mesh>
-          <mesh position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
+          <mesh ref={rightArmRef} position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
             <sphereGeometry args={[0.175, 16, 14]} />
             <meshStandardMaterial
               color={skinPalette.limbColor}

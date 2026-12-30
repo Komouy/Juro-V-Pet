@@ -16,8 +16,10 @@ import type {
   MilestoneSaveRecord,
   PersonalitySaveRecord,
 } from "../../services/db";
-import type { MilestoneCounters } from "../../stores/milestoneStore";
+import type { MilestoneCategoryId } from "../../data/valleyMilestonesCatalog";
 import type { EpisodicMemoryEntry } from "../../stores/personalityStore";
+
+type MilestoneCounters = Record<MilestoneCategoryId, number>;
 import { RECIPE_CATALOG, type RecipeId } from "../../data/recipeCatalog";
 
 export function safeNum(value: unknown, fallback: number, min = 0, max = Infinity): number {

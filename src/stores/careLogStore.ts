@@ -83,7 +83,7 @@ export function computeCaregiverRelationship(
     const totalCare = feedCount + playCount + bathCount + petCount;
     if (totalCare >= 2) {
       if (feedCount >= playCount && feedCount >= bathCount && feedCount >= petCount) {
-        developmentTrait = "Gourmet Jeli";
+        developmentTrait = "Pecinta Pangsit";
         traitDescription = `Juro tumbuh lahap dan gembul, sangat menantikan suapan camilan lezat dari ${myName}.`;
       } else if (playCount >= feedCount && playCount >= bathCount && playCount >= petCount) {
         developmentTrait = "Akrobatik Ceria";

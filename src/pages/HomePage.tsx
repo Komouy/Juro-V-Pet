@@ -7,7 +7,7 @@ export interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ isPaused = false }) => {
-  const { recalculateFromTimestamp } = usePetStore();
+  const recalculateFromTimestamp = usePetStore((s) => s.recalculateFromTimestamp);
 
   useEffect(() => {
     // Hitung status pet saat halaman pertama kali dimuat (berdasarkan timestamp terakhir)

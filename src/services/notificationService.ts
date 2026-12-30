@@ -370,7 +370,7 @@ class NotificationService {
         this.saveLastCriticalTimes();
         await this.sendNotification(
           "Juro Butuh Mandi Segar!",
-          "Tubuh Juro mulai kotor. Sabuni dan bilas dengan ember air yuk!",
+          "Tubuh Juro mulai kotor. Sabuni dan bilas dengan shower yuk!",
           NOTIF_ID_CLEANLINESS
         );
       }

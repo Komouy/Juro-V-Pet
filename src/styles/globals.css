@@ -3,22 +3,22 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-console-bg: #F4EFE6;
-  --color-cream-paper: #FDFBF7;
-  --color-lcd-well: #EFE9DC;
-  --color-juro-orange: #F97316;
-  --color-juro-orange-deep: #C2410C;
-  --color-charcoal: #18181B;
-  --color-warm-white: #FFF7ED;
-  --color-soft-orange: #FED7AA;
-  --color-led-green: #22C55E;
-  --color-muted: #71717A;
+  --color-console-bg: #EFE5D1;
+  --color-cream-paper: #FAF3E3;
+  --color-lcd-well: #E8DCC4;
+  --color-juro-orange: #E86A17;
+  --color-juro-orange-deep: #B84D0D;
+  --color-charcoal: #2D1A0E;
+  --color-warm-white: #FFF7E8;
+  --color-soft-orange: #F9D8B4;
+  --color-led-green: #267347;
+  --color-muted: #6B4F37;
 
-  --color-dark-bg: #09090B;
-  --color-dark-surface: #121216;
-  --color-dark-well: #09090B;
-  --color-dark-border: #232328;
-  --color-dark-accent: #F97316;
+  --color-dark-bg: #141210;
+  --color-dark-surface: #1C1917;
+  --color-dark-well: #141210;
+  --color-dark-border: #3B2D24;
+  --color-dark-accent: #E86A17;
 
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -50,21 +50,25 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Handheld Cartridge Surface & Hard Offset Bevel */
+/* Dense Cozy-RPG Stroke Surface & Stepped Tactile Elevation */
 .console-surface {
-  border: 2px solid #18181B;
-  box-shadow: 0 3px 0 #18181B;
+  border: 2px solid #3B2314;
+  box-shadow: 0 3px 0 #241409, inset 0 2px 0 rgba(255, 255, 255, 0.72);
 }
 
 .dark .console-surface {
-  border-color: #232328;
-  box-shadow: 0 3px 0 #09090B;
+  border-color: #4A3628;
+  box-shadow: 0 3px 0 #000000;
 }
 
-/* Tactile Console Keycap Press */
+/* Satisfying Tactile Keycap Press (GPU-only) */
 .console-btn-bevel,
 .pixel-btn-press {
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.14s ease, border-color 0.14s ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .console-btn-bevel:active:not(:disabled),
@@ -112,25 +116,28 @@ body {
   animation: console-blink 1s steps(2, start) infinite;
 }
 
-/* Tactile Cozy RPG Slot Micro-Interactions (GPU-only) */
+/* Soft Cozy RPG Slot Micro-Interactions (GPU-only) */
 .rpg-slot {
-  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
 .rpg-slot:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translateY(-1.5px);
 }
 
 .rpg-slot:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: translateY(1px) scale(0.975);
 }
 
 .rpg-slot:hover:not(:disabled) .rpg-slot-icon {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 .rpg-slot-icon {
-  transition: transform 0.14s ease;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes quest-claim-pop {
@@ -189,84 +196,53 @@ body {
   }
 }
 
-/* Mechanical Handheld Console Scrollbar */
+/* Soft Warm Scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d6cec0 #eae3d5;
+  scrollbar-color: rgba(118, 96, 76, 0.38) transparent;
 }
 
 .dark * {
-  scrollbar-color: #232328 #09090B;
+  scrollbar-color: #3A322C #141210;
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #eae3d5;
-  border-left: 2px solid #18181B;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-track:horizontal {
-  border-left: none;
-  border-top: 2px solid #18181B;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background:
-    linear-gradient(
-      to bottom,
-      transparent 34%,
-      rgba(24, 24, 27, 0.28) 34%,
-      rgba(24, 24, 27, 0.28) 42%,
-      transparent 42%,
-      transparent 58%,
-      rgba(24, 24, 27, 0.28) 58%,
-      rgba(24, 24, 27, 0.28) 66%,
-      transparent 66%
-    ),
-    #d6cec0;
-  border: 2px solid #18181B;
-  border-radius: 2px;
+  background: rgba(118, 96, 76, 0.35);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #F97316;
+  background: rgba(224, 112, 43, 0.72);
 }
 
 .dark ::-webkit-scrollbar-track {
-  background: #09090B;
-  border-left: 2px solid #232328;
+  background: transparent;
 }
 
 .dark ::-webkit-scrollbar-track:horizontal {
-  border-left: none;
-  border-top: 2px solid #232328;
+  background: transparent;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background:
-    linear-gradient(
-      to bottom,
-      transparent 34%,
-      rgba(255, 255, 255, 0.22) 34%,
-      rgba(255, 255, 255, 0.22) 42%,
-      transparent 42%,
-      transparent 58%,
-      rgba(255, 255, 255, 0.22) 58%,
-      rgba(255, 255, 255, 0.22) 66%,
-      transparent 66%
-    ),
-    #18181D;
-  border: 2px solid #232328;
-  border-radius: 2px;
+  background: rgba(255, 245, 230, 0.18);
+  border-radius: 999px;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background-color: #F97316;
-  border-color: #FDBA74;
+  background: rgba(224, 112, 43, 0.78);
 }
 
 /* Mining Mini-Game Juicy Pixel Animations (GPU-composited) */
@@ -669,53 +645,56 @@ body {
   animation: ui-map-collapse 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-/* Realistic Crafted Materials (Wood, Stone, Parchment, Brass, Canvas Awnings) */
+/* Soft Crafted Materials (Warm Wood, Stone, Parchment, Brass, Canvas) */
 .ui-wood-shell {
-  background-color: #8B5A2B;
-  border: 3px solid #3E2411;
-  box-shadow: 0 8px 0 #241409, inset 0 2px 0 rgba(255, 243, 214, 0.22);
+  background-color: #8A5832;
+  border: 2.5px solid #3B2314;
+  box-shadow: 0 5px 0 #241409,
+    inset 0 2px 0 rgba(255, 236, 204, 0.38);
 }
 
 .dark .ui-wood-shell {
-  background-color: #231914;
-  border-color: #4A3728;
-  box-shadow: 0 8px 0 #090604, inset 0 2px 0 rgba(255, 255, 255, 0.08);
+  background-color: #2A1E16;
+  border-color: #4A3628;
+  box-shadow: 0 5px 0 #000000,
+    inset 0 2px 0 rgba(255, 255, 255, 0.08);
 }
 
 .ui-wood-header {
-  background: linear-gradient(180deg, #A06935 0%, #7D4F24 100%);
-  border-bottom: 3px solid #3E2411;
-  box-shadow: inset 0 2px 0 rgba(254, 243, 199, 0.24);
+  background: linear-gradient(180deg, #7E4F2B 0%, #653C1D 100%);
+  border-bottom: 2px solid #3B2314;
+  box-shadow: inset 0 2px 0 rgba(255, 236, 204, 0.3);
 }
 
 .dark .ui-wood-header {
-  background: linear-gradient(180deg, #32231A 0%, #1E140F 100%);
-  border-bottom-color: #4A3728;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #33251B 0%, #241912 100%);
+  border-bottom-color: #4A3628;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .ui-stone-shell {
-  background-color: #2C2927;
-  border: 3px solid #18181B;
-  box-shadow: 0 8px 0 #0B0A09, inset 0 2px 0 rgba(255, 255, 255, 0.1);
+  background-color: #2E2926;
+  border: 2.5px solid #171412;
+  box-shadow: 0 5px 0 #120F0E,
+    inset 0 2px 0 rgba(255, 255, 255, 0.12);
 }
 
 .ui-stone-header {
-  background: linear-gradient(180deg, #3D3834 0%, #262321 100%);
-  border-bottom: 3px solid #18181B;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #403934 0%, #2E2824 100%);
+  border-bottom: 2px solid #171412;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12);
 }
 
 .ui-parchment-well {
-  background-color: #F5EFE2;
-  border: 2px solid rgba(139, 90, 43, 0.45);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  background-color: #FAF3E3;
+  border: 2px solid #3B2314;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.78);
 }
 
 .dark .ui-parchment-well {
-  background-color: #121216;
-  border-color: #2F2924;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.04);
+  background-color: #181513;
+  border-color: #4A3628;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .ui-brass-rivet {
@@ -862,26 +841,26 @@ body {
   animation: ui-water-ripple 1.4s ease-out infinite;
 }
 
-/* Crisp High-Contrast RPG Plaques & Disabled Keycaps */
+/* Dense Cozy-RPG Status Plaques & Disabled Keycaps */
 .ui-plaque-muted {
-  background: linear-gradient(180deg, #432C1D 0%, #2E1D12 100%);
-  border: 2px solid #18181B;
-  box-shadow: inset 0 1.5px 0 rgba(255, 241, 222, 0.14), 0 2px 0 #18181B;
-  color: #DFCBB0;
+  background-color: #E3D6BE;
+  border: 2px solid #7C6046;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  color: #5C4028;
 }
 
 .ui-plaque-locked {
-  background: linear-gradient(180deg, #27272A 0%, #18181B 100%);
-  border: 2px solid #09090B;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.16), 0 2px 0 #09090B;
-  color: #FDE68A;
+  background-color: #DDD0B7;
+  border: 2px solid #5C4028;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #3B2314;
 }
 
 .ui-plaque-done {
-  background: linear-gradient(180deg, #166534 0%, #14532D 100%);
-  border: 2px solid #18181B;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.25), 0 2px 0 #052E16;
-  color: #FEF3C7;
+  background-color: #EFE0BE;
+  border: 2px solid #265938;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 0 #1B4229;
+  color: #1E5432;
 }
 
 /* Respect user motion preferences */

@@ -93,6 +93,18 @@ export interface WorldBuildContext {
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T;
   trackMat: <T extends THREE.Material>(m: T) => T;
   trackTex: <T extends THREE.Texture>(t: T) => T;
+  getCachedStdMat: (
+    color: string,
+    roughness?: number,
+    metalness?: number,
+    emissive?: string,
+    emissiveIntensity?: number
+  ) => THREE.MeshStandardMaterial;
+  getCachedBasicMat: (
+    color: string,
+    transparent?: boolean,
+    opacity?: number
+  ) => THREE.MeshBasicMaterial;
   disposeAll: () => void;
   woodMat: THREE.MeshStandardMaterial;
   stoneMat: THREE.MeshStandardMaterial;
@@ -125,6 +137,8 @@ export function createWorldBuildContext(
   warungLevel = 1
 ): WorldBuildContext {
   const disposables: Array<{ dispose: () => void }> = [];
+  const stdMatCache = new Map<string, THREE.MeshStandardMaterial>();
+  const basicMatCache = new Map<string, THREE.MeshBasicMaterial>();
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     disposables.push(g);
     return g;
@@ -136,6 +150,45 @@ export function createWorldBuildContext(
   const trackTex = <T extends THREE.Texture>(t: T): T => {
     disposables.push(t);
     return t;
+  };
+  const getCachedStdMat = (
+    color: string,
+    roughness = 0.8,
+    metalness = 0,
+    emissive?: string,
+    emissiveIntensity = 0
+  ): THREE.MeshStandardMaterial => {
+    const key = `${color}|${roughness}|${metalness}|${emissive ?? ""}|${emissiveIntensity}`;
+    const existing = stdMatCache.get(key);
+    if (existing) return existing;
+    const mat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness,
+        ...(emissive ? { emissive, emissiveIntensity } : {}),
+      })
+    );
+    stdMatCache.set(key, mat);
+    return mat;
+  };
+  const getCachedBasicMat = (
+    color: string,
+    transparent = false,
+    opacity = 1
+  ): THREE.MeshBasicMaterial => {
+    const key = `${color}|${transparent ? 1 : 0}|${opacity}`;
+    const existing = basicMatCache.get(key);
+    if (existing) return existing;
+    const mat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent,
+        opacity,
+      })
+    );
+    basicMatCache.set(key, mat);
+    return mat;
   };
 
   const rootGroup = new THREE.Group();
@@ -210,6 +263,8 @@ export function createWorldBuildContext(
     trackGeo,
     trackMat,
     trackTex,
+    getCachedStdMat,
+    getCachedBasicMat,
     disposeAll: () => {
       rootGroup.traverse((obj) => {
         if (obj instanceof THREE.InstancedMesh) {
@@ -220,6 +275,8 @@ export function createWorldBuildContext(
         d.dispose();
       }
       disposables.length = 0;
+      stdMatCache.clear();
+      basicMatCache.clear();
       rootGroup.clear();
     },
     woodMat,

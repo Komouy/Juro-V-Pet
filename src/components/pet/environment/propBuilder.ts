@@ -31,19 +31,19 @@ export function buildPropsAndRain(
   const pineTrees = trees.filter((t: TreeSpec) => t.kind === "pine");
   const roundTrees = trees.filter((t: TreeSpec) => t.kind === "round");
 
-  const trunkMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.bark, roughness: 0.88 }));
+  const trunkMat = trackMat(new THREE.MeshStandardMaterial({ map: textures.bark, roughness: 0.92 }));
   const pineMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: isSnowWorld ? null : textures.foliagePine,
-      color: isSnowWorld ? "#dce8f2" : "#ffffff",
-      roughness: 0.82,
+      color: isSnowWorld ? "#e2ecf5" : "#f7faf2",
+      roughness: 0.9,
     })
   );
   const roundMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: isSnowWorld ? null : textures.foliageRound,
-      color: isSnowWorld ? "#e6eff7" : "#ffffff",
-      roughness: 0.8,
+      color: isSnowWorld ? "#eaf1f8" : "#f7faf2",
+      roughness: 0.88,
     })
   );
 
@@ -56,10 +56,10 @@ export function buildPropsAndRain(
         new THREE.Color("#f8fafc"),
       ]
     : [
-        new THREE.Color("#ffffff"),
-        new THREE.Color("#eaf6dd"),
-        new THREE.Color("#f4f9d9"),
-        new THREE.Color("#ddf1de"),
+        new THREE.Color("#f7faf2"),
+        new THREE.Color("#e9f4df"),
+        new THREE.Color("#f3f6df"),
+        new THREE.Color("#e2efe4"),
       ];
 
   if (pineTrees.length > 0) {

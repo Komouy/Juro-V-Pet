@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { BehaviorStateMachine } from "../../../engine/behavior/BehaviorStateMachine";
 import type { SpringOscillator3D } from "../../../engine/physics/SpringOscillator";
 import type { PetBehaviorState, ToyItem } from "../../../types/pet";
+import type { JuroMotionProfile } from "../../../domain/cognition/personalityEngine";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import { usePetStore } from "../../../stores/petStore";
 import {
@@ -49,6 +50,7 @@ export interface WanderStepParams {
   restY: number;
   storeState: PetBehaviorState;
   isSleepy: boolean;
+  motionProfile: JuroMotionProfile;
   motionScale: number;
   currentPetScale: number;
   currentBottomOffset: number;
@@ -80,6 +82,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     currGroundY,
     restY,
     storeState,
+    motionProfile,
     motionScale,
     currentPetScale,
     currentBottomOffset,
@@ -236,41 +239,55 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
   let hopArc = 0;
   let hopWave = 0;
   let forwardImpulse = 1.0;
-  let hopSpeed = 18.8;
-  const hopsPerSec = 3.2;
+  let hopSpeed = 18.8 * motionProfile.hopSpeedFactor;
+  const hopsPerSec = motionProfile.hopsPerSec;
   const cycle = t * hopsPerSec * Math.PI * 2;
+  let hopPitchBias = 0;
 
   if (currInWater) {
     // Buoyant floating + paddling on water surface
-    const swimCycle = t * 8.2;
+    const swimCycle = t * (6.8 + motionProfile.hopSpeedFactor * 1.6);
     hopWave = Math.sin(swimCycle);
-    hopSpeed = 13.6;
+    hopSpeed = 13.6 * Math.max(0.72, motionProfile.hopSpeedFactor);
     crawlScaleY = 0.96 + hopWave * 0.05 * motionScale * boingScale;
     crawlScaleX = 1.02 - hopWave * 0.03 * motionScale * boingScale;
     crawlScaleZ = 1.02 - hopWave * 0.03 * motionScale * boingScale;
     hopArc = Math.max(0, hopWave) * (0.24 * currentPetScale) + Math.sin(t * 3.4) * 0.045;
   } else {
-    // Responsive parabolic leap cycle on land: brief crouch, nimble stride
+    // Three-phase organic leap cycle: anticipation crouch -> elastic arc -> soft landing settle
     const hopPhase = (t * hopsPerSec) % 1;
-    if (hopPhase < 0.08) {
-      const crouchT = Math.sin((hopPhase / 0.08) * Math.PI);
-      crawlScaleY = 1.0 - crouchT * 0.06 * motionScale * boingScale;
-      crawlScaleX = 1.0 + crouchT * 0.035 * motionScale * boingScale;
-      crawlScaleZ = 1.0 + crouchT * 0.035 * motionScale * boingScale;
-      forwardImpulse = 0.85;
+    const crouchEnd = motionProfile.crouchRatio;
+    const landStart = 0.86;
+    if (hopPhase < crouchEnd) {
+      const crouchT = Math.sin((hopPhase / crouchEnd) * Math.PI);
+      crawlScaleY = 1.0 - crouchT * 0.085 * motionScale * boingScale;
+      crawlScaleX = 1.0 + crouchT * 0.05 * motionScale * boingScale;
+      crawlScaleZ = 1.0 + crouchT * 0.05 * motionScale * boingScale;
+      forwardImpulse = 0.72;
       hopArc = 0;
-      hopWave = -0.3 * crouchT;
-    } else {
-      const airT = (hopPhase - 0.08) / 0.92;
+      hopWave = -0.35 * crouchT;
+      hopPitchBias = 0.045 * crouchT;
+    } else if (hopPhase < landStart) {
+      const airT = (hopPhase - crouchEnd) / (landStart - crouchEnd);
       const airArc = Math.sin(airT * Math.PI);
-      hopArc = airArc * 0.88 * currentPetScale;
-      // Subtle lift elongation without shrinking Juro
-      const airStretch = airArc * 0.1 * motionScale * boingScale;
+      hopArc = airArc * 0.88 * motionProfile.hopArcFactor * currentPetScale;
+      const airStretch = airArc * (0.095 + 0.03 * motionProfile.hopArcFactor) * motionScale * boingScale;
       crawlScaleY = 1.0 + airStretch;
-      crawlScaleX = 1.0 - airStretch * 0.45;
-      crawlScaleZ = 1.0 - airStretch * 0.45;
-      forwardImpulse = 0.96 + airArc * 0.24;
+      crawlScaleX = 1.0 - airStretch * 0.46;
+      crawlScaleZ = 1.0 - airStretch * 0.46;
+      forwardImpulse = 0.98 + airArc * 0.28;
       hopWave = airArc;
+      // Subtle nose-up launch transitioning to nose-down descent
+      hopPitchBias = (airT - 0.45) * 0.14;
+    } else {
+      const landT = Math.sin(((hopPhase - landStart) / (1 - landStart)) * Math.PI);
+      crawlScaleY = 1.0 - landT * 0.07 * motionScale * boingScale;
+      crawlScaleX = 1.0 + landT * 0.042 * motionScale * boingScale;
+      crawlScaleZ = 1.0 + landT * 0.042 * motionScale * boingScale;
+      forwardImpulse = 0.82;
+      hopArc = 0;
+      hopWave = -0.22 * landT;
+      hopPitchBias = 0.03 * landT;
     }
   }
   const probeDist = Math.min(dist, 0.95);
@@ -385,13 +402,13 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
   if (groupRef.current) {
     const targetPitch = inWaterStep
       ? (Math.cos(t * 3.2) * 0.045 - 0.03) * motionScale
-      : (hopWave * 0.06 - 0.02) * motionScale;
+      : (hopPitchBias + motionProfile.idlePitchBias * 0.65) * motionScale;
     const nextTurnDiff =
       ((targetYaw - groupRef.current.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
-    const bankRoll = THREE.MathUtils.clamp(-nextTurnDiff * 0.22, -0.15, 0.15) * motionScale;
-    const waddleRoll = Math.sin(cycle * 0.5) * (inWaterStep ? 0.08 : 0.05) * motionScale;
-    groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 9.0, delta);
-    groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, bankRoll + waddleRoll, 9.0, delta);
+    const bankRoll = THREE.MathUtils.clamp(-nextTurnDiff * 0.24, -0.16, 0.16) * motionScale;
+    const waddleRoll = Math.sin(cycle * 0.5) * (inWaterStep ? 0.08 : 0.055) * motionScale;
+    groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 10.0, delta);
+    groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, bankRoll + waddleRoll, 10.0, delta);
   }
 
   return { x: crawlScaleX, y: crawlScaleY, z: crawlScaleZ };
@@ -404,6 +421,7 @@ export interface NonWanderStepParams {
   restY: number;
   currentState: PetBehaviorState;
   isSleepy: boolean;
+  motionProfile: JuroMotionProfile;
   motionScale: number;
   currentBottomOffset: number;
   fsm: BehaviorStateMachine;
@@ -431,9 +449,10 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     restY,
     currentState,
     isSleepy,
+    motionProfile,
     motionScale,
     currentBottomOffset,
-    fsm: _fsm,
+    fsm,
     spring,
     groupRef,
     fetchBallRef,
@@ -593,26 +612,39 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
       groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 8.0, delta);
     }
   } else if (currentState === "curious") {
-    _targetVec.set(
-      spring.position.x,
-      restY + Math.sin(t * 1.5) * 0.025 * motionScale,
-      spring.position.z
-    );
+    const lookSide = fsm.lookTarget.x >= 0 ? 1 : -1;
+    const curiousBob = Math.sin(t * 2.1) * 0.026 * motionScale;
+    _targetVec.set(spring.position.x, restY + curiousBob, spring.position.z);
     spring.setTarget(_targetVec);
 
     if (groupRef.current) {
-      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0.12 * motionScale, 6.0, delta);
+      const targetTiltZ = lookSide * (0.135 + Math.sin(t * 1.4) * 0.025) * motionScale;
+      const targetTiltX = (0.055 + motionProfile.idlePitchBias * 0.5 + Math.cos(t * 1.9) * 0.02) * motionScale;
+      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, targetTiltZ, 6.5, delta);
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetTiltX, 6.5, delta);
     }
   } else if (currentState === "happy") {
-    const bounceY = restY + Math.abs(Math.sin(t * 7)) * 0.24 * motionScale;
+    const happyFreq = motionProfile.mood === "butterfly_joy" ? 7.8 : 7.0;
+    const bounceWave = Math.abs(Math.sin(t * happyFreq));
+    const bounceY = restY + bounceWave * 0.24 * motionScale;
     _targetVec.set(spring.position.x, bounceY, spring.position.z);
     spring.setTarget(_targetVec);
+
+    crawlScaleY = 0.96 + bounceWave * 0.09 * motionScale;
+    crawlScaleX = 1.02 - bounceWave * 0.045 * motionScale;
+    crawlScaleZ = 1.02 - bounceWave * 0.045 * motionScale;
 
     if (groupRef.current) {
       groupRef.current.rotation.z = dampExp(
         groupRef.current.rotation.z,
-        Math.sin(t * 7) * 0.07 * motionScale,
+        Math.sin(t * happyFreq) * 0.075 * motionScale,
         12.0,
+        delta
+      );
+      groupRef.current.rotation.x = dampExp(
+        groupRef.current.rotation.x,
+        -0.025 * motionScale,
+        9.0,
         delta
       );
     }
@@ -749,16 +781,41 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     }
   } else {
     const floatingInWater = isWaterAt(spring.position.x, spring.position.z);
-    const idleBobRate = floatingInWater ? 2.4 : isSleepy ? 1.0 : 1.8;
-    const idleBobAmp = floatingInWater ? 0.058 : isSleepy ? 0.007 : 0.02;
-    const idleY = restY + Math.sin(t * idleBobRate) * idleBobAmp * motionScale;
+    const idleBobRate = floatingInWater ? 2.4 : motionProfile.breathRate * 0.78;
+    const idleBobAmp = floatingInWater ? 0.058 : isSleepy ? 0.008 : 0.018 + motionProfile.breathAmp * 0.25;
+    const harmonicBob =
+      Math.sin(t * idleBobRate) * idleBobAmp +
+      Math.sin(t * idleBobRate * 0.48 + 1.1) * (idleBobAmp * 0.3);
+    const idleY = restY + harmonicBob * motionScale;
     _targetVec.set(spring.position.x, idleY, spring.position.z);
     spring.setTarget(_targetVec);
+
     if (groupRef.current) {
-      const targetRoll = floatingInWater ? Math.sin(t * 1.9) * 0.055 * motionScale : 0;
-      const targetPitch = floatingInWater ? Math.cos(t * 2.1) * 0.04 * motionScale : 0;
-      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, targetRoll, 5.5, delta);
-      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 5.5, delta);
+      let targetRoll = floatingInWater
+        ? Math.sin(t * 1.9) * 0.055 * motionScale
+        : (Math.sin(t * 0.92) * motionProfile.idleSwayAmp +
+            Math.cos(t * 0.47) * (motionProfile.idleSwayAmp * 0.45)) *
+          motionScale;
+      let targetPitch = floatingInWater
+        ? Math.cos(t * 2.1) * 0.04 * motionScale
+        : (motionProfile.idlePitchBias + Math.sin(t * motionProfile.breathRate * 0.5) * 0.018) *
+          motionScale;
+
+      if (!floatingInWater && motionProfile.mood === "sleepy") {
+        // Gentle drowsy forward head-nod that softly catches itself
+        const nodCycle = (t * 0.42) % 1;
+        const drowsyNod = nodCycle < 0.72 ? Math.pow(nodCycle / 0.72, 2) * 0.09 : (1 - (nodCycle - 0.72) / 0.28) * 0.09;
+        targetPitch += drowsyNod * motionScale;
+      } else if (!floatingInWater && motionProfile.mood === "angry") {
+        // Brisk puffed huff sway
+        targetRoll += Math.sin(t * 6.4) * 0.024 * motionScale;
+      } else if (!floatingInWater && motionProfile.mood === "hungry") {
+        // Subtle sniffing micro-nods
+        targetPitch += Math.sin(t * 3.1) * 0.022 * motionScale;
+      }
+
+      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, targetRoll, 5.8, delta);
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 5.8, delta);
     }
   }
 

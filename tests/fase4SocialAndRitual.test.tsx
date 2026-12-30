@@ -254,7 +254,7 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
     expect(spokenLines).toEqual([wish.speechEarly]);
     expect(useGameStore.getState().coins).toBeGreaterThan(100);
 
-    // Verify StatBars popover renders Ritme Harian cleanly with zero .rotate-45 and zero X/Y ratios
+    // Verify StatBars popover stays minimal with the 5 stats and zero Ritme Harian / .rotate-45 / X/Y ratios
     const { container } = render(
       <MemoryRouter>
         <StatBars
@@ -264,6 +264,7 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
           energy={80}
           happiness={80}
           cleanliness={80}
+          affection={80}
           currentState="idle"
           showStatDetails={true}
           onToggleStatDetails={vi.fn()}
@@ -271,9 +272,10 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
         />
       </MemoryRouter>
     );
-    expect(screen.getByText("Ritme Harian")).toBeTruthy();
-    expect(screen.getByText("Hari ke-1")).toBeTruthy();
-    expect(screen.getByText("Terpenuhi")).toBeTruthy();
+    expect(screen.queryByText("Ritme Harian")).toBeNull();
+    expect(screen.queryByText("Keinginan Juro")).toBeNull();
+    expect(screen.getByText("Kenyang")).toBeTruthy();
+    expect(screen.getByText("Sayang")).toBeTruthy();
     expect(container.querySelector(".rotate-45")).toBeNull();
     expect(container.textContent ?? "").not.toMatch(/\d+\s*\/\s*\d+/);
 

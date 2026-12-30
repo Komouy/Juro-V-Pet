@@ -104,7 +104,8 @@ describe("Valley Guided Tour", () => {
       expect(text).not.toMatch(/\b\d+\s*\/\s*\d+\b/);
 
       if (step.id === "ui_hud") {
-        expect(text).toMatch(/Ritme/i);
+        expect(text).toMatch(/Evolusi/i);
+        expect(text).toMatch(/Sayang/i);
         expect(text).toMatch(/Top Up/i);
       }
       if (step.id === "bibi_flora" || step.id === "shop") {

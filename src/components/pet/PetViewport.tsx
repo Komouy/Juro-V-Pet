@@ -823,9 +823,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     return () => clearInterval(timer);
   }, [currentState, recoverSleepEnergy]);
 
-  // Sinkronkan kebutuhan Juro terhadap waktu nyata setiap 30 detik (makan 3x, mandi 2x, tidur 1x siang & cepat malam)
+  // Sinkronkan kebutuhan Juro terhadap waktu nyata setiap 30 detik
+  // (panggilan awal sudah dijalankan sekali oleh HomePage saat mount)
   useEffect(() => {
-    recalculateFromTimestamp();
     const timer = setInterval(() => {
       recalculateFromTimestamp();
     }, 30_000);
@@ -1070,7 +1070,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               <div
                 className={`transition-transform duration-150 ${
                   dragSystem.dragVisual.payload.kind === "bucket" && dragSystem.dragVisual.overJuro
-                    ? "-rotate-35 scale-115"
+                    ? "-rotate-6 scale-115"
                     : dragSystem.dragVisual.payload.kind === "soap" && dragSystem.dragVisual.overJuro
                     ? "rotate-12 scale-110"
                     : dragSystem.dragVisual.overJuro

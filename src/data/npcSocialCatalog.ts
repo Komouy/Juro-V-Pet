@@ -69,7 +69,7 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     id: "flora-carrot-bunch",
     title: "Ikatan Wortel Kebun",
     seedId: "carrot",
-    cropName: "Wortel Jeli",
+    cropName: "Wortel Lembah",
     qty: 2,
     requiredFloraLevel: 1,
     rewardCoins: 95,
