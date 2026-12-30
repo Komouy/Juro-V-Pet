@@ -24,15 +24,15 @@ export const DishIllustration: React.FC<DishIllustrationProps> = ({
       className={className}
       aria-hidden="true"
     >
-      {id === "strawberry-jam" && (
+      {id === "roasted-garlic-skewers" && (
         <>
-          <rect x="7" y="4" width="10" height="3" fill="#B45309" />
-          <rect x="6" y="7" width="12" height="2" fill="#FEF3C7" />
-          <rect x="5" y="9" width="14" height="11" fill="#EF4444" />
-          <rect x="6" y="10" width="3" height="8" fill="#FCA5A5" />
-          <rect x="8" y="13" width="8" height="4" fill="#FDFBF7" />
-          <rect x="10" y="14" width="4" height="2" fill="#DC2626" />
-          <rect x="5" y="20" width="14" height="1" fill="#18181B" />
+          <rect x="4" y="18" width="16" height="2" fill="#92400E" />
+          <rect x="6" y="12" width="4" height="5" fill="#F5EFE6" />
+          <rect x="7" y="11" width="2" height="1" fill="#D97706" />
+          <rect x="11" y="9" width="4" height="5" fill="#FAF3E3" />
+          <rect x="12" y="8" width="2" height="1" fill="#B45309" />
+          <rect x="15" y="6" width="4" height="5" fill="#F5EFE6" />
+          <rect x="16" y="5" width="2" height="1" fill="#16A34A" />
         </>
       )}
       {id === "roasted-carrot" && (
@@ -47,10 +47,10 @@ export const DishIllustration: React.FC<DishIllustrationProps> = ({
           <rect x="5" y="16" width="2" height="2" fill="#C2410C" />
         </>
       )}
-      {id === "honey-pumpkin-soup" && (
+      {id === "cabbage-warm-soup" && (
         <>
-          <rect x="5" y="12" width="14" height="3" fill="#F59E0B" />
-          <rect x="7" y="11" width="10" height="2" fill="#FDE047" />
+          <rect x="5" y="12" width="14" height="3" fill="#86EFAC" />
+          <rect x="7" y="11" width="10" height="2" fill="#DCFCE7" />
           <rect x="4" y="14" width="16" height="5" fill="#78350F" />
           <rect x="6" y="19" width="12" height="2" fill="#451A03" />
           <rect x="9" y="6" width="1" height="4" fill="#E5E7EB" />
@@ -79,19 +79,18 @@ export const DishIllustration: React.FC<DishIllustrationProps> = ({
           <rect x="15" y="6" width="1" height="2" fill="#FEF08A" />
         </>
       )}
-      {id === "melon-honey-glaze" && (
+      {id === "ginger-herb-tea" && (
         <>
-          {/* Plate */}
-          <rect x="4" y="17" width="16" height="3" fill="#E5E7EB" />
-          <rect x="6" y="20" width="12" height="1" fill="#9CA3AF" />
-          {/* Melon wedge */}
-          <rect x="6" y="11" width="12" height="5" fill="#16A34A" />
-          <rect x="7" y="10" width="10" height="5" fill="#4ADE80" />
-          <rect x="8" y="9" width="8" height="4" fill="#BBF7D0" />
-          {/* Golden honey & berry glaze */}
-          <rect x="9" y="8" width="6" height="2" fill="#F59E0B" />
-          <rect x="10" y="10" width="2" height="3" fill="#FACC15" />
-          <rect x="14" y="10" width="2" height="2" fill="#EF4444" />
+          {/* Ceramic mug */}
+          <rect x="6" y="10" width="11" height="10" fill="#B45309" />
+          <rect x="17" y="12" width="3" height="6" fill="#92400E" />
+          <rect x="18" y="13" width="1" height="4" fill="#FAF3E3" />
+          {/* Warm amber ginger brew */}
+          <rect x="7" y="11" width="9" height="3" fill="#F59E0B" />
+          <rect x="8" y="11" width="7" height="1" fill="#FDE68A" />
+          {/* Rising herbal steam */}
+          <rect x="9" y="5" width="1" height="4" fill="#E5E7EB" />
+          <rect x="13" y="4" width="1" height="5" fill="#E5E7EB" />
         </>
       )}
       {id === "grilled-mushroom-skewer" && (
@@ -111,23 +110,78 @@ export const DishIllustration: React.FC<DishIllustrationProps> = ({
           <rect x="15" y="10" width="3" height="2" fill="#FEF3C7" />
         </>
       )}
-      {id === "starlight-fish-stew" && (
+      {id === "spicy-fish-stew" && (
         <>
           {/* Stew pot */}
           <rect x="4" y="13" width="16" height="6" fill="#334155" />
           <rect x="6" y="19" width="12" height="2" fill="#1E293B" />
           <rect x="2" y="14" width="2" height="2" fill="#475569" />
           <rect x="20" y="14" width="2" height="2" fill="#475569" />
-          {/* Golden broth surface */}
-          <rect x="5" y="11" width="14" height="3" fill="#0EA5E9" />
-          <rect x="6" y="11" width="12" height="2" fill="#38BDF8" />
-          {/* Fish fillet & star-flower garnish */}
+          {/* Rich spicy crimson broth */}
+          <rect x="5" y="11" width="14" height="3" fill="#DC2626" />
+          <rect x="6" y="11" width="12" height="2" fill="#EF4444" />
+          {/* Fish fillet & chili garnish */}
           <rect x="7" y="10" width="5" height="2" fill="#F59E0B" />
-          <rect x="13" y="9" width="3" height="3" fill="#FACC15" />
-          <rect x="14" y="8" width="1" height="5" fill="#FEF08A" />
+          <rect x="13" y="9" width="4" height="2" fill="#B91C1C" />
+          <rect x="16" y="8" width="2" height="2" fill="#22C55E" />
           {/* Rising steam */}
-          <rect x="8" y="5" width="1" height="4" fill="#E0F2FE" />
-          <rect x="15" y="4" width="1" height="3" fill="#FEF08A" />
+          <rect x="8" y="5" width="1" height="4" fill="#FEE2E2" />
+          <rect x="15" y="4" width="1" height="3" fill="#FCA5A5" />
+        </>
+      )}
+      {(id === "pangsit-ayam-klasik" ||
+        id === "pangsit-kuah-bawang" ||
+        id === "pangsit-kuah-ikan" ||
+        id === "pangsit-kuah-rempah" ||
+        id === "pangsit-kuah-rahasia") && (
+        <>
+          {/* Rising steam */}
+          <rect x="8" y="4" width="1" height="3" fill="#E2E8F0" />
+          <rect x="12" y="3" width="1" height="4" fill="#F8FAFC" />
+          <rect x="16" y="4" width="1" height="3" fill="#E2E8F0" />
+          {/* Ceramic bowl */}
+          <rect x="4" y="13" width="16" height="5" fill="#B45309" />
+          <rect x="6" y="18" width="12" height="2" fill="#78350F" />
+          <rect x="8" y="20" width="8" height="1" fill="#451A03" />
+          {/* Savory broth */}
+          <rect
+            x="5"
+            y="11"
+            width="14"
+            height="3"
+            fill={
+              id === "pangsit-kuah-rempah"
+                ? "#EA580C"
+                : id === "pangsit-kuah-rahasia"
+                ? "#F43F5E"
+                : "#F59E0B"
+            }
+          />
+          {/* Plump pleated pangsit dumplings */}
+          <rect x="6" y="9" width="5" height="4" fill="#FEF3C7" />
+          <rect x="7" y="8" width="3" height="1" fill="#FDE68A" />
+          <rect x="12" y="9" width="6" height="4" fill="#FFFBEB" />
+          <rect x="13" y="8" width="4" height="1" fill="#FDE68A" />
+          {/* Scallion & garnish specks */}
+          <rect x="9" y="11" width="2" height="1" fill="#22C55E" />
+          <rect x="15" y="11" width="2" height="1" fill="#16A34A" />
+          {id === "pangsit-kuah-ikan" && <rect x="11" y="12" width="2" height="1" fill="#38BDF8" />}
+        </>
+      )}
+      {(id === "pangsit-goreng-renyah" || id === "pangsit-goreng-emas") && (
+        <>
+          {/* Serving plate */}
+          <rect x="3" y="16" width="18" height="3" fill="#E5E7EB" />
+          <rect x="5" y="19" width="14" height="1" fill="#9CA3AF" />
+          {/* Crispy golden fried pangsit triangles */}
+          <rect x="5" y="11" width="6" height="5" fill="#D97706" />
+          <rect x="6" y="10" width="4" height="4" fill="#F59E0B" />
+          <rect x="7" y="9" width="2" height="2" fill="#FDE047" />
+          <rect x="12" y="10" width="7" height="6" fill="#B45309" />
+          <rect x="13" y="9" width="5" height="5" fill={id === "pangsit-goreng-emas" ? "#FACC15" : "#F59E0B"} />
+          <rect x="14" y="8" width="3" height="2" fill="#FEF08A" />
+          {/* Dipping chili sauce dot */}
+          <rect x="10" y="14" width="3" height="2" fill="#DC2626" />
         </>
       )}
     </svg>

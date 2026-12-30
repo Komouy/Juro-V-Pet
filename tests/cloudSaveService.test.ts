@@ -120,4 +120,16 @@ describe("Supabase Cloud Save & Unique Display Name", () => {
       shouldCloudOverrideLocal(defaultResetPet, defaultResetGame, 1_700_010_000_000, olderRichCloud, 0)
     ).toBe(true);
   });
+
+  it("treats upgraded pangsitLevel as real non-default progress during cloud conflict resolution", () => {
+    const localPet = { level: 1, xp: 35 };
+    const localGame = { coins: 50, warungLevel: 1, pangsitLevel: 3, deepestFloor: 1 };
+    const emptyCloud = makeCloudPayload({
+      client_updated_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+
+    expect(shouldCloudOverrideLocal(localPet, localGame, 1_700_000_000_000, emptyCloud)).toBe(
+      false
+    );
+  });
 });

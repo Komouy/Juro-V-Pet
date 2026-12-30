@@ -37,7 +37,7 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   onToggleChat,
   isChatOpen,
   currentState,
-  totalFoodStock,
+  totalFoodStock: _totalFoodStock,
 }) => {
   const isSleeping = currentState === "sleep";
 
@@ -53,7 +53,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
     >
       <RpgSlot
         active={activeTray === "food"}
-        badge={totalFoodStock > 0 ? totalFoodStock : undefined}
         onClick={() => handleTrayClick("food")}
         aria-label="Beri Makan Juro"
         title="Makan"

@@ -21,9 +21,9 @@ import {
   RpgHeartIcon,
   RpgLanternFoxIcon,
   RpgLockIcon,
+  RpgMealBowlIcon,
   RpgMoonIcon,
   RpgPaletteIcon,
-  RpgPotionIcon,
   RpgQuestScrollIcon,
   RpgShopIcon,
   RpgSkilletIcon,
@@ -210,9 +210,9 @@ export const ValleyTourPreview: React.FC<ValleyTourPreviewProps> = ({ stepId }) 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <RpgCampfireIcon size={14} />
-                <GameItemSvg kind="dish" itemId="honey-pumpkin-soup" size={14} />
+                <GameItemSvg kind="dish" itemId="cabbage-warm-soup" size={14} />
                 <span className="font-sans text-[11px] font-bold uppercase text-charcoal dark:text-white truncate">
-                  Sup Labu
+                  Sup Sawi
                 </span>
               </div>
               <div className="flex items-center gap-1 font-sans text-[9px] font-bold uppercase shrink-0">
@@ -304,8 +304,8 @@ export const ValleyTourPreview: React.FC<ValleyTourPreviewProps> = ({ stepId }) 
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-charcoal/15">
               <div className="flex items-center gap-1.5 min-w-0">
                 <RpgFloraNpcIcon size={14} />
-                <GameItemSvg kind="crop" itemId="strawberry" size={14} />
-                <GameItemSvg kind="seed" itemId="star-flower" size={14} />
+                <GameItemSvg kind="crop" itemId="garlic" size={14} />
+                <GameItemSvg kind="seed" itemId="chili" size={14} />
                 <span className="font-sans text-[9.5px] font-bold text-charcoal dark:text-white truncate">
                   Permintaan Harian
                 </span>
@@ -369,8 +369,8 @@ export const ValleyTourPreview: React.FC<ValleyTourPreviewProps> = ({ stepId }) 
                 Mainan
               </span>
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[3px] bg-[#EFE9DC] text-charcoal border border-charcoal/40">
-                <RpgPotionIcon size={9} />
-                Ramuan
+                <RpgMealBowlIcon size={9} />
+                Bahan
               </span>
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[3px] bg-[#EFE9DC] text-charcoal border border-charcoal/40">
                 <RpgPaletteIcon size={9} />
@@ -480,6 +480,28 @@ export const ValleyTourPreview: React.FC<ValleyTourPreviewProps> = ({ stepId }) 
                 </div>
               ))}
             </div>
+          </div>
+        </ScreenFrame>
+      );
+
+    case "pangsit_portal":
+      return (
+        <ScreenFrame>
+          <div className="flex items-center justify-between gap-2 p-2 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/40">
+            <div className="flex items-center gap-2 min-w-0">
+              <GameItemSvg kind="dish" itemId="pangsit-kuah-bawang" size={18} />
+              <div className="min-w-0">
+                <div className="font-sans text-[10px] font-bold uppercase text-charcoal dark:text-white truncate">
+                  Toko Pangsit
+                </div>
+                <div className="font-mono-hud text-[9px] font-bold text-[#6B4B32] dark:text-neutral-400">
+                  Racik · Lipat · Rebus/Goreng
+                </div>
+              </div>
+            </div>
+            <span className="px-2 py-1 rounded-[3px] bg-juro-orange text-white border border-charcoal font-sans text-[9px] font-bold uppercase shrink-0">
+              Masuk
+            </span>
           </div>
         </ScreenFrame>
       );

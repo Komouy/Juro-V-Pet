@@ -6,6 +6,7 @@ import {
   JURO_FISHING_PIER_POS,
   JURO_MINE_POS,
   JURO_NOTICE_BOARD_ENTRY_POS,
+  JURO_PANGSIT_PORTAL_ENTRY_POS,
   JURO_SEED_NPC_ENTRY_POS,
   JURO_SHOP_POS,
   JURO_TRAMPOLINE_POS,
@@ -21,7 +22,8 @@ export type LandmarkInteractionId =
   | "fishing_pier"
   | "campfire"
   | "seed_npc"
-  | "notice_board";
+  | "notice_board"
+  | "pangsit_portal";
 
 export type WalkSource = "ground" | "minimap" | "expanded_map" | "landmark";
 
@@ -76,6 +78,8 @@ export function resolveLandmarkEntryPoint(
       return { x: JURO_SEED_NPC_ENTRY_POS.x, z: JURO_SEED_NPC_ENTRY_POS.z };
     case "notice_board":
       return { x: JURO_NOTICE_BOARD_ENTRY_POS.x, z: JURO_NOTICE_BOARD_ENTRY_POS.z };
+    case "pangsit_portal":
+      return { x: JURO_PANGSIT_PORTAL_ENTRY_POS.x, z: JURO_PANGSIT_PORTAL_ENTRY_POS.z };
   }
 }
 

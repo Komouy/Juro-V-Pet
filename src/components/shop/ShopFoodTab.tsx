@@ -14,7 +14,7 @@ export interface ShopFoodTabProps {
 }
 
 /**
- * Food shop tab listing pantry snacks and purchase actions.
+ * Food shop tab listing Juro snacks and purchase actions.
  */
 export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({
   coins,

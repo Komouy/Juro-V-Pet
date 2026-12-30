@@ -27,11 +27,11 @@ describe("Enhanced Campfire Cooking Engine & Recipes", () => {
     useGameStore.setState({ coins: 100, caughtFish: {}, logs: [] });
   });
 
-  it("includes expanded recipes with valid heat profiles covering melon, mushroom, and star-flower", () => {
+  it("includes expanded recipes with valid heat profiles covering ginger, mushroom, and chili", () => {
     expect(RECIPE_CATALOG.length).toBeGreaterThanOrEqual(8);
-    expect(getRecipeById("melon-honey-glaze")?.heatProfile).toBe("gentle");
+    expect(getRecipeById("ginger-herb-tea")?.heatProfile).toBe("gentle");
     expect(getRecipeById("grilled-mushroom-skewer")?.heatProfile).toBe("sear");
-    expect(getRecipeById("starlight-fish-stew")?.heatProfile).toBe("sear");
+    expect(getRecipeById("spicy-fish-stew")?.heatProfile).toBe("sear");
   });
 
   it("validates exact flip timing boundaries and handles non-finite inputs safely", () => {
@@ -80,7 +80,7 @@ describe("Enhanced Campfire Cooking Engine & Recipes", () => {
   });
 
   it("grades 2 perfect flips and steady ideal heat as Istimewa with extra portion and rare diamond on special recipes", () => {
-    const specialRecipe = getRecipeById("starlight-fish-stew")!;
+    const specialRecipe = getRecipeById("spicy-fish-stew")!;
     const spec = getHeatProfileSpec(specialRecipe.heatProfile);
     let sim = createCampfireSimulation(specialRecipe);
 
@@ -108,7 +108,7 @@ describe("Enhanced Campfire Cooking Engine & Recipes", () => {
   });
 
   it("downgrades scorched and missed flips to Matang without bonus coins", () => {
-    const recipe = getRecipeById("strawberry-jam")!;
+    const recipe = getRecipeById("roasted-garlic-skewers")!;
     const outcome = evaluateCookingOutcome(
       {
         idealSeconds: 0.4,
@@ -124,36 +124,36 @@ describe("Enhanced Campfire Cooking Engine & Recipes", () => {
     expect(outcome.extraPortions).toBe(0);
   });
 
-  it("cooks new Starlight Fish Stew, prefers normal crops & cheapest fish, and preserves fish bestWeight", () => {
+  it("cooks Spicy Fish Stew, prefers normal crops & cheapest fish, and preserves fish bestWeight", () => {
     useGameStore.getState().addCaughtFish("iwak-tempe", 6.4);
     useGameStore.getState().addCaughtFish("mas-lembah", 1.2);
     useFarmStore.setState({
       cropInventory: {
-        "star-flower::golden": {
-          key: "star-flower::golden",
-          seedId: "star-flower",
+        "chili::golden": {
+          key: "chili::golden",
+          seedId: "chili",
           mutation: "golden",
           count: 1,
         },
-        "star-flower::normal": {
-          key: "star-flower::normal",
-          seedId: "star-flower",
+        "chili::normal": {
+          key: "chili::normal",
+          seedId: "chili",
           mutation: "normal",
           count: 1,
         },
       },
     });
 
-    expect(useCookingStore.getState().canCook("starlight-fish-stew")).toBe(true);
+    expect(useCookingStore.getState().canCook("spicy-fish-stew")).toBe(true);
     const ok = useCookingStore
       .getState()
-      .cookRecipe("starlight-fish-stew", { extraPortions: 1, qualityLabel: "Istimewa" });
+      .cookRecipe("spicy-fish-stew", { extraPortions: 1, qualityLabel: "Istimewa" });
     expect(ok).toBe(true);
-    expect(useCookingStore.getState().cookedInventory["starlight-fish-stew"]).toBe(2);
+    expect(useCookingStore.getState().cookedInventory["spicy-fish-stew"]).toBe(2);
 
     // Normal crop was consumed first, golden mutation preserved
-    expect(useFarmStore.getState().cropInventory["star-flower::normal"]).toBeUndefined();
-    expect(useFarmStore.getState().cropInventory["star-flower::golden"]?.count).toBe(1);
+    expect(useFarmStore.getState().cropInventory["chili::normal"]).toBeUndefined();
+    expect(useFarmStore.getState().cropInventory["chili::golden"]?.count).toBe(1);
 
     // Common fish was consumed first, Legendary Iwak Tempe untouched, and bestWeight kept intact
     expect(useGameStore.getState().caughtFish["iwak-tempe"]?.count).toBe(1);

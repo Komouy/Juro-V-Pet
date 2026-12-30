@@ -21,6 +21,7 @@ import { StorybookSky } from "../environment/StorybookSky";
 import { ValleyAmbienceFX } from "../environment/ValleyAmbienceFX";
 import { ValleyVisitor3D } from "../environment/ValleyVisitor3D";
 import { BibiFloraNPC } from "../environment/BibiFloraNPC";
+import { PangsitPortal3D } from "../environment/PangsitPortal3D";
 import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 const IntroCutsceneScene = lazy(() =>
   import("../../../features/intro/IntroCutsceneScene").then((m) => ({
@@ -75,6 +76,10 @@ interface SceneCanvasProps {
   onOpenCampfire?: () => void;
   onStartCampfire?: () => void;
   onCloseCampfireMenu?: () => void;
+  isPangsitPortalMenuOpen?: boolean;
+  onPangsitPortalClick?: () => void;
+  onStartPangsitPortal?: () => void;
+  onClosePangsitPortalMenu?: () => void;
   onSelectVisitor?: (visitor: VisitorSpec) => void;
   openVisitorMenuId?: VisitorId | null;
   onStartVisitorTrade?: (visitor: VisitorSpec) => void;
@@ -311,6 +316,10 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onOpenCampfire,
   onStartCampfire,
   onCloseCampfireMenu,
+  isPangsitPortalMenuOpen = false,
+  onPangsitPortalClick,
+  onStartPangsitPortal,
+  onClosePangsitPortalMenu,
   onSelectVisitor,
   openVisitorMenuId = null,
   onStartVisitorTrade,
@@ -611,6 +620,17 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             openVisitorMenuId={openVisitorMenuId}
             onStartVisitorTrade={onStartVisitorTrade}
             onCloseVisitorMenu={onCloseVisitorMenu}
+          />
+        )}
+
+        {!isIntroPlaying && onPangsitPortalClick && onStartPangsitPortal && onClosePangsitPortalMenu && (
+          <PangsitPortal3D
+            isPaused={isPaused}
+            isMenuOpen={isPangsitPortalMenuOpen}
+            shadowsEnabled={graphicsProfile.shadowsEnabled}
+            onSelectPortal={onPangsitPortalClick}
+            onEnterPortal={onStartPangsitPortal}
+            onCloseMenu={onClosePangsitPortalMenu}
           />
         )}
 

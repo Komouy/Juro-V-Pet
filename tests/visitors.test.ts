@@ -111,11 +111,11 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     const dateKey = getVisitorDateKey(new Date(2026, 11, 25));
 
     useCookingStore.setState((s) => ({
-      cookedInventory: { ...s.cookedInventory, "strawberry-jam": 1 },
+      cookedInventory: { ...s.cookedInventory, "roasted-garlic-skewers": 1 },
     }));
     expect(useVisitorStore.getState().tradeWithVisitor(traveler, dateKey)).toBe(true);
     expect(useGameStore.getState().crystals.diamond).toBe(traveler.rewardDiamonds);
-    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(0);
+    expect(useCookingStore.getState().cookedInventory["roasted-garlic-skewers"]).toBe(0);
   });
 
   it("consumes Epik fish before Legendaris and lowest-value dish first while recording crystal milestones", () => {
@@ -139,14 +139,14 @@ describe("Valley Mysterious Visitors (Rubah Lentera & Pengelana Musim)", () => {
     useCookingStore.setState((s) => ({
       cookedInventory: {
         ...s.cookedInventory,
-        "starlight-fish-stew": 1,
+        "spicy-fish-stew": 1,
         "roasted-carrot": 1,
       },
     }));
     expect(peekVisitorOfferItemName(traveler)).toBe("Wortel Panggang");
     expect(useVisitorStore.getState().tradeWithVisitor(traveler, dateKey)).toBe(true);
     expect(useCookingStore.getState().cookedInventory["roasted-carrot"]).toBe(0);
-    expect(useCookingStore.getState().cookedInventory["starlight-fish-stew"]).toBe(1);
+    expect(useCookingStore.getState().cookedInventory["spicy-fish-stew"]).toBe(1);
     expect(useMilestoneStore.getState().localCounters.crystal).toBe(
       fox.rewardDiamonds + traveler.rewardDiamonds
     );

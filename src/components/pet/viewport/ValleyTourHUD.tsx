@@ -10,6 +10,7 @@ import {
   RpgFishIcon,
   RpgFloraNpcIcon,
   RpgLanternFoxIcon,
+  RpgMealBowlIcon,
   RpgMoonIcon,
   RpgPickaxeIcon,
   RpgQuestScrollIcon,
@@ -42,6 +43,7 @@ const TOUR_ICONS: Record<
   shop: RpgShopIcon,
   fishing: RpgFishIcon,
   mine: RpgPickaxeIcon,
+  pangsit_portal: RpgMealBowlIcon,
   visitors: RpgLanternFoxIcon,
 };
 

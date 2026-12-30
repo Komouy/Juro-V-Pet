@@ -6,6 +6,7 @@ import {
   JURO_BENCH_POS,
   JURO_CAMPFIRE_POS,
   JURO_NOTICE_BOARD_POS,
+  JURO_PANGSIT_PORTAL_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
   JURO_VISITOR_FOX_POS,
@@ -73,6 +74,25 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
 
   // Kios Bibi Flora (Seed NPC beside Farm)
   { x: JURO_SEED_NPC_POS.x, z: JURO_SEED_NPC_POS.z, radius: 1.75, topY: 3.8 },
+
+  // Portal Toko Pangsit (large wooden gate pillars & side walls at the end of the river)
+  ...[-2.35, 2.35].map((offset) => ({
+    x: Number(
+      (
+        JURO_PANGSIT_PORTAL_POS.x +
+        Math.cos(JURO_PANGSIT_PORTAL_POS.rotationY) * offset
+      ).toFixed(2)
+    ),
+    z: Number(
+      (
+        JURO_PANGSIT_PORTAL_POS.z -
+        Math.sin(JURO_PANGSIT_PORTAL_POS.rotationY) * offset
+      ).toFixed(2)
+    ),
+    radius: 0.72,
+    topY: 6.2,
+  })),
+  { x: JURO_PANGSIT_PORTAL_POS.x, z: JURO_PANGSIT_PORTAL_POS.z, radius: 1.05, topY: 6.2 },
 
   // Tamu Misterius Lembah (Rubah Lentera & Pengelana Musim)
   { x: JURO_VISITOR_FOX_POS.x, z: JURO_VISITOR_FOX_POS.z, radius: 0.55, topY: 2.2, tag: "visitor" },

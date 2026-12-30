@@ -1,5 +1,5 @@
-import { getFishById } from "../../engine/fishing/fishCatalog";
-import { toPositiveInt } from "../../domain/validators/economyValidators";
+import { getDirectFishBuyPrice, getFishById } from "../../engine/fishing/fishCatalog";
+import { canAfford, parseStrictPositiveInt, toPositiveInt } from "../../domain/validators/economyValidators";
 import {
   emitCoinEarned,
   type CaughtFishRecord,
@@ -31,6 +31,34 @@ export const createFishingSlice: GameSliceCreator<FishingSlice> = (set, get) => 
         ...(shouldGrantSkin && !s.unlockedSkins.includes(firstFishingSkinId)
           ? { unlockedSkins: [...s.unlockedSkins, firstFishingSkinId] }
           : {}),
+      };
+    });
+    return true;
+  },
+
+  buyFish: (fishId, quantity = 1) => {
+    const qty = parseStrictPositiveInt(quantity);
+    if (qty === null) return false;
+
+    const fish = getFishById(fishId);
+    const unitPrice = getDirectFishBuyPrice(fishId);
+    if (!fish || unitPrice === null) return false;
+
+    const state = get();
+    const totalCost = unitPrice * qty;
+    if (!canAfford(state.coins, totalCost)) return false;
+
+    set((s) => {
+      const prev = s.caughtFish[fishId];
+      return {
+        coins: s.coins - totalCost,
+        caughtFish: {
+          ...s.caughtFish,
+          [fishId]: {
+            count: (prev?.count ?? 0) + qty,
+            bestWeight: prev?.bestWeight ?? 0,
+          },
+        },
       };
     });
     return true;

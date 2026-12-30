@@ -53,7 +53,7 @@ export function upgradeBibiFloraKiosk(): FloraUpgradeResult {
   recordUnifiedCareAction({
     actionType: "shop",
     fallbackLogType: "interaction",
-    description: `Merenovasi Kios Bibi Flora ke Lv.${evalState.nextTier.level} (${evalState.nextTier.name}).`,
+    description: `Merenovasi Kios Bibi Flora ke Lv.${evalState.nextTier.level} ${evalState.nextTier.name}.`,
     statChanges: { coins: -evalState.nextTier.coinCost },
   });
 

@@ -60,7 +60,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   onNavigateToPoint,
   onActivateLandmarkPin,
   openJournal,
-  pendingQuestsCount,
+  pendingQuestsCount: _pendingQuestsCount,
   partnerPet,
 }) => {
   const navigate = useNavigate();
@@ -150,11 +150,6 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           <span className="rpg-slot-icon inline-flex items-center">
             <RpgQuestScrollIcon size={16} />
           </span>
-          {pendingQuestsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-[4px] bg-[#E86A17] text-white border border-[#3B2314] font-mono-hud text-[10px] font-bold leading-none">
-              {pendingQuestsCount}
-            </span>
-          )}
         </button>
 
         <div className="w-full grid grid-cols-2 gap-1.5">

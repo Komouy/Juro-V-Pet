@@ -11,7 +11,8 @@ export type EpisodicMemoryCategory =
   | "mining"
   | "care"
   | "butterfly"
-  | "social";
+  | "social"
+  | "pangsit";
 
 export interface EpisodicMemoryEntry {
   id: string;

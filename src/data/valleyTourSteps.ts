@@ -6,6 +6,7 @@ import {
   JURO_FISHING_PIER_POS,
   JURO_MINE_POS,
   JURO_NOTICE_BOARD_POS,
+  JURO_PANGSIT_PORTAL_POS,
   JURO_SEED_NPC_POS,
   JURO_SHOP_POS,
   JURO_TRAMPOLINE_POS,
@@ -24,6 +25,7 @@ export type ValleyTourIconName =
   | "shop"
   | "fishing"
   | "mine"
+  | "pangsit_portal"
   | "visitors";
 
 export interface ValleyTourStep {
@@ -129,9 +131,17 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
     cameraOffset: [8.5, 7.5, 8.5],
   },
   {
+    id: "pangsit_portal",
+    title: "Portal Toko Pangsit",
+    hint: "Masuk lewat gapura di ujung sungai untuk meracik, melipat, memasak, dan menyajikan pangsit ke pelanggan.",
+    iconName: "pangsit_portal",
+    targetPos: [JURO_PANGSIT_PORTAL_POS.x, 1.5, JURO_PANGSIT_PORTAL_POS.z],
+    cameraOffset: [-7.5, 6.2, -7.5],
+  },
+  {
     id: "visitors",
     title: "Tamu Misterius Lembah",
-    hint: "Tukar tangkapan atau hidangan dengan Rubah Lentera dan Pengelana untuk Berlian serta tingkatkan keakraban.",
+    hint: "Tukar tangkapan atau hidangan dengan Rubah Lentera dan Pengelana untuk Berlian, serta beli Ramuan di Pengelana Musim.",
     iconName: "visitors",
     targetPos: [JURO_VISITOR_FOX_POS.x, 0.9, JURO_VISITOR_FOX_POS.z],
     cameraOffset: [-6.5, 6.2, -7.2],

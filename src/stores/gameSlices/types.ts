@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { CrystalId } from "../../data/economyCatalog";
 import type { WarungLevel } from "../../data/warungUpgradeCatalog";
+import type { PangsitShopLevel } from "../../data/pangsitUpgradeCatalog";
 import type { MineTile } from "../../engine/mining/mineGenerator";
 import { domainEvents } from "../../core/events/domainEvents";
 
@@ -86,6 +87,7 @@ export interface MiningSlice {
 export interface FishingSlice {
   caughtFish: Record<string, CaughtFishRecord>;
   addCaughtFish: (fishId: string, weightKg: number) => boolean;
+  buyFish: (fishId: string, quantity?: number) => boolean;
   consumeFish: (fishId: string) => boolean;
   sellFish: (fishId: string, amount?: number) => number;
   sellAllFish: () => number;
@@ -94,11 +96,22 @@ export interface FishingSlice {
 export interface InventorySlice {
   foodInventory: Record<string, number>;
   potionInventory: Record<string, number>;
+  pantryInventory: Record<string, number>;
   ownedToys: string[];
   warungLevel: WarungLevel;
   setWarungLevel: (level: number) => void;
+  pangsitLevel: PangsitShopLevel;
+  setPangsitLevel: (level: number) => void;
+  upgradePangsitShop: () => {
+    ok: boolean;
+    reason?: "max" | "coins";
+    newLevel?: PangsitShopLevel;
+    cost?: number;
+  };
   buyFood: (foodId: string, quantity?: number) => boolean;
   consumeFood: (foodId: string) => boolean;
+  buyPantryItem: (pantryId: string, quantity?: number) => boolean;
+  consumePantryItem: (pantryId: string, quantity?: number) => boolean;
   buyPotion: (potionId: string) => boolean;
   consumePotion: (potionId: string) => boolean;
   buyToy: (toyId: string) => boolean;

@@ -37,7 +37,12 @@ describe("Catalog Cross-Reference Integrity", () => {
   it("keeps every recipe ingredient pointing to an existing seed and valid quantity", () => {
     const seedIds = new Set<string>(SEED_CATALOG.map((s) => s.id));
     for (const recipe of RECIPE_CATALOG) {
-      expect(recipe.ingredients.length).toBeGreaterThan(0);
+      const totalIngredientCount =
+        recipe.ingredients.length + (recipe.pantrySteps?.length ?? 0);
+      expect(totalIngredientCount).toBeGreaterThan(0);
+      if (recipe.cookingMethod === "campfire") {
+        expect(recipe.ingredients.length).toBeGreaterThan(0);
+      }
       for (const ing of recipe.ingredients) {
         expect(ing.qty).toBeGreaterThanOrEqual(1);
         if (ing.kind === "crop") {
@@ -183,7 +188,7 @@ describe("Save File Round Trip", () => {
       crystals: { ...DEFAULT_CRYSTALS, diamond: 4, amethyst: 2 },
       caughtFish: { "mas-lembah": { count: 0, bestWeight: 2.4 } },
     });
-    useCookingStore.getState().hydrateCooking({ "strawberry-jam": 3 });
+    useCookingStore.getState().hydrateCooking({ "roasted-garlic-skewers": 3 });
     usePetStore.setState({ lastDaytimeSleepDate: "2026-12-28" });
 
     const json = await persistenceService.exportSaveFile();
@@ -198,7 +203,7 @@ describe("Save File Round Trip", () => {
     expect(useGameStore.getState().crystals.diamond).toBe(4);
     expect(useGameStore.getState().crystals.amethyst).toBe(2);
     expect(useGameStore.getState().caughtFish["mas-lembah"]?.bestWeight).toBe(2.4);
-    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(3);
+    expect(useCookingStore.getState().cookedInventory["roasted-garlic-skewers"]).toBe(3);
     expect(usePetStore.getState().lastDaytimeSleepDate).toBe("2026-12-28");
   });
 

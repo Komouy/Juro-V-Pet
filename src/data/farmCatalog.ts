@@ -1,10 +1,11 @@
 export type SeedId =
-  | "strawberry"
+  | "garlic"
+  | "scallion"
   | "carrot"
-  | "honey-pumpkin"
-  | "melon"
+  | "cabbage"
+  | "ginger"
   | "rainbow-mushroom"
-  | "star-flower";
+  | "chili";
 
 export type CropMutation = "normal" | "dewy" | "moonlit" | "golden";
 
@@ -28,23 +29,23 @@ export const FLORA_KIOSK_TIERS: FloraKioskTier[] = [
     name: "Kios Perintis",
     coinCost: 0,
     requiredValleyPoints: 0,
-    unlockSummary: "Stroberi & Wortel",
-    visualSummary: "Meja kayu perintis dengan kanopi hijau sederhana untuk benih dasar.",
+    unlockSummary: "Bawang Putih, Daun Bawang & Wortel",
+    visualSummary: "Meja kayu perintis dengan kanopi hijau sederhana untuk benih bahan pangsit dasar.",
   },
   {
     level: 2,
     name: "Kios Tunas",
     coinCost: 250,
     requiredValleyPoints: 60,
-    unlockSummary: "Buka Labu",
-    visualSummary: "Kotak tanaman bunga di sisi meja dan sepasang lentera gantung hangat.",
+    unlockSummary: "Buka Sawi Putih",
+    visualSummary: "Kotak tanaman hijau di sisi meja dan sepasang lentera gantung hangat.",
   },
   {
     level: 3,
     name: "Kios Rindang",
     coinCost: 600,
     requiredValleyPoints: 160,
-    unlockSummary: "Buka Melon & Jamur",
+    unlockSummary: "Buka Jahe & Jamur Pelangi",
     visualSummary: "Rak toples benih belakang, lis meja kuningan, dan panji daun kanopi.",
   },
   {
@@ -52,8 +53,8 @@ export const FLORA_KIOSK_TIERS: FloraKioskTier[] = [
     name: "Kios Rumah Kaca",
     coinCost: 1100,
     requiredValleyPoints: 300,
-    unlockSummary: "Buka Bunga Bintang",
-    visualSummary: "Atap kaca kuningan mini, lencana Bunga Bintang berkilau, dan sulur bunga tiang.",
+    unlockSummary: "Buka Cabai Merah",
+    visualSummary: "Atap kaca kuningan mini, lencana rempah berkilau, dan sulur hijau tiang.",
   },
 ];
 
@@ -65,6 +66,8 @@ export interface SeedSpec {
   requiredFloraLevel: FloraKioskLevel;
   seedPrice: number;
   sellPrice: number;
+  /** Ready-to-cook vegetable purchase price at Bibi Flora (strictly > sellPrice to prevent arbitrage). */
+  directBuyPrice: number;
   growDurationMs: number;
   maxStockPerCycle: number;
   /** Probability (0..1) that this seed appears during a 5-minute NPC restock cycle. */
@@ -77,7 +80,7 @@ export interface SeedSpec {
   stemColor: string;
   cropColor: string;
   accentColor: string;
-  shape: "berry" | "root" | "pumpkin" | "melon" | "mushroom" | "flower";
+  shape: "garlic" | "scallion" | "root" | "cabbage" | "ginger" | "mushroom" | "chili";
 }
 
 export interface MutationSpec {
@@ -126,23 +129,44 @@ export const MUTATION_CATALOG: Record<CropMutation, MutationSpec> = {
 
 export const SEED_CATALOG: SeedSpec[] = [
   {
-    id: "strawberry",
-    name: "Benih Stroberi",
-    cropName: "Stroberi Lembah",
+    id: "garlic",
+    name: "Benih Bawang Putih",
+    cropName: "Bawang Putih",
     rarity: "Umum",
     requiredFloraLevel: 1,
     seedPrice: 12,
     sellPrice: 28,
+    directBuyPrice: 32,
+    growDurationMs: 25_000, // 25 detik
+    maxStockPerCycle: 6,
+    restockChance: 1.0,
+    hungerRestore: 8,
+    happinessRestore: 4,
+    xpReward: 6,
+    stemColor: "#22c55e",
+    cropColor: "#f5efe6",
+    accentColor: "#d6c7b2",
+    shape: "garlic",
+  },
+  {
+    id: "scallion",
+    name: "Benih Daun Bawang",
+    cropName: "Daun Bawang",
+    rarity: "Umum",
+    requiredFloraLevel: 1,
+    seedPrice: 14,
+    sellPrice: 32,
+    directBuyPrice: 36,
     growDurationMs: 30_000, // 30 detik
     maxStockPerCycle: 6,
     restockChance: 1.0,
     hungerRestore: 8,
     happinessRestore: 5,
-    xpReward: 6,
-    stemColor: "#22c55e",
-    cropColor: "#ef4444",
-    accentColor: "#fef08a",
-    shape: "berry",
+    xpReward: 7,
+    stemColor: "#15803d",
+    cropColor: "#22c55e",
+    accentColor: "#f8fafc",
+    shape: "scallion",
   },
   {
     id: "carrot",
@@ -152,6 +176,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     requiredFloraLevel: 1,
     seedPrice: 18,
     sellPrice: 40,
+    directBuyPrice: 46,
     growDurationMs: 45_000, // 45 detik
     maxStockPerCycle: 5,
     restockChance: 1.0,
@@ -164,42 +189,44 @@ export const SEED_CATALOG: SeedSpec[] = [
     shape: "root",
   },
   {
-    id: "honey-pumpkin",
-    name: "Benih Labu",
-    cropName: "Labu",
+    id: "cabbage",
+    name: "Benih Sawi Putih",
+    cropName: "Sawi Putih",
     rarity: "Langka",
     requiredFloraLevel: 2,
-    seedPrice: 35,
-    sellPrice: 80,
-    growDurationMs: 90_000, // 1.5 menit
-    maxStockPerCycle: 3,
-    restockChance: 0.72,
-    hungerRestore: 24,
+    seedPrice: 34,
+    sellPrice: 78,
+    directBuyPrice: 86,
+    growDurationMs: 85_000, // 1m 25d
+    maxStockPerCycle: 4,
+    restockChance: 0.78,
+    hungerRestore: 22,
     happinessRestore: 14,
-    xpReward: 22,
-    stemColor: "#15803d",
-    cropColor: "#f59e0b",
-    accentColor: "#fde68a",
-    shape: "pumpkin",
+    xpReward: 20,
+    stemColor: "#4ade80",
+    cropColor: "#86efac",
+    accentColor: "#fefce8",
+    shape: "cabbage",
   },
   {
-    id: "melon",
-    name: "Benih Melon",
-    cropName: "Melon Kristal",
+    id: "ginger",
+    name: "Benih Jahe",
+    cropName: "Jahe Hangat",
     rarity: "Langka",
     requiredFloraLevel: 3,
-    seedPrice: 50,
-    sellPrice: 115,
-    growDurationMs: 120_000, // 2 menit
+    seedPrice: 48,
+    sellPrice: 112,
+    directBuyPrice: 124,
+    growDurationMs: 115_000, // 1m 55d
     maxStockPerCycle: 3,
-    restockChance: 0.65,
-    hungerRestore: 28,
+    restockChance: 0.68,
+    hungerRestore: 26,
     happinessRestore: 18,
     xpReward: 28,
-    stemColor: "#166534",
-    cropColor: "#34d399",
-    accentColor: "#065f46",
-    shape: "melon",
+    stemColor: "#16a34a",
+    cropColor: "#d99b52",
+    accentColor: "#f5deb3",
+    shape: "ginger",
   },
   {
     id: "rainbow-mushroom",
@@ -209,9 +236,10 @@ export const SEED_CATALOG: SeedSpec[] = [
     requiredFloraLevel: 3,
     seedPrice: 85,
     sellPrice: 200,
-    growDurationMs: 210_000, // 3.5 menit
+    directBuyPrice: 220,
+    growDurationMs: 210_000, // 3m 30d
     maxStockPerCycle: 2,
-    restockChance: 0.42,
+    restockChance: 0.45,
     hungerRestore: 32,
     happinessRestore: 26,
     xpReward: 40,
@@ -221,23 +249,24 @@ export const SEED_CATALOG: SeedSpec[] = [
     shape: "mushroom",
   },
   {
-    id: "star-flower",
-    name: "Benih Bunga Bintang",
-    cropName: "Bunga Bintang",
+    id: "chili",
+    name: "Benih Cabai Merah",
+    cropName: "Cabai Merah",
     rarity: "Epik",
     requiredFloraLevel: 4,
-    seedPrice: 120,
-    sellPrice: 290,
-    growDurationMs: 300_000, // 5 menit
-    maxStockPerCycle: 1,
-    restockChance: 0.35,
-    hungerRestore: 35,
-    happinessRestore: 34,
-    xpReward: 55,
-    stemColor: "#22c55e",
-    cropColor: "#facc15",
-    accentColor: "#fffbeb",
-    shape: "flower",
+    seedPrice: 115,
+    sellPrice: 280,
+    directBuyPrice: 300,
+    growDurationMs: 270_000, // 4m 30d
+    maxStockPerCycle: 2,
+    restockChance: 0.38,
+    hungerRestore: 34,
+    happinessRestore: 32,
+    xpReward: 52,
+    stemColor: "#15803d",
+    cropColor: "#dc2626",
+    accentColor: "#fca5a5",
+    shape: "chili",
   },
 ];
 
@@ -248,6 +277,10 @@ export const NPC_RESTOCK_INTERVAL_MS = 300_000; // 5 menit
 
 export function getSeedById(id: string): SeedSpec | null {
   return SEED_CATALOG.find((s) => s.id === id) ?? null;
+}
+
+export function getDirectCropBuyPrice(seed: SeedSpec): number {
+  return seed.directBuyPrice;
 }
 
 export function formatGrowDuration(ms: number): string {

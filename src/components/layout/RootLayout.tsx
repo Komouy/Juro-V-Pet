@@ -17,11 +17,13 @@ import { soundEffects } from "../../engine/audio/soundEffects";
 import { isBedtimeHour } from "../../utils/timeOfDay";
 
 const OVERLAY_ROUTES = new Set(["/shop", "/mine", "/collection", "/evolution", "/settings", "/topup"]);
+const STANDALONE_SCENE_ROUTES = new Set(["/pangsit"]);
 
 export const RootLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const isOverlayOpen = OVERLAY_ROUTES.has(location.pathname);
+  const isStandaloneScene = STANDALONE_SCENE_ROUTES.has(location.pathname);
   const isHubModalOpen = useCaregiverStore((s) => s.isHubModalOpen);
   const closeHubModal = useCaregiverStore((s) => s.closeHubModal);
   const isJournalOpen = useJournalStore((s) => s.isJournalOpen);
@@ -30,7 +32,9 @@ export const RootLayout: React.FC = () => {
 
   // Seamless BGM switching per view & day/night phase
   useEffect(() => {
-    if (!isOverlayOpen) {
+    if (isStandaloneScene) {
+      soundEffects.setBgmTrack("shop");
+    } else if (!isOverlayOpen) {
       const isNight = isNightWeather(weather) || isBedtimeHour(new Date());
       soundEffects.setBgmTrack(isNight ? "lullaby" : "meadow");
     } else if (location.pathname === "/shop") {
@@ -40,7 +44,7 @@ export const RootLayout: React.FC = () => {
     } else {
       soundEffects.setBgmTrack("cozy");
     }
-  }, [isOverlayOpen, location.pathname, weather]);
+  }, [isOverlayOpen, isStandaloneScene, location.pathname, weather]);
 
   // Close active overlay back to Home when pressing Escape (unless Caregiver/Journal modal is open)
   useEffect(() => {
@@ -70,8 +74,15 @@ export const RootLayout: React.FC = () => {
       )}
 
       <div className="relative flex-1 min-h-0 w-full flex flex-col">
-        {/* Persistent Live 3D Juro Viewport (pauses WebGL loop while overlay or modal covers screen) */}
-        <HomePage isPaused={isOverlayOpen || isHubModalOpen || isJournalOpen} />
+        {isStandaloneScene ? (
+          /* Standalone full-screen 3D scene (unmounts HomePage so strictly 1 WebGL context runs) */
+          <div key={location.pathname} className="relative flex-1 min-h-0 w-full flex flex-col">
+            <Outlet />
+          </div>
+        ) : (
+          /* Persistent Live 3D Juro Viewport (pauses WebGL loop while overlay or modal covers screen) */
+          <HomePage isPaused={isOverlayOpen || isHubModalOpen || isJournalOpen} />
+        )}
 
         {/* Handheld Expansion Screen Overlay for Warung, Tambang, Evolusi & Pengaturan */}
         {isOverlayOpen && (

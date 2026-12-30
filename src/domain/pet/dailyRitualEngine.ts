@@ -6,9 +6,15 @@ import {
 } from "../../data/dailyRitualCatalog";
 import { getLocalDateKey } from "./circadianSchedule";
 import { hashDateSeed } from "../social/npcDailyEngine";
+import { PANGSIT_CUSTOMER_CATALOG } from "../../data/pangsitCustomerCatalog";
 
 export type SocialNpcId = "flora" | "koko";
 export type AffinityVisitorId = "lantern-fox" | "season-traveler";
+
+export interface PangsitCustomerAffinityStat {
+  servedCount: number;
+  perfectCount: number;
+}
 
 export interface DailyRitualPersistedState {
   dateKey: string;
@@ -19,6 +25,7 @@ export interface DailyRitualPersistedState {
   lastFullRitualDate: string | null;
   completedNpcRequests: string[];
   visitorAffinity: Record<AffinityVisitorId, number>;
+  pangsitCustomerStats: Record<string, PangsitCustomerAffinityStat>;
 }
 
 const VALID_STEPS = new Set<RitualStepId>(["meal", "fresh", "bond"]);
@@ -39,6 +46,7 @@ export function createEmptyDailyRitualState(
       "lantern-fox": 0,
       "season-traveler": 0,
     },
+    pangsitCustomerStats: {},
   };
 }
 
@@ -139,6 +147,22 @@ export function sanitizeSocialRitualState(
   const safeAff = (val: unknown) =>
     typeof val === "number" && Number.isFinite(val) ? Math.max(0, Math.floor(val)) : 0;
 
+  const validCustomerIds = new Set<string>(PANGSIT_CUSTOMER_CATALOG.map((c) => c.id));
+  const rawPangsitStats =
+    src.pangsitCustomerStats && typeof src.pangsitCustomerStats === "object"
+      ? (src.pangsitCustomerStats as Record<string, unknown>)
+      : {};
+  const pangsitCustomerStats: Record<string, PangsitCustomerAffinityStat> = {};
+  for (const [custId, entry] of Object.entries(rawPangsitStats)) {
+    if (!validCustomerIds.has(custId) || !entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const servedCount = safeAff(obj.servedCount);
+    const perfectCount = Math.min(servedCount, safeAff(obj.perfectCount));
+    if (servedCount > 0) {
+      pangsitCustomerStats[custId] = { servedCount, perfectCount };
+    }
+  }
+
   return {
     dateKey,
     completedSteps,
@@ -151,6 +175,7 @@ export function sanitizeSocialRitualState(
       "lantern-fox": safeAff(rawAffinity["lantern-fox"]),
       "season-traveler": safeAff(rawAffinity["season-traveler"]),
     },
+    pangsitCustomerStats,
   };
 }
 
@@ -210,6 +235,25 @@ export function mergeSocialRitualStates(
     ),
   };
 
+  const nextPangsitStats: Record<string, PangsitCustomerAffinityStat> = {};
+  const allCustIds = new Set<string>([
+    ...Object.keys(local.pangsitCustomerStats ?? {}),
+    ...Object.keys(remote.pangsitCustomerStats ?? {}),
+  ]);
+  let pangsitStatsChanged = false;
+  for (const custId of allCustIds) {
+    const loc = local.pangsitCustomerStats?.[custId] ?? { servedCount: 0, perfectCount: 0 };
+    const rem = remote.pangsitCustomerStats?.[custId] ?? { servedCount: 0, perfectCount: 0 };
+    const servedCount = Math.max(loc.servedCount, rem.servedCount);
+    const perfectCount = Math.min(servedCount, Math.max(loc.perfectCount, rem.perfectCount));
+    if (servedCount > 0) {
+      nextPangsitStats[custId] = { servedCount, perfectCount };
+    }
+    if (servedCount !== loc.servedCount || perfectCount !== loc.perfectCount) {
+      pangsitStatsChanged = true;
+    }
+  }
+
   const merged: DailyRitualPersistedState = {
     dateKey: nextDateKey,
     completedSteps: nextCompletedSteps,
@@ -219,6 +263,7 @@ export function mergeSocialRitualStates(
     lastFullRitualDate: nextLastFullDate,
     completedNpcRequests: nextNpcRequests,
     visitorAffinity: nextAffinity,
+    pangsitCustomerStats: nextPangsitStats,
   };
 
   const changed =
@@ -230,7 +275,8 @@ export function mergeSocialRitualStates(
     merged.lastFullRitualDate !== local.lastFullRitualDate ||
     merged.completedNpcRequests.length !== local.completedNpcRequests.length ||
     merged.visitorAffinity["lantern-fox"] !== local.visitorAffinity["lantern-fox"] ||
-    merged.visitorAffinity["season-traveler"] !== local.visitorAffinity["season-traveler"];
+    merged.visitorAffinity["season-traveler"] !== local.visitorAffinity["season-traveler"] ||
+    pangsitStatsChanged;
 
   return { state: merged, changed };
 }

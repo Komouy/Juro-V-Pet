@@ -185,7 +185,15 @@ export function sanitizePersonalityRecord(raw: unknown): PersonalitySaveRecord {
     source.state && typeof source.state === "object"
       ? (source.state as Record<string, unknown>)
       : source;
-  const validCategories = new Set(["farm", "fishing", "mining", "care", "butterfly", "social"]);
+  const validCategories = new Set([
+    "farm",
+    "fishing",
+    "mining",
+    "care",
+    "butterfly",
+    "social",
+    "pangsit",
+  ]);
   const episodicMemory: EpisodicMemoryEntry[] = Array.isArray(inner.episodicMemory)
     ? inner.episodicMemory
         .filter((e): e is Record<string, unknown> =>

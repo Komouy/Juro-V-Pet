@@ -53,17 +53,15 @@ describe("Progressive Catalogs, Minimal Help Popover, Streak Removal & Juro Shad
   it("gates higher-tier Warung items by warungLevel and unlocks them after upgrading", () => {
     // At Warung Lv.1, higher-tier items are blocked
     expect(useGameStore.getState().buyFood("melon-cubes", 1)).toBe(false);
-    expect(useGameStore.getState().buyPotion("potion-affection")).toBe(false);
     expect(useGameStore.getState().buyToy("music-box")).toBe(false);
     expect(useGameStore.getState().unlockHat("hat-chef")).toBe(false);
 
-    // Starter items remain purchasable at Lv.1
+    // Starter items and base pangsit ingredients remain purchasable at Lv.1
     expect(useGameStore.getState().buyFood("biscuit", 1)).toBe(true);
-    expect(useGameStore.getState().buyPotion("potion-sleep")).toBe(true);
+    expect(useGameStore.getState().buyPantryItem("chicken", 1)).toBe(true);
 
     // Upgrading Warung unlocks corresponding tiers
     useGameStore.setState({ warungLevel: 3 });
-    expect(useGameStore.getState().buyPotion("potion-affection")).toBe(true);
     expect(useGameStore.getState().buyToy("music-box")).toBe(true);
     expect(useGameStore.getState().unlockHat("hat-chef")).toBe(true);
     expect(useGameStore.getState().buyFood("melon-cubes", 1)).toBe(false);
@@ -75,8 +73,8 @@ describe("Progressive Catalogs, Minimal Help Popover, Streak Removal & Juro Shad
   it("gates Bibi Flora seeds by floraLevel and supports renovating her kiosk with coins and valley points", () => {
     const now = 5_000_000;
     expect(useFarmStore.getState().floraLevel).toBe(1);
-    expect(useFarmStore.getState().buySeed("star-flower", 1, now)).toBe(false);
-    expect(useFarmStore.getState().buySeed("strawberry", 1, now)).toBe(true);
+    expect(useFarmStore.getState().buySeed("chili", 1, now)).toBe(false);
+    expect(useFarmStore.getState().buySeed("garlic", 1, now)).toBe(true);
 
     // Needs valley points first
     useValleyOrderStore.setState({ valleyPoints: 20 });
@@ -102,6 +100,9 @@ describe("Progressive Catalogs, Minimal Help Popover, Streak Removal & Juro Shad
     );
     expect(screen.queryByText(/LV\.1\s*·\s*WARUNG PERINTIS/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Catatan Pak Koko" })).toBeTruthy();
+    // Tab Ramuan di Warung telah diganti menjadi tab Bahan (bahan pangsit)
+    expect(screen.queryByRole("button", { name: /Ramuan/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /Bahan/i })).toBeTruthy();
     unmountShop();
 
     const { unmount: unmountCook } = render(<CampfireCookingModal isOpen={true} onClose={vi.fn()} />);

@@ -33,18 +33,18 @@ describe("Farm 3D Domain, Store & World Invariants", () => {
   });
 
   it("computes real-time timestamp growth stages with watering speed bonus", () => {
-    const strawberry = getSeedById("strawberry")!;
+    const scallion = getSeedById("scallion")!;
     const start = 1_000_000;
-    const plot = { ...createEmptyPlot(0), seedId: strawberry.id, plantedAt: start, watered: false };
+    const plot = { ...createEmptyPlot(0), seedId: scallion.id, plantedAt: start, watered: false };
 
-    expect(computePlotStage(plot, strawberry, start + 5_000)).toBe("sprout");
-    expect(computePlotStage(plot, strawberry, start + 16_000)).toBe("growing");
-    expect(computePlotStage(plot, strawberry, start + 30_000)).toBe("ready");
+    expect(computePlotStage(plot, scallion, start + 5_000)).toBe("sprout");
+    expect(computePlotStage(plot, scallion, start + 16_000)).toBe("growing");
+    expect(computePlotStage(plot, scallion, start + 30_000)).toBe("ready");
 
     // Watered accelerates growth by 25% (30s / 1.25 = 24s)
     const wateredPlot = { ...plot, watered: true };
-    expect(computeGrowthProgress(wateredPlot, strawberry, start + 24_000)).toBe(1);
-    expect(computePlotStage(wateredPlot, strawberry, start + 24_000)).toBe("ready");
+    expect(computeGrowthProgress(wateredPlot, scallion, start + 24_000)).toBe(1);
+    expect(computePlotStage(wateredPlot, scallion, start + 24_000)).toBe("ready");
   });
 
   it("applies mutation multipliers and weather rolls deterministically", () => {
@@ -63,7 +63,7 @@ describe("Farm 3D Domain, Store & World Invariants", () => {
     const stockA = generateNpcSeedStock(w1);
     const stockB = generateNpcSeedStock(w1);
     expect(stockA).toEqual(stockB);
-    expect(stockA.strawberry).toBeGreaterThan(0);
+    expect(stockA.garlic).toBeGreaterThan(0);
     expect(stockA.carrot).toBeGreaterThan(0);
   });
 
@@ -71,11 +71,11 @@ describe("Farm 3D Domain, Store & World Invariants", () => {
     const now = 5_000_000;
     const farm = useFarmStore.getState();
 
-    expect(farm.buySeed("strawberry", 1, now)).toBe(true);
-    expect(useFarmStore.getState().seedInventory.strawberry).toBe(1);
+    expect(farm.buySeed("garlic", 1, now)).toBe(true);
+    expect(useFarmStore.getState().seedInventory.garlic).toBe(1);
 
-    expect(useFarmStore.getState().plantSeed(0, "strawberry", { nowMs: now })).toBe(true);
-    expect(useFarmStore.getState().seedInventory.strawberry).toBe(0);
+    expect(useFarmStore.getState().plantSeed(0, "garlic", { nowMs: now })).toBe(true);
+    expect(useFarmStore.getState().seedInventory.garlic).toBe(0);
 
     expect(useFarmStore.getState().waterPlot(0)).toBe(true);
     expect(useFarmStore.getState().harvestPlot(0, now + 5_000)).toBeNull();
@@ -94,20 +94,20 @@ describe("Farm 3D Domain, Store & World Invariants", () => {
     const farm = useFarmStore.getState();
 
     // Invalid quantities rejected
-    expect(farm.buySeed("strawberry", 0, now)).toBe(false);
-    expect(farm.buySeed("strawberry", -2, now)).toBe(false);
+    expect(farm.buySeed("garlic", 0, now)).toBe(false);
+    expect(farm.buySeed("garlic", -2, now)).toBe(false);
 
     // Insufficient coins rejected
     useGameStore.setState({ coins: 5 });
-    expect(useFarmStore.getState().buySeed("strawberry", 1, now)).toBe(false);
+    expect(useFarmStore.getState().buySeed("garlic", 1, now)).toBe(false);
 
     // Locked plot rejected (plot index >= INITIAL_UNLOCKED_PLOTS)
     useGameStore.setState({ coins: 300 });
-    expect(useFarmStore.getState().buySeed("strawberry", 1, now)).toBe(true);
-    expect(useFarmStore.getState().plantSeed(INITIAL_UNLOCKED_PLOTS, "strawberry", { nowMs: now })).toBe(false);
+    expect(useFarmStore.getState().buySeed("garlic", 1, now)).toBe(true);
+    expect(useFarmStore.getState().plantSeed(INITIAL_UNLOCKED_PLOTS, "garlic", { nowMs: now })).toBe(false);
 
     // Rain auto-waters planted crops & feeding restores hunger + XP
-    expect(useFarmStore.getState().plantSeed(1, "strawberry", { nowMs: now })).toBe(true);
+    expect(useFarmStore.getState().plantSeed(1, "garlic", { nowMs: now })).toBe(true);
     useFarmStore.getState().waterAllPlotsForRain();
     expect(useFarmStore.getState().plots[1].watered).toBe(true);
 

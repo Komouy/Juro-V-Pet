@@ -121,9 +121,18 @@ function getSaveProgressScore(pet: unknown, game: unknown): number {
   const coins = typeof g.coins === "number" && Number.isFinite(g.coins) ? g.coins : 50;
   const warung =
     typeof g.warungLevel === "number" && Number.isFinite(g.warungLevel) ? g.warungLevel : 1;
+  const pangsit =
+    typeof g.pangsitLevel === "number" && Number.isFinite(g.pangsitLevel) ? g.pangsitLevel : 1;
   const floor =
     typeof g.deepestFloor === "number" && Number.isFinite(g.deepestFloor) ? g.deepestFloor : 1;
-  return level * 10000 + xp + coins + (warung - 1) * 500 + (floor - 1) * 200;
+  return (
+    level * 10000 +
+    xp +
+    coins +
+    (warung - 1) * 500 +
+    (pangsit - 1) * 500 +
+    (floor - 1) * 200
+  );
 }
 
 function isLikelyDefaultSave(pet: unknown, game: unknown): boolean {
@@ -133,7 +142,8 @@ function isLikelyDefaultSave(pet: unknown, game: unknown): boolean {
   const xp = typeof p.xp === "number" ? p.xp : 0;
   const coins = typeof g.coins === "number" ? g.coins : 50;
   const warung = typeof g.warungLevel === "number" ? g.warungLevel : 1;
-  return level === 1 && xp <= 35 && coins === 50 && warung === 1;
+  const pangsit = typeof g.pangsitLevel === "number" ? g.pangsitLevel : 1;
+  return level === 1 && xp <= 35 && coins === 50 && warung === 1 && pangsit === 1;
 }
 
 async function refreshProfileAndWallet(userId: string): Promise<void> {

@@ -130,6 +130,36 @@ export function getFishById(fishId: string): FishSpecies | undefined {
   return FISH_CATALOG.find((f) => f.id === fishId);
 }
 
+/**
+ * Non-Epic, non-Legendary river fish sold directly by Rubah Lentera for pangsit cooking.
+ * Priced strictly above sellPrice to prevent raw buy-and-resell arbitrage while keeping
+ * Epik & Legendaris fish exclusive to fishing (protecting Rubah Lentera's Diamond barter).
+ */
+export const RUBAH_SHOP_FISH_IDS = [
+  "mas-lembah",
+  "nila-kristal",
+  "lele-jeram",
+] as const;
+
+export type RubahShopFishId = (typeof RUBAH_SHOP_FISH_IDS)[number];
+
+const RUBAH_DIRECT_FISH_PRICES: Record<RubahShopFishId, number> = {
+  "mas-lembah": 28,
+  "nila-kristal": 36,
+  "lele-jeram": 52,
+};
+
+export function getDirectFishBuyPrice(fishOrId: FishSpecies | string): number | null {
+  const id = typeof fishOrId === "string" ? fishOrId : fishOrId.id;
+  return (RUBAH_DIRECT_FISH_PRICES as Record<string, number | undefined>)[id] ?? null;
+}
+
+export function getRubahShopFish(): FishSpecies[] {
+  return RUBAH_SHOP_FISH_IDS.map((id) => getFishById(id)).filter(
+    (fish): fish is FishSpecies => Boolean(fish)
+  );
+}
+
 export function rollRandomFish(rng: () => number = Math.random): FishSpecies {
   const totalWeight = FISH_CATALOG.reduce((sum, f) => sum + f.spawnWeight, 0);
   let roll = Math.max(0, Math.min(0.999999, rng())) * totalWeight;

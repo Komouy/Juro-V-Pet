@@ -47,10 +47,8 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
       </span>
       {priceText && (
         <span
-          className={`font-mono-hud text-[11px] font-bold px-1.5 py-0.5 rounded-[4px] leading-none whitespace-nowrap ${
-            disabled
-              ? "bg-[#3B2314]/12 text-[#5C4028]"
-              : "bg-black/20 text-white"
+          className={`font-mono-hud text-[11px] font-bold leading-none whitespace-nowrap ${
+            disabled ? "text-[#5C4028]" : "text-white"
           }`}
         >
           {priceText}

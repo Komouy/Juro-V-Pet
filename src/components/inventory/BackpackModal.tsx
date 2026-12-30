@@ -19,10 +19,13 @@ import {
 import {
   CRYSTAL_CATALOG,
   HAT_CATALOG,
-  SKIN_CATALOG,
+  POTION_CATALOG,
   SHOP_FOODS,
+  SHOP_PANTRY_ITEMS,
   SHOP_TOYS,
+  SKIN_CATALOG,
   type CrystalId,
+  type StatPotionItem,
 } from "../../data/economyCatalog";
 import { FISH_CATALOG, type FishSpecies } from "../../engine/fishing/fishCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
@@ -30,9 +33,11 @@ import { useGameStore } from "../../stores/gameStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { useFarmStore } from "../../stores/farmStore";
 import { useCookingStore } from "../../stores/cookingStore";
+import { useMilestoneStore } from "../../stores/milestoneStore";
 import { isPetFull, usePetStore } from "../../stores/petStore";
 import { RECIPE_CATALOG, type RecipeId } from "../../data/recipeCatalog";
 import { DishIllustration } from "../cooking/DishIllustration";
+import { PotionIllustration } from "../shop/PotionIllustration";
 import { CropIllustration } from "../farm/CropIllustration";
 import { MUTATION_CATALOG, SEED_CATALOG, getSeedById } from "../../data/farmCatalog";
 import { calculateCropSellPrice } from "../../domain/farm/farmRules";
@@ -90,12 +95,15 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     unlockedHats,
     activeHat,
     foodInventory,
+    potionInventory,
+    pantryInventory,
     ownedToys,
     caughtFish,
     crystals,
     warungLevel,
     equipSkin,
     equipHat,
+    consumePotion,
     sellFish,
     sellAllFish,
     sellCrystal,
@@ -109,12 +117,15 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
       unlockedHats: s.unlockedHats,
       activeHat: s.activeHat,
       foodInventory: s.foodInventory,
+      potionInventory: s.potionInventory,
+      pantryInventory: s.pantryInventory,
       ownedToys: s.ownedToys,
       caughtFish: s.caughtFish,
       crystals: s.crystals,
       warungLevel: s.warungLevel,
       equipSkin: s.equipSkin,
       equipHat: s.equipHat,
+      consumePotion: s.consumePotion,
       sellFish: s.sellFish,
       sellAllFish: s.sellAllFish,
       sellCrystal: s.sellCrystal,
@@ -146,6 +157,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
   const ownedFoodList = useMemo(
     () => SHOP_FOODS.filter((f) => (foodInventory[f.id] ?? 0) > 0),
     [foodInventory]
+  );
+  const ownedPotionList = useMemo(
+    () => POTION_CATALOG.filter((p) => (potionInventory?.[p.id] ?? 0) > 0),
+    [potionInventory]
+  );
+  const ownedPantryList = useMemo(
+    () => SHOP_PANTRY_ITEMS.filter((p) => (pantryInventory?.[p.id] ?? 0) > 0),
+    [pantryInventory]
   );
   const ownedToyList = useMemo(
     () => SHOP_TOYS.filter((t) => ownedToys.includes(t.id)),
@@ -213,7 +232,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     if (activeTab === "food") {
       return [
         ...ownedDishList.map((d) => `dish::${d.id}`),
+        ...ownedPotionList.map((p) => `potion::${p.id}`),
         ...ownedFoodList.map((f) => f.id),
+        ...ownedPantryList.map((p) => `pantry::${p.id}`),
       ];
     }
     if (activeTab === "toys") return ownedToyList.map((x) => x.id);
@@ -226,7 +247,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     ownedSkinList,
     ownedHatList,
     ownedDishList,
+    ownedPotionList,
     ownedFoodList,
+    ownedPantryList,
     ownedToyList,
     ownedFishList,
     ownedCrystalList,
@@ -255,6 +278,23 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     if (cg.activeRoomCode) {
       cg.syncCurrentState();
     }
+  };
+
+  const handleUsePotionFromBag = (potion: StatPotionItem) => {
+    if (!consumePotion(potion.id)) {
+      soundEffects.playError();
+      return;
+    }
+    const { energy = 0, hunger = 0, affection = 0, happiness = 0 } = potion.effects;
+    usePetStore.setState((s) => ({
+      energy: energy > 0 ? Math.min(100, s.energy + energy) : s.energy,
+      hunger: hunger > 0 ? Math.min(100, s.hunger + hunger) : s.hunger,
+      affection: affection > 0 ? Math.min(100, s.affection + affection) : s.affection,
+      happiness: happiness > 0 ? Math.min(100, s.happiness + happiness) : s.happiness,
+    }));
+    useMilestoneStore.getState().recordActivity("care", 1);
+    syncIfPaired("interaction", `Memberikan ${potion.name} kepada Juro.`);
+    soundEffects.playLevelUp();
   };
 
   const handleEquipSkin = (skinId: string, name: string) => {
@@ -360,7 +400,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         label: "Makan",
         count:
           ownedFoodList.reduce((s, f) => s + (foodInventory[f.id] ?? 0), 0) +
-          ownedDishList.reduce((s, d) => s + (cookedInventory[d.id] ?? 0), 0),
+          ownedDishList.reduce((s, d) => s + (cookedInventory[d.id] ?? 0), 0) +
+          ownedPotionList.reduce((s, p) => s + (potionInventory?.[p.id] ?? 0), 0) +
+          ownedPantryList.reduce((s, p) => s + (pantryInventory?.[p.id] ?? 0), 0),
         icon: <RpgFoodIcon size={17} />,
       },
       { id: "toys", label: "Main", count: ownedToyList.length, icon: <RpgToyIcon size={17} /> },
@@ -391,7 +433,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         ? ownedSkinList.length
         : ownedHatList.length
       : activeTab === "food"
-        ? ownedDishList.length + ownedFoodList.length
+        ? ownedDishList.length + ownedPotionList.length + ownedFoodList.length + ownedPantryList.length
         : activeTab === "toys"
           ? ownedToyList.length
           : activeTab === "fish"
@@ -414,6 +456,14 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
     if (activeTab === "food") {
       if (id.startsWith("dish::")) {
         return <DishIllustration id={id.slice(6) as RecipeId} size={38} />;
+      }
+      if (id.startsWith("potion::")) {
+        const potion = ownedPotionList.find((p) => `potion::${p.id}` === id);
+        return potion ? <PotionIllustration potion={potion} size={36} /> : null;
+      }
+      if (id.startsWith("pantry::")) {
+        const pantry = ownedPantryList.find((p) => `pantry::${p.id}` === id);
+        return pantry ? <ItemIllustration id={pantry.illustrationId} size={38} /> : null;
       }
       return <ItemIllustration id={id} size={40} />;
     }
@@ -587,6 +637,68 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                 <span>{dish.sellPrice}</span>
               </button>
             </div>
+          </div>
+        );
+      }
+
+      if (selectedId.startsWith("potion::")) {
+        const potion = ownedPotionList.find((p) => `potion::${p.id}` === selectedId);
+        if (!potion) return null;
+        return (
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+                <PotionIllustration potion={potion} size={32} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                  {potion.name}
+                </div>
+                <div className="font-mono-hud text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                  {potion.shortEffect}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleUsePotionFromBag(potion)}
+              className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            >
+              Pakai
+            </button>
+          </div>
+        );
+      }
+
+      if (selectedId.startsWith("pantry::")) {
+        const pantry = ownedPantryList.find((p) => `pantry::${p.id}` === selectedId);
+        if (!pantry) return null;
+        return (
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+                <ItemIllustration id={pantry.illustrationId} size={34} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
+                  {pantry.name}
+                </div>
+                <div className="font-sans text-[11px] font-semibold text-[#6B4423] dark:text-neutral-400 truncate">
+                  Bahan dasar Toko Pangsit
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                onClose();
+                navigate("/pangsit");
+              }}
+              className="rpg-slot shrink-0 px-3 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            >
+              Toko Pangsit
+            </button>
           </div>
         );
       }
@@ -876,7 +988,17 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
             qty: cookedInventory[d.id] ?? 0,
             name: d.name,
           })),
+          ...ownedPotionList.map((p) => ({
+            id: `potion::${p.id}`,
+            qty: potionInventory?.[p.id] ?? 0,
+            name: p.name,
+          })),
           ...ownedFoodList.map((f) => ({ id: f.id, qty: foodInventory[f.id] ?? 0, name: f.name })),
+          ...ownedPantryList.map((p) => ({
+            id: `pantry::${p.id}`,
+            qty: pantryInventory?.[p.id] ?? 0,
+            name: p.name,
+          })),
         ]
         : activeTab === "toys"
           ? ownedToyList.map((t) => ({ id: t.id, name: t.name }))

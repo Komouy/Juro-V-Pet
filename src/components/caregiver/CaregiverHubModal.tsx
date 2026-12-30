@@ -299,7 +299,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               Profil &amp; Pairing
             </h2>
             <p className="font-mono-hud text-[11px] text-neutral-600 dark:text-neutral-400 truncate">
-              {isPaired ? `Kamar 2P (${activeRoomCode})` : "Perawatan mandiri"}
+              {isPaired ? `Kamar 2P ${activeRoomCode}` : "Perawatan mandiri"}
             </p>
           </div>
         </div>

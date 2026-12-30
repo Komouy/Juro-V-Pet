@@ -305,4 +305,25 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
     expect(useSocialRitualStore.getState().getVisitorAffinityCount("lantern-fox")).toBe(4);
     expect(useSocialRitualStore.getState().hasCompletedNpcRequest("flora", today)).toBe(true);
   });
+
+  it("exclusively sells stat potions via Pengelana Musim while keeping Rubah Lentera focused on barter", () => {
+    useGameStore.setState({ coins: 400, potionInventory: { "potion-sleep": 0, "potion-hunger": 0, "potion-affection": 0 } });
+    const fox = VISITOR_CATALOG.find((v) => v.id === "lantern-fox")!;
+    const traveler = VISITOR_CATALOG.find((v) => v.id === "season-traveler")!;
+
+    const { unmount: unmountFox } = render(<VisitorTradeModal visitor={fox} onClose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Ramuan/i })).toBeNull();
+    unmountFox();
+
+    render(<VisitorTradeModal visitor={traveler} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Ramuan/i }));
+    expect(screen.getByText("Ramuan Tidur")).toBeTruthy();
+    expect(screen.getByText("Ramuan Kenyang")).toBeTruthy();
+    expect(screen.getByText("Ramuan Kasih Sayang")).toBeTruthy();
+
+    // Buy Ramuan Tidur (240 coins) directly from Pengelana Musim
+    fireEvent.click(screen.getByRole("button", { name: "240" }));
+    expect(useGameStore.getState().potionInventory["potion-sleep"]).toBe(1);
+    expect(useGameStore.getState().coins).toBe(160);
+  });
 });

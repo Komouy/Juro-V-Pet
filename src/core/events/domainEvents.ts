@@ -2,6 +2,13 @@ export interface DomainEventMap {
   "coin:earned": { amount: number };
   "fish:caught": { fishId: string; weightKg: number };
   "dish:cooked": { recipeId: string; grade: string };
+  "pangsit:served": {
+    recipeId: string;
+    customerId: string;
+    method: "boil" | "fry";
+    quality: "perfect" | "normal" | "poor";
+    coinsEarned: number;
+  };
   "crop:harvested": { seedId: string; mutation: string };
   "crystal:mined": { crystalId: string; amount: number };
   "pet:slept": { energy: number };

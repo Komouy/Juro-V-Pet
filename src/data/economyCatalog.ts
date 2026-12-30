@@ -694,3 +694,64 @@ export const DEFAULT_POTION_INVENTORY: Record<string, number> = {
 export function getPotionById(id: string): StatPotionItem | null {
   return POTION_CATALOG.find((p) => p.id === id) ?? null;
 }
+
+export type PantryShopItemId = "chicken" | "egg" | "tapioca" | "seasoning";
+
+export interface ShopPantryItem {
+  id: PantryShopItemId;
+  illustrationId: string;
+  name: string;
+  desc: string;
+  price: number;
+  requiredWarungLevel: 1 | 2 | 3 | 4;
+}
+
+/**
+ * Base dumpling kitchen ingredients sold in Warung Pak Koko.
+ * Direct vegetables are sold at Bibi Flora and common river fish at Rubah Lentera.
+ */
+export const SHOP_PANTRY_ITEMS: ShopPantryItem[] = [
+  {
+    id: "chicken",
+    illustrationId: "pantry-chicken",
+    name: "Daging Ayam",
+    desc: "Daging ayam cincang segar untuk bahan utama adonan pangsit.",
+    price: 20,
+    requiredWarungLevel: 1,
+  },
+  {
+    id: "egg",
+    illustrationId: "pantry-egg",
+    name: "Telur Segar",
+    desc: "Telur segar untuk mengikat tekstur adonan pangsit.",
+    price: 12,
+    requiredWarungLevel: 1,
+  },
+  {
+    id: "tapioca",
+    illustrationId: "pantry-tapioca",
+    name: "Tepung Tapioka",
+    desc: "Tepung tapioka halus agar isian pangsit terasa kenyal.",
+    price: 10,
+    requiredWarungLevel: 1,
+  },
+  {
+    id: "seasoning",
+    illustrationId: "pantry-seasoning",
+    name: "Bumbu Kecap",
+    desc: "Racikan kecap asin dan merica gurih untuk adonan pangsit.",
+    price: 10,
+    requiredWarungLevel: 1,
+  },
+];
+
+export const DEFAULT_PANTRY_INVENTORY: Record<PantryShopItemId, number> = {
+  chicken: 3,
+  egg: 3,
+  tapioca: 3,
+  seasoning: 3,
+};
+
+export function getPantryItemById(id: string): ShopPantryItem | null {
+  return SHOP_PANTRY_ITEMS.find((p) => p.id === id) ?? null;
+}

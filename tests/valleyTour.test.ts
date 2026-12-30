@@ -34,6 +34,7 @@ describe("Valley Guided Tour", () => {
       "shop",
       "fishing",
       "mine",
+      "pangsit_portal",
       "visitors",
     ]);
 
@@ -86,7 +87,7 @@ describe("Valley Guided Tour", () => {
     ).toBeNull();
   });
 
-  it("renders all 12 ValleyTourHUD steps with Fase 3-4 previews, zero Pratinjau text, and zero X/Y ratios", () => {
+  it("renders all 13 ValleyTourHUD steps with Fase 3-4 and Toko Pangsit previews, zero Pratinjau text, and zero X/Y ratios", () => {
     for (let i = 0; i < VALLEY_TOUR_STEPS.length; i++) {
       const step = VALLEY_TOUR_STEPS[i];
       const { container, unmount } = render(

@@ -17,6 +17,8 @@ import {
   JURO_MINE_POS,
   JURO_SEED_NPC_POS,
   JURO_SEED_NPC_ENTRY_POS,
+  JURO_PANGSIT_PORTAL_POS,
+  JURO_PANGSIT_PORTAL_ENTRY_POS,
   JURO_VISITOR_FOX_POS,
   JURO_VISITOR_TRAVELER_POS,
   generateWorldProps,
@@ -57,7 +59,12 @@ describe("Spatial Invariants & Architectural Port Verification", () => {
         { name: "Trampoline", pos: JURO_TRAMPOLINE_POS },
         { name: "Shop", pos: JURO_SHOP_POS },
         { name: "Mine", pos: JURO_MINE_POS },
+        { name: "Pangsit Portal Entry", pos: JURO_PANGSIT_PORTAL_ENTRY_POS },
       ];
+
+      expect(Math.hypot(JURO_PANGSIT_PORTAL_POS.x, JURO_PANGSIT_PORTAL_POS.z)).toBeLessThan(
+        ISLAND_RADIUS
+      );
 
       for (const lm of landmarks) {
         const distFromCenter = Math.hypot(lm.pos.x, lm.pos.z);
@@ -99,10 +106,18 @@ describe("Spatial Invariants & Architectural Port Verification", () => {
       expect(isInsideObstacle(JURO_SEED_NPC_ENTRY_POS.x, JURO_SEED_NPC_ENTRY_POS.z, 0.35)).toBe(
         false
       );
+      expect(isWaterAt(JURO_PANGSIT_PORTAL_POS.x, JURO_PANGSIT_PORTAL_POS.z)).toBe(false);
+      expect(isWaterAt(JURO_PANGSIT_PORTAL_ENTRY_POS.x, JURO_PANGSIT_PORTAL_ENTRY_POS.z)).toBe(
+        false
+      );
+      expect(
+        isInsideObstacle(JURO_PANGSIT_PORTAL_ENTRY_POS.x, JURO_PANGSIT_PORTAL_ENTRY_POS.z, 0.35)
+      ).toBe(false);
 
       const { trees } = generateWorldProps();
       for (const tree of trees) {
         expect(Math.hypot(tree.x - JURO_SEED_NPC_POS.x, tree.z - JURO_SEED_NPC_POS.z)).toBeGreaterThanOrEqual(5.0);
+        expect(Math.hypot(tree.x - JURO_PANGSIT_PORTAL_POS.x, tree.z - JURO_PANGSIT_PORTAL_POS.z)).toBeGreaterThanOrEqual(4.4);
         expect(Math.hypot(tree.x - JURO_VISITOR_FOX_POS.x, tree.z - JURO_VISITOR_FOX_POS.z)).toBeGreaterThanOrEqual(2.5);
         expect(Math.hypot(tree.x - JURO_VISITOR_TRAVELER_POS.x, tree.z - JURO_VISITOR_TRAVELER_POS.z)).toBeGreaterThanOrEqual(2.5);
       }

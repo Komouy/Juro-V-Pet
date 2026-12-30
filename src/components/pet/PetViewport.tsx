@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import type {
@@ -72,6 +73,7 @@ export interface PetViewportProps {
 }
 
 export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) => {
+  const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -356,6 +358,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     onOpenSeedShop: handleOpenSeedShop,
     onOpenCampfire: handleOpenCampfire,
     onOpenVisitor: setActiveVisitor,
+    onEnterPangsitShop: () => navigate("/pangsit"),
   });
 
   useEffect(() => {
@@ -371,6 +374,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const {
     isCampfireMenuOpen,
     isSeedNpcMenuOpen,
+    isPangsitPortalMenuOpen,
     openVisitorMenuId,
     setIsCampfireMenuOpen,
     setIsSeedNpcMenuOpen,
@@ -383,12 +387,15 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     handleStartSeedShop,
     handleStartCampfire,
     handleStartNoticeBoard,
+    handleStartPangsitPortal,
     handleStartVisitorTrade,
     handleCampfireClick,
     handleSeedNpcClick,
+    handlePangsitPortalClick,
     handleVisitorClick,
     handleCloseCampfireMenu,
     handleCloseSeedNpcMenu,
+    handleClosePangsitPortalMenu,
     handleCloseVisitorMenu,
   } = landmarkMenus;
 
@@ -413,11 +420,19 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         landmarks.handleBenchClick();
       } else if (pinId === "notice_board") {
         handleStartNoticeBoard();
+      } else if (pinId === "pangsit_portal") {
+        handleStartPangsitPortal();
       } else {
         landmarks.handleGroundClick(target);
       }
     },
-    [cancelPendingFarmWalk, closeAllNpcAndCampfireMenus, handleStartNoticeBoard, landmarks]
+    [
+      cancelPendingFarmWalk,
+      closeAllNpcAndCampfireMenus,
+      handleStartNoticeBoard,
+      handleStartPangsitPortal,
+      landmarks,
+    ]
   );
 
   const handleOpenShopExclusive = useCallback(() => {
@@ -1010,6 +1025,10 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onOpenCampfire={handleCampfireClick}
           onStartCampfire={handleStartCampfire}
           onCloseCampfireMenu={handleCloseCampfireMenu}
+          isPangsitPortalMenuOpen={isPangsitPortalMenuOpen}
+          onPangsitPortalClick={handlePangsitPortalClick}
+          onStartPangsitPortal={handleStartPangsitPortal}
+          onClosePangsitPortalMenu={handleClosePangsitPortalMenu}
           onSelectVisitor={handleVisitorClick}
           openVisitorMenuId={openVisitorMenuId}
           onStartVisitorTrade={handleStartVisitorTrade}

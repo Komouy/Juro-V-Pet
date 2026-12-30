@@ -143,6 +143,16 @@ export const LANDMARKS: Landmark[] = [
     color: "#d97706",
     description: "Papan kayu di samping Kios Bibi Flora yang memuat pesanan harian warga Lembah Juro.",
   },
+  {
+    id: "pangsit_portal",
+    name: "Toko Pangsit",
+    subtitle: "Gerbang Kedai Pangsit Juro",
+    category: "portal",
+    position: { x: 19.8, z: 19.4 },
+    entryPoint: { x: 16.9, z: 19.6 },
+    color: "#e86a17",
+    description: "Gerbang kayu besar beratap genteng hangat tepat di tengah ujung sungai menuju kedai pangsit milik Juro.",
+  },
 ];
 
 export const STEPPING_STONES: SteppingStone[] = [];
@@ -360,6 +370,19 @@ export const JURO_NOTICE_BOARD_POS = {
 export const JURO_NOTICE_BOARD_ENTRY_POS = {
   x: Number(noticeBoardEntryWorld.x.toFixed(2)),
   z: Number(noticeBoardEntryWorld.z.toFixed(2)),
+} as const;
+
+export const JURO_PANGSIT_PORTAL_POS = {
+  x: 19.8,
+  z: 19.4,
+  /** Tepat di sumbu tengah ujung sungai, menghadap lurus ke Gerbang Tambang (-14.2, -14.2). */
+  rotationY: Math.atan2(-14.2 - 19.8, -14.2 - 19.4),
+  label: "Toko Pangsit",
+} as const;
+
+export const JURO_PANGSIT_PORTAL_ENTRY_POS = {
+  x: 16.9,
+  z: 19.6,
 } as const;
 
 export const JURO_VISITOR_FOX_POS = {

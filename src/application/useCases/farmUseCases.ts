@@ -14,7 +14,17 @@ export function onSeedPurchased(spec: SeedSpec, qty: number, cost: number): void
   recordUnifiedCareAction({
     actionType: "shop",
     fallbackLogType: "interaction",
-    description: `Membeli ${qty}x ${spec.name} dari Bibi Flora (${cost} koin).`,
+    description: `Membeli ${qty}x ${spec.name} dari Bibi Flora ${cost} koin`,
+    statChanges: { coins: -cost },
+  });
+  farmAudio.cash();
+}
+
+export function onDirectCropPurchased(spec: SeedSpec, qty: number, cost: number): void {
+  recordUnifiedCareAction({
+    actionType: "shop",
+    fallbackLogType: "interaction",
+    description: `Membeli ${qty}x ${spec.cropName} segar dari Bibi Flora ${cost} koin`,
     statChanges: { coins: -cost },
   });
   farmAudio.cash();
@@ -39,7 +49,7 @@ export function onPlotWatered(plotId: number): void {
 }
 
 export function onPlotHarvested(spec: SeedSpec, mutation: CropMutation): void {
-  const mutLabel = mutation === "normal" ? "" : ` (${MUTATION_CATALOG[mutation].label})`;
+  const mutLabel = mutation === "normal" ? "" : ` ${MUTATION_CATALOG[mutation].label}`;
   recordUnifiedCareAction({
     actionType: "interaction",
     fallbackLogType: "interaction",
@@ -61,7 +71,7 @@ export function onCropSold(spec: SeedSpec, qty: number, earned: number): void {
   recordUnifiedCareAction({
     actionType: "shop",
     fallbackLogType: "interaction",
-    description: `Menjual ${qty}x ${spec.cropName} (${earned} koin).`,
+    description: `Menjual ${qty}x ${spec.cropName} ${earned} koin.`,
     statChanges: { coins: earned },
   });
   farmAudio.cash();
@@ -72,7 +82,7 @@ export function onAllCropsSold(total: number): void {
   recordUnifiedCareAction({
     actionType: "shop",
     fallbackLogType: "interaction",
-    description: `Menjual seluruh hasil panen (${total} koin).`,
+    description: `Menjual seluruh hasil panen ${total} koin.`,
     statChanges: { coins: total },
   });
   farmAudio.cash();

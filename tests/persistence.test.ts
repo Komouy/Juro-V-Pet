@@ -287,7 +287,7 @@ describe("PersistenceService", () => {
     });
     usePersonalityStore.getState().recordMoment("Memanen wortel segar bersama", "farm", 1700000100000);
     useCookingStore.setState((s) => ({
-      cookedInventory: { ...s.cookedInventory, "strawberry-jam": 3 },
+      cookedInventory: { ...s.cookedInventory, "roasted-garlic-skewers": 3 },
     }));
     useVisitorStore.setState({ tradedDates: ["2026-12-25:lantern-fox"] });
 
@@ -300,7 +300,7 @@ describe("PersistenceService", () => {
     expect(parsed.milestones.localCounters.care).toBe(12);
     expect(parsed.milestones.localCounters.cook).toBe(4);
     expect(parsed.personality.episodicMemory[0].summary).toBe("Memanen wortel segar bersama");
-    expect(parsed.cooking["strawberry-jam"]).toBe(3);
+    expect(parsed.cooking["roasted-garlic-skewers"]).toBe(3);
     expect(parsed.visitorTrades).toEqual(["2026-12-25:lantern-fox"]);
 
     await persistenceService.resetAll();
@@ -311,7 +311,7 @@ describe("PersistenceService", () => {
     expect(useMilestoneStore.getState().claimedTierIds).toEqual([]);
     expect(usePersonalityStore.getState().episodicMemory).toEqual([]);
     expect(useJournalStore.getState().isAllClearClaimed).toBe(false);
-    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(0);
+    expect(useCookingStore.getState().cookedInventory["roasted-garlic-skewers"]).toBe(0);
     expect(useVisitorStore.getState().tradedDates).toEqual([]);
 
     // Import back corrupted values to verify sanitization
@@ -325,7 +325,7 @@ describe("PersistenceService", () => {
     expect(useFarmStore.getState().seedInventory.carrot).toBe(0);
     expect(useMilestoneStore.getState().localCounters.fish).toBe(0);
     expect(usePersonalityStore.getState().episodicMemory).toHaveLength(1);
-    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(3);
+    expect(useCookingStore.getState().cookedInventory["roasted-garlic-skewers"]).toBe(3);
     expect(useVisitorStore.getState().tradedDates).toEqual(["2026-12-25:lantern-fox"]);
   });
 
@@ -360,7 +360,7 @@ describe("PersistenceService", () => {
     usePetStore.setState({ name: "JuroBackup", level: 6, xp: 210, xpToNextLevel: 600 });
     useGameStore.setState({ coins: 880, warungLevel: 3 });
     useCookingStore.setState((s) => ({
-      cookedInventory: { ...s.cookedInventory, "strawberry-jam": 4 },
+      cookedInventory: { ...s.cookedInventory, "roasted-garlic-skewers": 4 },
     }));
     useVisitorStore.setState({ tradedDates: ["2026-12-30:lantern-fox"] });
 
@@ -386,7 +386,7 @@ describe("PersistenceService", () => {
     expect(usePetStore.getState().level).toBe(6);
     expect(useGameStore.getState().coins).toBe(880);
     expect(useGameStore.getState().warungLevel).toBe(3);
-    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(4);
+    expect(useCookingStore.getState().cookedInventory["roasted-garlic-skewers"]).toBe(4);
     expect(useVisitorStore.getState().tradedDates).toEqual(["2026-12-30:lantern-fox"]);
   });
 

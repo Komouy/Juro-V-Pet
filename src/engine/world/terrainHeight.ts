@@ -6,6 +6,8 @@ import {
   JURO_FISHING_PIER_POS,
   JURO_NOTICE_BOARD_ENTRY_POS,
   JURO_NOTICE_BOARD_POS,
+  JURO_PANGSIT_PORTAL_ENTRY_POS,
+  JURO_PANGSIT_PORTAL_POS,
   JURO_SEED_NPC_ENTRY_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
@@ -269,6 +271,11 @@ export function groundHeightAt(x: number, z: number): number {
   const seedNpcFlatten = smoothstep(3.0, 5.4, dSeedNpc);
   h = h * seedNpcFlatten + 0.08 * (1 - seedNpcFlatten);
 
+  // Flatten terrace under the grand Toko Pangsit Portal at the end of the river so it sits perfectly level
+  const dPortal = Math.hypot(x - JURO_PANGSIT_PORTAL_POS.x, z - JURO_PANGSIT_PORTAL_POS.z);
+  const portalFlatten = smoothstep(3.8, 6.4, dPortal);
+  h = h * portalFlatten + 0.1 * (1 - portalFlatten);
+
   // Carve meandering river basin cleanly and taper smoothly into natural ground at the end
   const { t: canalT } = distanceToCanalAxis(x, z);
   const innerWidth = canalT > 0.86 ? 2.15 : 1.9;
@@ -442,6 +449,8 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
       if (Math.hypot(t.x - JURO_CAMPFIRE_POS.x, t.z - JURO_CAMPFIRE_POS.z) < 3.8) return false;
       if (Math.hypot(t.x - JURO_NOTICE_BOARD_POS.x, t.z - JURO_NOTICE_BOARD_POS.z) < 3.2) return false;
       if (Math.hypot(t.x - JURO_NOTICE_BOARD_ENTRY_POS.x, t.z - JURO_NOTICE_BOARD_ENTRY_POS.z) < 2.2) return false;
+      if (Math.hypot(t.x - JURO_PANGSIT_PORTAL_POS.x, t.z - JURO_PANGSIT_PORTAL_POS.z) < 6.4) return false;
+      if (Math.hypot(t.x - JURO_PANGSIT_PORTAL_ENTRY_POS.x, t.z - JURO_PANGSIT_PORTAL_ENTRY_POS.z) < 3.4) return false;
       if (Math.hypot(t.x - JURO_VISITOR_FOX_POS.x, t.z - JURO_VISITOR_FOX_POS.z) < 2.6) return false;
       if (Math.hypot(t.x - JURO_VISITOR_TRAVELER_POS.x, t.z - JURO_VISITOR_TRAVELER_POS.z) < 2.6) return false;
       return true;
@@ -472,6 +481,12 @@ export function generateWorldProps(): { trees: TreeSpec[]; rocks: RockSpec[] } {
         return false;
       }
       if (Math.hypot(r.x - JURO_NOTICE_BOARD_ENTRY_POS.x, r.z - JURO_NOTICE_BOARD_ENTRY_POS.z) < 2.2) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_PANGSIT_PORTAL_POS.x, r.z - JURO_PANGSIT_PORTAL_POS.z) < 5.6) {
+        return false;
+      }
+      if (Math.hypot(r.x - JURO_PANGSIT_PORTAL_ENTRY_POS.x, r.z - JURO_PANGSIT_PORTAL_ENTRY_POS.z) < 3.2) {
         return false;
       }
       if (Math.hypot(r.x - JURO_VISITOR_FOX_POS.x, r.z - JURO_VISITOR_FOX_POS.z) < 2.4) {

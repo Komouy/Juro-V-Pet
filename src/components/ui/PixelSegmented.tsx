@@ -6,7 +6,6 @@ import { useUIStore } from "../../stores/uiStore";
 export interface SegmentOption<T extends string = string> {
   value: T;
   label: string;
-  badge?: string;
   summary?: string;
   icon?: RpgIconComponent;
 }
@@ -97,11 +96,6 @@ export function PixelSegmented<T extends string = string>({
               <span className="font-sans text-xs font-bold uppercase text-charcoal dark:text-white tracking-wide truncate">
                 {activeOption.label}
               </span>
-              {activeOption.badge && (
-                <span className="font-mono-hud text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#FDFBF7] dark:bg-[#121216] text-charcoal dark:text-neutral-200 border border-charcoal/40 dark:border-[#232328] leading-none shrink-0">
-                  {activeOption.badge}
-                </span>
-              )}
             </span>
 
             <span className="flex items-center gap-2 shrink-0">
@@ -155,18 +149,11 @@ export function PixelSegmented<T extends string = string>({
                       </span>
                     </span>
 
-                    <span className="flex items-center gap-2 shrink-0">
-                      {(opt.badge || opt.summary) && (
-                        <span
-                          className={`font-mono-hud text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] border leading-none ${isSelected
-                              ? "bg-[#FDFBF7] text-charcoal border-charcoal"
-                              : "bg-[#EFE9DC] dark:bg-[#09090B] text-neutral-600 dark:text-neutral-300 border-charcoal/25 dark:border-[#232328]"
-                            }`}
-                        >
-                          {opt.badge ?? opt.summary}
-                        </span>
-                      )}
-                    </span>
+                    {opt.summary && (
+                      <span className="font-mono-hud text-[11px] font-bold shrink-0 opacity-85">
+                        {opt.summary}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -206,19 +193,6 @@ export function PixelSegmented<T extends string = string>({
               `}
             >
               <span className="truncate leading-none">{opt.label}</span>
-              {opt.badge && (
-                <span
-                  className={`
-                    font-mono-hud text-[10px] px-1.5 py-0.5 rounded-[4px] border shrink-0 font-bold leading-none
-                    ${isSelected
-                      ? "bg-[#FAF3E3] text-[#2D1A0E] border-[#3B2314]"
-                      : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#3B2314] dark:text-neutral-200 border-[#3B2314]/45 dark:border-[#4A3628]"
-                    }
-                  `}
-                >
-                  {opt.badge}
-                </span>
-              )}
             </button>
           );
         })}

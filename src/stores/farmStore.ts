@@ -4,6 +4,7 @@ import {
   INITIAL_UNLOCKED_PLOTS,
   SEED_CATALOG,
   TOTAL_FARM_PLOTS,
+  getDirectCropBuyPrice,
   getSeedById,
   type CropMutation,
   type FloraKioskLevel,
@@ -35,6 +36,7 @@ import {
   onAllCropsSold,
   onCropFedToJuro,
   onCropSold,
+  onDirectCropPurchased,
   onExtraPlotUnlocked,
   onPlotHarvested,
   onPlotWatered,
@@ -116,6 +118,7 @@ export interface FarmState extends FarmSnapshot {
   refreshStockIfNeeded: (nowMs?: number) => void;
   getAvailableNpcStock: (nowMs?: number) => Record<SeedId, number>;
   buySeed: (seedId: SeedId, qty?: number, nowMs?: number) => boolean;
+  buyDirectCrop: (seedId: SeedId, qty?: number) => boolean;
   plantSeed: (plotId: number, seedId: SeedId, opts?: { isRaining?: boolean; isNight?: boolean; nowMs?: number }) => boolean;
   waterPlot: (plotId: number) => boolean;
   waterAllPlotsForRain: () => void;
@@ -214,6 +217,35 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     });
 
     onSeedPurchased(spec, safeQty, cost);
+    return true;
+  },
+
+  buyDirectCrop: (seedId, qty = 1) => {
+    const spec = getSeedById(seedId);
+    const safeQty = Math.floor(qty);
+    if (!spec || !Number.isFinite(qty) || !Number.isInteger(qty) || safeQty <= 0) return false;
+    if ((get().floraLevel ?? 1) < spec.requiredFloraLevel) return false;
+
+    const cost = getDirectCropBuyPrice(spec) * safeQty;
+    if (!trySpendCoins(cost, `buy_direct_crop:${seedId}`)) return false;
+
+    const state = get();
+    const key = buildCropKey(spec.id, "normal");
+    const existing = state.cropInventory[key];
+    const nextCropInv: Record<string, HarvestedCropEntry> = {
+      ...state.cropInventory,
+      [key]: existing
+        ? { ...existing, count: existing.count + safeQty }
+        : { key, seedId: spec.id, mutation: "normal", count: safeQty },
+    };
+    const nextSnap: FarmSnapshot = {
+      ...snapshotOf(state),
+      cropInventory: nextCropInv,
+    };
+    persistFarmState(nextSnap);
+    set({ cropInventory: nextCropInv });
+
+    onDirectCropPurchased(spec, safeQty, cost);
     return true;
   },
 

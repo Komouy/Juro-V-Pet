@@ -25,6 +25,7 @@ const PIN_LABELS: Record<string, string> = {
   overlook: "Kursi",
   campfire: "Api Unggun",
   notice_board: "Pesanan",
+  pangsit_portal: "Pangsit",
 };
 
 /**

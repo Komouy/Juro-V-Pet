@@ -37,12 +37,12 @@ describe("Track 2-4 Improvements: Streak, Save Sanitizers & Co-op Farm Sync", ()
   it("sanitizes corrupted farm, journal, and milestone records safely", () => {
     const farm = sanitizeFarmSnapshot({
       unlockedPlotCount: 999,
-      seedInventory: { carrot: -3, strawberry: "bad" },
+      seedInventory: { carrot: -3, garlic: "bad" },
       plots: [{ seedId: "invalid-seed", watered: 1 }],
     });
     expect(farm.unlockedPlotCount).toBe(TOTAL_FARM_PLOTS);
     expect(farm.seedInventory.carrot).toBe(0);
-    expect(farm.seedInventory.strawberry).toBe(0);
+    expect(farm.seedInventory.garlic).toBe(0);
     expect(farm.plots).toHaveLength(TOTAL_FARM_PLOTS);
     expect(farm.plots[0].seedId).toBeNull();
 
@@ -83,7 +83,7 @@ describe("Track 2-4 Improvements: Streak, Save Sanitizers & Co-op Farm Sync", ()
       i === 1
         ? {
             id: 1,
-            seedId: "strawberry",
+            seedId: "garlic" as const,
             plantedAt: 1_700_000_000_000,
             watered: true,
             mutation: "dewy" as const,
@@ -93,7 +93,7 @@ describe("Track 2-4 Improvements: Streak, Save Sanitizers & Co-op Farm Sync", ()
     );
     useFarmStore.getState().applyRemotePlots({ plots: remotePlots, unlockedPlotCount: 6 });
 
-    expect(useFarmStore.getState().plots[1].seedId).toBe("strawberry");
+    expect(useFarmStore.getState().plots[1].seedId).toBe("garlic");
     expect(useFarmStore.getState().seedInventory.carrot).toBe(1);
   });
 });

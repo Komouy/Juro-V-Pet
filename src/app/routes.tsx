@@ -50,6 +50,9 @@ const SettingsPage = lazyWithRetry(() =>
 const TopUpPage = lazyWithRetry(() =>
   import("../pages/TopUpPage").then((m) => ({ default: m.TopUpPage }))
 );
+const PangsitShopPage = lazyWithRetry(() =>
+  import("../pages/PangsitShopPage").then((m) => ({ default: m.PangsitShopPage }))
+);
 
 const PageLoader: React.FC = () => (
   <div className="flex flex-col items-center justify-center py-16 gap-3">
@@ -151,6 +154,10 @@ export const router = createBrowserRouter([
       {
         path: "topup",
         element: withSuspense(TopUpPage),
+      },
+      {
+        path: "pangsit",
+        element: withSuspense(PangsitShopPage),
       },
       {
         path: "*",

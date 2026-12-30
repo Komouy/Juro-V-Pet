@@ -8,6 +8,7 @@ import {
 } from "../ui/JuroRpgIcons";
 import {
   RECIPE_CATALOG,
+  getCampfireRecipes,
   getRecipeById,
   type CookingRecipe,
   type RecipeId,
@@ -38,12 +39,28 @@ import { useMilestoneStore } from "../../stores/milestoneStore";
 import { usePetStore } from "../../stores/petStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { earnCoins } from "../../application/useCases/careUseCases";
+import { getLocalDateKey } from "../../domain/pet/circadianSchedule";
 import {
   CampfireFlameSvg,
   CampfireSkilletScene,
   DishIllustration,
 } from "./DishIllustration";
 import { DiamondGemSvg } from "../fishing/FishingStageArt";
+
+const CAMPFIRE_DAILY_DIAMOND_KEY = "juro_campfire_diamond_date_v1";
+
+function tryClaimDailyCampfireDiamond(): boolean {
+  const today = getLocalDateKey();
+  try {
+    if (localStorage.getItem(CAMPFIRE_DAILY_DIAMOND_KEY) === today) {
+      return false;
+    }
+    localStorage.setItem(CAMPFIRE_DAILY_DIAMOND_KEY, today);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export interface CampfireCookingModalProps {
   isOpen: boolean;
@@ -70,6 +87,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const [simView, setSimView] = useState<CampfireSimState | null>(null);
   const [tossActive, setTossActive] = useState(false);
   const [fedResultDish, setFedResultDish] = useState(false);
+  const [diamondAwarded, setDiamondAwarded] = useState(false);
 
   const fanPointerIdRef = useRef<number | null>(null);
   const fanKeyboardRef = useRef(false);
@@ -121,6 +139,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
     setSimView(null);
     setTossActive(false);
     setFedResultDish(false);
+    setDiamondAwarded(false);
   }, [stopLoop]);
 
   const handleClose = useCallback(() => {
@@ -157,12 +176,15 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
       if (outcome.bonusXp > 0) {
         usePetStore.getState().addXP(outcome.bonusXp);
       }
-      if (outcome.diamondBonus) {
+      if (outcome.diamondBonus && tryClaimDailyCampfireDiamond()) {
+        setDiamondAwarded(true);
         useGameStore.getState().addCrystal("diamond", 1);
         useMilestoneStore.getState().recordActivity("crystal", 1);
         useGameStore
           .getState()
-          .addLog("interaction", `Masakan istimewa ${recipe.name} menghasilkan 1 Kristal Berlian!`);
+          .addLog("interaction", `Masakan istimewa ${recipe.name} menghasilkan 1 Kristal Berlian harian!`);
+      } else {
+        setDiamondAwarded(false);
       }
 
       soundEffects.playCookComplete(outcome.grade);
@@ -660,7 +682,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           </span>
                         </>
                       )}
-                      {simView.outcome.diamondBonus && (
+                      {diamondAwarded && (
                         <>
                           <span className="text-[#8C7055]" aria-hidden="true">
                             ·
@@ -751,7 +773,7 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
 
             <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
               {tab === "cook" ? (
-                RECIPE_CATALOG.map((recipe) => {
+                getCampfireRecipes().map((recipe) => {
                   const ready = canCook(recipe.id);
                   const heatSpec = getHeatProfileSpec(recipe.heatProfile);
                   const ownedQty = cookedInventory[recipe.id] ?? 0;

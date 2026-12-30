@@ -3,11 +3,16 @@ import {
   RECIPE_CATALOG,
   getRecipeById,
   type CookingRecipe,
+  type PangsitCookMethod,
   type RecipeId,
 } from "../data/recipeCatalog";
+import { getPangsitTier, type PangsitShopLevel } from "../data/pangsitUpgradeCatalog";
+import { getPangsitCustomerById } from "../data/pangsitCustomerCatalog";
 import { sanitizeCookedInventory } from "../domain/validators/saveSanitizers";
 import { useFarmStore } from "./farmStore";
 import { useGameStore } from "./gameStore";
+import { usePersonalityStore } from "./personalityStore";
+import { useSocialRitualStore } from "./socialRitualStore";
 import { getFishById, type FishRarity } from "../engine/fishing/fishCatalog";
 import { domainEvents } from "../core/events/domainEvents";
 import {
@@ -82,6 +87,10 @@ export function countAvailableFish(): number {
   return total;
 }
 
+export function countAvailablePantry(pantryId: string): number {
+  return useGameStore.getState().pantryInventory?.[pantryId] ?? 0;
+}
+
 function consumeCrop(seedId: string, qty: number): boolean {
   return useFarmStore.getState().consumeCropForRecipe(seedId, qty);
 }
@@ -131,10 +140,39 @@ export interface CookRecipeOptions {
   qualityLabel?: string;
 }
 
+export type PangsitCookQuality = "perfect" | "normal" | "poor";
+
+export interface ServePangsitOrderInput {
+  recipeId: RecipeId;
+  customerId: string;
+  method: PangsitCookMethod;
+  expectedMethod?: PangsitCookMethod;
+  quality: PangsitCookQuality;
+  pangsitLevel?: PangsitShopLevel;
+  ingredientsAlreadyConsumed?: boolean;
+}
+
+export interface ServePangsitOrderResult {
+  ok: boolean;
+  coinsEarned: number;
+  baseCoins: number;
+  tipCoins: number;
+  affinityLeveledUp: boolean;
+  affinityTitle: string | null;
+  unlockedSecretRecipeId: RecipeId | null;
+}
+
 export interface CookingState {
   cookedInventory: CookedMap;
   canCook: (recipeId: RecipeId) => boolean;
+  consumePangsitIngredients: (recipeId: RecipeId) => boolean;
   cookRecipe: (recipeId: RecipeId, options?: CookRecipeOptions) => boolean;
+  cookPangsitForJuro: (
+    recipeId: RecipeId,
+    quality: PangsitCookQuality,
+    ingredientsAlreadyConsumed?: boolean
+  ) => { ok: boolean; portionsAdded: number };
+  servePangsitOrder: (input: ServePangsitOrderInput) => ServePangsitOrderResult;
   feedDishToJuro: (recipeId: RecipeId) => boolean;
   sellDish: (recipeId: RecipeId, qty?: number) => number;
   consumeDish: (recipeId: RecipeId, qty?: number) => boolean;
@@ -150,6 +188,10 @@ export const useCookingStore = create<CookingState>((set, get) => ({
   canCook: (recipeId) => {
     const recipe = getRecipeById(recipeId);
     if (!recipe) return false;
+    if (recipe.cookingMethod === "pangsit-pot" && recipe.pantrySteps?.length) {
+      const hasPantry = recipe.pantrySteps.every((pid) => countAvailablePantry(pid) >= 1);
+      if (!hasPantry) return false;
+    }
     return recipe.ingredients.every((ing) =>
       ing.kind === "any_fish"
         ? countAvailableFish() >= ing.qty
@@ -157,6 +199,27 @@ export const useCookingStore = create<CookingState>((set, get) => ({
         ? countAvailableCrop(ing.seedId) >= ing.qty
         : false
     );
+  },
+
+  consumePangsitIngredients: (recipeId) => {
+    const recipe = getRecipeById(recipeId);
+    if (!recipe || recipe.cookingMethod !== "pangsit-pot") return false;
+    if (!get().canCook(recipeId)) return false;
+
+    if (recipe.pantrySteps?.length) {
+      for (const pid of recipe.pantrySteps) {
+        if (!useGameStore.getState().consumePantryItem(pid, 1)) return false;
+      }
+    }
+
+    for (const ing of recipe.ingredients) {
+      if (ing.kind === "any_fish") {
+        if (!consumeAnyFish(ing.qty)) return false;
+      } else if (ing.seedId) {
+        if (!consumeCrop(ing.seedId, ing.qty)) return false;
+      }
+    }
+    return true;
   },
 
   cookRecipe: (recipeId, options) => {
@@ -202,6 +265,180 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     });
     farmAudio.levelUp();
     return true;
+  },
+
+  cookPangsitForJuro: (recipeId, quality, ingredientsAlreadyConsumed = false) => {
+    const recipe = getRecipeById(recipeId);
+    if (!recipe || recipe.cookingMethod !== "pangsit-pot") {
+      return { ok: false, portionsAdded: 0 };
+    }
+    if (!ingredientsAlreadyConsumed) {
+      if (!get().consumePangsitIngredients(recipeId)) {
+        return { ok: false, portionsAdded: 0 };
+      }
+    }
+
+    const portionsAdded = quality === "perfect" ? 2 : 1;
+    const next = {
+      ...get().cookedInventory,
+      [recipeId]: (get().cookedInventory[recipeId] ?? 0) + portionsAdded,
+    };
+    saveCooked(next);
+    set({ cookedInventory: next });
+
+    const qualityLabel =
+      quality === "perfect" ? "Sempurna" : quality === "normal" ? "Matang" : "Kurang Sempurna";
+
+    recordActivityProgress("cook", 1, undefined, true);
+    domainEvents.emit("dish:cooked", {
+      recipeId,
+      grade: quality,
+    });
+    recordUnifiedCareAction({
+      actionType: "interaction",
+      fallbackLogType: "interaction",
+      description: `Memasak ${recipe.name} (${qualityLabel}) untuk Juro di Toko Pangsit.`,
+    });
+    emitFeedback({
+      text: portionsAdded > 1 ? `${recipe.name} x${portionsAdded}` : recipe.name,
+      type: "affection",
+      colorClass: "bg-amber-50 text-amber-800",
+      iconType: "food",
+    });
+    farmAudio.levelUp();
+    return { ok: true, portionsAdded };
+  },
+
+  servePangsitOrder: (input) => {
+    const {
+      recipeId,
+      customerId,
+      method,
+      quality,
+      ingredientsAlreadyConsumed = false,
+    } = input;
+
+    const recipe = getRecipeById(recipeId);
+    if (!recipe || recipe.cookingMethod !== "pangsit-pot") {
+      return {
+        ok: false,
+        coinsEarned: 0,
+        baseCoins: 0,
+        tipCoins: 0,
+        affinityLeveledUp: false,
+        affinityTitle: null,
+        unlockedSecretRecipeId: null,
+      };
+    }
+
+    if (!ingredientsAlreadyConsumed) {
+      if (!get().consumePangsitIngredients(recipeId)) {
+        return {
+          ok: false,
+          coinsEarned: 0,
+          baseCoins: 0,
+          tipCoins: 0,
+          affinityLeveledUp: false,
+          affinityTitle: null,
+          unlockedSecretRecipeId: null,
+        };
+      }
+    }
+
+    const level = input.pangsitLevel ?? useGameStore.getState().pangsitLevel ?? 1;
+    const tierSpec = getPangsitTier(level);
+    const customer = getPangsitCustomerById(customerId);
+    const socialStore = useSocialRitualStore.getState();
+    const affinityBefore = socialStore.getPangsitCustomerAffinityTier(customerId);
+
+    const targetMethod = input.expectedMethod ?? recipe.pangsitMethod;
+    const methodMatched = !targetMethod || targetMethod === method;
+    let baseCoins = recipe.sellPrice;
+    let tipCoins = 0;
+
+    if (quality === "poor") {
+      baseCoins = Math.max(10, Math.round(recipe.sellPrice * 0.5));
+      tipCoins = 0;
+    } else {
+      const levelTip = Math.round(recipe.sellPrice * (tierSpec.tipBonusPct / 100));
+      const customerFactor = customer?.tipMultiplier ?? 1;
+      const qualityTip =
+        quality === "perfect"
+          ? Math.round(recipe.sellPrice * 0.12 * customerFactor) + affinityBefore.bonusTipCoins
+          : Math.round(recipe.sellPrice * 0.05 * customerFactor) +
+            Math.round(affinityBefore.bonusTipCoins * 0.5);
+      tipCoins = methodMatched ? levelTip + qualityTip : Math.round((levelTip + qualityTip) * 0.35);
+    }
+
+    const coinsEarned = baseCoins + tipCoins;
+    earnCoins(coinsEarned, `pangsit_serve:${recipeId}`);
+
+    const affinityOutcome = socialStore.recordPangsitCustomerServed(
+      customerId,
+      quality === "perfect"
+    );
+
+    recordActivityProgress("cook", 1, undefined, true);
+    domainEvents.emit("pangsit:served", {
+      recipeId,
+      customerId,
+      method,
+      quality,
+      coinsEarned,
+    });
+
+    const customerName = customer?.name ?? "Pelanggan";
+    const methodText = method === "boil" ? "kuah" : "goreng";
+    const qualityText =
+      quality === "perfect"
+        ? "sempurna"
+        : quality === "normal"
+        ? "matang"
+        : "kurang sempurna";
+
+    recordUnifiedCareAction({
+      actionType: "shop",
+      fallbackLogType: "interaction",
+      description: `Menyajikan ${recipe.name} (${methodText}, ${qualityText}) untuk ${customerName} (+${coinsEarned} koin).`,
+      statChanges: { coins: coinsEarned },
+    });
+
+    // Fase 6: catat memori episodik kategori "pangsit" pada momen penting
+    const personality = usePersonalityStore.getState();
+    if (affinityOutcome.newlyUnlockedSecretRecipeId) {
+      personality.recordMoment(
+        `${customerName} membagikan resep rahasia kedai pangsit karena sangat puas.`,
+        "pangsit"
+      );
+    } else if (affinityOutcome.leveledUp) {
+      personality.recordMoment(
+        `${customerName} kini menjadi ${affinityOutcome.tier.title} di Toko Pangsit.`,
+        "pangsit"
+      );
+    } else if (affinityOutcome.stat.servedCount === 1 || quality === "perfect") {
+      personality.recordMoment(
+        `Berhasil menyajikan ${recipe.name} (${qualityText}) untuk ${customerName} di Toko Pangsit.`,
+        "pangsit"
+      );
+    }
+
+    emitFeedback({
+      text: `+${coinsEarned} Koin`,
+      type: "affection",
+      colorClass: "bg-amber-50 text-amber-800",
+      iconType: "food",
+    });
+    farmAudio.cash();
+
+    return {
+      ok: true,
+      coinsEarned,
+      baseCoins,
+      tipCoins,
+      affinityLeveledUp: affinityOutcome.leveledUp,
+      affinityTitle: affinityOutcome.leveledUp ? affinityOutcome.tier.title : null,
+      unlockedSecretRecipeId: affinityOutcome.newlyUnlockedSecretRecipeId,
+    };
   },
 
   feedDishToJuro: (recipeId) => {

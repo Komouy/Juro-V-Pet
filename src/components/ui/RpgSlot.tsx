@@ -13,7 +13,7 @@ export interface RpgSlotProps extends React.ButtonHTMLAttributes<HTMLButtonEleme
  */
 export const RpgSlot: React.FC<RpgSlotProps> = ({
   active = false,
-  badge,
+  badge: _badge,
   size = "md",
   className = "",
   children,
@@ -35,11 +35,6 @@ export const RpgSlot: React.FC<RpgSlotProps> = ({
       {...props}
     >
       <span className="rpg-slot-icon inline-flex items-center justify-center">{children}</span>
-      {badge !== undefined && badge !== "" && !active && (
-        <span className="font-mono-hud absolute -top-1.5 -right-1.5 min-w-[18px] px-1 py-0.5 rounded-[5px] bg-[#3B2314] text-[#FEF3C7] border-[1.5px] border-[#E86A17] shadow-[0_1px_0_#241409] text-[9px] font-bold leading-none text-center pointer-events-none">
-          {badge}
-        </span>
-      )}
     </button>
   );
 };

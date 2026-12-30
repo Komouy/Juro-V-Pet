@@ -10,6 +10,10 @@ export type ItemIllustrationId =
   | "fizz-soda"
   | "cheese-burger"
   | "boba-milk-tea"
+  | "pantry-chicken"
+  | "pantry-egg"
+  | "pantry-tapioca"
+  | "pantry-seasoning"
   | "bounce-ball"
   | "bubble-blower"
   | "spin-top"
@@ -48,6 +52,100 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
 }) => {
   const renderGraphic = () => {
     switch (id) {
+      case "pantry-chicken":
+        // Pixel-art plate with diced fresh chicken & green herb flecks
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="4" y="25" width="24" height="3" fill="#171717" opacity="0.3" />
+            <rect x="4" y="21" width="24" height="5" fill="#171717" />
+            <rect x="5" y="22" width="22" height="3" fill="#FAF3E3" />
+            <rect x="7" y="23" width="18" height="2" fill="#E5D7BF" />
+            {/* Chicken chunks */}
+            <rect x="7" y="13" width="18" height="9" fill="#171717" />
+            <rect x="10" y="9" width="12" height="13" fill="#171717" />
+            <rect x="8" y="14" width="7" height="7" fill="#F2A07B" />
+            <rect x="9" y="14" width="3" height="2" fill="#FED7AA" />
+            <rect x="16" y="14" width="8" height="7" fill="#E88D67" />
+            <rect x="17" y="15" width="3" height="2" fill="#FDBA74" />
+            <rect x="11" y="10" width="10" height="6" fill="#F4A261" />
+            <rect x="12" y="11" width="4" height="2" fill="#FED7AA" />
+            {/* Fresh herb garnish */}
+            <rect x="13" y="13" width="2" height="2" fill="#22C55E" />
+            <rect x="18" y="12" width="2" height="2" fill="#16A34A" />
+          </svg>
+        );
+
+      case "pantry-egg":
+        // Pixel-art woven basket with 3 crisp cream eggs
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="5" y="26" width="22" height="3" fill="#171717" opacity="0.3" />
+            {/* 3 Oval Eggs */}
+            <rect x="6" y="10" width="8" height="11" fill="#171717" />
+            <rect x="7" y="11" width="6" height="9" fill="#FFF3DF" />
+            <rect x="8" y="12" width="2" height="4" fill="#FFFFFF" />
+            <rect x="18" y="10" width="8" height="11" fill="#171717" />
+            <rect x="19" y="11" width="6" height="9" fill="#FDE6C4" />
+            <rect x="20" y="12" width="2" height="4" fill="#FFFBEB" />
+            <rect x="12" y="7" width="8" height="12" fill="#171717" />
+            <rect x="13" y="8" width="6" height="10" fill="#FFF7ED" />
+            <rect x="14" y="9" width="2" height="4" fill="#FFFFFF" />
+            {/* Woven wooden tray */}
+            <rect x="4" y="18" width="24" height="9" fill="#171717" />
+            <rect x="5" y="19" width="22" height="7" fill="#A66B3B" />
+            <rect x="6" y="20" width="20" height="2" fill="#C89B6E" />
+            <rect x="8" y="23" width="4" height="2" fill="#7C4A22" />
+            <rect x="14" y="23" width="4" height="2" fill="#7C4A22" />
+            <rect x="20" y="23" width="4" height="2" fill="#7C4A22" />
+          </svg>
+        );
+
+      case "pantry-tapioca":
+        // Pixel-art stoneware flour jar overflowing with snowy tapioca & wooden scoop
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="6" y="26" width="20" height="3" fill="#171717" opacity="0.3" />
+            {/* Wooden scoop handle */}
+            <rect x="20" y="4" width="4" height="9" fill="#171717" />
+            <rect x="21" y="5" width="2" height="7" fill="#9A5B2F" />
+            {/* White tapioca mound */}
+            <rect x="8" y="8" width="16" height="6" fill="#171717" />
+            <rect x="9" y="9" width="14" height="5" fill="#FFFFFF" />
+            <rect x="11" y="10" width="10" height="2" fill="#F1F5F9" />
+            {/* Jar body */}
+            <rect x="6" y="12" width="20" height="15" fill="#171717" />
+            <rect x="7" y="13" width="18" height="13" fill="#D4A373" />
+            <rect x="7" y="17" width="18" height="5" fill="#FAF3E3" />
+            <rect x="9" y="19" width="14" height="1" fill="#8A4B24" />
+            <rect x="8" y="14" width="2" height="11" fill="#E6C39B" />
+          </svg>
+        );
+
+      case "pantry-seasoning":
+        // Pixel-art soy sauce bottle & golden pepper shaker on bamboo coaster
+        return (
+          <svg viewBox="0 0 32 32" width={size} height={size} shapeRendering="crispEdges">
+            <rect x="4" y="26" width="24" height="3" fill="#171717" opacity="0.3" />
+            {/* Soy sauce bottle (left) */}
+            <rect x="7" y="5" width="6" height="4" fill="#171717" />
+            <rect x="8" y="6" width="4" height="2" fill="#DC2626" />
+            <rect x="8" y="8" width="4" height="4" fill="#171717" />
+            <rect x="6" y="11" width="9" height="13" fill="#171717" />
+            <rect x="7" y="12" width="7" height="11" fill="#451A03" />
+            <rect x="8" y="13" width="2" height="8" fill="#78350F" />
+            <rect x="8" y="16" width="5" height="3" fill="#FAF3E3" />
+            {/* Pepper/spice jar (right) */}
+            <rect x="17" y="10" width="8" height="4" fill="#171717" />
+            <rect x="18" y="11" width="6" height="2" fill="#D4A373" />
+            <rect x="17" y="13" width="8" height="11" fill="#171717" />
+            <rect x="18" y="14" width="6" height="9" fill="#F59E0B" />
+            <rect x="19" y="15" width="2" height="6" fill="#FDE68A" />
+            {/* Bamboo coaster */}
+            <rect x="4" y="23" width="24" height="4" fill="#171717" />
+            <rect x="5" y="24" width="22" height="2" fill="#8A4B24" />
+          </svg>
+        );
+
       case "orange-slice":
       case "food-1":
         // Crisp Pixel-art Sweet Orange Jelly Wedge

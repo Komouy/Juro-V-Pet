@@ -33,6 +33,7 @@ interface UseViewportLandmarkMenusParams {
   onOpenSeedShop: () => void;
   onOpenCampfire: () => void;
   onOpenVisitor: (visitor: VisitorSpec) => void;
+  onEnterPangsitShop?: () => void;
 }
 
 /**
@@ -54,9 +55,11 @@ export function useViewportLandmarkMenus({
   onOpenSeedShop,
   onOpenCampfire,
   onOpenVisitor,
+  onEnterPangsitShop,
 }: UseViewportLandmarkMenusParams) {
   const [isCampfireMenuOpen, setIsCampfireMenuOpen] = useState(false);
   const [isSeedNpcMenuOpen, setIsSeedNpcMenuOpen] = useState(false);
+  const [isPangsitPortalMenuOpen, setIsPangsitPortalMenuOpen] = useState(false);
   const [openVisitorMenuId, setOpenVisitorMenuId] = useState<VisitorId | null>(null);
   const [selectedFarmPlotId, setSelectedFarmPlotId] = useState<number | null>(null);
   const farmArrivalTimerRef = useRef<number | null>(null);
@@ -73,6 +76,7 @@ export function useViewportLandmarkMenus({
   const closeAllNpcAndCampfireMenus = useCallback(() => {
     setIsCampfireMenuOpen(false);
     setIsSeedNpcMenuOpen(false);
+    setIsPangsitPortalMenuOpen(false);
     setOpenVisitorMenuId(null);
   }, []);
 
@@ -225,6 +229,22 @@ export function useViewportLandmarkMenus({
     );
   }, [cancelPendingFarmWalk, closeBuiltInLandmarkMenus, walkJuroThenOpenUi]);
 
+  const handleStartPangsitPortal = useCallback(() => {
+    cancelPendingFarmWalk();
+    setIsPangsitPortalMenuOpen(false);
+    closeBuiltInLandmarkMenus();
+    useGameStore
+      .getState()
+      .addLog("interaction", "Juro berjalan menuju Portal Toko Pangsit.");
+    walkJuroThenOpenUi(
+      { type: "interact_landmark", landmarkId: "pangsit_portal", immediateMenu: false },
+      2.1,
+      () => {
+        onEnterPangsitShop?.();
+      }
+    );
+  }, [cancelPendingFarmWalk, closeBuiltInLandmarkMenus, walkJuroThenOpenUi, onEnterPangsitShop]);
+
   const handleStartVisitorTrade = useCallback(
     (visitor: VisitorSpec) => {
       cancelPendingFarmWalk();
@@ -342,6 +362,31 @@ export function useViewportLandmarkMenus({
     setIsSeedNpcMenuOpen(false);
   }, []);
 
+  const handlePangsitPortalClick = useCallback(() => {
+    toggleLandmarkMenu("pangsit-portal", (wasJustDismissed) => {
+      setIsCampfireMenuOpen(false);
+      setIsSeedNpcMenuOpen(false);
+      setOpenVisitorMenuId(null);
+      if (wasJustDismissed) {
+        setIsPangsitPortalMenuOpen(false);
+        return;
+      }
+      setIsPangsitPortalMenuOpen((prev) => {
+        if (prev) {
+          soundEffects.playDismiss();
+          return false;
+        }
+        soundEffects.playPop();
+        return true;
+      });
+    });
+  }, [toggleLandmarkMenu]);
+
+  const handleClosePangsitPortalMenu = useCallback(() => {
+    soundEffects.playDismiss();
+    setIsPangsitPortalMenuOpen(false);
+  }, []);
+
   const handleCloseVisitorMenu = useCallback(() => {
     soundEffects.playDismiss();
     setOpenVisitorMenuId(null);
@@ -353,6 +398,8 @@ export function useViewportLandmarkMenus({
       ? "campfire"
       : isSeedNpcMenuOpen
       ? "bibi-flora"
+      : isPangsitPortalMenuOpen
+      ? "pangsit-portal"
       : openVisitorMenuId;
     if (!activeMenuId) {
       return;
@@ -370,11 +417,18 @@ export function useViewportLandmarkMenus({
       clearTimeout(timer);
       window.removeEventListener("pointerdown", onWindowPointer);
     };
-  }, [isCampfireMenuOpen, isSeedNpcMenuOpen, openVisitorMenuId, closeAllNpcAndCampfireMenus]);
+  }, [
+    isCampfireMenuOpen,
+    isSeedNpcMenuOpen,
+    isPangsitPortalMenuOpen,
+    openVisitorMenuId,
+    closeAllNpcAndCampfireMenus,
+  ]);
 
   return {
     isCampfireMenuOpen,
     isSeedNpcMenuOpen,
+    isPangsitPortalMenuOpen,
     openVisitorMenuId,
     setIsCampfireMenuOpen,
     setIsSeedNpcMenuOpen,
@@ -387,12 +441,15 @@ export function useViewportLandmarkMenus({
     handleStartSeedShop,
     handleStartCampfire,
     handleStartNoticeBoard,
+    handleStartPangsitPortal,
     handleStartVisitorTrade,
     handleCampfireClick,
     handleSeedNpcClick,
+    handlePangsitPortalClick,
     handleVisitorClick,
     handleCloseCampfireMenu,
     handleCloseSeedNpcMenu,
+    handleClosePangsitPortalMenu,
     handleCloseVisitorMenu,
   };
 }

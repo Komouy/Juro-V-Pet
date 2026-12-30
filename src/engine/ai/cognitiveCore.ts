@@ -134,7 +134,7 @@ export function computePetEmotionalState(
       primaryEmotion: "Tertidur Nyenyak & Damai",
       moodIntensity: "rendah",
       resonanceScore: Math.max(resonanceScore, 85),
-      thoughtSummary: "Bermimpi indah tentang puding stroberi dan padang rumput hangat sambil mendengkur lembut Zzz...",
+      thoughtSummary: "Bermimpi indah tentang pangsit hangat dan padang rumput lembah sambil beristirahat lelap...",
       expressionDetail: "Mata terpejam rapat dengan gelembung napas Zzz",
       temperament: "Tenang & Santai",
     };

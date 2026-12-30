@@ -140,7 +140,7 @@ export const ShopWarungTab: React.FC<ShopWarungTabProps> = ({
               <span className="text-[#6B4B32] dark:text-neutral-400">Standar Awal</span>
             ) : (
               <span>
-                +{currentTier.crystalSellBonusPct}% Jual Kristal · -{currentTier.consumableDiscountPct}% Makanan &amp; Ramuan
+                +{currentTier.crystalSellBonusPct}% Jual Kristal · -{currentTier.consumableDiscountPct}% Makanan &amp; Bahan
               </span>
             )}
           </div>

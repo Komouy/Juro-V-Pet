@@ -18,10 +18,18 @@ import {
   sanitizeSocialRitualState,
   type AffinityVisitorId,
   type DailyRitualPersistedState,
+  type PangsitCustomerAffinityStat,
   type SocialNpcId,
 } from "../domain/pet/dailyRitualEngine";
 import { resolveVisitorAffinityTier } from "../domain/social/npcDailyEngine";
 import type { VisitorAffinityTier } from "../data/npcSocialCatalog";
+import {
+  PANGSIT_CUSTOMER_CATALOG,
+  getPangsitCustomerById,
+  resolvePangsitAffinityTier,
+  type PangsitAffinityTier,
+} from "../data/pangsitCustomerCatalog";
+import type { RecipeId } from "../data/recipeCatalog";
 
 const STORAGE_KEY = "juro_social_ritual_v1";
 
@@ -70,6 +78,9 @@ function snapshotOf(state: DailyRitualPersistedState): DailyRitualPersistedState
     lastFullRitualDate: state.lastFullRitualDate,
     completedNpcRequests: [...state.completedNpcRequests],
     visitorAffinity: { ...state.visitorAffinity },
+    pangsitCustomerStats: Object.fromEntries(
+      Object.entries(state.pangsitCustomerStats ?? {}).map(([k, v]) => [k, { ...v }])
+    ),
   };
 }
 
@@ -91,6 +102,18 @@ export interface SocialRitualStoreState extends DailyRitualPersistedState {
   markNpcRequestCompleted: (npcId: SocialNpcId, dateKey?: string) => boolean;
   getVisitorAffinityCount: (visitorId: AffinityVisitorId) => number;
   incrementVisitorAffinity: (visitorId: AffinityVisitorId) => VisitorAffinityTier;
+  getPangsitCustomerStat: (customerId: string) => PangsitCustomerAffinityStat;
+  getPangsitCustomerAffinityTier: (customerId: string) => PangsitAffinityTier;
+  getUnlockedSecretPangsitRecipeIds: () => RecipeId[];
+  recordPangsitCustomerServed: (
+    customerId: string,
+    isPerfect: boolean
+  ) => {
+    stat: PangsitCustomerAffinityStat;
+    tier: PangsitAffinityTier;
+    leveledUp: boolean;
+    newlyUnlockedSecretRecipeId: RecipeId | null;
+  };
   recordCareTrigger: (trigger: DailyWishTrigger, dateKey?: string) => RitualTriggerOutcome;
   getPersistedSnapshot: () => DailyRitualPersistedState;
   mergeRemoteSocialRitual: (raw: unknown) => void;
@@ -153,6 +176,64 @@ export const useSocialRitualStore: UseBoundStore<StoreApi<SocialRitualStoreState
       saveState(next);
       set(next);
       return resolveVisitorAffinityTier(nextCount);
+    },
+
+    getPangsitCustomerStat: (customerId) => {
+      return get().pangsitCustomerStats?.[customerId] ?? { servedCount: 0, perfectCount: 0 };
+    },
+
+    getPangsitCustomerAffinityTier: (customerId) => {
+      const stat = get().pangsitCustomerStats?.[customerId];
+      return resolvePangsitAffinityTier(stat?.servedCount ?? 0);
+    },
+
+    getUnlockedSecretPangsitRecipeIds: () => {
+      const stats = get().pangsitCustomerStats ?? {};
+      const unlocked: RecipeId[] = [];
+      for (const customer of PANGSIT_CUSTOMER_CATALOG) {
+        if (!customer.secretRecipeId) continue;
+        const served = stats[customer.id]?.servedCount ?? 0;
+        if (resolvePangsitAffinityTier(served).unlocksSecret) {
+          unlocked.push(customer.secretRecipeId);
+        }
+      }
+      return unlocked;
+    },
+
+    recordPangsitCustomerServed: (customerId, isPerfect) => {
+      const state = get();
+      const prev = state.pangsitCustomerStats?.[customerId] ?? {
+        servedCount: 0,
+        perfectCount: 0,
+      };
+      const prevTier = resolvePangsitAffinityTier(prev.servedCount);
+      const nextStat: PangsitCustomerAffinityStat = {
+        servedCount: prev.servedCount + 1,
+        perfectCount: prev.perfectCount + (isPerfect ? 1 : 0),
+      };
+      const nextTier = resolvePangsitAffinityTier(nextStat.servedCount);
+      const customer = getPangsitCustomerById(customerId);
+      const newlyUnlockedSecretRecipeId =
+        !prevTier.unlocksSecret && nextTier.unlocksSecret && customer?.secretRecipeId
+          ? customer.secretRecipeId
+          : null;
+
+      const next: DailyRitualPersistedState = {
+        ...snapshotOf(state),
+        pangsitCustomerStats: {
+          ...(state.pangsitCustomerStats ?? {}),
+          [customerId]: nextStat,
+        },
+      };
+      saveState(next);
+      set(next);
+
+      return {
+        stat: nextStat,
+        tier: nextTier,
+        leveledUp: nextTier.level > prevTier.level,
+        newlyUnlockedSecretRecipeId,
+      };
     },
 
     recordCareTrigger: (trigger, dateKey = getLocalDateKey()) => {

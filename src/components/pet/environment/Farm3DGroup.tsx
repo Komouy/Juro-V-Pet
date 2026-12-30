@@ -162,71 +162,6 @@ const CropMesh: React.FC<{
         </group>
       )}
 
-      {/* 1. STROBERI: tapered plump berry + green calyx cap + tiny seeds on low leaf cushion */}
-      {stage !== "sprout" && seed.shape === "berry" && (
-        <group position={[0, 0.02, 0]}>
-          {/* Low leafy cushion */}
-          {[-0.2, 0.2, 0].map((lx, i) => (
-            <mesh
-              key={i}
-              position={[lx, 0.05, i === 2 ? 0.18 : -0.1]}
-              rotation={[i === 2 ? 0.35 : -0.15, i * 1.1, lx * 1.5]}
-              scale={[1.35, 0.22, 0.9]}
-              raycast={NOOP_RAYCAST}
-            >
-              <sphereGeometry args={[0.18, 8, 6]} />
-              <meshStandardMaterial color="#16a34a" roughness={0.76} />
-            </mesh>
-          ))}
-          {/* Main upright plump berry (wider top shoulder, tapered lower tip) */}
-          <group position={[0, 0.24, 0.02]}>
-            <mesh position={[0, 0.06, 0]} scale={[1.08, 0.92, 1.08]} material={cropMat} raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[0.24, 14, 10]} />
-            </mesh>
-            <mesh position={[0, -0.09, 0]} rotation={[Math.PI, 0, 0]} material={cropMat} raycast={NOOP_RAYCAST}>
-              <coneGeometry args={[0.22, 0.28, 12]} />
-            </mesh>
-            {/* Tiny yellow strawberry seeds */}
-            {[
-              [0.18, 0.02, 0.14],
-              [-0.18, 0.03, 0.14],
-              [0, -0.04, 0.23],
-              [0.12, -0.1, 0.14],
-              [-0.12, -0.1, 0.14],
-              [0.08, 0.08, -0.22],
-              [-0.1, 0.06, -0.21],
-            ].map(([sx, sy, sz], idx) => (
-              <mesh
-                key={idx}
-                position={[sx, sy, sz]}
-                geometry={sharedAssets.seedDotGeo}
-                material={sharedAssets.seedDotMat}
-                raycast={NOOP_RAYCAST}
-              />
-            ))}
-            {/* Green calyx crown leaves on top of berry */}
-            {[0, 1, 2, 3, 4].map((idx) => {
-              const ang = (idx / 5) * Math.PI * 2;
-              return (
-                <mesh
-                  key={idx}
-                  position={[Math.cos(ang) * 0.12, 0.25, Math.sin(ang) * 0.12]}
-                  rotation={[Math.sin(ang) * 0.35, -ang, -Math.cos(ang) * 0.35]}
-                  scale={[1.45, 0.22, 0.72]}
-                  material={sharedAssets.leafLightMat}
-                  raycast={NOOP_RAYCAST}
-                >
-                  <sphereGeometry args={[0.1, 7, 5]} />
-                </mesh>
-              );
-            })}
-            <mesh position={[0, 0.33, 0]} material={sharedAssets.stemDarkMat} raycast={NOOP_RAYCAST}>
-              <cylinderGeometry args={[0.028, 0.04, 0.16, 6]} />
-            </mesh>
-          </group>
-        </group>
-      )}
-
       {/* 2. WORTEL: rounded orange shoulder peeking from soil + bright splayed ferny crown */}
       {stage !== "sprout" && seed.shape === "root" && (
         <group position={[0, 0.02, 0]} rotation={[0.06, 0.2, -0.05]}>
@@ -262,45 +197,99 @@ const CropMesh: React.FC<{
         </group>
       )}
 
-      {/* 3. LABU: classic 5-ribbed plump pumpkin resting cleanly on soil */}
-      {stage !== "sprout" && seed.shape === "pumpkin" && (
-        <group position={[0, 0.18, 0]}>
+      {/* 2b. BAWANG PUTIH: umbi bulat krem bergalur + tunas hijau ramping */}
+      {stage !== "sprout" && seed.shape === "garlic" && (
+        <group position={[0, 0.04, 0]}>
           {[0, 1, 2, 3, 4].map((idx) => {
             const ang = (idx / 5) * Math.PI * 2;
             return (
               <mesh
                 key={idx}
-                position={[Math.cos(ang) * 0.12, 0, Math.sin(ang) * 0.12]}
-                scale={[0.85, 0.78, 0.85]}
+                position={[Math.cos(ang) * 0.09, 0.14, Math.sin(ang) * 0.09]}
+                scale={[0.88, 0.96, 0.88]}
                 material={cropMat}
                 raycast={NOOP_RAYCAST}
               >
-                <sphereGeometry args={[0.24, 10, 8]} />
+                <sphereGeometry args={[0.14, 9, 7]} />
               </mesh>
             );
           })}
-          <mesh position={[0, 0.24, 0]} rotation={[0.15, 0, -0.22]} material={sharedAssets.stemDarkMat} raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.04, 0.065, 0.18, 7]} />
+          <mesh position={[0, 0.28, 0]} material={cropMat} raycast={NOOP_RAYCAST}>
+            <coneGeometry args={[0.11, 0.18, 9]} />
+          </mesh>
+          <mesh position={[-0.04, 0.42, 0]} rotation={[0, 0, 0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.022, 0.036, 0.28, 6]} />
+          </mesh>
+          <mesh position={[0.05, 0.4, 0.03]} rotation={[0.14, 0, -0.22]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.02, 0.032, 0.24, 6]} />
           </mesh>
         </group>
       )}
 
-      {/* 4. MELON KRISTAL: glossy striped round melon with curled vine stem */}
-      {stage !== "sprout" && seed.shape === "melon" && (
-        <group position={[0, 0.24, 0]}>
-          <mesh scale={[1.05, 0.96, 1.05]} material={cropMat} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.27, 16, 12]} />
+      {/* 2c. DAUN BAWANG: rumpun batang putih ke hijau segar tegak */}
+      {stage !== "sprout" && seed.shape === "scallion" && (
+        <group position={[0, 0.02, 0]}>
+          {[
+            { x: -0.09, z: 0.04, rz: 0.16, rx: 0.06, h: 0.46 },
+            { x: 0.0, z: -0.04, rz: -0.04, rx: -0.08, h: 0.54 },
+            { x: 0.1, z: 0.05, rz: -0.18, rx: 0.1, h: 0.44 },
+          ].map((stalk, idx) => (
+            <group key={idx} position={[stalk.x, 0, stalk.z]} rotation={[stalk.rx, 0, stalk.rz]}>
+              <mesh position={[0, 0.1, 0]} raycast={NOOP_RAYCAST}>
+                <cylinderGeometry args={[0.042, 0.055, 0.2, 7]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.62} />
+              </mesh>
+              <mesh position={[0, 0.18 + stalk.h * 0.42, 0]} material={cropMat} raycast={NOOP_RAYCAST}>
+                <cylinderGeometry args={[0.024, 0.042, stalk.h, 7]} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      )}
+
+      {/* 3. SAWI PUTIH: berlapis daun hijau segar membungkus inti putih krem */}
+      {stage !== "sprout" && seed.shape === "cabbage" && (
+        <group position={[0, 0.04, 0]}>
+          <mesh position={[0, 0.16, 0]} scale={[0.92, 1.25, 0.92]} raycast={NOOP_RAYCAST}>
+            <sphereGeometry args={[0.17, 12, 10]} />
+            <meshStandardMaterial color="#fefce8" roughness={0.68} />
           </mesh>
-          {/* Dark green melon meridian stripes */}
-          {[0, Math.PI / 3, (2 * Math.PI) / 3].map((rot, idx) => (
-            <mesh key={idx} rotation={[0, rot, 0]} scale={[1.07, 0.98, 1.07]} raycast={NOOP_RAYCAST}>
-              <torusGeometry args={[0.27, 0.018, 6, 20]} />
-              <meshStandardMaterial color="#065f46" roughness={0.65} />
+          {[0, 1, 2, 3, 4, 5].map((idx) => {
+            const ang = (idx / 6) * Math.PI * 2;
+            return (
+              <mesh
+                key={idx}
+                position={[Math.cos(ang) * 0.15, 0.2, Math.sin(ang) * 0.15]}
+                rotation={[Math.sin(ang) * 0.35, -ang, -Math.cos(ang) * 0.35]}
+                scale={[0.85, 1.45, 0.42]}
+                material={cropMat}
+                raycast={NOOP_RAYCAST}
+              >
+                <sphereGeometry args={[0.15, 9, 7]} />
+              </mesh>
+            );
+          })}
+        </group>
+      )}
+
+      {/* 4. JAHE HANGAT: rimpang keemasan bercabang + tunas hijau ramping */}
+      {stage !== "sprout" && seed.shape === "ginger" && (
+        <group position={[0, 0.06, 0]}>
+          {[
+            [0, 0.1, 0, 0.14],
+            [-0.13, 0.09, 0.05, 0.11],
+            [0.14, 0.11, -0.04, 0.11],
+            [0.04, 0.09, 0.13, 0.095],
+          ].map(([gx, gy, gz, gr], idx) => (
+            <mesh key={idx} position={[gx, gy, gz]} scale={[1.2, 0.78, 0.95]} material={cropMat} raycast={NOOP_RAYCAST}>
+              <sphereGeometry args={[gr, 10, 8]} />
             </mesh>
           ))}
-          <mesh position={[0, 0.27, 0]} rotation={[0, 0, 0.28]} raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.025, 0.038, 0.14, 6]} />
-            <meshStandardMaterial color="#166534" roughness={0.85} />
+          <mesh position={[-0.04, 0.34, 0]} rotation={[0, 0, 0.15]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.02, 0.03, 0.38, 6]} />
+          </mesh>
+          <mesh position={[0.06, 0.36, 0.02]} rotation={[0.1, 0, -0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.02, 0.028, 0.42, 6]} />
           </mesh>
         </group>
       )}
@@ -329,42 +318,31 @@ const CropMesh: React.FC<{
         </group>
       )}
 
-      {/* 6. BUNGA BINTANG: stem + leaves + 5 bright star petals + luminous center */}
-      {stage !== "sprout" && seed.shape === "flower" && (
+      {/* 6. CABAI MERAH: semak hijau rimbun dengan buah cabai merah menggantung */}
+      {stage !== "sprout" && seed.shape === "chili" && (
         <group position={[0, 0.02, 0]}>
           <mesh position={[0, 0.22, 0]} raycast={NOOP_RAYCAST}>
-            <cylinderGeometry args={[0.036, 0.048, 0.44, 8]} />
-            <meshStandardMaterial color="#16a34a" roughness={0.74} />
+            <cylinderGeometry args={[0.032, 0.044, 0.42, 8]} />
+            <meshStandardMaterial color="#15803d" roughness={0.76} />
           </mesh>
-          <mesh position={[-0.12, 0.14, 0]} rotation={[0, 0, 0.6]} scale={[1.35, 0.22, 0.72]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.1, 7, 5]} />
-            <meshStandardMaterial color="#22c55e" roughness={0.72} />
-          </mesh>
-          <mesh position={[0.12, 0.18, 0]} rotation={[0, 0, -0.6]} scale={[1.35, 0.22, 0.72]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.1, 7, 5]} />
-            <meshStandardMaterial color="#22c55e" roughness={0.72} />
-          </mesh>
-          <group position={[0, 0.46, 0]} rotation={[0.26, 0, 0]}>
-            <mesh raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[0.125, 12, 9]} />
-              <meshStandardMaterial color="#fef9c3" emissive="#fef08a" emissiveIntensity={0.35} />
+          {[
+            [0, 0.38, 0, 0.18],
+            [-0.14, 0.3, 0.08, 0.13],
+            [0.14, 0.32, -0.06, 0.13],
+          ].map(([cx, cy, cz, cr], idx) => (
+            <mesh key={idx} position={[cx, cy, cz]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+              <sphereGeometry args={[cr, 9, 7]} />
             </mesh>
-            {[0, 1, 2, 3, 4].map((idx) => {
-              const ang = (idx / 5) * Math.PI * 2;
-              return (
-                <mesh
-                  key={idx}
-                  position={[Math.cos(ang) * 0.2, 0, Math.sin(ang) * 0.2]}
-                  rotation={[0, -ang, 0]}
-                  scale={[1.25, 0.42, 0.85]}
-                  material={cropMat}
-                  raycast={NOOP_RAYCAST}
-                >
-                  <sphereGeometry args={[0.115, 8, 6]} />
-                </mesh>
-              );
-            })}
-          </group>
+          ))}
+          {[
+            [-0.14, 0.22, 0.14, 0.32],
+            [0.15, 0.24, 0.12, -0.28],
+            [0.02, 0.2, -0.16, 0.18],
+          ].map(([px, py, pz, rz], idx) => (
+            <mesh key={idx} position={[px, py, pz]} rotation={[Math.PI, 0, rz]} material={cropMat} raycast={NOOP_RAYCAST}>
+              <coneGeometry args={[0.055, 0.22, 8]} />
+            </mesh>
+          ))}
         </group>
       )}
 

@@ -8,9 +8,9 @@ import {
   RpgFoodIcon,
   RpgGemIcon,
   RpgHomeIcon,
+  RpgMealBowlIcon,
   RpgPaletteIcon,
   RpgPickaxeIcon,
-  RpgPotionIcon,
   RpgQuestScrollIcon,
   RpgShopIcon,
   RpgToyIcon,
@@ -20,16 +20,14 @@ import { HelpHintPopover } from "../components/ui/HelpHintPopover";
 import { GameItemSvg } from "../components/items/GameItemSvg";
 import { CoinGainBadge, type CoinGainEvent } from "../components/ui/CoinGainBadge";
 import { ShopFoodTab } from "../components/shop/ShopFoodTab";
+import { ShopPantryTab } from "../components/shop/ShopPantryTab";
 import { ShopToyTab } from "../components/shop/ShopToyTab";
 import { ShopSkinsTab } from "../components/shop/ShopSkinsTab";
 import { ShopCrystalTab } from "../components/shop/ShopCrystalTab";
 import { ShopPickaxeTab } from "../components/shop/ShopPickaxeTab";
-import { ShopPotionTab } from "../components/shop/ShopPotionTab";
 import { ShopWarungTab } from "../components/shop/ShopWarungTab";
 import { useGameStore } from "../stores/gameStore";
-import { usePetStore } from "../stores/petStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
-import { useMilestoneStore } from "../stores/milestoneStore";
 import { useValleyOrderStore } from "../stores/valleyOrderStore";
 import { useCookingStore } from "../stores/cookingStore";
 import { useSocialRitualStore } from "../stores/socialRitualStore";
@@ -41,30 +39,26 @@ import {
   getKokoDailyNote,
   getKokoDailyRequest,
 } from "../domain/social/npcDailyEngine";
-import {
-  evaluateWarungUpgrade,
-  getEffectiveCrystalSellPrice,
-} from "../domain/economy/warungUpgrades";
+import { getEffectiveCrystalSellPrice } from "../domain/economy/warungUpgrades";
 import {
   CRYSTAL_CATALOG,
   type CrystalId,
-  type StatPotionItem,
 } from "../data/economyCatalog";
 import { soundEffects } from "../engine/audio/soundEffects";
 import type { CareActionType } from "../types/caregiver";
 
-type ShopTab = "food" | "toy" | "skins" | "potion" | "sell" | "tools" | "upgrade";
+type ShopTab = "food" | "toy" | "pantry" | "skins" | "sell" | "tools" | "upgrade";
 
-const VALID_TABS: ShopTab[] = ["food", "toy", "skins", "potion", "sell", "tools", "upgrade"];
+const VALID_TABS: ShopTab[] = ["food", "toy", "pantry", "skins", "sell", "tools", "upgrade"];
 
 const SHOPKEEPER_GREETINGS: Record<ShopTab, string> = {
   food: "Silakan pilih camilan hangat untuk menjaga energi Juro.",
   toy: "Mainan pilihan siap membuat Juro semakin ceria di lembah.",
-  potion: "Ramuan racikan lembah membantu memulihkan kondisi Juro dengan cepat.",
+  pantry: "Bahan dapur pangsit selalu segar setiap hari untuk jualan di Toko Pangsit.",
   skins: "Coba warna tubuh dan topi baru agar penampilan Juro makin unik.",
   sell: "Tunjukkan kristal hasil tambangmu, saya siap menukarnya dengan koin.",
   tools: "Tingkatkan kekuatan beliung untuk menembus lapisan batu yang lebih dalam.",
-  upgrade: "Renovasi warung memberi diskon camilan serta harga jual kristal lebih tinggi.",
+  upgrade: "Renovasi warung memberi diskon camilan dan bahan serta harga jual kristal lebih tinggi.",
 };
 
 const ShopkeeperPortrait: React.FC = () => (
@@ -96,7 +90,7 @@ export const ShopPage: React.FC = () => {
     crystals,
     caughtFish,
     foodInventory,
-    potionInventory,
+    pantryInventory,
     ownedToys,
     unlockedSkins,
     activeSkin,
@@ -105,8 +99,7 @@ export const ShopPage: React.FC = () => {
     warungLevel,
     pickaxeLevel,
     buyFood,
-    buyPotion,
-    consumePotion,
+    buyPantryItem,
     buyToy,
     unlockSkin,
     equipSkin,
@@ -122,7 +115,7 @@ export const ShopPage: React.FC = () => {
       crystals: s.crystals,
       caughtFish: s.caughtFish,
       foodInventory: s.foodInventory,
-      potionInventory: s.potionInventory,
+      pantryInventory: s.pantryInventory,
       ownedToys: s.ownedToys,
       unlockedSkins: s.unlockedSkins,
       activeSkin: s.activeSkin,
@@ -131,8 +124,7 @@ export const ShopPage: React.FC = () => {
       warungLevel: s.warungLevel,
       pickaxeLevel: s.pickaxeLevel,
       buyFood: s.buyFood,
-      buyPotion: s.buyPotion,
-      consumePotion: s.consumePotion,
+      buyPantryItem: s.buyPantryItem,
       buyToy: s.buyToy,
       unlockSkin: s.unlockSkin,
       equipSkin: s.equipSkin,
@@ -204,7 +196,6 @@ export const ShopPage: React.FC = () => {
   const valleyPoints = useValleyOrderStore((s) => s.valleyPoints);
   const cookedInventory = useCookingStore((s) => s.cookedInventory);
   const completedNpcRequests = useSocialRitualStore((s) => s.completedNpcRequests);
-  const warungEval = evaluateWarungUpgrade(warungLevel, coins, valleyPoints);
   const dateKey = getLocalDateKey();
   const kokoNote = getKokoDailyNote(dateKey);
   const kokoRequest = getKokoDailyRequest(dateKey);
@@ -240,6 +231,16 @@ export const ShopPage: React.FC = () => {
       sound: "cash",
       pulse: true,
       logText: `Membeli ${qty}× ${name} di Warung (-${unitPrice * qty} koin).`,
+      careAction: "shop",
+      coinDelta: -(unitPrice * qty),
+    });
+
+  const handleBuyPantry = (pantryId: string, name: string, qty: number, unitPrice: number) =>
+    commitTransaction({
+      ok: buyPantryItem(pantryId, qty),
+      sound: "cash",
+      pulse: true,
+      logText: `Membeli ${qty}× ${name} untuk dapur pangsit (-${unitPrice * qty} koin).`,
       careAction: "shop",
       coinDelta: -(unitPrice * qty),
     });
@@ -313,7 +314,7 @@ export const ShopPage: React.FC = () => {
       ok: true,
       sound: "cash",
       pulse: true,
-      logText: `Menjual seluruh kristal (${earned} koin).`,
+      logText: `Menjual seluruh kristal ${earned}`,
       careAction: "shop",
       coinDelta: earned,
     });
@@ -329,44 +330,11 @@ export const ShopPage: React.FC = () => {
       coinDelta: -price,
     });
 
-  const handleBuyPotion = (potion: StatPotionItem, effectivePrice: number) =>
-    commitTransaction({
-      ok: buyPotion(potion.id),
-      sound: "cash",
-      pulse: true,
-      logText: `Membeli ${potion.name} di Warung (-${effectivePrice} koin).`,
-      careAction: "shop",
-      coinDelta: -effectivePrice,
-    });
-
   const handleUpgradeWarung = () => {
     const res = upgradeWarungPakKoko();
     if (res.ok) {
       triggerWalletPulse();
     }
-  };
-
-  const handleUsePotion = (potion: StatPotionItem) => {
-    const ok = consumePotion(potion.id);
-    if (!ok) {
-      soundEffects.playError();
-      return;
-    }
-    const { energy = 0, hunger = 0, affection = 0, happiness = 0 } = potion.effects;
-    usePetStore.setState((s) => ({
-      energy: energy > 0 ? Math.min(100, s.energy + energy) : s.energy,
-      hunger: hunger > 0 ? Math.min(100, s.hunger + hunger) : s.hunger,
-      affection: affection > 0 ? Math.min(100, s.affection + affection) : s.affection,
-      happiness: happiness > 0 ? Math.min(100, s.happiness + happiness) : s.happiness,
-    }));
-    useMilestoneStore.getState().recordActivity("care", 1);
-    commitTransaction({
-      ok: true,
-      sound: "unlock",
-      logText: `Memberikan ${potion.name} kepada Juro.`,
-      careAction: "interaction",
-    });
-    soundEffects.playLevelUp();
   };
 
   return (
@@ -499,21 +467,11 @@ export const ShopPage: React.FC = () => {
           options={[
             { value: "food", label: "Makanan", icon: RpgFoodIcon },
             { value: "toy", label: "Mainan", icon: RpgToyIcon },
-            { value: "potion", label: "Ramuan", icon: RpgPotionIcon },
+            { value: "pantry", label: "Bahan", icon: RpgMealBowlIcon },
             { value: "skins", label: "Aksesoris", icon: RpgPaletteIcon },
-            {
-              value: "sell",
-              label: "Kristal",
-              icon: RpgGemIcon,
-              badge: totalCrystals > 0 ? `${totalCrystals}` : undefined,
-            },
+            { value: "sell", label: "Kristal", icon: RpgGemIcon },
             { value: "tools", label: "Beliung", icon: RpgPickaxeIcon },
-            {
-              value: "upgrade",
-              label: "Renovasi",
-              icon: RpgHomeIcon,
-              badge: warungEval.canUpgrade ? "Siap" : undefined,
-            },
+            { value: "upgrade", label: "Renovasi", icon: RpgHomeIcon },
           ]}
         />
       </div>
@@ -535,13 +493,12 @@ export const ShopPage: React.FC = () => {
             onBuyToy={handleBuyToy}
           />
         )}
-        {activeTab === "potion" && (
-          <ShopPotionTab
+        {activeTab === "pantry" && (
+          <ShopPantryTab
             coins={coins}
-            potionInventory={potionInventory}
+            pantryInventory={pantryInventory}
             warungLevel={warungLevel}
-            onBuyPotion={handleBuyPotion}
-            onUsePotion={handleUsePotion}
+            onBuyPantry={handleBuyPantry}
           />
         )}
         {activeTab === "skins" && (

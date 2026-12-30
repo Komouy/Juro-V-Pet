@@ -42,18 +42,18 @@ describe("Validation & Persistence Hardening", () => {
   });
 
   it("persists decremented cooked inventory to localStorage after Pengelana Musim trade", () => {
-    useCookingStore.getState().hydrateCooking({ "strawberry-jam": 2 });
+    useCookingStore.getState().hydrateCooking({ "roasted-garlic-skewers": 2 });
     const traveler = VISITOR_CATALOG.find((v) => v.id === "season-traveler")!;
     expect(traveler).toBeDefined();
 
     const ok = useVisitorStore.getState().tradeWithVisitor(traveler, "2026-12-25");
     expect(ok).toBe(true);
-    expect(useCookingStore.getState().cookedInventory["strawberry-jam"]).toBe(1);
+    expect(useCookingStore.getState().cookedInventory["roasted-garlic-skewers"]).toBe(1);
 
     const persistedRaw = localStorage.getItem("juro_cooked_dishes_v1");
     expect(persistedRaw).toBeTruthy();
     const persisted = JSON.parse(persistedRaw!) as Record<string, number>;
-    expect(persisted["strawberry-jam"]).toBe(1);
+    expect(persisted["roasted-garlic-skewers"]).toBe(1);
   });
 
   it("retains up to 60 visitor trade keys in localStorage", () => {
@@ -135,12 +135,12 @@ describe("Validation & Persistence Hardening", () => {
 
   it("sanitizes cooked inventory and visitor trade dates against NaN, negatives, and bad keys", () => {
     const cleanCooked = sanitizeCookedInventory({
-      "strawberry-jam": -5,
+      "roasted-garlic-skewers": -5,
       "roasted-carrot": Number.NaN,
       "grilled-river-fish": 3.8,
       "unknown-dish": 99,
     });
-    expect(cleanCooked["strawberry-jam"]).toBe(0);
+    expect(cleanCooked["roasted-garlic-skewers"]).toBe(0);
     expect(cleanCooked["roasted-carrot"]).toBe(0);
     expect(cleanCooked["grilled-river-fish"]).toBe(4);
     expect("unknown-dish" in cleanCooked).toBe(false);

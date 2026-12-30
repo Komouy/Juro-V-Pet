@@ -33,17 +33,20 @@ import {
   sanitizePersonalityRecord,
 } from "../domain/validators/saveSanitizers";
 import { sanitizeWarungLevel } from "../domain/economy/warungUpgrades";
+import { sanitizePangsitLevel } from "../data/pangsitUpgradeCatalog";
 import {
   CRYSTAL_CATALOG,
   DEFAULT_CRYSTALS,
   DEFAULT_FOOD_INVENTORY,
   DEFAULT_OWNED_TOYS,
+  DEFAULT_PANTRY_INVENTORY,
   DEFAULT_POTION_INVENTORY,
   DEFAULT_UNLOCKED_HATS,
   DEFAULT_UNLOCKED_SKINS,
   HAT_CATALOG,
   POTION_CATALOG,
   SHOP_FOODS,
+  SHOP_PANTRY_ITEMS,
   SHOP_TOYS,
   SKIN_CATALOG,
   type CrystalId,
@@ -308,6 +311,17 @@ function sanitizePotionInventory(raw: unknown): Record<string, number> {
   return result;
 }
 
+function sanitizePantryInventory(raw: unknown): Record<string, number> {
+  const result: Record<string, number> = { ...DEFAULT_PANTRY_INVENTORY };
+  if (!raw || typeof raw !== "object") return result;
+  const source = raw as Record<string, unknown>;
+  for (const item of SHOP_PANTRY_ITEMS) {
+    const fallback = DEFAULT_PANTRY_INVENTORY[item.id] ?? 0;
+    result[item.id] = Math.round(safeNum(source[item.id], fallback, 0, 9999));
+  }
+  return result;
+}
+
 function sanitizeOwnedToys(raw: unknown): string[] {
   const validIds = new Set(SHOP_TOYS.map((t) => t.id));
   if (!Array.isArray(raw)) return [...DEFAULT_OWNED_TOYS];
@@ -384,14 +398,16 @@ class PersistenceService {
       records.petRecord.level === 1 &&
       records.petRecord.xp <= 35 &&
       records.gameRecord.coins === 50 &&
-      (records.gameRecord.warungLevel ?? 1) === 1;
+      (records.gameRecord.warungLevel ?? 1) === 1 &&
+      (records.gameRecord.pangsitLevel ?? 1) === 1;
     const existingMirror = readRollingBackup();
     const mirrorHasProgress = Boolean(
       existingMirror &&
         ((existingMirror.pet?.level ?? 1) >= 2 ||
           (existingMirror.pet?.xp ?? 0) > 35 ||
           (existingMirror.game?.coins ?? 50) !== 50 ||
-          (existingMirror.game?.warungLevel ?? 1) > 1)
+          (existingMirror.game?.warungLevel ?? 1) > 1 ||
+          (existingMirror.game?.pangsitLevel ?? 1) > 1)
     );
     if (looksLikeDefault && mirrorHasProgress) return;
     writeRollingBackup({
@@ -560,8 +576,10 @@ class PersistenceService {
             caughtFish: sanitizeCaughtFish(idbGame.caughtFish),
             foodInventory: sanitizeFoodInventory(idbGame.foodInventory),
             potionInventory: sanitizePotionInventory(idbGame.potionInventory),
+            pantryInventory: sanitizePantryInventory(idbGame.pantryInventory),
             ownedToys: sanitizeOwnedToys(idbGame.ownedToys),
             warungLevel: sanitizeWarungLevel(idbGame.warungLevel),
+            pangsitLevel: sanitizePangsitLevel(idbGame.pangsitLevel),
             unlockedSkins,
             activeSkin,
             unlockedHats,
@@ -785,8 +803,10 @@ class PersistenceService {
       caughtFish: game.caughtFish,
       foodInventory: game.foodInventory,
       potionInventory: game.potionInventory,
+      pantryInventory: game.pantryInventory,
       ownedToys: game.ownedToys,
       warungLevel: game.warungLevel,
+      pangsitLevel: game.pangsitLevel,
       pickaxeLevel: game.pickaxeLevel,
       deepestFloor: game.deepestFloor,
       claimedEvolutionRewards: game.claimedEvolutionRewards,
@@ -904,19 +924,22 @@ class PersistenceService {
           pet.level === 1 &&
           pet.xp <= 35 &&
           game.coins === 50 &&
-          (game.warungLevel ?? 1) === 1;
+          (game.warungLevel ?? 1) === 1 &&
+          (game.pangsitLevel ?? 1) === 1;
         const dbHasRealProgress =
           (existingPet && (existingPet.level >= 2 || existingPet.xp > 35)) ||
           (existingGame &&
             (existingGame.coins !== 50 ||
               (existingGame.warungLevel ?? 1) > 1 ||
+              (existingGame.pangsitLevel ?? 1) > 1 ||
               (existingGame.deepestFloor ?? 1) > 1)) ||
           Boolean(
             mirror &&
               ((mirror.pet?.level ?? 1) >= 2 ||
                 (mirror.pet?.xp ?? 0) > 35 ||
                 (mirror.game?.coins ?? 50) !== 50 ||
-                (mirror.game?.warungLevel ?? 1) > 1)
+                (mirror.game?.warungLevel ?? 1) > 1 ||
+                (mirror.game?.pangsitLevel ?? 1) > 1)
           );
 
         if (looksLikeDefaultReset && dbHasRealProgress) {
@@ -1417,8 +1440,10 @@ class PersistenceService {
           caughtFish: sanitizeCaughtFish(data.game.caughtFish),
           foodInventory: sanitizeFoodInventory(data.game.foodInventory),
           potionInventory: sanitizePotionInventory(data.game.potionInventory),
+          pantryInventory: sanitizePantryInventory(data.game.pantryInventory),
           ownedToys: sanitizeOwnedToys(data.game.ownedToys),
           warungLevel: sanitizeWarungLevel(data.game.warungLevel),
+          pangsitLevel: sanitizePangsitLevel(data.game.pangsitLevel),
           pickaxeLevel: Math.round(safeNum(data.game.pickaxeLevel, 1, 1, 5)),
           deepestFloor,
           claimedEvolutionRewards: Array.isArray(data.game.claimedEvolutionRewards)
@@ -1451,8 +1476,10 @@ class PersistenceService {
           caughtFish: sanitizedGame.caughtFish!,
           foodInventory: sanitizedGame.foodInventory!,
           potionInventory: sanitizedGame.potionInventory!,
+          pantryInventory: sanitizedGame.pantryInventory!,
           ownedToys: sanitizedGame.ownedToys!,
           warungLevel: sanitizeWarungLevel(sanitizedGame.warungLevel),
+          pangsitLevel: sanitizePangsitLevel(sanitizedGame.pangsitLevel),
           unlockedSkins,
           activeSkin,
           unlockedHats,
@@ -1669,8 +1696,10 @@ class PersistenceService {
       caughtFish: {},
       foodInventory: { ...DEFAULT_FOOD_INVENTORY },
       potionInventory: { ...DEFAULT_POTION_INVENTORY },
+      pantryInventory: { ...DEFAULT_PANTRY_INVENTORY },
       ownedToys: [...DEFAULT_OWNED_TOYS],
       warungLevel: 1,
+      pangsitLevel: 1,
       unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],
       activeSkin: "classic-orange",
       unlockedHats: [...DEFAULT_UNLOCKED_HATS],
