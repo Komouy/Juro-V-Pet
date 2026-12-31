@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { NOOP_RAYCAST } from "../../../components/pet/environment/worldBuilderTypes";
@@ -122,30 +122,38 @@ function createHoneyGlazeGeometry(): THREE.SphereGeometry {
  * glossy dripping golden honey glaze cap, curved orange-brown antennae with bulbous tips,
  * and dual pairs of gently fluttering translucent honeycomb bee wings.
  */
-export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
-  ({ shadowsEnabled = false }) => {
-    const leftWingsRef = useRef<THREE.Group>(null);
-    const rightWingsRef = useRef<THREE.Group>(null);
+let _sharedHoneyBeeAssets: {
+  wingTex: THREE.CanvasTexture;
+  glazeGeo: THREE.BufferGeometry;
+  leftAntennaGeo: THREE.TubeGeometry;
+  rightAntennaGeo: THREE.TubeGeometry;
+  dripBeadGeo: THREE.SphereGeometry;
+  honeyGlazeMat: THREE.MeshStandardMaterial;
+} | null = null;
 
-    const assets = useMemo(() => {
-      const wingTex = createBeeWingTexture();
-      const glazeGeo = createHoneyGlazeGeometry();
+function getSharedHoneyBeeAssets() {
+  if (!_sharedHoneyBeeAssets) {
+    const wingTex = createBeeWingTexture();
+    const glazeGeo = createHoneyGlazeGeometry();
 
-      const leftAntennaCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.34, 0.74, 0.04),
-        new THREE.Vector3(-0.52, 1.02, 0.07),
-        new THREE.Vector3(-0.72, 1.24, 0.10),
-      ]);
-      const rightAntennaCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.34, 0.74, 0.04),
-        new THREE.Vector3(0.52, 1.02, 0.07),
-        new THREE.Vector3(0.72, 1.24, 0.10),
-      ]);
+    const leftAntennaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, 0.74, 0.04),
+      new THREE.Vector3(-0.52, 1.02, 0.07),
+      new THREE.Vector3(-0.72, 1.24, 0.10),
+    ]);
+    const rightAntennaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.34, 0.74, 0.04),
+      new THREE.Vector3(0.52, 1.02, 0.07),
+      new THREE.Vector3(0.72, 1.24, 0.10),
+    ]);
 
-      const leftAntennaGeo = new THREE.TubeGeometry(leftAntennaCurve, 12, 0.046, 8, false);
-      const rightAntennaGeo = new THREE.TubeGeometry(rightAntennaCurve, 12, 0.046, 8, false);
-      const dripBeadGeo = new THREE.SphereGeometry(1, 10, 8);
-      const honeyGlazeMat = new THREE.MeshStandardMaterial({
+    _sharedHoneyBeeAssets = {
+      wingTex,
+      glazeGeo,
+      leftAntennaGeo: new THREE.TubeGeometry(leftAntennaCurve, 12, 0.046, 8, false),
+      rightAntennaGeo: new THREE.TubeGeometry(rightAntennaCurve, 12, 0.046, 8, false),
+      dripBeadGeo: new THREE.SphereGeometry(1, 10, 8),
+      honeyGlazeMat: new THREE.MeshStandardMaterial({
         color: "#FDE047",
         emissive: "#FACC15",
         emissiveIntensity: 0.2,
@@ -153,21 +161,17 @@ export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
         metalness: 0.06,
         transparent: true,
         opacity: 0.94,
-      });
+      }),
+    };
+  }
+  return _sharedHoneyBeeAssets;
+}
 
-      return { wingTex, glazeGeo, leftAntennaGeo, rightAntennaGeo, dripBeadGeo, honeyGlazeMat };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        assets.wingTex.dispose();
-        assets.glazeGeo.dispose();
-        assets.leftAntennaGeo.dispose();
-        assets.rightAntennaGeo.dispose();
-        assets.dripBeadGeo.dispose();
-        assets.honeyGlazeMat.dispose();
-      };
-    }, [assets]);
+export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
+  ({ shadowsEnabled = false }) => {
+    const leftWingsRef = useRef<THREE.Group>(null);
+    const rightWingsRef = useRef<THREE.Group>(null);
+    const assets = getSharedHoneyBeeAssets();
 
     useFrame((state) => {
       const flutter = Math.sin(state.clock.elapsedTime * 11.5) * 0.12;
@@ -183,6 +187,7 @@ export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
       <group raycast={NOOP_RAYCAST}>
         {/* === GLOSSY DRIPPING GOLDEN HONEY GLAZE CAP (CROWN & FOREHEAD ONLY) === */}
         <mesh
+          dispose={null}
           geometry={assets.glazeGeo}
           material={assets.honeyGlazeMat}
           position={[0, 0.06, 0]}
@@ -199,6 +204,7 @@ export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
           [0.95, 0.28, 0.44, 0.084],
         ].map(([x, y, z, r], idx) => (
           <mesh
+            dispose={null}
             key={`drip-${idx}`}
             position={[x, y, z]}
             scale={[r * 0.92, r * 1.32, r * 0.84]}
@@ -209,7 +215,7 @@ export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
         ))}
 
         {/* === CURVED ORANGE-BROWN ANTENNAE WITH BULBOUS TIPS === */}
-        <mesh geometry={assets.leftAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+        <mesh dispose={null} geometry={assets.leftAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
           <meshStandardMaterial color="#C2410C" roughness={0.44} metalness={0.04} />
         </mesh>
         <mesh
@@ -222,7 +228,7 @@ export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
           <meshStandardMaterial color="#EA580C" roughness={0.34} metalness={0.05} />
         </mesh>
 
-        <mesh geometry={assets.rightAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+        <mesh dispose={null} geometry={assets.rightAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
           <meshStandardMaterial color="#C2410C" roughness={0.44} metalness={0.04} />
         </mesh>
         <mesh

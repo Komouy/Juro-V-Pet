@@ -121,60 +121,60 @@ export const JuroContextMenu: React.FC<JuroContextMenuProps> = ({
           )}
         </form>
 
-        {/* 5 Bottom Console Keycaps: Makan | Main | Tidur/Bangun | Mandi | Ransel */}
+        {/* 5 Icon-Only Tactile Console Keycaps: Makan | Main | Tidur/Bangun | Mandi | Ransel */}
         <div className="flex items-center justify-center gap-1.5">
           <button
             type="button"
             onClick={() => onAction("food")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[7px] min-h-[40px] sm:min-h-[36px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-[#E86A17] hover:text-[#B84D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange font-sans text-[11px] font-bold uppercase cursor-pointer select-none min-w-[52px] sm:min-w-0 transition-colors"
+            aria-label="Makan"
+            title="Makan"
+            className="console-btn-bevel relative inline-flex items-center justify-center w-11 h-10 rounded-[7px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-[#E86A17] hover:text-[#B84D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange cursor-pointer select-none transition-colors"
           >
-            <RpgFoodIcon size={16} />
-            <span className="leading-none">Makan</span>
+            <RpgFoodIcon size={18} />
           </button>
 
           <button
             type="button"
             onClick={() => onAction("toy")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[7px] min-h-[40px] sm:min-h-[36px] bg-[#EFE4CE] hover:bg-[#FFF0F0] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-[#C83E43] hover:text-[#9E2B30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 font-sans text-[11px] font-bold uppercase cursor-pointer select-none min-w-[52px] sm:min-w-0 transition-colors"
+            aria-label="Main"
+            title="Main"
+            className="console-btn-bevel relative inline-flex items-center justify-center w-11 h-10 rounded-[7px] bg-[#EFE4CE] hover:bg-[#FFF0F0] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-[#C83E43] hover:text-[#9E2B30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer select-none transition-colors"
           >
-            <RpgToyIcon size={16} />
-            <span className="leading-none">Main</span>
+            <RpgToyIcon size={18} />
           </button>
 
           <button
             type="button"
             onClick={() => onAction("sleep")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[7px] min-h-[40px] sm:min-h-[36px] bg-[#EFE4CE] hover:bg-[#EEF0FF] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-indigo-600 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 font-sans text-[11px] font-bold uppercase cursor-pointer select-none min-w-[52px] sm:min-w-0 transition-colors"
+            aria-label={currentState === "sleep" ? "Bangun" : "Tidur"}
+            title={currentState === "sleep" ? "Bangun" : "Tidur"}
+            className="console-btn-bevel relative inline-flex items-center justify-center w-11 h-10 rounded-[7px] bg-[#EFE4CE] hover:bg-[#EEF0FF] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-indigo-600 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer select-none transition-colors"
           >
             {currentState === "sleep" ? (
-              <>
-                <RpgSunWakeIcon size={16} />
-                <span className="leading-none">Bangun</span>
-              </>
+              <RpgSunWakeIcon size={18} />
             ) : (
-              <>
-                <RpgMoonIcon size={15} />
-                <span className="leading-none">Tidur</span>
-              </>
+              <RpgMoonIcon size={17} />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => onAction("bath")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[7px] min-h-[40px] sm:min-h-[36px] bg-[#EFE4CE] hover:bg-[#EAF5FF] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-sky-600 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 font-sans text-[11px] font-bold uppercase cursor-pointer select-none min-w-[52px] sm:min-w-0 transition-colors"
+            aria-label="Mandi"
+            title="Mandi"
+            className="console-btn-bevel relative inline-flex items-center justify-center w-11 h-10 rounded-[7px] bg-[#EFE4CE] hover:bg-[#EAF5FF] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-sky-600 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer select-none transition-colors"
           >
-            <RpgBathIcon size={16} />
-            <span className="leading-none">Mandi</span>
+            <RpgBathIcon size={18} />
           </button>
 
           <button
             type="button"
             onClick={() => onAction("backpack")}
-            className="console-btn-bevel relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[7px] min-h-[40px] sm:min-h-[36px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-[#E86A17] hover:text-[#B84D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange font-sans text-[11px] font-bold uppercase cursor-pointer select-none min-w-[52px] sm:min-w-0 transition-colors"
+            aria-label="Ransel"
+            title="Ransel"
+            className="console-btn-bevel relative inline-flex items-center justify-center w-11 h-10 rounded-[7px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] hover:border-[#E86A17] hover:text-[#B84D0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange cursor-pointer select-none transition-colors"
           >
-            <RpgBackpackIcon size={16} />
-            <span className="leading-none">Ransel</span>
+            <RpgBackpackIcon size={18} />
           </button>
         </div>
       </div>

@@ -1,15 +1,48 @@
-import { useUIStore } from "../../stores/uiStore";
-import { AudioCore, type BgmTrack } from "./audioManager";
+import { AudioCore, type AudioSettingsSnapshot, type BgmTrack } from "./audioManager";
 import { AmbientAudioController } from "./ambientAudio";
 import { createInteractionAudio } from "./interactionAudio";
 import { createUiAudio } from "./uiAudio";
 
-export type { BgmTrack } from "./audioManager";
+export type { AudioSettingsSnapshot, BgmTrack } from "./audioManager";
 
 const core = new AudioCore();
 const ambient = new AmbientAudioController(core);
 const interactionSfx = createInteractionAudio(core);
 const uiSfx = createUiAudio(core);
+
+let unsubscribeAudioSettings: (() => void) | null = null;
+
+/**
+ * Menghubungkan pengaturan audio dari store aplikasi ke mesin audio
+ * tanpa membuat layer `engine/` bergantung langsung pada `stores/`.
+ */
+export function bindAudioSettings(
+  getSettings: () => AudioSettingsSnapshot,
+  subscribe?: (
+    listener: (state: AudioSettingsSnapshot, prev: AudioSettingsSnapshot) => void
+  ) => () => void
+): void {
+  core.setSettingsProvider(getSettings);
+  if (unsubscribeAudioSettings) {
+    unsubscribeAudioSettings();
+    unsubscribeAudioSettings = null;
+  }
+  if (subscribe) {
+    unsubscribeAudioSettings = subscribe((state, prev) => {
+      if (state.soundEnabled !== prev.soundEnabled) {
+        ambient.syncSoundEnabled(state.soundEnabled);
+      }
+      if (
+        state.masterVolume !== prev.masterVolume ||
+        state.bgmVolume !== prev.bgmVolume ||
+        state.sfxVolume !== prev.sfxVolume
+      ) {
+        core.syncVolumes();
+      }
+    });
+  }
+  core.syncVolumes();
+}
 
 export const soundEffects = {
   unlockAudio: () => core.unlockAudio(),
@@ -31,7 +64,7 @@ if (typeof window !== "undefined") {
   const unlockEvents = ["pointerdown", "keydown", "touchstart", "click"];
   const handleFirstInteraction = () => {
     soundEffects.unlockAudio();
-    if (useUIStore.getState().soundEnabled) {
+    if (core.isEnabled()) {
       soundEffects.startBgm();
     }
     unlockEvents.forEach((ev) => window.removeEventListener(ev, handleFirstInteraction, true));
@@ -39,19 +72,6 @@ if (typeof window !== "undefined") {
   unlockEvents.forEach((ev) =>
     window.addEventListener(ev, handleFirstInteraction, { capture: true, once: true })
   );
-
-  useUIStore.subscribe((state, prev) => {
-    if (state.soundEnabled !== prev.soundEnabled) {
-      soundEffects.syncSoundEnabled(state.soundEnabled);
-    }
-    if (
-      state.masterVolume !== prev.masterVolume ||
-      state.bgmVolume !== prev.bgmVolume ||
-      state.sfxVolume !== prev.sfxVolume
-    ) {
-      core.syncVolumes();
-    }
-  });
 
   // Pause & suspend AudioContext immediately when app goes to background on Android/mobile/browser
   if (typeof document !== "undefined") {

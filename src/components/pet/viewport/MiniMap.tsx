@@ -416,17 +416,17 @@ export const MiniMap: React.FC<MiniMapProps> = ({
           soundEffects.playDismiss();
           collapseMap(false);
         }}
-        className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-charcoal/55 animate-fade-in select-none"
+        className="fixed inset-0 z-[115] flex items-center justify-center p-2.5 sm:p-4 bg-charcoal/55 animate-fade-in select-none"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`ui-wood-shell w-full max-w-[376px] rounded-[14px] overflow-hidden ${
+          className={`ui-wood-shell w-full max-w-[376px] juro-expanded-map max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[12px] ${
             isClosing ? "animate-map-collapse" : "animate-map-expand"
           }`}
         >
-          <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-6 h-6 rounded-[5px] bg-[#5B3618] border border-[#3E2411] flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-[5px] bg-[#5B3618] border border-[#3E2411]/80 flex items-center justify-center shrink-0">
                 <RpgFootprintsIcon size={14} className="text-[#FDE68A]" />
               </span>
               <h2 className="font-sans text-xs font-bold uppercase text-[#FFFBEB] tracking-wide truncate">
@@ -440,14 +440,14 @@ export const MiniMap: React.FC<MiniMapProps> = ({
                 collapseMap(false);
               }}
               aria-label="Tutup peta"
-              className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] border-2 border-[#3E2411] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] dark:text-white cursor-pointer"
+              className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] border border-[#3E2411]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#3E2411] dark:text-white cursor-pointer"
             >
               <RpgCloseIcon size={13} />
             </button>
           </div>
 
           <div className="ui-parchment-well m-2 rounded-[10px] p-2.5 flex flex-col gap-2">
-            <div className="relative w-full aspect-square rounded-[8px] border-2 border-[#3E2411] shadow-[inset_0_2px_0_rgba(24,24,27,0.2)] overflow-hidden bg-[#b8d6ea]">
+            <div className="relative w-full aspect-square rounded-[8px] border border-[#3E2411]/75 shadow-[inset_0_1px_0_rgba(24,24,27,0.18)] overflow-hidden bg-[#b8d6ea]">
               <canvas
                 ref={expandedCanvasRef}
                 width={EXPANDED_PX}
@@ -479,7 +479,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
                       left: `${pin.leftPct}%`,
                       top: `${pin.topPct}%`,
                     }}
-                    className="rpg-slot absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-[6px] bg-[#FDFBF7]/95 hover:bg-[#FFF5E9] hover:border-juro-orange text-charcoal border-2 border-[#3E2411] shadow-[0_2px_0_#241409] flex items-center justify-center cursor-pointer hover:scale-110"
+                    className="rpg-slot absolute -translate-x-1/2 -translate-y-1/2 w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-[6px] bg-[#FDFBF7]/95 hover:bg-[#FFF5E9] hover:border-juro-orange text-charcoal border border-[#3E2411]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] flex items-center justify-center cursor-pointer hover:scale-110"
                     title={pin.label}
                     aria-label={pin.label}
                   >
@@ -507,20 +507,20 @@ export const MiniMap: React.FC<MiniMapProps> = ({
         }}
         title="Klik untuk memperbesar peta lembah"
         aria-label="Perbesar peta lembah"
-        className="rpg-slot relative rounded-[8px] border-2 border-[#3E2411] dark:border-[#4A3728] bg-[#8B5A2B] dark:bg-[#231914] p-1 shadow-[0_3px_0_#241409] dark:shadow-[0_3px_0_#000000] hover:border-juro-orange select-none pointer-events-auto cursor-pointer"
+        className="rpg-slot relative rounded-[9px] border border-[#3E2411]/80 dark:border-[#4A3728] bg-[#8B5A2B] dark:bg-[#231914] p-1 shadow-[0_2px_0_rgba(36,20,9,0.45)] dark:shadow-[0_2px_0_#000000] hover:border-juro-orange select-none pointer-events-auto cursor-pointer"
       >
-        <div className="relative border border-[#3E2411] dark:border-[#232328] rounded-[4px] overflow-hidden">
+        <div className="relative border border-[#3E2411]/70 dark:border-[#232328] rounded-[4px] overflow-hidden">
           <canvas
             ref={miniCanvasRef}
             width={MINI_PX}
             height={MINI_PX}
-            className="w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] block"
+            className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] juro-minimap-canvas block"
           />
           {/* Corner Radar Brackets */}
-          <span aria-hidden="true" className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t-2 border-l-2 border-[#3E2411]/70" />
-          <span aria-hidden="true" className="pointer-events-none absolute top-0.5 right-0.5 w-1.5 h-1.5 border-t-2 border-r-2 border-[#3E2411]/70" />
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 left-0.5 w-1.5 h-1.5 border-b-2 border-l-2 border-[#3E2411]/70" />
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b-2 border-r-2 border-[#3E2411]/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t border-l border-[#3E2411]/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute top-0.5 right-0.5 w-1.5 h-1.5 border-t border-r border-[#3E2411]/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 left-0.5 w-1.5 h-1.5 border-b border-l border-[#3E2411]/70" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b border-r border-[#3E2411]/70" />
         </div>
       </button>
 

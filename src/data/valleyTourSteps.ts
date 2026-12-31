@@ -8,7 +8,6 @@ import {
   JURO_NOTICE_BOARD_POS,
   JURO_PANGSIT_PORTAL_POS,
   JURO_SEED_NPC_POS,
-  JURO_SHOP_POS,
   JURO_TRAMPOLINE_POS,
   JURO_VISITOR_FOX_POS,
 } from "../engine/world/mapTerrain";
@@ -45,7 +44,7 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   {
     id: "ui_hud",
     title: "HUD, Stat & Evolusi",
-    hint: "Pantau Stat Juro (Kenyang, Energi, Senang, Bersih, Sayang), Evolusi, serta ketuk Dompet Koin dan Berlian untuk membuka halaman Top Up.",
+    hint: "Pantau status Kenyang, Energi, Bersih, dan Sayang Juro, buka Evolusi, serta ketuk Dompet Koin dan Berlian untuk membuka halaman Top Up.",
     iconName: "ui_hud",
     targetPos: [0, 0.7, 0],
     cameraOffset: [10.0, 9.2, 10.5],
@@ -76,7 +75,7 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
   },
   {
     id: "campfire",
-    title: "Api Unggun (Memasak)",
+    title: "Api Unggun Memasak",
     hint: "Ketuk api unggun lalu tahan dan lepas tombol Kipas Api untuk menjaga panas di zona hijau.",
     iconName: "campfire",
     targetPos: [JURO_CAMPFIRE_POS.x, 0.9, JURO_CAMPFIRE_POS.z],
@@ -111,8 +110,8 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
     title: "Warung Pak Koko",
     hint: "Penuhi Permintaan Pak Koko, belanja kebutuhan Juro, jual kristal, dan renovasi Warung hingga Lv.4.",
     iconName: "shop",
-    targetPos: [JURO_SHOP_POS.x + 2.2, 1.2, JURO_SHOP_POS.z - 0.8],
-    cameraOffset: [-6.5, 7.2, 9.0],
+    targetPos: [15.2, 1.4, -0.05],
+    cameraOffset: [-8.8, 4.8, -5.1],
   },
   {
     id: "fishing",
@@ -120,7 +119,7 @@ export const VALLEY_TOUR_STEPS: ValleyTourStep[] = [
     hint: "Tahan Lempar Kail hingga zona hijau lalu gulung senar untuk mendapat ikan atau peti Berlian.",
     iconName: "fishing",
     targetPos: [JURO_FISHING_PIER_POS.x, 0.3, JURO_FISHING_PIER_POS.z],
-    cameraOffset: [6.5, 6.5, 7.5],
+    cameraOffset: [-5.6, 6.2, 2.2],
   },
   {
     id: "mine",

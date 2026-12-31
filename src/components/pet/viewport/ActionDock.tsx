@@ -28,6 +28,9 @@ export interface ActionDockProps {
   totalFoodStock: number;
 }
 
+const DOCK_SLOT_CLASS = "flex-col gap-0.5 min-w-[48px] sm:min-w-[54px] h-11 sm:h-12 px-1.5 py-1";
+const DOCK_LABEL_CLASS = "font-sans text-[9px] sm:text-[10px] font-bold leading-none tracking-tight";
+
 export const ActionDock: React.FC<ActionDockProps> = ({
   activeTray,
   onSelectTray,
@@ -49,15 +52,19 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   return (
     <nav
       aria-label="Aksi Perawatan Juro"
-      className="ui-wood-shell absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 px-2 py-1.5 rounded-[12px] max-w-[calc(100vw-0.75rem)] overflow-x-auto select-none"
+      className="ui-wood-shell pointer-events-auto absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 px-2 py-1.5 rounded-[12px] max-w-[calc(100vw-1.25rem)] overflow-x-auto select-none"
     >
       <RpgSlot
         active={activeTray === "food"}
         onClick={() => handleTrayClick("food")}
         aria-label="Beri Makan Juro"
         title="Makan"
+        className={DOCK_SLOT_CLASS}
       >
-        <RpgFoodIcon size={30} />
+        <span className="flex flex-col items-center gap-0.5">
+          <RpgFoodIcon size={20} />
+          <span className={DOCK_LABEL_CLASS}>Makan</span>
+        </span>
       </RpgSlot>
 
       <RpgSlot
@@ -65,8 +72,12 @@ export const ActionDock: React.FC<ActionDockProps> = ({
         onClick={() => handleTrayClick("toy")}
         aria-label="Ajak Juro Main"
         title="Main"
+        className={DOCK_SLOT_CLASS}
       >
-        <RpgToyIcon size={30} />
+        <span className="flex flex-col items-center gap-0.5">
+          <RpgToyIcon size={20} />
+          <span className={DOCK_LABEL_CLASS}>Main</span>
+        </span>
       </RpgSlot>
 
       <RpgSlot
@@ -74,8 +85,12 @@ export const ActionDock: React.FC<ActionDockProps> = ({
         onClick={() => handleTrayClick("bath")}
         aria-label="Mandikan Juro"
         title="Mandi"
+        className={DOCK_SLOT_CLASS}
       >
-        <RpgBathIcon size={30} />
+        <span className="flex flex-col items-center gap-0.5">
+          <RpgBathIcon size={20} />
+          <span className={DOCK_LABEL_CLASS}>Mandi</span>
+        </span>
       </RpgSlot>
 
       <RpgSlot
@@ -83,8 +98,12 @@ export const ActionDock: React.FC<ActionDockProps> = ({
         onClick={onToggleSleep}
         aria-label={isSleeping ? "Bangunkan Juro" : "Tidurkan Juro"}
         title={isSleeping ? "Bangun" : "Tidur"}
+        className={DOCK_SLOT_CLASS}
       >
-        {isSleeping ? <RpgSunWakeIcon size={30} /> : <RpgSleepIcon size={30} />}
+        <span className="flex flex-col items-center gap-0.5">
+          {isSleeping ? <RpgSunWakeIcon size={20} /> : <RpgSleepIcon size={20} />}
+          <span className={DOCK_LABEL_CLASS}>{isSleeping ? "Bangun" : "Tidur"}</span>
+        </span>
       </RpgSlot>
 
       <RpgSlot
@@ -95,8 +114,12 @@ export const ActionDock: React.FC<ActionDockProps> = ({
         }}
         aria-label="Buka Ransel"
         title="Ransel"
+        className={DOCK_SLOT_CLASS}
       >
-        <RpgBackpackIcon size={30} />
+        <span className="flex flex-col items-center gap-0.5">
+          <RpgBackpackIcon size={20} />
+          <span className={DOCK_LABEL_CLASS}>Tas</span>
+        </span>
       </RpgSlot>
 
       <RpgSlot
@@ -104,8 +127,12 @@ export const ActionDock: React.FC<ActionDockProps> = ({
         onClick={onToggleChat}
         aria-label="Chat Perawat"
         title="Chat"
+        className={DOCK_SLOT_CLASS}
       >
-        <RpgChatIcon size={30} />
+        <span className="flex flex-col items-center gap-0.5">
+          <RpgChatIcon size={20} />
+          <span className={DOCK_LABEL_CLASS}>Chat</span>
+        </span>
       </RpgSlot>
     </nav>
   );

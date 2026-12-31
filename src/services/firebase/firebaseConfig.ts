@@ -1,5 +1,11 @@
-import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
-import { getDatabase, type Database } from "firebase/database";
+import type { FirebaseApp } from "firebase/app";
+import type { Database } from "firebase/database";
+
+export type FirebaseRtdbModule = typeof import("firebase/database");
+export interface LoadedFirebaseRtdb {
+  db: Database;
+  rtdb: FirebaseRtdbModule;
+}
 
 export interface FirebaseCustomConfig {
   apiKey: string;
@@ -67,6 +73,8 @@ export function saveCustomFirebaseConfig(config: FirebaseCustomConfig | null): v
   if (typeof window === "undefined" || typeof localStorage === "undefined") return;
   cachedApp = null;
   cachedDb = null;
+  cachedLoaded = null;
+  pendingLoad = null;
   if (!config) {
     localStorage.removeItem(STORAGE_KEY);
   } else {
@@ -137,38 +145,58 @@ export function parseFirebaseConfigSnippet(input: string): FirebaseCustomConfig 
 
 let cachedApp: FirebaseApp | null = null;
 let cachedDb: Database | null = null;
+let cachedLoaded: LoadedFirebaseRtdb | null = null;
+let pendingLoad: Promise<LoadedFirebaseRtdb | null> | null = null;
 
 /**
- * Mengambil instance Realtime Database Firebase
+ * Mengembalikan instance RTDB yang sudah dimuat (sinkron, untuk teardown/unsubscribe).
  */
-export function getFirebaseDatabaseInstance(): Database | null {
+export function getCachedFirebaseRtdb(): LoadedFirebaseRtdb | null {
+  return cachedLoaded;
+}
+
+/**
+ * Memuat SDK Firebase secara lazy (on-demand) hanya saat fitur Pairing aktif,
+ * sehingga mode Solo tidak perlu mengunduh & mem-parse bundle Firebase saat startup.
+ */
+export async function loadFirebaseRtdb(): Promise<LoadedFirebaseRtdb | null> {
+  if (cachedLoaded) return cachedLoaded;
   const config = getActiveFirebaseConfig();
   if (!config) return null;
 
-  try {
-    if (!cachedApp) {
-      const existingApps = getApps();
-      const matchingApp = existingApps.find(
-        (app) =>
-          app.options.databaseURL === config.databaseURL &&
-          app.options.projectId === config.projectId
-      );
-      if (matchingApp) {
-        cachedApp = matchingApp;
-      } else if (existingApps.length === 0) {
-        cachedApp = initializeApp(config);
-      } else {
-        cachedApp = initializeApp(config, `juro_${config.projectId}_${Date.now()}`);
-      }
-    }
+  if (!pendingLoad) {
+    pendingLoad = Promise.all([import("firebase/app"), import("firebase/database")])
+      .then(([appMod, rtdb]) => {
+        if (!cachedApp) {
+          const existingApps = appMod.getApps();
+          const matchingApp = existingApps.find(
+            (app) =>
+              app.options.databaseURL === config.databaseURL &&
+              app.options.projectId === config.projectId
+          );
+          if (matchingApp) {
+            cachedApp = matchingApp;
+          } else if (existingApps.length === 0) {
+            cachedApp = appMod.initializeApp(config);
+          } else {
+            cachedApp = appMod.initializeApp(config, `juro_${config.projectId}_${Date.now()}`);
+          }
+        }
 
-    if (!cachedDb && cachedApp) {
-      cachedDb = getDatabase(cachedApp, config.databaseURL);
-    }
+        if (!cachedDb && cachedApp) {
+          cachedDb = rtdb.getDatabase(cachedApp, config.databaseURL);
+        }
 
-    return cachedDb;
-  } catch (err) {
-    console.error("Gagal menginisialisasi Firebase Database:", err);
-    return null;
+        if (!cachedDb) return null;
+        cachedLoaded = { db: cachedDb, rtdb };
+        return cachedLoaded;
+      })
+      .catch((err) => {
+        pendingLoad = null;
+        console.error("Gagal menginisialisasi Firebase Database:", err);
+        return null;
+      });
   }
+
+  return pendingLoad;
 }

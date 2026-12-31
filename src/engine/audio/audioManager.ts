@@ -1,6 +1,18 @@
-import { useUIStore } from "../../stores/uiStore";
-
 export type BgmTrack = "meadow" | "lullaby" | "shop" | "mine" | "cozy";
+
+export interface AudioSettingsSnapshot {
+  soundEnabled: boolean;
+  masterVolume: number;
+  bgmVolume: number;
+  sfxVolume: number;
+}
+
+const DEFAULT_AUDIO_SETTINGS: AudioSettingsSnapshot = {
+  soundEnabled: true,
+  masterVolume: 100,
+  bgmVolume: 100,
+  sfxVolume: 100,
+};
 
 export interface ToneStepOptions {
   freq: number;
@@ -25,6 +37,15 @@ export class AudioCore {
   private masterGain: GainNode | null = null;
   private bgmGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private getSettings: () => AudioSettingsSnapshot = () => DEFAULT_AUDIO_SETTINGS;
+
+  public setSettingsProvider(provider: () => AudioSettingsSnapshot): void {
+    this.getSettings = provider;
+  }
+
+  public getAudioSettings(): AudioSettingsSnapshot {
+    return this.getSettings();
+  }
 
   public initCtx(resume = false): AudioContext | null {
     if (!this.ctx && typeof window !== "undefined") {
@@ -42,7 +63,7 @@ export class AudioCore {
   }
 
   public isEnabled(): boolean {
-    return Boolean(useUIStore.getState().soundEnabled);
+    return Boolean(this.getSettings().soundEnabled);
   }
 
   public unlockAudio(): void {
@@ -72,7 +93,7 @@ export class AudioCore {
     const ctx = this.initCtx()!;
     if (!this.masterGain) {
       this.masterGain = ctx.createGain();
-      const s = useUIStore.getState();
+      const s = this.getSettings();
       const vol = s.soundEnabled ? Math.max(0, Math.min(1, s.masterVolume / 100)) : 0;
       this.masterGain.gain.setValueAtTime(vol, ctx.currentTime);
       this.masterGain.connect(ctx.destination);
@@ -84,7 +105,7 @@ export class AudioCore {
     const ctx = this.initCtx()!;
     if (!this.bgmGain) {
       this.bgmGain = ctx.createGain();
-      const s = useUIStore.getState();
+      const s = this.getSettings();
       // Maintained at 0.75 baseline per GEMINI.md audio balance standards
       const vol = s.soundEnabled ? 0.75 * Math.max(0, Math.min(1, s.bgmVolume / 100)) : 0;
       this.bgmGain.gain.setValueAtTime(vol, ctx.currentTime);
@@ -97,7 +118,7 @@ export class AudioCore {
     const ctx = this.initCtx()!;
     if (!this.sfxGain) {
       this.sfxGain = ctx.createGain();
-      const s = useUIStore.getState();
+      const s = this.getSettings();
       const vol = s.soundEnabled ? Math.max(0, Math.min(1, s.sfxVolume / 100)) : 0;
       this.sfxGain.gain.setValueAtTime(vol, ctx.currentTime);
       this.sfxGain.connect(this.getMasterGain());
@@ -115,7 +136,7 @@ export class AudioCore {
 
   public syncVolumes(forceEnabled?: boolean): void {
     if (!this.ctx) return;
-    const s = useUIStore.getState();
+    const s = this.getSettings();
     const enabled = forceEnabled ?? Boolean(s.soundEnabled);
     const now = this.ctx.currentTime;
     if (this.masterGain) {

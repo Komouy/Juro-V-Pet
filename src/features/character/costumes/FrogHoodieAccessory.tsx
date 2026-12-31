@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
 import * as THREE from "three";
 import { NOOP_RAYCAST } from "../../../components/pet/environment/worldBuilderTypes";
 
@@ -9,27 +9,26 @@ import { NOOP_RAYCAST } from "../../../components/pet/environment/worldBuilderTy
  * pupils and dual specular highlights, a wavy black frog smile on the hood forehead,
  * and cute lime-green frog onesie side paws.
  */
+let _sharedFrogHoodieAssets: { frogSmileGeo: THREE.TubeGeometry } | null = null;
+function getSharedFrogHoodieAssets() {
+  if (!_sharedFrogHoodieAssets) {
+    const smileCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, 0.09, -0.02),
+      new THREE.Vector3(-0.18, -0.04, 0.06),
+      new THREE.Vector3(0.0, 0.035, 0.095),
+      new THREE.Vector3(0.18, -0.04, 0.06),
+      new THREE.Vector3(0.34, 0.09, -0.02),
+    ]);
+    _sharedFrogHoodieAssets = {
+      frogSmileGeo: new THREE.TubeGeometry(smileCurve, 32, 0.038, 10, false),
+    };
+  }
+  return _sharedFrogHoodieAssets;
+}
+
 export const FrogHoodieAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
   ({ shadowsEnabled = false }) => {
-    const assets = useMemo(() => {
-      // Smooth curved ":3" (w) frog smile resting cleanly on the green hood forehead between the eyes
-      const smileCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.34, 0.09, -0.02),
-        new THREE.Vector3(-0.18, -0.04, 0.06),
-        new THREE.Vector3(0.0, 0.035, 0.095),
-        new THREE.Vector3(0.18, -0.04, 0.06),
-        new THREE.Vector3(0.34, 0.09, -0.02),
-      ]);
-      const frogSmileGeo = new THREE.TubeGeometry(smileCurve, 32, 0.038, 10, false);
-
-      return { frogSmileGeo };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        assets.frogSmileGeo.dispose();
-      };
-    }, [assets]);
+    const assets = getSharedFrogHoodieAssets();
 
     return (
       <group raycast={NOOP_RAYCAST}>
@@ -109,6 +108,7 @@ export const FrogHoodieAccessory: React.FC<{ shadowsEnabled?: boolean }> = React
 
         {/* === WAVY BLACK ":3" FROG SMILE ON HOOD FOREHEAD === */}
         <mesh
+          dispose={null}
           geometry={assets.frogSmileGeo}
           position={[0, 0.72, 0.86]}
           rotation={[-0.18, 0, 0]}

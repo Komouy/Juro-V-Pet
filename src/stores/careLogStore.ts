@@ -77,7 +77,7 @@ export function computeCaregiverRelationship(
       }
     } else {
       developmentTrait = "Kemitraan Hangat";
-      traitDescription = `Juro menyadari ia memiliki dua perawat (${myName} dan ${partnerName}) dan selalu menantikan momen bersama keduanya.`;
+      traitDescription = `Juro menyadari ia memiliki dua perawat, ${myName} dan ${partnerName}, dan selalu menantikan momen bersama keduanya.`;
     }
   } else {
     const totalCare = feedCount + playCount + bathCount + petCount;

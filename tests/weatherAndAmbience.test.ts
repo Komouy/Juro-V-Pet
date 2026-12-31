@@ -6,6 +6,7 @@ import {
   getDayTimeWeather,
   isNightWeather,
   isRainingWeather,
+  getDaysUntilNextSnow,
   isSnowSeasonDate,
   isSnowingWeather,
   normalizeWeather,
@@ -44,9 +45,13 @@ describe("Dynamic Weather & Ambience System", () => {
     });
     useUIStore.getState().syncAutoWeather(now, () => 0.05);
     expect(useUIStore.getState().autoRaining).toBe(true);
-    const midYear = new Date(2026, 6, 15, 12, 0, 0);
+    const midYearNormalDay = new Date(2026, 6, 16, 12, 0, 0);
     expect(
-      isRainingWeather(useUIStore.getState().weather, useUIStore.getState().autoRaining, midYear)
+      isRainingWeather(
+        useUIStore.getState().weather,
+        useUIStore.getState().autoRaining,
+        midYearNormalDay
+      )
     ).toBe(true);
   });
 
@@ -98,21 +103,32 @@ describe("Dynamic Weather & Ambience System", () => {
     expect(isWaterAt(9.5, 9.5)).toBe(true); // Lotus & duck pond
   });
 
-  it("enables year-end snow season automatically from December 24 through December 31", () => {
-    const dec23 = new Date(2026, 11, 23, 12, 0, 0);
-    const dec24 = new Date(2026, 11, 24, 12, 0, 0);
-    const dec31 = new Date(2026, 11, 31, 23, 59, 0);
-    const jan1 = new Date(2027, 0, 1, 0, 0, 0);
+  it("runs a periodic 3-day snow cycle (2 normal green days followed by 1 snow day)", () => {
+    // 2026-12-31 (day 20818 % 3 === 1) -> normal green valley
+    const dec31 = new Date(2026, 11, 31, 12, 0, 0);
+    // 2027-01-01 (day 20819 % 3 === 2) -> normal green valley
+    const jan1 = new Date(2027, 0, 1, 12, 0, 0);
+    // 2027-01-02 (day 20820 % 3 === 0) -> periodic snow day
+    const jan2 = new Date(2027, 0, 2, 12, 0, 0);
+    // 2027-01-03 (day 20821 % 3 === 1) -> back to normal green valley
+    const jan3 = new Date(2027, 0, 3, 12, 0, 0);
+    // 2027-01-05 (day 20823 % 3 === 0) -> next snow day (3 days later)
+    const jan5 = new Date(2027, 0, 5, 12, 0, 0);
 
-    expect(isSnowSeasonDate(dec23)).toBe(false);
-    expect(isSnowSeasonDate(dec24)).toBe(true);
-    expect(isSnowSeasonDate(dec31)).toBe(true);
+    expect(isSnowSeasonDate(dec31)).toBe(false);
     expect(isSnowSeasonDate(jan1)).toBe(false);
+    expect(isSnowSeasonDate(jan2)).toBe(true);
+    expect(isSnowSeasonDate(jan3)).toBe(false);
+    expect(isSnowSeasonDate(jan5)).toBe(true);
 
-    expect(isSnowingWeather("auto", dec24)).toBe(true);
-    expect(isRainingWeather("auto", true, dec24)).toBe(false);
-    expect(isSnowingWeather("auto", jan1)).toBe(false);
-    expect(isRainingWeather("auto", true, jan1)).toBe(true);
+    expect(getDaysUntilNextSnow(dec31)).toBe(2);
+    expect(getDaysUntilNextSnow(jan1)).toBe(1);
+    expect(getDaysUntilNextSnow(jan2)).toBe(0);
+
+    expect(isSnowingWeather("auto", dec31)).toBe(false);
+    expect(isRainingWeather("auto", true, dec31)).toBe(true);
+    expect(isSnowingWeather("auto", jan2)).toBe(true);
+    expect(isRainingWeather("auto", true, jan2)).toBe(false);
   });
 
   it("only shows green leaf parasol in the rain when Juro is not wearing any hat", () => {

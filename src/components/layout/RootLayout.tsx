@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PixelToast } from "../ui/PixelToast";
-import { HomePage } from "../../pages/HomePage";
+import { PersistentWebGLStageProvider } from "../pet/viewport/PersistentWebGLStage";
 
 const CaregiverHubModal = lazy(() =>
   import("../caregiver/CaregiverHubModal").then((m) => ({ default: m.CaregiverHubModal }))
@@ -19,7 +19,11 @@ import { isBedtimeHour } from "../../utils/timeOfDay";
 const OVERLAY_ROUTES = new Set(["/shop", "/mine", "/collection", "/evolution", "/settings", "/topup"]);
 const STANDALONE_SCENE_ROUTES = new Set(["/pangsit"]);
 
-export const RootLayout: React.FC = () => {
+interface RootLayoutProps {
+  HomeComponent: React.ComponentType<{ isPaused?: boolean }>;
+}
+
+export const RootLayout: React.FC<RootLayoutProps> = ({ HomeComponent }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const isOverlayOpen = OVERLAY_ROUTES.has(location.pathname);
@@ -74,15 +78,17 @@ export const RootLayout: React.FC = () => {
       )}
 
       <div className="relative flex-1 min-h-0 w-full flex flex-col">
-        {isStandaloneScene ? (
-          /* Standalone full-screen 3D scene (unmounts HomePage so strictly 1 WebGL context runs) */
-          <div key={location.pathname} className="relative flex-1 min-h-0 w-full flex flex-col">
-            <Outlet />
-          </div>
-        ) : (
-          /* Persistent Live 3D Juro Viewport (pauses WebGL loop while overlay or modal covers screen) */
-          <HomePage isPaused={isOverlayOpen || isHubModalOpen || isJournalOpen} />
-        )}
+        <PersistentWebGLStageProvider>
+          {isStandaloneScene ? (
+            /* Standalone full-screen 3D scene sharing the single persistent WebGL Canvas */
+            <div key={location.pathname} className="relative z-10 flex-1 min-h-0 w-full flex flex-col pointer-events-none">
+              <Outlet />
+            </div>
+          ) : (
+            /* Persistent Live 3D Juro Viewport (pauses WebGL loop while overlay or modal covers screen) */
+            <HomeComponent isPaused={isOverlayOpen || isHubModalOpen || isJournalOpen} />
+          )}
+        </PersistentWebGLStageProvider>
 
         {/* Handheld Expansion Screen Overlay for Warung, Tambang, Evolusi & Pengaturan */}
         {isOverlayOpen && (

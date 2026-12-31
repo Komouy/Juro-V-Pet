@@ -590,7 +590,7 @@ export const PICKAXE_TIERS: PickaxeTier[] = [
     power: 4,
     bonusChance: 0.4,
     price: 520,
-    desc: "Kilau emas menarik urat permata langka (+40% bonus kristal).",
+    desc: "Kilau emas menarik urat permata langka dengan +40% bonus kristal.",
   },
   {
     level: 5,
@@ -599,7 +599,7 @@ export const PICKAXE_TIERS: PickaxeTier[] = [
     power: 6,
     bonusChance: 0.6,
     price: 960,
-    desc: "Beliung legendaris penghancur batu keras seketika (+60% bonus kristal).",
+    desc: "Beliung legendaris penghancur batu keras seketika dengan +60% bonus kristal.",
   },
 ];
 

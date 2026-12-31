@@ -34,6 +34,12 @@ const _wanderTargetVec = new THREE.Vector3();
 const _impulseDown = new THREE.Vector3(0, -0.35, 0);
 const _impulseJump = new THREE.Vector3(0, 2.8, 0);
 
+function shortestAngleDiff(from: number, to: number): number {
+  let diff = (to - from) % (Math.PI * 2);
+  diff = ((diff + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  return diff;
+}
+
 let _lastTrampolineBoingAt = 0;
 
 export interface CrawlScale {
@@ -120,9 +126,9 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
 
     const jumpDx = j.endX - j.startX;
     const jumpDz = j.endZ - j.startZ;
-    if (Math.hypot(jumpDx, jumpDz) > 0.05 && groupRef.current) {
+    if (Math.hypot(jumpDx, jumpDz) > 0.12 && groupRef.current) {
       const jumpYaw = Math.atan2(jumpDx, jumpDz);
-      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, jumpYaw, 22.0, delta);
+      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, jumpYaw, 9.5, delta);
     }
 
     const prep = p < 0.14 ? Math.sin((p / 0.14) * Math.PI) * -0.07 : 0;
@@ -221,15 +227,34 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
 
   const dirX = dx / dist;
   const dirZ = dz / dist;
-  const targetYaw = Math.atan2(dirX, dirZ);
 
-  const currentYaw = groupRef.current ? groupRef.current.rotation.y : targetYaw;
-  let turnDiff = (targetYaw - currentYaw) % (Math.PI * 2);
-  turnDiff = ((turnDiff + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  // Compute smooth lookahead heading so A* grid corners curve naturally instead of snapping 45-90 deg,
+  // and freeze heading near the final stop (dist < 0.42) so tiny spring overshoots never whip Juro left/right.
+  const isFinalLeg = waypointQueueRef.current.length <= 1;
+  let lookX = dx;
+  let lookZ = dz;
+  if (waypointQueueRef.current.length > 1 && dist < 1.35) {
+    const upcomingWp = waypointQueueRef.current[1];
+    const blend = THREE.MathUtils.clamp(1 - dist / 1.35, 0, 0.72);
+    const nextDx = upcomingWp.x - spring.position.x;
+    const nextDz = upcomingWp.z - spring.position.z;
+    lookX = THREE.MathUtils.lerp(dx, nextDx, blend);
+    lookZ = THREE.MathUtils.lerp(dz, nextDz, blend);
+  }
 
-  if (groupRef.current) {
-    const turnSpeed = Math.abs(turnDiff) > Math.PI * 0.35 ? 24.0 : 15.0;
-    groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, targetYaw, turnSpeed, delta);
+  const currentYaw = groupRef.current ? groupRef.current.rotation.y : Math.atan2(dirX, dirZ);
+  const shouldUpdateYaw = !(isFinalLeg && dist < 0.42) && Math.hypot(lookX, lookZ) > 0.18;
+  const targetYaw = shouldUpdateYaw ? Math.atan2(lookX, lookZ) : currentYaw;
+  const turnDiff = shortestAngleDiff(currentYaw, targetYaw);
+
+  if (groupRef.current && shouldUpdateYaw) {
+    const turnSpeed = Math.abs(turnDiff) > Math.PI * 0.45 ? 10.5 : 7.5;
+    groupRef.current.rotation.y = dampAngleExp(
+      groupRef.current.rotation.y,
+      targetYaw,
+      turnSpeed,
+      delta
+    );
   }
 
   const currInWater = isWaterAt(spring.position.x, spring.position.z);
@@ -334,8 +359,9 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
 
     const jumpDx = safeLanding.x - spring.position.x;
     const jumpDz = safeLanding.z - spring.position.z;
-    if (Math.hypot(jumpDx, jumpDz) > 0.05 && groupRef.current) {
-      groupRef.current.rotation.y = Math.atan2(jumpDx, jumpDz);
+    if (Math.hypot(jumpDx, jumpDz) > 0.12 && groupRef.current) {
+      const jumpYaw = Math.atan2(jumpDx, jumpDz);
+      groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, jumpYaw, 9.5, delta);
     }
     return { x: crawlScaleX, y: crawlScaleY, z: crawlScaleZ };
   }
@@ -403,9 +429,8 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     const targetPitch = inWaterStep
       ? (Math.cos(t * 3.2) * 0.045 - 0.03) * motionScale
       : (hopPitchBias + motionProfile.idlePitchBias * 0.65) * motionScale;
-    const nextTurnDiff =
-      ((targetYaw - groupRef.current.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
-    const bankRoll = THREE.MathUtils.clamp(-nextTurnDiff * 0.24, -0.16, 0.16) * motionScale;
+    const nextTurnDiff = shortestAngleDiff(groupRef.current.rotation.y, targetYaw);
+    const bankRoll = THREE.MathUtils.clamp(-nextTurnDiff * 0.18, -0.11, 0.11) * motionScale;
     const waddleRoll = Math.sin(cycle * 0.5) * (inWaterStep ? 0.08 : 0.055) * motionScale;
     groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 10.0, delta);
     groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, bankRoll + waddleRoll, 10.0, delta);
@@ -668,13 +693,17 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
           const dirZ = dz / dist;
           const targetYaw = Math.atan2(dirX, dirZ);
           const currentYaw = groupRef.current ? groupRef.current.rotation.y : targetYaw;
-          let turnDiff = (targetYaw - currentYaw) % (Math.PI * 2);
-          turnDiff = ((turnDiff + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          const turnDiff = shortestAngleDiff(currentYaw, targetYaw);
           const alignFactor = Math.max(0, Math.cos(turnDiff));
 
           if (groupRef.current) {
-            const turnSpeed = Math.abs(turnDiff) > Math.PI * 0.35 ? 20.0 : 14.0;
-            groupRef.current.rotation.y = dampAngleExp(groupRef.current.rotation.y, targetYaw, turnSpeed, delta);
+            const turnSpeed = Math.abs(turnDiff) > Math.PI * 0.45 ? 10.5 : 8.0;
+            groupRef.current.rotation.y = dampAngleExp(
+              groupRef.current.rotation.y,
+              targetYaw,
+              turnSpeed,
+              delta
+            );
           }
 
           const cycle = t * 7.5;

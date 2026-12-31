@@ -1234,4 +1234,143 @@ export const RpgMealBowlIcon: React.FC<JuroIconProps> = ({ size = 18, className 
   </svg>
 );
 
+/**
+ * Bold crisp checkmark emblem for active, owned, or ready tactile slots.
+ */
+export const RpgCheckIcon: React.FC<JuroIconProps> = ({ size = 15, className = "" }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    <path
+      d="M4.5 12.5 L9.5 17.5 L19.5 6.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/**
+ * Hand-shaded golden awning & rising chevron emblem for upgrading the Pangsit shop.
+ */
+export const RpgShopUpgradeIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    <defs>
+      <linearGradient id="juro-upgrade-badge" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FDE68A" />
+        <stop offset="52%" stopColor="#F59E0B" />
+        <stop offset="100%" stopColor="#C2410C" />
+      </linearGradient>
+      <linearGradient id="juro-upgrade-arrow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FFFBEB" />
+        <stop offset="100%" stopColor="#FDE68A" />
+      </linearGradient>
+    </defs>
+    {/* Warm hexagonal crest */}
+    <path
+      d="M14 2.5 L23.5 7.4 V19.2 L14 25.2 L4.5 19.2 V7.4 Z"
+      fill="url(#juro-upgrade-badge)"
+      stroke={INK}
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+    />
+    {/* Inner bevel highlight */}
+    <path
+      d="M14 4.8 L21.4 8.7 V17.9 L14 22.6 L6.6 17.9 V8.7 Z"
+      fill="none"
+      stroke="#FEF3C7"
+      strokeWidth="1"
+      opacity="0.65"
+    />
+    {/* Bold upward artisan arrow */}
+    <path
+      d="M14 7.6 L19.6 13.5 H16.4 V19.2 H11.6 V13.5 H8.4 Z"
+      fill="url(#juro-upgrade-arrow)"
+      stroke={INK}
+      strokeWidth="1.45"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/**
+ * Hand-shaded miniature Juro Valley hill & return portal emblem (Kembali ke Lembah Juro).
+ */
+export const RpgValleyReturnIcon: React.FC<JuroIconProps> = ({ size = 18, className = "" }) => (
+  <svg viewBox="0 0 28 28" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+    <defs>
+      <linearGradient id="juro-valley-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#7DD3FC" />
+        <stop offset="100%" stopColor="#E0F2FE" />
+      </linearGradient>
+      <linearGradient id="juro-valley-hill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#86EFAC" />
+        <stop offset="100%" stopColor="#16A34A" />
+      </linearGradient>
+    </defs>
+    {/* Framed sunlit valley medallion */}
+    <rect
+      x="2.8"
+      y="3.4"
+      width="22.4"
+      height="21.2"
+      rx="5.5"
+      fill="url(#juro-valley-sky)"
+      stroke={INK}
+      strokeWidth="1.7"
+    />
+    {/* Warm sun disc */}
+    <circle cx="19.6" cy="8.5" r="2.2" fill="#FDE047" />
+    {/* Rolling back hill */}
+    <path
+      d="M3.6 18.2 C7.2 13.4 12.6 13.6 16.4 17 C19 15 22 14.8 24.4 16.8 V21.2 C24.4 22.8 23.1 23.8 21.5 23.8 H6.5 C4.9 23.8 3.6 22.8 3.6 21.2 Z"
+      fill="url(#juro-valley-hill)"
+      stroke={INK}
+      strokeWidth="1.35"
+      strokeLinejoin="round"
+    />
+    {/* Cozy valley cottage silhouette on hill */}
+    <path
+      d="M15.4 15.2 L18.6 12.4 L21.8 15.2 V18.6 H15.4 Z"
+      fill="#FEF3C7"
+      stroke={INK}
+      strokeWidth="1.25"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M14.6 15.4 L18.6 11.9 L22.6 15.4"
+      fill="none"
+      stroke="#DC2626"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* Winding valley stream */}
+    <path
+      d="M12.2 23.6 C12.8 20.6 15.2 20.2 15.4 18.4"
+      fill="none"
+      stroke="#38BDF8"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+    />
+    {/* Curved return-left indicator arrow */}
+    <path
+      d="M12.5 10.6 H7.4 M9.5 8.1 L6.8 10.6 L9.5 13.1"
+      fill="none"
+      stroke="#FFF7ED"
+      strokeWidth="3.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M12.5 10.6 H7.4 M9.5 8.1 L6.8 10.6 L9.5 13.1"
+      fill="none"
+      stroke={INK}
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 

@@ -38,13 +38,16 @@ export function useViewportOrbitGesture({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    // Listen on parent container (which also wraps the persistent WebGL canvas) when available
+    const downTarget: EventTarget = el.parentElement?.parentElement ?? el;
 
-    const onDown = (e: PointerEvent) => {
+    const onDown = (e: Event) => {
+      const pe = e as PointerEvent;
       pointerGestureRef.current = {
-        x: e.clientX,
-        y: e.clientY,
+        x: pe.clientX,
+        y: pe.clientY,
         maxDist: 0,
-        isTouch: e.pointerType === "touch",
+        isTouch: pe.pointerType === "touch",
         dragged: false,
       };
       isCameraDraggingRef.current = false;
@@ -73,13 +76,13 @@ export function useViewportOrbitGesture({
       isCameraDraggingRef.current = false;
     };
 
-    el.addEventListener("pointerdown", onDown, { capture: true, passive: true });
+    downTarget.addEventListener("pointerdown", onDown, { capture: true, passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("pointercancel", onUp, { passive: true });
 
     return () => {
-      el.removeEventListener("pointerdown", onDown, { capture: true });
+      downTarget.removeEventListener("pointerdown", onDown, { capture: true });
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);

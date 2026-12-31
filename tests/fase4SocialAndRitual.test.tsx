@@ -274,7 +274,10 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
     );
     expect(screen.queryByText("Ritme Harian")).toBeNull();
     expect(screen.queryByText("Keinginan Juro")).toBeNull();
+    expect(screen.queryByText("Senang")).toBeNull();
     expect(screen.getByText("Kenyang")).toBeTruthy();
+    expect(screen.getByText("Energi")).toBeTruthy();
+    expect(screen.getByText("Bersih")).toBeTruthy();
     expect(screen.getByText("Sayang")).toBeTruthy();
     expect(container.querySelector(".rotate-45")).toBeNull();
     expect(container.textContent ?? "").not.toMatch(/\d+\s*\/\s*\d+/);

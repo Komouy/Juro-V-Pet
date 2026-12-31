@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from "react";
+import React, { useMemo } from "react";
 import * as THREE from "three";
 import { getFishById } from "../../engine/fishing/fishCatalog";
 
@@ -6,9 +6,9 @@ interface FoodProp3DProps {
   foodId?: string;
 }
 
-// Sculpted glossy 3D Heart component for Juro's satisfied post-meal pop!
-export const HeartPop3D: React.FC = React.memo(() => {
-  const heartGeo = useMemo(() => {
+let _sharedHeartGeo: THREE.ExtrudeGeometry | null = null;
+function getSharedHeartGeo(): THREE.ExtrudeGeometry {
+  if (!_sharedHeartGeo) {
     const shape = new THREE.Shape();
     shape.moveTo(0, -0.09);
     shape.bezierCurveTo(0.11, -0.02, 0.14, 0.08, 0.07, 0.11);
@@ -25,17 +25,17 @@ export const HeartPop3D: React.FC = React.memo(() => {
       bevelThickness: 0.022,
     });
     geo.center();
-    return geo;
-  }, []);
+    _sharedHeartGeo = geo;
+  }
+  return _sharedHeartGeo;
+}
 
-  useEffect(() => {
-    return () => {
-      heartGeo.dispose();
-    };
-  }, [heartGeo]);
+// Sculpted glossy 3D Heart component for Juro's satisfied post-meal pop!
+export const HeartPop3D: React.FC = React.memo(() => {
+  const heartGeo = getSharedHeartGeo();
 
   return (
-    <mesh geometry={heartGeo}>
+    <mesh dispose={null} geometry={heartGeo}>
       <meshStandardMaterial
         color="#F43F5E"
         roughness={0.14}

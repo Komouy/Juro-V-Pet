@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
 import * as THREE from "three";
 import { NOOP_RAYCAST } from "../../../components/pet/environment/worldBuilderTypes";
 
@@ -88,20 +88,23 @@ function createDuckFlipperGeometry(): THREE.ExtrudeGeometry {
  * glossy white-and-blue inflatable swim ring around the belly,
  * webbed yellow duck flipper wings, and a 3D sculpted orange duck beak.
  */
+let _sharedSwimDuckAssets: {
+  ringTex: THREE.CanvasTexture;
+  flipperGeo: THREE.ExtrudeGeometry;
+} | null = null;
+function getSharedSwimDuckAssets() {
+  if (!_sharedSwimDuckAssets) {
+    _sharedSwimDuckAssets = {
+      ringTex: createSwimRingTexture(),
+      flipperGeo: createDuckFlipperGeometry(),
+    };
+  }
+  return _sharedSwimDuckAssets;
+}
+
 export const SwimDuckAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
   ({ shadowsEnabled = false }) => {
-    const assets = useMemo(() => {
-      const ringTex = createSwimRingTexture();
-      const flipperGeo = createDuckFlipperGeometry();
-      return { ringTex, flipperGeo };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        assets.ringTex.dispose();
-        assets.flipperGeo.dispose();
-      };
-    }, [assets]);
+    const assets = getSharedSwimDuckAssets();
 
     return (
       <group raycast={NOOP_RAYCAST}>
@@ -162,6 +165,7 @@ export const SwimDuckAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
 
         {/* === YELLOW WEBBED DUCK FLIPPER WINGS (REPLACING DEFAULT ARMS) === */}
         <mesh
+          dispose={null}
           geometry={assets.flipperGeo}
           position={[-1.24, -0.05, 0.06]}
           rotation={[0.06, 0.16, -0.18]}
@@ -172,6 +176,7 @@ export const SwimDuckAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
           <meshStandardMaterial color="#FACC15" roughness={0.55} />
         </mesh>
         <mesh
+          dispose={null}
           geometry={assets.flipperGeo}
           position={[1.24, -0.05, 0.06]}
           rotation={[0.06, -0.16, 0.18]}

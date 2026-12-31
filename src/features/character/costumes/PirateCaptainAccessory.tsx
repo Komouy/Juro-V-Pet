@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
 import * as THREE from "three";
 import { NOOP_RAYCAST } from "../../../components/pet/environment/worldBuilderTypes";
 
@@ -168,35 +168,39 @@ function createPirateHatGeometries(): {
  * red forehead bandana, sculpted black captain hat with golden trim & skull emblem,
  * and diagonal black eyepatch strap covering Juro's right-side eye.
  */
+let _sharedPirateCaptainAssets: {
+  skullTex: THREE.CanvasTexture;
+  hatGeo: THREE.BufferGeometry;
+  goldTrimGeo: THREE.BufferGeometry;
+  strapGeo: THREE.TubeGeometry;
+} | null = null;
+
+function getSharedPirateCaptainAssets() {
+  if (!_sharedPirateCaptainAssets) {
+    const skullTex = createPirateSkullTexture();
+    const { hatGeo, goldTrimGeo } = createPirateHatGeometries();
+    const strapCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.26, 0.42, 0.95),
+      new THREE.Vector3(-0.02, 0.23, 1.072),
+      new THREE.Vector3(0.20, 0.07, 1.088),
+      new THREE.Vector3(0.41, 0.00, 1.045),
+      new THREE.Vector3(0.74, -0.01, 0.86),
+      new THREE.Vector3(1.06, 0.06, 0.44),
+      new THREE.Vector3(1.13, 0.18, -0.08),
+    ]);
+    _sharedPirateCaptainAssets = {
+      skullTex,
+      hatGeo,
+      goldTrimGeo,
+      strapGeo: new THREE.TubeGeometry(strapCurve, 32, 0.032, 8, false),
+    };
+  }
+  return _sharedPirateCaptainAssets;
+}
+
 export const PirateCaptainAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
   ({ shadowsEnabled = false }) => {
-    const assets = useMemo(() => {
-      const skullTex = createPirateSkullTexture();
-      const { hatGeo, goldTrimGeo } = createPirateHatGeometries();
-
-      // Diagonal black eyepatch strap hugging the front ellipsoid surface cleanly
-      const strapCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.26, 0.42, 0.95),
-        new THREE.Vector3(-0.02, 0.23, 1.072),
-        new THREE.Vector3(0.20, 0.07, 1.088),
-        new THREE.Vector3(0.41, 0.00, 1.045),
-        new THREE.Vector3(0.74, -0.01, 0.86),
-        new THREE.Vector3(1.06, 0.06, 0.44),
-        new THREE.Vector3(1.13, 0.18, -0.08),
-      ]);
-      const strapGeo = new THREE.TubeGeometry(strapCurve, 32, 0.032, 8, false);
-
-      return { skullTex, hatGeo, goldTrimGeo, strapGeo };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        assets.skullTex.dispose();
-        assets.hatGeo.dispose();
-        assets.goldTrimGeo.dispose();
-        assets.strapGeo.dispose();
-      };
-    }, [assets]);
+    const assets = getSharedPirateCaptainAssets();
 
     return (
       <group raycast={NOOP_RAYCAST}>
@@ -231,12 +235,12 @@ export const PirateCaptainAccessory: React.FC<{ shadowsEnabled?: boolean }> = Re
         {/* === GRAND BLACK PIRATE CAPTAIN HAT WITH FLUSH GOLD TRIM & SKULL === */}
         <group position={[0, 0.80, 0.04]} rotation={[0.05, 0, 0]} scale={[0.88, 0.88, 0.88]}>
           {/* Sculpted Black Bicorne Hat Body */}
-          <mesh geometry={assets.hatGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+          <mesh dispose={null} geometry={assets.hatGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
             <meshStandardMaterial color="#18181B" roughness={0.62} metalness={0.06} />
           </mesh>
 
           {/* Golden-Yellow Curved Rim Trim flush along upper arch */}
-          <mesh geometry={assets.goldTrimGeo} raycast={NOOP_RAYCAST}>
+          <mesh dispose={null} geometry={assets.goldTrimGeo} raycast={NOOP_RAYCAST}>
             <meshStandardMaterial color="#EAB308" roughness={0.34} metalness={0.42} />
           </mesh>
 
@@ -253,7 +257,7 @@ export const PirateCaptainAccessory: React.FC<{ shadowsEnabled?: boolean }> = Re
         </group>
 
         {/* === DIAGONAL BLACK EYEPATCH STRAP & PAD (COVERING RIGHT EYE +X) === */}
-        <mesh geometry={assets.strapGeo} raycast={NOOP_RAYCAST}>
+        <mesh dispose={null} geometry={assets.strapGeo} raycast={NOOP_RAYCAST}>
           <meshStandardMaterial color="#18181B" roughness={0.55} />
         </mesh>
         <mesh

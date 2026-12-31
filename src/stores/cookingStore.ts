@@ -297,7 +297,7 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",
-      description: `Memasak ${recipe.name} (${qualityLabel}) untuk Juro di Toko Pangsit.`,
+      description: `Memasak ${recipe.name} kualitas ${qualityLabel} untuk Juro di Toko Pangsit.`,
     });
     emitFeedback({
       text: portionsAdded > 1 ? `${recipe.name} x${portionsAdded}` : recipe.name,
@@ -399,7 +399,7 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     recordUnifiedCareAction({
       actionType: "shop",
       fallbackLogType: "interaction",
-      description: `Menyajikan ${recipe.name} (${methodText}, ${qualityText}) untuk ${customerName} (+${coinsEarned} koin).`,
+      description: `Menyajikan ${recipe.name} ${methodText} ${qualityText} untuk ${customerName} senilai ${coinsEarned} koin.`,
       statChanges: { coins: coinsEarned },
     });
 
@@ -502,7 +502,7 @@ export const useCookingStore = create<CookingState>((set, get) => ({
     recordUnifiedCareAction({
       actionType: "shop",
       fallbackLogType: "interaction",
-      description: `Menjual ${safeQty}x ${recipe.name} (${earned} koin).`,
+      description: `Menjual ${safeQty}x ${recipe.name} senilai ${earned} koin.`,
       statChanges: { coins: earned },
     });
     farmAudio.cash();

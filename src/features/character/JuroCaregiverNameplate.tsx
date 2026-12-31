@@ -32,8 +32,8 @@ export const JuroCaregiverNameplate: React.FC<JuroCaregiverNameplateProps> = ({
   hasHat = false,
   hatId,
 }) => {
-  const cleanPet = petName.trim() || "Juro";
-  const cleanOwner = caregiverName.trim();
+  const cleanPet = String(petName ?? "").trim() || "Juro";
+  const cleanOwner = String(caregiverName ?? "").trim();
   const label = cleanOwner ? `${cleanPet} · ${cleanOwner}` : cleanPet;
   const offsetY = getNameplateOffsetY(hasHat, hatId);
 

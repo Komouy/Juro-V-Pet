@@ -5,6 +5,7 @@ import {
   JURO_BED_POS,
   JURO_BENCH_POS,
   JURO_CAMPFIRE_POS,
+  JURO_FISHING_PIER_POS,
   JURO_NOTICE_BOARD_POS,
   JURO_PANGSIT_PORTAL_POS,
   JURO_SEED_NPC_POS,
@@ -259,13 +260,33 @@ export function getRockTopAt(x: number, z: number, pad = 0.25): number | null {
 }
 
 /**
+ * Returns the fishing pier deck top Y if (x, z) lies over the pier footprint,
+ * preventing Juro from ever sinking into or clipping through the wooden planks.
+ */
+function getFishingPierDeckAt(x: number, z: number, pad = 0.2): number | null {
+  const dx = x - JURO_FISHING_PIER_POS.x;
+  const dz = z - JURO_FISHING_PIER_POS.z;
+  const cos = Math.cos(JURO_FISHING_PIER_POS.rotY);
+  const sin = Math.sin(JURO_FISHING_PIER_POS.rotY);
+  const localX = dx * cos - dz * sin;
+  const localZ = dx * sin + dz * cos;
+  if (Math.abs(localX) <= 3.05 + pad && Math.abs(localZ) <= 1.26 + pad) {
+    return JURO_FISHING_PIER_POS.deckY;
+  }
+  return null;
+}
+
+/**
  * Returns the effective walkable surface height at (x, z), including rock tops
- * so Juro can hop onto and stand stably atop valley boulders.
+ * and the fishing pier deck so Juro always stands solidly atop them.
  */
 export function getWalkableSurfaceY(x: number, z: number, pad = 0.25): number {
-  const baseY = walkableHeightAt(x, z);
+  let y = walkableHeightAt(x, z);
   const rockTop = getRockTopAt(x, z, pad);
-  return rockTop !== null ? Math.max(baseY, rockTop) : baseY;
+  if (rockTop !== null && rockTop > y) y = rockTop;
+  const pierDeck = getFishingPierDeckAt(x, z, Math.min(pad, 0.2));
+  if (pierDeck !== null && pierDeck > y) y = pierDeck;
+  return y;
 }
 
 export function isInsideObstacle(

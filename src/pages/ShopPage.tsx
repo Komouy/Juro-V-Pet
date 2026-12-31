@@ -230,7 +230,7 @@ export const ShopPage: React.FC = () => {
       ok: buyFood(foodId, qty),
       sound: "cash",
       pulse: true,
-      logText: `Membeli ${qty}× ${name} di Warung (-${unitPrice * qty} koin).`,
+      logText: `Membeli ${qty}× ${name} di Warung seharga ${unitPrice * qty} koin.`,
       careAction: "shop",
       coinDelta: -(unitPrice * qty),
     });
@@ -240,7 +240,7 @@ export const ShopPage: React.FC = () => {
       ok: buyPantryItem(pantryId, qty),
       sound: "cash",
       pulse: true,
-      logText: `Membeli ${qty}× ${name} untuk dapur pangsit (-${unitPrice * qty} koin).`,
+      logText: `Membeli ${qty}× ${name} untuk dapur pangsit seharga ${unitPrice * qty} koin.`,
       careAction: "shop",
       coinDelta: -(unitPrice * qty),
     });
@@ -250,7 +250,7 @@ export const ShopPage: React.FC = () => {
       ok: buyToy(toyId),
       sound: "unlock",
       pulse: true,
-      logText: `Membeli mainan ${name} (-${price} koin).`,
+      logText: `Membeli mainan ${name} seharga ${price} koin.`,
       careAction: "shop",
       coinDelta: -price,
     });
@@ -270,7 +270,7 @@ export const ShopPage: React.FC = () => {
       ok: unlockHat(hatId),
       sound: "unlock",
       pulse: true,
-      logText: `Membeli ${name} di Warung (-${price} koin).`,
+      logText: `Membeli ${name} di Warung seharga ${price} koin.`,
       careAction: "shop",
       coinDelta: -price,
     });
@@ -280,7 +280,7 @@ export const ShopPage: React.FC = () => {
       ok: unlockSkin(skinId),
       sound: "unlock",
       pulse: true,
-      logText: `Membeli paket skin ${name} di Warung (-${diamondCost} Kristal Berlian).`,
+      logText: `Membeli paket skin ${name} di Warung seharga ${diamondCost} Kristal Berlian.`,
       careAction: "shop",
     });
 
@@ -300,7 +300,7 @@ export const ShopPage: React.FC = () => {
       ok: true,
       sound: "cash",
       pulse: true,
-      logText: `Menjual ${qty}× ${name} (${earned} koin).`,
+      logText: `Menjual ${qty}× ${name} senilai ${earned} koin.`,
       careAction: "shop",
       coinDelta: earned,
     });
@@ -325,7 +325,7 @@ export const ShopPage: React.FC = () => {
       ok: upgradePickaxe(),
       sound: "unlock",
       pulse: true,
-      logText: `Upgrade beliung ke ${tierName} (-${price} koin).`,
+      logText: `Upgrade beliung ke ${tierName} seharga ${price} koin.`,
       careAction: "shop",
       coinDelta: -price,
     });
@@ -338,28 +338,28 @@ export const ShopPage: React.FC = () => {
   };
 
   return (
-    <section className="w-full space-y-3.5 sm:space-y-4">
+    <section className="w-full space-y-4 sm:space-y-5">
       {/* Striped Warung Awning Canopy + Oak Counter Header */}
-      <div className="overflow-hidden border-b-2 border-[#3B2314]">
-        <div aria-hidden="true" className="ui-awning-warung h-2.5 w-full" />
-        <div className="px-3.5 sm:px-6 py-3 bg-[#E9DCC3] dark:bg-[#1A1410] flex items-center justify-between gap-2">
+      <div className="overflow-hidden border-b border-[#3B2314]/30">
+        <div aria-hidden="true" className="ui-awning-warung h-2 w-full" />
+        <div className="px-4 sm:px-6 py-3 bg-[#E9DCC3] dark:bg-[#1A1410] flex items-center justify-between gap-2.5">
           <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-[#2B190E] dark:text-white tracking-wide flex items-center gap-2 shrink-0">
-            <span className="w-8 h-8 rounded-[7px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-center shrink-0">
-              <RpgShopIcon size={18} />
+            <span className="w-8 h-8 rounded-[7px] bg-[#FFF9ED] border border-[#3B2314]/70 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] flex items-center justify-center shrink-0">
+              <RpgShopIcon size={17} />
             </span>
             <span>Warung</span>
           </h1>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => {
                 soundEffects.playClick();
                 navigate("/topup");
               }}
-              title="Top Up Berlian (Segera Hadir)"
+              title="Top Up Berlian"
               aria-label={`Saldo: ${coins} Koin dan ${crystals.diamond ?? 0} Berlian`}
-              className={`console-btn-bevel relative inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1 rounded-[8px] bg-[#3B2314] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs sm:text-sm font-bold hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
+              className={`console-btn-bevel relative inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1 rounded-[8px] bg-[#3B2314] dark:bg-[#09090B] border border-[#D97706] shadow-[0_1.5px_0_#241409] font-mono-hud text-xs sm:text-sm font-bold hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
                 walletPulse ? "animate-wallet-pop text-[#FDE047]" : "text-[#FEF3C7]"
               }`}
             >
@@ -381,18 +381,18 @@ export const ShopPage: React.FC = () => {
                 soundEffects.playDismiss();
                 navigate("/");
               }}
-              className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
+              className="rpg-slot w-8 h-8 rounded-[7px] border border-[#3B2314]/70 bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
               aria-label="Tutup dan kembali ke Home"
               title="Kembali ke Home"
             >
-              <RpgCloseIcon size={15} />
+              <RpgCloseIcon size={14} />
             </button>
           </div>
         </div>
       </div>
 
-      <div className="px-3.5 sm:px-6 pb-5 sm:pb-6 space-y-3.5 sm:space-y-4">
-      <div className="ui-shelf-card px-3.5 py-2.5 rounded-[10px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] space-y-2">
+      <div className="px-4 sm:px-6 pb-5 sm:pb-6 space-y-4 sm:space-y-5">
+      <div className="ui-shelf-card px-3.5 py-3 rounded-[10px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.38)] space-y-2.5">
         <div className="flex items-center gap-3">
           <div className="animate-ui-bob shrink-0">
             <ShopkeeperPortrait />
@@ -408,9 +408,9 @@ export const ShopPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2 border-t-2 border-[#3B2314]/20 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+        <div className="pt-2.5 border-t border-[#3B2314]/15 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-[7px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_2px_0_#241409] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[7px] bg-[#EFE4CE] border border-[#3B2314]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_0_rgba(36,20,9,0.35)] flex items-center justify-center shrink-0">
               <GameItemSvg
                 kind={kokoRequest.itemKind}
                 itemId={kokoRequest.itemId}
@@ -442,14 +442,14 @@ export const ShopPage: React.FC = () => {
             </div>
           </div>
           {kokoRequestDone ? (
-            <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1.5 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
+            <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
               Selesai
             </span>
           ) : kokoStock.canFulfill ? (
             <button
               type="button"
               onClick={handleFulfillKokoRequest}
-              className="rpg-slot shrink-0 px-3 py-1.5 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap bg-[#E86A17] hover:bg-[#D45B0E] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
+              className="rpg-slot shrink-0 px-3 py-1.5 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap bg-[#E86A17] hover:bg-[#D45B0E] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
             >
               Kirim
             </button>

@@ -1,10 +1,10 @@
 import React from "react";
-import { RpgCoinIcon, RpgPickaxeIcon, RpgSwapIcon } from "../ui/JuroRpgIcons";
-import { Card } from "../ui/Card";
+import { RpgCoinIcon, RpgGemIcon, RpgPickaxeIcon } from "../ui/JuroRpgIcons";
 import { ItemIllustration } from "../items/ItemIllustration";
+import { InteractiveShelfSlot } from "../ui/InteractiveShelfSlot";
 import { CRYSTAL_CATALOG, type CrystalId } from "../../data/economyCatalog";
 import { getEffectiveCrystalSellPrice } from "../../domain/economy/warungUpgrades";
-import { NotchedActionKeycap, PriceKeycapButton, ShopStatusStamp } from "./ShopPrimitives";
+import { soundEffects } from "../../engine/audio/soundEffects";
 
 export interface ShopCrystalTabProps {
   crystals: Record<CrystalId, number>;
@@ -17,95 +17,76 @@ export interface ShopCrystalTabProps {
 }
 
 /**
- * Crystal exchange counter tab for converting mined crystals into coins.
+ * Interactive crystal exchange shelf rack (tap = sell 1, hold = rapid-sell).
  */
 export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
   crystals,
   totalCrystals,
-  totalCrystalValue: _totalCrystalValue,
+  totalCrystalValue,
   warungLevel = 1,
   onSellCrystal,
   onSellAll,
   onGoToMine,
 }) => (
-  <div className="space-y-3.5">
-    <Card
-      variant="warm"
-      shadowOffset="sm"
-      className="p-4 flex flex-wrap items-center justify-between gap-3"
-    >
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-[8px] bg-[#FFF9ED] dark:bg-[#141210] border-2 border-[#3B2314] dark:border-[#3A3530] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-center shrink-0">
-          <RpgSwapIcon size={16} className="text-[#E86A17]" />
-        </div>
-        <p className="font-mono-hud text-sm font-bold text-[#2B190E] dark:text-white">
-          {totalCrystals > 0
-            ? `${totalCrystals} Kristal`
-            : ""}
-        </p>
+  <div className="space-y-3">
+    <div className="px-3 py-2 rounded-[10px] bg-[#FFF3DE] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-between gap-2">
+      <div className="inline-flex items-center gap-2 font-mono-hud text-xs font-extrabold text-[#2B190E] dark:text-white">
+        <RpgGemIcon size={16} />
+        <span>×{totalCrystals}</span>
       </div>
 
       {totalCrystals > 0 ? (
-        <PriceKeycapButton
-          label="Jual Semua"
-          icon={RpgCoinIcon}
-          onClick={onSellAll}
-        />
+        <button
+          type="button"
+          aria-label="Jual Semua"
+          title="Jual Semua"
+          onClick={() => {
+            soundEffects.playClick();
+            onSellAll();
+          }}
+          className="console-btn-bevel h-9 px-3 rounded-[7px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] inline-flex items-center gap-1.5 font-mono-hud text-xs font-extrabold cursor-pointer"
+        >
+          <RpgCoinIcon size={13} />
+          <span>+{totalCrystalValue}</span>
+        </button>
       ) : (
-        <PriceKeycapButton label="Ke Tambang" icon={RpgPickaxeIcon} tone="charcoal" onClick={onGoToMine} />
+        <button
+          type="button"
+          aria-label="Ke Tambang"
+          title="Ke Tambang"
+          onClick={() => {
+            soundEffects.playClick();
+            onGoToMine();
+          }}
+          className="console-btn-bevel w-10 h-9 rounded-[7px] bg-[#3B2314] hover:bg-[#4F311D] text-[#FAF3E3] border-2 border-[#241409] shadow-[0_2px_0_#1A0E06] inline-flex items-center justify-center cursor-pointer"
+        >
+          <RpgPickaxeIcon size={15} />
+        </button>
       )}
-    </Card>
+    </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
       {CRYSTAL_CATALOG.filter((c) => c.id !== "diamond").map((c) => {
         const count = crystals[c.id] ?? 0;
         const unitSellPrice = getEffectiveCrystalSellPrice(c.id, c.sellPrice, warungLevel);
 
         return (
-          <Card key={c.id} shadowOffset="sm" className="ui-shelf-card p-4 flex flex-col justify-between gap-3 group">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314] dark:border-[#3A3530] shadow-[inset_0_2px_0_rgba(255,255,255,0.65),0_2px_0_#241409] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
-                <ItemIllustration id={c.illustrationId} size={34} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#2B190E] dark:text-white truncate">{c.name}</h3>
-                  <span className="font-mono-hud text-xs font-bold text-[#A6651A] dark:text-amber-400 shrink-0">
-                    {unitSellPrice} Koin
-                  </span>
-                </div>
-                <p className="font-mono-hud text-xs text-[#6B5A4D] dark:text-neutral-300 mt-1">
-                  Stok: <strong className={count > 0 ? "text-[#D45B0E]" : ""}>{count}</strong>
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t-2 border-[#3B2314]/20 dark:border-[#2F2925] flex items-center justify-between gap-2">
-              {count === 0 ? (
-                <>
-                  <span className="font-mono-hud text-[11px] text-neutral-500 dark:text-neutral-400">
-                    Belum ada stok
-                  </span>
-                  <ShopStatusStamp label="Kosong" tone="neutral" />
-                </>
-              ) : (
-                <>
-                  <NotchedActionKeycap
-                    label="Jual 1"
-                    icon={RpgCoinIcon}
-                    onClick={() => onSellCrystal(c.id, c.name, 1)}
-                    className="flex-1"
-                  />
-                  <PriceKeycapButton
-                    label="Jual Semua"
-                    icon={RpgCoinIcon}
-                    onClick={() => onSellCrystal(c.id, c.name, count)}
-                    className="flex-1"
-                  />
-                </>
-              )}
-            </div>
-          </Card>
+          <InteractiveShelfSlot
+            key={c.id}
+            visual={<ItemIllustration id={c.illustrationId} size={36} />}
+            label={c.name}
+            ariaLabel={count > 0 ? `Jual ${c.name} ×1` : `${c.name} kosong`}
+            ownedCount={count}
+            showZeroOwned
+            footer={
+              count > 0
+                ? { kind: "coin", amount: unitSellPrice }
+                : { kind: "empty" }
+            }
+            disabled={count <= 0}
+            enableHoldRepeat={count > 0}
+            onAction={() => onSellCrystal(c.id, c.name, 1)}
+          />
         );
       })}
     </div>

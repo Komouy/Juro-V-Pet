@@ -1,26 +1,8 @@
 import React, { useRef, useMemo, useEffect, useCallback } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { WorldOverlay } from "./viewport/WorldOverlay";
-import {
-  RpgArrowUpIcon,
-  RpgBenchIcon,
-  RpgCampfireIcon,
-  RpgCloseIcon,
-  RpgFishIcon,
-  RpgFootprintsIcon,
-  RpgSkilletIcon,
-} from "../ui/JuroRpgIcons";
-import { LandmarkActionMenuCard } from "./viewport/LandmarkActionMenuCard";
 import type { TimeThemeConfig } from "../../utils/timeOfDay";
-import {
-  JURO_BENCH_POS,
-  JURO_CAMPFIRE_POS,
-  JURO_FISHING_PIER_POS,
-  JURO_TRAMPOLINE_POS,
-  clampToCircularWorld,
-  groundHeightAt,
-} from "../../engine/world/mapTerrain";
+import { clampToCircularWorld } from "../../engine/world/mapTerrain";
 import { createPixelTextureSet } from "./environment/pixelTextures";
 import { buildRetroWorld, type BuiltWorld } from "./environment/mapWorldBuilder";
 import {
@@ -75,6 +57,7 @@ interface OutdoorEnvironmentProps {
   onCloseFarmPlotMenu?: () => void;
   onSeedNpcClick?: () => void;
   onStartSeedShop?: () => void;
+  onWorldReady?: () => void;
 }
 
 export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
@@ -87,33 +70,18 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     onOpenShop,
     onOpenMine,
     onOpenNoticeBoard,
-    isCampfireMenuOpen = false,
     onOpenCampfire,
-    onStartCampfire,
-    onCloseCampfireMenu,
     onBedClick,
-    isBenchMenuOpen = false,
     onBenchClick,
-    onSitOnBench,
-    onStandFromBench,
-    onCloseBenchMenu,
-    isSittingOnBench = false,
-    isTrampolineMenuOpen = false,
     onTrampolineClick,
-    onStartBounce,
-    onStopBounce,
-    onCloseTrampolineMenu,
-    isBouncingOnTrampoline = false,
-    isPierMenuOpen = false,
     onFishingPierClick,
-    onStartFishing,
-    onClosePierMenu,
     onGroundClick,
     selectedFarmPlotId = null,
     onFarmPlotClick,
     onCloseFarmPlotMenu,
     onSeedNpcClick,
     onStartSeedShop,
+    onWorldReady,
     introActive = false,
     introProgressRef,
   }) => {
@@ -125,10 +93,6 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       },
       [onFarmPlotClick]
     );
-    const campfireGroundY = useMemo(
-      () => groundHeightAt(JURO_CAMPFIRE_POS.x, JURO_CAMPFIRE_POS.z),
-      []
-    );
 
     useEffect(() => {
       if (isRainingProp || isRainingWeather(weather)) {
@@ -137,55 +101,87 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     }, [isRainingProp, weather, waterAllPlotsForRain]);
     const gl = useThree((s) => s.gl);
     const worldRef = useRef<BuiltWorld | null>(null);
+    const readyNotifiedRef = useRef(false);
+    const onWorldReadyRef = useRef(onWorldReady);
+    useEffect(() => {
+      onWorldReadyRef.current = onWorldReady;
+    }, [onWorldReady]);
     const updatedBulbMatsRef = useRef<Set<THREE.Material>>(new Set());
     const updatedGlowMatsRef = useRef<Set<THREE.Material>>(new Set());
 
-    const terrainSegments = graphicsProfile?.terrainSegments ?? 96;
     const shadowsEnabled = graphicsProfile?.shadowsEnabled ?? true;
-    const maxPointLights = graphicsProfile?.maxPointLights ?? 3;
     const rainCount = graphicsProfile?.rainCount ?? 200;
     const anisotropyTarget = graphicsProfile?.anisotropy ?? 4;
     const isSnowWorld =
       weather === "salju" || (isSnowSeasonDate() && weather !== "hujan");
 
-    // Keep procedural pixel textures alive across world tier/weather rebuilds to avoid re-allocating 18 canvases
-    const textures = useMemo(() => createPixelTextureSet(), []);
+    // Lock structural geometry budgets at first mount so adaptive quality downgrades
+    // never synchronously tear down and rebuild the entire 3D valley mid-gameplay.
+    const [worldBuildBudget] = React.useState(() => ({
+      terrainSegments: graphicsProfile?.terrainSegments ?? 80,
+      shadowsEnabled: graphicsProfile?.shadowsEnabled ?? true,
+      maxPointLights: graphicsProfile?.maxPointLights ?? 3,
+      maxRainCount: Math.max(60, graphicsProfile?.rainCount ?? 120),
+    }));
+
+    // Build textures & 3D valley inside useEffect so React 19 StrictMode remounts
+    // always allocate fresh WebGL buffers/textures instead of reusing disposed ones.
+    const [worldInstance, setWorldInstance] = React.useState<{
+      group: THREE.Group;
+      built: BuiltWorld;
+      textures: ReturnType<typeof createPixelTextureSet>;
+    } | null>(null);
 
     useEffect(() => {
-      return () => {
-        textures.dispose();
-      };
-    }, [textures]);
+      let cancelled = false;
+      readyNotifiedRef.current = false;
 
-    // Build the complete 3D Storybook world with pixel-art canvas textures scaled to graphics profile
-    const { group, built } = useMemo(() => {
+      const textures = createPixelTextureSet();
+
       const g = new THREE.Group();
       const b = buildRetroWorld(g, textures, {
-        terrainSegments,
-        shadowsEnabled,
-        maxPointLights,
-        rainCount,
+        terrainSegments: worldBuildBudget.terrainSegments,
+        shadowsEnabled: worldBuildBudget.shadowsEnabled,
+        maxPointLights: worldBuildBudget.maxPointLights,
+        rainCount: worldBuildBudget.maxRainCount,
         isSnowWorld,
         warungLevel,
       });
-      return { group: g, built: b };
-    }, [textures, terrainSegments, shadowsEnabled, maxPointLights, rainCount, isSnowWorld, warungLevel]);
+
+      if (cancelled) {
+        b.dispose();
+        textures.dispose();
+        return;
+      }
+
+      worldRef.current = b;
+      setWorldInstance({ group: g, built: b, textures });
+
+      return () => {
+        cancelled = true;
+        worldRef.current = null;
+        b.dispose();
+        textures.dispose();
+      };
+    }, [worldBuildBudget, isSnowWorld, warungLevel]);
+
+    // Dynamically adjust active rain particle count without rebuilding world geometry
+    useEffect(() => {
+      if (!worldInstance?.built?.rain?.mesh) return;
+      worldInstance.built.rain.mesh.count = Math.max(
+        20,
+        Math.min(rainCount, worldInstance.built.rain.count)
+      );
+    }, [worldInstance, rainCount]);
 
     useEffect(() => {
+      if (!worldInstance?.textures) return;
       const maxSupported =
         typeof gl?.capabilities?.getMaxAnisotropy === "function"
           ? gl.capabilities.getMaxAnisotropy()
           : 4;
-      textures.applyAnisotropy(Math.min(maxSupported, anisotropyTarget));
-    }, [gl, textures, anisotropyTarget]);
-
-    useEffect(() => {
-      worldRef.current = built;
-      return () => {
-        built.dispose();
-        worldRef.current = null;
-      };
-    }, [built]);
+      worldInstance.textures.applyAnisotropy(Math.min(maxSupported, anisotropyTarget));
+    }, [gl, worldInstance, anisotropyTarget]);
 
     // Record pointer down coordinates to distinguish clean tap vs camera orbit/drag
     const pointerDownPosRef = useRef<{ x: number; y: number; time: number; isTouch: boolean } | null>(null);
@@ -298,6 +294,10 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     // 60fps frame loop for ambient animations (koi, ducks, ripples, rain, lanterns, water caustics)
     useFrame((state, delta) => {
+      if (worldRef.current && !readyNotifiedRef.current) {
+        readyNotifiedRef.current = true;
+        onWorldReadyRef.current?.();
+      }
       if (isPaused || !worldRef.current) return;
       const dt = Math.min(delta, 0.1);
       const elapsed = state.clock.elapsedTime;
@@ -367,7 +367,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       if (isRaining) {
         const pos = rain.positions;
         const speeds = rain.speeds;
-        const count = rain.count;
+        const count = Math.min(rain.mesh.count, rain.count);
         const matrixArray = rain.mesh.instanceMatrix.array as Float32Array;
         for (let i = 0; i < count; i++) {
           let nextY = pos[i * 3 + 1] - speeds[i] * dt;
@@ -508,12 +508,15 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
 
     return (
       <group>
-        {/* 3D Storybook World Mesh Hierarchy */}
-        <primitive
-          object={group}
-          onClick={handleClick}
-          onPointerDown={handlePointerDown}
-        />
+        {/* 3D Storybook World Mesh Hierarchy (disposed explicitly by OutdoorEnvironment) */}
+        {worldInstance && (
+          <primitive
+            object={worldInstance.group}
+            dispose={null}
+            onClick={handleClick}
+            onPointerDown={handlePointerDown}
+          />
+        )}
 
         {/* Animated 3D Target Ring Feedback on Ground/Map Click */}
         {!introActive && <GroundTargetRing isPaused={isPaused} />}
@@ -536,172 +539,6 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             onClose={() => onCloseFarmPlotMenu?.()}
             onOpenSeedShop={() => (onStartSeedShop ?? onSeedNpcClick)?.()}
           />
-        )}
-
-        {/* 3D Contextual Menu for Park Bench at Pos Pandang */}
-        {isBenchMenuOpen && (
-          <WorldOverlay
-            id="menu-bench"
-            position={[JURO_BENCH_POS.x, JURO_BENCH_POS.seatY + 0.7, JURO_BENCH_POS.z]}
-            zIndex={80}
-          >
-            <div
-              data-bench-menu="true"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] min-w-[164px] pointer-events-auto select-none"
-            >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <RpgBenchIcon size={15} />
-                  <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white">
-                    Pos Pandang
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onCloseBenchMenu}
-                  className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer"
-                  aria-label="Tutup menu kursi"
-                >
-                  <RpgCloseIcon size={13} />
-                </button>
-              </div>
-              {isSittingOnBench ? (
-                <button
-                  type="button"
-                  onClick={onStandFromBench}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                >
-                  <RpgFootprintsIcon size={14} />
-                  Berdiri
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onSitOnBench}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.26),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                >
-                  <RpgBenchIcon size={14} />
-                  Duduk
-                </button>
-              )}
-            </div>
-          </WorldOverlay>
-        )}
-
-        {/* 3D Contextual Menu for Trampoline */}
-        {isTrampolineMenuOpen && (
-          <WorldOverlay
-            id="menu-trampoline"
-            position={[JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.surfaceY + 0.7, JURO_TRAMPOLINE_POS.z]}
-            zIndex={80}
-          >
-            <div
-              data-trampoline-menu="true"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] min-w-[164px] pointer-events-auto select-none"
-            >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <RpgArrowUpIcon size={15} className="text-rose-600 shrink-0" />
-                  <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white">
-                    Trampolin
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onCloseTrampolineMenu}
-                  className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer"
-                  aria-label="Tutup menu trampolin"
-                >
-                  <RpgCloseIcon size={13} />
-                </button>
-              </div>
-              {isBouncingOnTrampoline ? (
-                <button
-                  type="button"
-                  onClick={onStopBounce}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                >
-                  <RpgFootprintsIcon size={14} />
-                  Selesai
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onStartBounce}
-                  className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#C83E43] hover:bg-[#B23338] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.26),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                >
-                  <RpgArrowUpIcon size={14} />
-                  Lompat
-                </button>
-              )}
-            </div>
-          </WorldOverlay>
-        )}
-
-        {/* 3D Contextual Menu for Fishing Pier */}
-        {isPierMenuOpen && (
-          <WorldOverlay
-            id="menu-pier"
-            position={[JURO_FISHING_PIER_POS.x, JURO_FISHING_PIER_POS.deckY + 0.95, JURO_FISHING_PIER_POS.z]}
-            zIndex={80}
-          >
-            <div
-              data-pier-menu="true"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-              className="animate-tray-enter relative flex flex-col gap-2 p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] min-w-[168px] pointer-events-auto select-none"
-            >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <RpgFishIcon size={16} />
-                  <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white">
-                    Pemancingan
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onClosePierMenu}
-                  className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer"
-                  aria-label="Tutup menu dermaga"
-                >
-                  <RpgCloseIcon size={13} />
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={onStartFishing}
-                className="console-btn-bevel w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.26),0_3px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-              >
-                <RpgFishIcon size={15} />
-                Memancing
-              </button>
-            </div>
-          </WorldOverlay>
-        )}
-
-        {/* 3D Contextual Menu for Campfire (Api Unggun) */}
-        {isCampfireMenuOpen && (
-          <WorldOverlay
-            id="menu-campfire"
-            position={[JURO_CAMPFIRE_POS.x, campfireGroundY + 2.15, JURO_CAMPFIRE_POS.z]}
-            zIndex={80}
-          >
-            <LandmarkActionMenuCard
-              menuId="campfire"
-              headerIcon={<RpgCampfireIcon size={17} />}
-              title="Api Unggun"
-              closeLabel="Tutup menu api unggun"
-              onClose={() => onCloseCampfireMenu?.()}
-              actionIcon={<RpgSkilletIcon size={15} />}
-              actionLabel="Memasak"
-              actionColorClass="bg-orange-600 hover:bg-orange-700 text-white"
-              onAction={() => onStartCampfire?.()}
-            />
-          </WorldOverlay>
         )}
       </group>
     );

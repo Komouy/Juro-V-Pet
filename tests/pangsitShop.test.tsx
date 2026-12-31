@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { render, fireEvent, cleanup, act } from "@testing-library/react";
+import { render, fireEvent, cleanup, act, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import * as THREE from "three";
+import {
+  createLatheVesselGeometry,
+  createSoftBoxGeometry,
+  mergeDioramaParts,
+} from "../src/engine/world/softDioramaKit";
+import { IngredientModel3D } from "../src/components/pangsit/PangsitProps3D";
+import { InteractiveShelfSlot } from "../src/components/ui/InteractiveShelfSlot";
+import { useViewportLandmarkMenus } from "../src/components/pet/viewport/useViewportLandmarkMenus";
+import { resolveFarmPlotEntryPoint } from "../src/core/controls/controlIntents";
 import {
   FLORA_KIOSK_TIERS,
   SEED_CATALOG,
@@ -702,5 +712,154 @@ describe("Toko Pangsit — Data, Logic, Persistence & Integrasi Sistem", () => {
         expect(req.rewardCoins).toBeGreaterThan(crystal.sellPrice * req.qty);
       }
     }
+  });
+
+  it("menggabungkan geometri Soft-Clay 3D ber-atribut vertex color AO dan merender IngredientModel3D dalam 1 mesh utama + 1 bayangan kontak", () => {
+    const merged = mergeDioramaParts([
+      {
+        geometry: createSoftBoxGeometry(0.4, 0.2, 0.4, 0.04, 2),
+        color: "#F2EFE9",
+      },
+      {
+        geometry: createLatheVesselGeometry(
+          [
+            [0, 0],
+            [0.18, 0.02],
+            [0.24, 0.16],
+          ],
+          12
+        ),
+        color: "#D97745",
+        position: [0, 0.1, 0],
+      },
+    ]);
+
+    expect(merged.getAttribute("position")).toBeDefined();
+    expect(merged.getAttribute("normal")).toBeDefined();
+    const colorAttr = merged.getAttribute("color");
+    expect(colorAttr).toBeDefined();
+    expect(colorAttr.itemSize).toBe(3);
+    expect(merged.getAttribute("position").count).toBeGreaterThan(30);
+    merged.dispose();
+
+    const renderFn = (
+      IngredientModel3D as unknown as { type: (p: { ingredientKey: string; scale?: number }) => React.ReactElement }
+    ).type;
+    const tree = renderFn({ ingredientKey: "chicken" });
+    const meshes: React.ReactElement[] = [];
+    const visit = (node: React.ReactNode) => {
+      if (!node) return;
+      if (Array.isArray(node)) {
+        node.forEach(visit);
+        return;
+      }
+      if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+        if (node.type === "mesh") meshes.push(node);
+        if (node.props.children) visit(node.props.children);
+      }
+    };
+    visit(tree);
+    expect(meshes).toHaveLength(2);
+  });
+
+  it("mendukung ketuk tunggal 1x dan tahan-cepat berulang pada InteractiveShelfSlot tanpa pemicu ganda saat dilepas", () => {
+    vi.useFakeTimers();
+    const onAction = vi.fn();
+
+    const { getByRole } = render(
+      <InteractiveShelfSlot
+        visual={<span>Ikon</span>}
+        label="Daging Ayam"
+        ariaLabel="Beli Daging Ayam ×1"
+        ownedCount={2}
+        footer={{ kind: "coin", amount: 20 }}
+        enableHoldRepeat
+        onAction={onAction}
+      />
+    );
+
+    const slotBtn = getByRole("button", { name: "Beli Daging Ayam ×1" });
+
+    // 1) Ketuk singkat (< 320ms) -> tepat 1 aksi
+    fireEvent.pointerDown(slotBtn, { button: 0, pointerType: "mouse" });
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    fireEvent.pointerUp(slotBtn);
+    fireEvent.click(slotBtn);
+    expect(onAction).toHaveBeenCalledTimes(1);
+
+    // 2) Tahan > 320ms -> memicu beli berulang dan berhenti bersih saat dilepas tanpa klik ganda
+    onAction.mockClear();
+    fireEvent.pointerDown(slotBtn, { button: 0, pointerType: "mouse" });
+    act(() => {
+      vi.advanceTimersByTime(680);
+    });
+    fireEvent.pointerUp(slotBtn);
+    fireEvent.click(slotBtn);
+    expect(onAction.mock.calls.length).toBeGreaterThanOrEqual(3);
+
+    const countAfterRelease = onAction.mock.calls.length;
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(onAction).toHaveBeenCalledTimes(countAfterRelease);
+  });
+
+  it("menyiram tanaman kering dan memanen tanaman siap secara otomatis dalam 1 ketuk pada petak kebun tanpa membuka popup", () => {
+    const plot0Entry = resolveFarmPlotEntryPoint(0);
+    const juroWorldPosRef = { current: new THREE.Vector3(plot0Entry.x, 0, plot0Entry.z) };
+
+    // Tanam benih di petak 0 dalam kondisi belum disiram
+    const plantedAt = Date.now();
+    useFarmStore.setState((s) => ({
+      seedInventory: { ...s.seedInventory, garlic: 2 },
+    }));
+    expect(
+      useFarmStore.getState().plantSeed(0, "garlic", {
+        isRaining: false,
+        isNight: false,
+        nowMs: plantedAt,
+      })
+    ).toBe(true);
+    expect(useFarmStore.getState().plots[0].watered).toBe(false);
+
+    const { result } = renderHook(() =>
+      useViewportLandmarkMenus({
+        juroWorldPosRef,
+        isFishingOpenRef: { current: false },
+        isHeadingToBedRef: { current: false },
+        wakeCooldownUntilRef: { current: 0 },
+        setWalkCommand: vi.fn(),
+        setActiveTray: vi.fn(),
+        setShowStatDetails: vi.fn(),
+        setIsChatOpen: vi.fn(),
+        closeJuroMenu: vi.fn(),
+        prepareForCustomWalkRef: { current: vi.fn() },
+        closeBuiltInLandmarkMenus: vi.fn(),
+        onOpenSeedShop: vi.fn(),
+        onOpenCampfire: vi.fn(),
+        onOpenVisitor: vi.fn(),
+      })
+    );
+
+    // 1) Ketuk petak kering -> langsung disiram tanpa membuka popup menu
+    act(() => {
+      result.current.handleFarmPlotClick(0);
+    });
+    expect(useFarmStore.getState().plots[0].watered).toBe(true);
+    expect(result.current.selectedFarmPlotId).toBeNull();
+
+    // 2) Majukan waktu tanam hingga siap panen -> ketuk petak langsung memanen tanpa popup
+    useFarmStore.setState((s) => ({
+      plots: s.plots.map((p, idx) =>
+        idx === 0 ? { ...p, plantedAt: Date.now() - 600_000 } : p
+      ),
+    }));
+    act(() => {
+      result.current.handleFarmPlotClick(0);
+    });
+    expect(useFarmStore.getState().plots[0].seedId).toBeNull();
+    expect(result.current.selectedFarmPlotId).toBeNull();
   });
 });

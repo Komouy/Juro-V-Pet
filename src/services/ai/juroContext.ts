@@ -150,8 +150,8 @@ export function computePetEnvironment(context: {
   }
   if (isSnowSeasonDate()) {
     return context.isNight
-      ? "malam musim salju yang tenang dengan butiran salju lembut dan kunang-kunang hangat"
-      : "siang hari musim salju yang lembut menyelimuti lembah dengan udara sejuk dan damai";
+      ? "malam hari bersalju yang tenang di lembah dengan butiran salju lembut dan kunang-kunang hangat"
+      : "hari bersalju periodik di lembah dengan udara sejuk, pepohonan berselimut salju, dan suasana damai";
   }
   if (context.isNight) {
     return "malam hari yang tenang di bawah langit bertabur bintang dan lentera kunang-kunang";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import React, { useRef } from "react";
-import { render, act } from "@testing-library/react";
+import { render, act, cleanup, fireEvent } from "@testing-library/react";
 import { usePetSpeech } from "../src/components/pet/viewport/usePetSpeech";
 import { JuroChatModal } from "../src/components/pet/viewport/JuroChatModal";
 import { usePetStore } from "../src/stores/petStore";
@@ -30,6 +30,10 @@ describe("Solo Speech Bubble Chat", () => {
       affection: 60,
       currentState: "idle",
     });
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it("replies directly through speechBubble and sets awake idle Juro to happy", async () => {
@@ -108,5 +112,31 @@ describe("Solo Speech Bubble Chat", () => {
       <JuroChatModal isOpen={true} onClose={() => {}} />
     );
     expect(container.firstChild).toBeNull();
+  });
+
+  it("defaults pairing chat to Perawat so Juro stays quiet unless called by name", async () => {
+    const recordActionSpy = vi.fn(async () => {});
+    useCaregiverStore.setState({
+      activeRoomCode: "JURO-1234",
+      myProfile: { id: "cg-1", name: "Dhavi", roleTitle: "Perawat 1" },
+      recordAction: recordActionSpy as never,
+    });
+
+    const { getByPlaceholderText, getByRole } = render(
+      <JuroChatModal isOpen={true} onClose={() => {}} />
+    );
+
+    const input = getByPlaceholderText("Mulai Mengobrol...");
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "Halo sudah makan?" } });
+    });
+    await act(async () => {
+      fireEvent.submit(input.closest("form")!);
+    });
+
+    // Hanya pesan perawat yang tercatat, Juro tidak ikut menyela
+    expect(recordActionSpy).toHaveBeenCalledTimes(1);
+    expect(recordActionSpy).toHaveBeenCalledWith("message", "Halo sudah makan?");
+    expect(getByRole("button", { name: "Perawat" })).toBeTruthy();
   });
 });

@@ -1,9 +1,24 @@
-import React, { useMemo, useRef, useEffect } from "react";
+import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 interface ToyProp3DProps {
   toyId?: string;
+}
+
+let _sharedNoteGeo: THREE.ExtrudeGeometry | null = null;
+function getSharedNoteGeo(): THREE.ExtrudeGeometry {
+  if (!_sharedNoteGeo) {
+    const shape = new THREE.Shape();
+    shape.absellipse(0, 0, 0.05, 0.038, 0, Math.PI * 2, false, Math.PI / 4);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.02,
+      bevelEnabled: false,
+    });
+    geo.center();
+    _sharedNoteGeo = geo;
+  }
+  return _sharedNoteGeo;
 }
 
 export const MusicalNote3D: React.FC<{ progress?: number; offset: number }> = React.memo(
@@ -14,25 +29,7 @@ export const MusicalNote3D: React.FC<{ progress?: number; offset: number }> = Re
     const flagMatRef = useRef<THREE.MeshBasicMaterial>(null);
     const elapsedRef = useRef(progress);
 
-    // Elegant 3D musical note (stem + filled head + flag)
-    const noteGeo = useMemo(() => {
-      const shape = new THREE.Shape();
-      // Note head (tilted oval)
-      shape.absellipse(0, 0, 0.05, 0.038, 0, Math.PI * 2, false, Math.PI / 4);
-
-      const geo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.02,
-        bevelEnabled: false,
-      });
-      geo.center();
-      return geo;
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        noteGeo.dispose();
-      };
-    }, [noteGeo]);
+    const noteGeo = getSharedNoteGeo();
 
     useFrame((_, delta) => {
       elapsedRef.current += delta * 0.8;
@@ -54,7 +51,7 @@ export const MusicalNote3D: React.FC<{ progress?: number; offset: number }> = Re
     return (
       <group ref={groupRef}>
         {/* Note Head */}
-        <mesh geometry={noteGeo}>
+        <mesh dispose={null} geometry={noteGeo}>
           <meshBasicMaterial ref={headMatRef} color="#38BDF8" transparent opacity={0.9} />
         </mesh>
         {/* Note Stem */}

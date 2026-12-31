@@ -1,16 +1,5 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
-import * as THREE from "three";
+import React, { useState } from "react";
 import { SKIN_CATALOG } from "../../data/economyCatalog";
-import { buildJuroBodyGeometry } from "../../features/character/juroBodyGeometry";
-import { getSharedMouthShapes } from "../../features/character/juroMouthShapes";
-import { JuroHeadwear } from "../../features/character/JuroHats";
-import { JuroCostumeAccessory } from "../../features/character/JuroCostumeAccessory";
-import {
-  costumeHidesDefaultMouth,
-  costumeReplacesDefaultArms,
-} from "../../features/character/costumeRules";
 
 export interface EvolutionJuroPreviewProps {
   level: number;
@@ -18,226 +7,169 @@ export interface EvolutionJuroPreviewProps {
   activeHat: string;
 }
 
-const JuroPreviewMesh: React.FC<EvolutionJuroPreviewProps> = ({
-  level,
-  activeSkin,
-  activeHat,
-}) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const leftArmRef = useRef<THREE.Mesh>(null);
-  const rightArmRef = useRef<THREE.Mesh>(null);
-  const leafUmbrellaRef = useRef<THREE.Group>(null);
-  const crownRef = useRef<THREE.Group>(null);
-  const propellerRef = useRef<THREE.Group>(null);
-
-  const skinPalette = useMemo(
-    () => SKIN_CATALOG.find((s) => s.id === activeSkin) ?? SKIN_CATALOG[0],
-    [activeSkin]
-  );
-
-  const effectiveHat = skinPalette.hidesHat ? "hat-none" : activeHat;
-  const hasHat = Boolean(effectiveHat && effectiveHat !== "hat-none");
-
-  const bodyGeometry = useMemo(
-    () =>
-      buildJuroBodyGeometry({
-        centerColor: skinPalette.centerColor,
-        midColor: skinPalette.midColor,
-        edgeColor: skinPalette.edgeColor,
-        hasHat,
-        widthSegments: 28,
-        heightSegments: 22,
-        modelVariant: skinPalette.modelVariant,
-      }),
-    [
-      skinPalette.centerColor,
-      skinPalette.midColor,
-      skinPalette.edgeColor,
-      skinPalette.modelVariant,
-      hasHat,
-    ]
-  );
-
-  const mouthShapes = useMemo(() => getSharedMouthShapes(), []);
-
-  useEffect(() => {
-    return () => {
-      bodyGeometry.dispose();
-    };
-  }, [bodyGeometry]);
-
-  const stageScale = level >= 10 ? 0.96 : level >= 5 ? 0.85 : 0.72;
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    if (groupRef.current) {
-      const breath = Math.sin(t * 2.35);
-      const bob = breath * 0.042 + Math.sin(t * 1.15) * 0.012;
-      const squash = 1 + breath * 0.024;
-      groupRef.current.position.y = bob;
-      groupRef.current.rotation.z = Math.sin(t * 1.1) * 0.028;
-      groupRef.current.scale.set(
-        stageScale / squash,
-        stageScale * squash,
-        stageScale / squash
-      );
-    }
-    if (leftArmRef.current && rightArmRef.current) {
-      const sway = Math.sin(t * 2.35 + 0.5) * 0.032;
-      leftArmRef.current.position.y = -0.18 + sway;
-      rightArmRef.current.position.y = -0.18 - sway * 0.65;
-    }
-    if (propellerRef.current) {
-      propellerRef.current.rotation.y += 0.14;
-    }
-  });
-
-  return (
-    <group ref={groupRef} scale={stageScale}>
-      {/* Exact Sculpted Dumpling (Bao) Juro Body from Home Viewport */}
-      <mesh geometry={bodyGeometry}>
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.55}
-          metalness={0.0}
-          emissive={skinPalette.emissiveColor}
-          emissiveIntensity={0.04}
-        />
-      </mesh>
-
-      {/* Left & Right Tiny Round Dumpling Arms (hidden when costume provides custom wings/paws) */}
-      {!costumeReplacesDefaultArms(skinPalette.modelVariant) && (
-        <>
-          <mesh ref={leftArmRef} position={[-1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
-            <sphereGeometry args={[0.175, 16, 14]} />
-            <meshStandardMaterial
-              color={skinPalette.limbColor}
-              roughness={0.66}
-              metalness={0.0}
-              emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.04}
-            />
-          </mesh>
-          <mesh ref={rightArmRef} position={[1.08, -0.18, 0.08]} scale={[1.05, 0.98, 0.96]}>
-            <sphereGeometry args={[0.175, 16, 14]} />
-            <meshStandardMaterial
-              color={skinPalette.limbColor}
-              roughness={0.66}
-              metalness={0.0}
-              emissive={skinPalette.emissiveColor}
-              emissiveIntensity={0.04}
-            />
-          </mesh>
-        </>
-      )}
-
-      {/* Exact Awake Eyes with Dual Catchlights */}
-      <group position={[-0.39, 0.01, 1.005]} rotation={[0, -0.32, -0.02]}>
-        <mesh scale={[1.02, 1.08, 0.56]}>
-          <sphereGeometry args={[0.118, 16, 12]} />
-          <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
-        </mesh>
-        <mesh position={[0.032, 0.04, 0.062]}>
-          <sphereGeometry args={[0.03, 10, 8]} />
-          <meshBasicMaterial color="#FFFFFF" />
-        </mesh>
-        <mesh position={[-0.026, -0.038, 0.056]}>
-          <sphereGeometry args={[0.013, 8, 8]} />
-          <meshBasicMaterial color="#FFFFFF" opacity={0.65} transparent />
-        </mesh>
-      </group>
-
-      <group position={[0.39, 0.01, 1.005]} rotation={[0, 0.32, 0.02]}>
-        <mesh scale={[1.02, 1.08, 0.56]}>
-          <sphereGeometry args={[0.118, 16, 12]} />
-          <meshStandardMaterial color="#231814" roughness={0.14} metalness={0.04} />
-        </mesh>
-        <mesh position={[0.032, 0.04, 0.062]}>
-          <sphereGeometry args={[0.03, 10, 8]} />
-          <meshBasicMaterial color="#FFFFFF" />
-        </mesh>
-        <mesh position={[-0.026, -0.038, 0.056]}>
-          <sphereGeometry args={[0.013, 8, 8]} />
-          <meshBasicMaterial color="#FFFFFF" opacity={0.65} transparent />
-        </mesh>
-      </group>
-
-      {/* Exact Cute Dumpling "w" Mouth (hidden when costume provides a 3D beak) */}
-      {!costumeHidesDefaultMouth(skinPalette.modelVariant) && (
-        <group position={[0, -0.06, 1.078]} rotation={[0.08, 0, 0]}>
-          <mesh>
-            <shapeGeometry args={[mouthShapes.mouthShape]} />
-            <meshBasicMaterial color="#3B241A" side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      )}
-
-      {/* Exact Soft Rosy Dumpling Cheek Blush */}
-      <group position={[-0.53, -0.1, 0.928]} rotation={[0.14, -0.49, 0]}>
-        <mesh scale={[1.38, 0.86, 0.25]}>
-          <sphereGeometry args={[0.092, 14, 10]} />
-          <meshBasicMaterial color="#F7A8B8" opacity={0.48} transparent depthWrite={false} />
-        </mesh>
-      </group>
-      <group position={[0.53, -0.1, 0.928]} rotation={[0.14, 0.49, 0]}>
-        <mesh scale={[1.38, 0.86, 0.25]}>
-          <sphereGeometry args={[0.092, 14, 10]} />
-          <meshBasicMaterial color="#F7A8B8" opacity={0.48} transparent depthWrite={false} />
-        </mesh>
-      </group>
-
-      {/* Custom Full-Model Costume Accessory */}
-      <JuroCostumeAccessory modelVariant={skinPalette.modelVariant} />
-
-      {/* Exact Reusable 3D Hat (hidden for full-head skins like Cat Cream Cake) */}
-      {!skinPalette.hidesHat && (
-        <JuroHeadwear
-          activeHat={effectiveHat}
-          level={level}
-          leafUmbrellaRef={leafUmbrellaRef}
-          crownRef={crownRef}
-          propellerRef={propellerRef}
-        />
-      )}
-    </group>
-  );
-};
-
 /**
- * Interactive 3D Juro model preview rendered on the Evolution page,
- * matching the exact dumpling geometry, palette, arms, eyes, blush, and "w" mouth from Home.
+ * Zero-WebGL interactive 2.5D soft-clay Juro dumpling preview for EvolutionPage.
+ * Keeps the application strictly at 1 active WebGL context (eliminating dual-Canvas GPU pressure)
+ * while preserving live skin palette, evolution scale, headwear, breathing motion, and pointer tilt.
  */
 export const EvolutionJuroPreview: React.FC<EvolutionJuroPreviewProps> = ({
   level,
   activeSkin,
   activeHat,
 }) => {
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const skin = SKIN_CATALOG.find((s) => s.id === activeSkin) ?? SKIN_CATALOG[0];
+  const effectiveHat = skin.hidesHat ? "hat-none" : activeHat;
+  const stageScale = level >= 10 ? 1.06 : level >= 5 ? 0.96 : 0.86;
+  const gradId = `evo-dumpling-${skin.id}`;
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+    setTilt({ x: nx * 9, y: ny * 6 });
+  };
+
   return (
     <div
-      className="relative w-full h-44 sm:h-52 rounded-[6px] bg-gradient-to-b from-[#DCEEFB] via-[#EAF4FB] to-[#EFE9DC] border-2 border-charcoal overflow-hidden select-none"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+      className="relative w-full h-44 sm:h-52 rounded-[9px] bg-gradient-to-b from-[#D7ECFB] via-[#EAF5FC] to-[#EFE4CE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] overflow-hidden select-none flex items-center justify-center cursor-grab active:cursor-grabbing"
       aria-label="Pratinjau model 3D Juro"
     >
-      <Canvas
-        dpr={[1, 1.25]}
-        shadows={false}
-        camera={{ position: [0, 0.42, 3.25], fov: 38 }}
-        gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "low-power" }}
+      {/* Soft hilltop horizon */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 w-[140%] h-24 rounded-[50%] bg-[#9AD074]/70 border-t border-[#5A923D]/35"
+      />
+
+      {/* Interactive 2.5D Soft-Clay Dumpling Stage */}
+      <div
+        className="relative flex flex-col items-center justify-center transition-transform duration-200 ease-out"
+        style={{
+          transform: `translate3d(${tilt.x * 0.45}px, ${tilt.y * 0.35}px, 0) rotate(${tilt.x * 0.45}deg) scale(${stageScale})`,
+        }}
       >
-        <hemisphereLight args={["#ffffff", "#d8ccb8", 1.1]} />
-        <directionalLight position={[3, 4, 4]} intensity={1.05} color="#fff7ed" />
-        <directionalLight position={[-3, 2, -2]} intensity={0.45} color="#bfdbfe" />
-        <JuroPreviewMesh level={level} activeSkin={activeSkin} activeHat={activeHat} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.78, 0]}>
-          <circleGeometry args={[1.12, 24]} />
-          <meshBasicMaterial color="#18181B" transparent opacity={0.14} />
-        </mesh>
-        <OrbitControls
-          enablePan={false}
-          enableZoom={false}
-          minPolarAngle={Math.PI * 0.34}
-          maxPolarAngle={Math.PI * 0.56}
-        />
-      </Canvas>
+        <svg
+          viewBox="0 0 180 156"
+          width={158}
+          height={138}
+          className="animate-ui-bob drop-shadow-[0_6px_8px_rgba(42,21,8,0.16)]"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id={gradId} cx="48%" cy="34%" r="64%">
+              <stop offset="0%" stopColor={skin.centerColor} />
+              <stop offset="56%" stopColor={skin.midColor} />
+              <stop offset="100%" stopColor={skin.edgeColor} />
+            </radialGradient>
+          </defs>
+
+          {/* Soft Ground Contact Shadow */}
+          <ellipse cx="90" cy="138" rx="46" ry="10" fill="#2A1508" opacity="0.16" />
+
+          {/* Tiny Round Dumpling Arms */}
+          <ellipse
+            cx="36"
+            cy="98"
+            rx="11"
+            ry="10"
+            fill={skin.limbColor}
+            stroke="#3B2314"
+            strokeWidth="2.4"
+          />
+          <ellipse
+            cx="144"
+            cy="98"
+            rx="11"
+            ry="10"
+            fill={skin.limbColor}
+            stroke="#3B2314"
+            strokeWidth="2.4"
+          />
+
+          {/* Sculpted Bao / Dumpling Body */}
+          <path
+            d="M42 104 C40 72, 56 46, 78 40 C83 34, 97 34, 102 40 C124 46, 140 72, 138 104 C137 126, 118 134, 90 134 C62 134, 43 126, 42 104 Z"
+            fill={`url(#${gradId})`}
+            stroke="#3B2314"
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+
+          {/* Top Dumpling Pleat Crest */}
+          <path
+            d="M78 43 Q90 36 102 43 M83 47 Q90 41 97 47"
+            fill="none"
+            stroke={skin.edgeColor}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            opacity="0.72"
+          />
+
+          {/* Soft Rosy Cheeks */}
+          <ellipse cx="62" cy="96" rx="9" ry="5.5" fill="#F48A9E" opacity="0.52" />
+          <ellipse cx="118" cy="96" rx="9" ry="5.5" fill="#F48A9E" opacity="0.52" />
+
+          {/* Expressive Eyes with Catchlights */}
+          <circle cx="72" cy="86" r="6.2" fill="#2B1E18" />
+          <circle cx="74" cy="83.6" r="2.1" fill="#FFFFFF" />
+          <circle cx="108" cy="86" r="6.2" fill="#2B1E18" />
+          <circle cx="110" cy="83.6" r="2.1" fill="#FFFFFF" />
+
+          {/* Cute "w" Smile */}
+          <path
+            d="M82 95 Q86 100 90 95 Q94 100 98 95"
+            fill="none"
+            stroke="#3B241A"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Optional Headwear Overlay */}
+          {effectiveHat === "hat-crown" && (
+            <path
+              d="M68 42 L72 22 L83 32 L90 18 L97 32 L108 22 L112 42 Z"
+              fill="#FACC15"
+              stroke="#3B2314"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+          )}
+          {effectiveHat === "hat-leaf" && (
+            <g>
+              <path d="M90 38 Q92 24 98 18" fill="none" stroke="#15803D" strokeWidth="2.8" strokeLinecap="round" />
+              <ellipse cx="104" cy="18" rx="14" ry="7" transform="rotate(-14 104 18)" fill="#22C55E" stroke="#14532D" strokeWidth="2" />
+            </g>
+          )}
+          {effectiveHat === "hat-party" && (
+            <g>
+              <polygon points="90,10 72,42 108,42" fill="#FB7185" stroke="#3B2314" strokeWidth="2.2" strokeLinejoin="round" />
+              <circle cx="90" cy="10" r="4.5" fill="#FDE047" stroke="#3B2314" strokeWidth="1.8" />
+            </g>
+          )}
+          {effectiveHat === "hat-witch" && (
+            <g>
+              <ellipse cx="90" cy="40" rx="34" ry="7" fill="#312E81" stroke="#1E1B4B" strokeWidth="2.2" />
+              <polygon points="90,8 70,40 110,40" fill="#4338CA" stroke="#1E1B4B" strokeWidth="2.2" strokeLinejoin="round" />
+              <rect x="75" y="33" width="30" height="5" rx="2" fill="#F59E0B" />
+            </g>
+          )}
+          {effectiveHat !== "hat-none" &&
+            effectiveHat !== "hat-crown" &&
+            effectiveHat !== "hat-leaf" &&
+            effectiveHat !== "hat-party" &&
+            effectiveHat !== "hat-witch" && (
+              <path
+                d="M66 42 C68 24, 112 24, 114 42 Z"
+                fill="#E86A17"
+                stroke="#3B2314"
+                strokeWidth="2.2"
+              />
+            )}
+        </svg>
+      </div>
     </div>
   );
 };

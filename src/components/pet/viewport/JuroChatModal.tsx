@@ -79,7 +79,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
-  const [target, setTarget] = useState<PairingChatTarget>("all");
+  const [target, setTarget] = useState<PairingChatTarget>("caregiver");
   const scrollEndRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
   const consumedMsgRef = useRef<string | null>(null);
@@ -129,7 +129,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || !isPaired) return;
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    scrollEndRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [isOpen, isPaired, displayedMessages.length, typingLabel]);
 
   useEffect(() => {
@@ -144,16 +144,30 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, isPaired, onClose]);
 
+  const mentionsPetName = (text: string, petName: string): boolean => {
+    const clean = petName.trim();
+    if (!clean) return false;
+    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|[\\s@,!?.])${escaped}(?:$|[\\s,!?.])`, "i").test(text);
+  };
+
   const shouldPetReply = (
     petName: string,
     selected: PairingChatTarget,
     role: "my_pet" | "partner_pet",
-    text: string
+    text: string,
+    otherPetMentioned: boolean
   ): boolean => {
-    if (selected === "all") return true;
     if (selected === role) return true;
     if (selected === "caregiver") {
-      return text.toLowerCase().includes(petName.toLowerCase());
+      return mentionsPetName(text, petName);
+    }
+    if (selected === "all") {
+      // Cegah kedua pet membalas bersamaan tiap pesan agar obrolan tidak penuh balasan pet
+      if (role === "partner_pet") {
+        return mentionsPetName(text, petName);
+      }
+      return !otherPetMentioned;
     }
     return false;
   };
@@ -169,12 +183,26 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
         const roomAtSend = activeRoomCode;
         await recordAction("message", trimmed);
 
-        const triggerMyPet = shouldPetReply(myPetName, target, "my_pet", trimmed);
         const hasPartnerPet = Boolean(partnerPet);
         const partnerPetName = partnerPet?.name || "";
+        const partnerExplicitlyMentioned =
+          hasPartnerPet && mentionsPetName(trimmed, partnerPetName);
+        const triggerMyPet = shouldPetReply(
+          myPetName,
+          target,
+          "my_pet",
+          trimmed,
+          partnerExplicitlyMentioned
+        );
         const triggerPartnerPet =
           hasPartnerPet &&
-          shouldPetReply(partnerPetName, target, "partner_pet", trimmed);
+          shouldPetReply(
+            partnerPetName,
+            target,
+            "partner_pet",
+            trimmed,
+            mentionsPetName(trimmed, myPetName)
+          );
 
         if (triggerMyPet) {
           if (!mountedRef.current || useCaregiverStore.getState().activeRoomCode !== roomAtSend) {
@@ -280,13 +308,13 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
 
   return (
     <div
-      className={`animate-tray-enter absolute ${
-        isDockMode ? "bottom-[88px] sm:bottom-[96px]" : "bottom-4 sm:bottom-6"
-      } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_5px_0_#241409] dark:shadow-[0_5px_0_#000000] p-3 select-none`}
+      className={`animate-tray-enter pointer-events-auto absolute ${
+        isDockMode ? "bottom-[82px] sm:bottom-[90px] juro-dock-offset" : "bottom-4 sm:bottom-6"
+      } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5.25rem)] flex flex-col rounded-[11px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/75 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2.5px_0_rgba(36,20,9,0.42)] dark:shadow-[0_3px_0_#000000] p-3 select-none`}
     >
-      <div className="flex items-center justify-between border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-2 mb-2.5">
+      <div className="flex items-center justify-between border-b border-[#3B2314]/15 dark:border-[#4A3628] pb-2 mb-2.5 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <RpgChatIcon size={18} />
+          <RpgChatIcon size={17} />
           <span className="font-sans text-xs font-extrabold uppercase text-[#2D1A0E] dark:text-white truncate">
             {`Chat · ${activeRoomCode}`}
           </span>
@@ -297,14 +325,14 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
             soundEffects.playDismiss();
             onClose();
           }}
-          className="rpg-slot p-1 rounded-[6px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] text-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:text-neutral-300 dark:bg-[#141210] cursor-pointer transition-colors"
+          className="rpg-slot p-1 rounded-[6px] border border-[#3B2314]/45 hover:border-[#3B2314] text-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:text-neutral-300 dark:bg-[#141210] cursor-pointer transition-colors"
           aria-label="Tutup obrolan"
         >
           <RpgCloseIcon size={14} />
         </button>
       </div>
 
-      <div className="max-h-52 overflow-y-auto rounded-[8px] bg-[#EDE3CE] dark:bg-[#141210] border-2 border-[#3B2314]/65 dark:border-[#4A3628] p-2.5 mb-2">
+      <div className="flex-1 min-h-0 max-h-48 juro-chat-scroll overflow-y-auto rounded-[8px] bg-[#EDE3CE] dark:bg-[#141210] border border-[#3B2314]/35 dark:border-[#4A3628] p-2.5 mb-2.5">
         {displayedMessages.length === 0 ? (
           <div className="py-5 px-3 text-xs font-semibold text-[#6B4F37] dark:text-neutral-400 text-center">
             {partnerPet
@@ -346,14 +374,14 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
                     </span>
                   )}
                   <div
-                    className={`max-w-[82%] px-3 py-1.5 rounded-[8px] border-2 text-xs leading-relaxed ${
+                    className={`max-w-[82%] px-3 py-1.5 rounded-[8px] border text-xs leading-relaxed ${
                       msg.isMine
-                        ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[0_2px_0_#241409] font-semibold"
+                        ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] font-semibold"
                         : msg.isPet
                         ? msg.isPartnerPet
-                          ? "bg-[#E4F2FC] dark:bg-sky-950/40 text-[#2D1A0E] dark:text-neutral-100 border-[#2473A8] shadow-[0_2px_0_#1D547A]"
-                          : "bg-[#FFF3DE] dark:bg-amber-950/40 text-[#2D1A0E] dark:text-neutral-100 border-[#E86A17] shadow-[0_2px_0_#9A3D08]"
-                        : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-neutral-100 border-[#3B2314] dark:border-[#4A3628] shadow-[0_2px_0_#241409]"
+                          ? "bg-[#E4F2FC] dark:bg-sky-950/40 text-[#2D1A0E] dark:text-neutral-100 border-[#2473A8]/80 shadow-[0_1.5px_0_rgba(29,84,122,0.35)]"
+                          : "bg-[#FFF3DE] dark:bg-amber-950/40 text-[#2D1A0E] dark:text-neutral-100 border-[#E86A17]/80 shadow-[0_1.5px_0_rgba(154,61,8,0.35)]"
+                        : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-neutral-100 border-[#3B2314]/65 dark:border-[#4A3628] shadow-[0_1.5px_0_rgba(36,20,9,0.35)]"
                     }`}
                   >
                     <span className="select-text break-words">{msg.text}</span>
@@ -371,15 +399,15 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
         <div ref={scrollEndRef} />
       </div>
 
-      <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-0.5">
+      <div className="flex items-center gap-2 mb-2.5 overflow-x-auto pb-0.5 shrink-0">
         {(
           [
-            { id: "all", label: "Semua" },
+            { id: "caregiver", label: "Perawat" },
             { id: "my_pet", label: myPetName },
             ...(partnerPet
               ? [{ id: "partner_pet" as const, label: partnerPet.name }]
               : []),
-            { id: "caregiver", label: "Perawat" },
+            { id: "all", label: "Semua" },
           ] as Array<{ id: PairingChatTarget; label: string }>
         ).map((opt) => {
           const active = target === opt.id;
@@ -391,10 +419,10 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
                 soundEffects.playClick();
                 setTarget(opt.id);
               }}
-              className={`px-2.5 py-1 rounded-[6px] border-2 font-sans text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-[6px] border font-sans text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer transition-colors ${
                 active
-                  ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[0_2px_0_#241409]"
-                  : "bg-[#EFE4CE] dark:bg-[#141210] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 dark:border-[#4A3628] hover:border-[#3B2314]"
+                  ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]"
+                  : "bg-[#EFE4CE] dark:bg-[#141210] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 dark:border-[#4A3628] hover:border-[#3B2314]"
               }`}
             >
               {opt.label}
@@ -403,7 +431,7 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
         })}
       </div>
 
-      <form onSubmit={handleSubmit} className="flex items-center gap-2">
+      <form onSubmit={handleSubmit} className="flex items-center gap-2 shrink-0">
         <div className="flex-1 min-w-0">
           <PixelInput
             type="text"
@@ -420,10 +448,10 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
         <button
           type="submit"
           disabled={!input.trim() || isSending}
-          className={`rpg-slot h-[36px] px-3 rounded-[7px] border-2 font-sans text-xs font-bold uppercase inline-flex items-center gap-1.5 shrink-0 ${
+          className={`rpg-slot h-[34px] px-3 rounded-[7px] border font-sans text-xs font-bold uppercase inline-flex items-center gap-1.5 shrink-0 ${
             input.trim() && !isSending
-              ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
-              : "bg-[#E3D6BE] dark:bg-[#141210] border-[#7C6046] text-[#7C6046] cursor-not-allowed opacity-70"
+              ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
+              : "bg-[#E3D6BE] dark:bg-[#141210] border-[#7C6046]/60 text-[#7C6046] cursor-not-allowed opacity-70"
           }`}
         >
           <RpgSendIcon size={14} />

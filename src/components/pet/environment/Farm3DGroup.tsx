@@ -85,6 +85,27 @@ function getSharedCropAssets(): SharedCropAssets {
   return _sharedCropAssets;
 }
 
+const _cropMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
+function getCachedCropMaterial(
+  blendedColor: string,
+  mutation: FarmPlotState["mutation"],
+  emissiveColor: string,
+  emissiveIntensity: number
+): THREE.MeshStandardMaterial {
+  const key = `${blendedColor}|${mutation}|${emissiveColor}|${emissiveIntensity}`;
+  const existing = _cropMaterialCache.get(key);
+  if (existing) return existing;
+  const mat = new THREE.MeshStandardMaterial({
+    color: blendedColor,
+    emissive: emissiveColor,
+    emissiveIntensity: mutation === "normal" ? 0.06 : emissiveIntensity * 0.85,
+    roughness: mutation === "golden" ? 0.24 : mutation === "dewy" ? 0.26 : 0.48,
+    metalness: mutation === "golden" ? 0.55 : 0.05,
+  });
+  _cropMaterialCache.set(key, mat);
+  return mat;
+}
+
 const CropMesh: React.FC<{
   seed: SeedSpec;
   stage: "sprout" | "growing" | "ready";
@@ -114,26 +135,15 @@ const CropMesh: React.FC<{
     [seed.cropColor, mutation]
   );
 
-  const cropMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: blendedColor,
-        emissive: mutSpec.emissiveColor,
-        emissiveIntensity: mutation === "normal" ? 0.06 : mutSpec.emissiveIntensity * 0.85,
-        roughness: mutation === "golden" ? 0.24 : mutation === "dewy" ? 0.26 : 0.48,
-        metalness: mutation === "golden" ? 0.55 : 0.05,
-      }),
-    [blendedColor, mutSpec.emissiveColor, mutSpec.emissiveIntensity, mutation]
+  const cropMat = getCachedCropMaterial(
+    blendedColor,
+    mutation,
+    mutSpec.emissiveColor,
+    mutSpec.emissiveIntensity
   );
 
-  useEffect(() => {
-    return () => {
-      cropMat.dispose();
-    };
-  }, [cropMat]);
-
   return (
-    <group ref={readyGroupRef} position={[0, 0.29, 0]} scale={baseScale}>
+    <group ref={readyGroupRef} dispose={null} position={[0, 0.29, 0]} scale={baseScale}>
       {/* Sprout stage: neat twin rounded seedling leaves */}
       {stage === "sprout" && (
         <group>
@@ -217,10 +227,10 @@ const CropMesh: React.FC<{
           <mesh position={[0, 0.28, 0]} material={cropMat} raycast={NOOP_RAYCAST}>
             <coneGeometry args={[0.11, 0.18, 9]} />
           </mesh>
-          <mesh position={[-0.04, 0.42, 0]} rotation={[0, 0, 0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
+          <mesh dispose={null} position={[-0.04, 0.42, 0]} rotation={[0, 0, 0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.022, 0.036, 0.28, 6]} />
           </mesh>
-          <mesh position={[0.05, 0.4, 0.03]} rotation={[0.14, 0, -0.22]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+          <mesh dispose={null} position={[0.05, 0.4, 0.03]} rotation={[0.14, 0, -0.22]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.02, 0.032, 0.24, 6]} />
           </mesh>
         </group>
@@ -285,10 +295,10 @@ const CropMesh: React.FC<{
               <sphereGeometry args={[gr, 10, 8]} />
             </mesh>
           ))}
-          <mesh position={[-0.04, 0.34, 0]} rotation={[0, 0, 0.15]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+          <mesh dispose={null} position={[-0.04, 0.34, 0]} rotation={[0, 0, 0.15]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.02, 0.03, 0.38, 6]} />
           </mesh>
-          <mesh position={[0.06, 0.36, 0.02]} rotation={[0.1, 0, -0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
+          <mesh dispose={null} position={[0.06, 0.36, 0.02]} rotation={[0.1, 0, -0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.02, 0.028, 0.42, 6]} />
           </mesh>
         </group>
@@ -330,7 +340,7 @@ const CropMesh: React.FC<{
             [-0.14, 0.3, 0.08, 0.13],
             [0.14, 0.32, -0.06, 0.13],
           ].map(([cx, cy, cz, cr], idx) => (
-            <mesh key={idx} position={[cx, cy, cz]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+            <mesh dispose={null} key={idx} position={[cx, cy, cz]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[cr, 9, 7]} />
             </mesh>
           ))}
@@ -349,6 +359,7 @@ const CropMesh: React.FC<{
       {/* Sleek thin mutation halo ring at soil base */}
       {mutation !== "normal" && (
         <mesh
+          dispose={null}
           position={[0, 0.025, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           geometry={sharedAssets.haloGeo}
@@ -367,12 +378,14 @@ const CropMesh: React.FC<{
       {watered && !isReady && (
         <group position={[0, 0.34, 0]}>
           <mesh
+            dispose={null}
             position={[-0.24, 0.06, 0.14]}
             geometry={sharedAssets.dropletGeo}
             material={sharedAssets.dropletMatA}
             raycast={NOOP_RAYCAST}
           />
           <mesh
+            dispose={null}
             position={[0.24, 0.12, -0.1]}
             geometry={sharedAssets.dropletGeo}
             material={sharedAssets.dropletMatB}
@@ -385,6 +398,7 @@ const CropMesh: React.FC<{
       {/* Subtle golden ready-to-harvest indicator diamond */}
       {isReady && (
         <mesh
+          dispose={null}
           position={[0, 0.84, 0]}
           rotation={[0, Math.PI / 4, 0]}
           geometry={sharedAssets.readyGemGeo}
@@ -395,6 +409,70 @@ const CropMesh: React.FC<{
     </group>
   );
 });
+
+interface SharedFarmPlotAssets {
+  geos: {
+    postRegular: THREE.BoxGeometry;
+    postGate: THREE.BoxGeometry;
+    postGateCap: THREE.BoxGeometry;
+    railLongX: THREE.BoxGeometry;
+    railLongZ: THREE.BoxGeometry;
+    railFrontWing: THREE.BoxGeometry;
+    plotBorder: THREE.BoxGeometry;
+    plotSoil: THREE.BoxGeometry;
+    furrow: THREE.BoxGeometry;
+  };
+  mats: {
+    postRegular: THREE.MeshStandardMaterial;
+    postGate: THREE.MeshStandardMaterial;
+    postGateCap: THREE.MeshStandardMaterial;
+    rail: THREE.MeshStandardMaterial;
+    borderSelected: THREE.MeshStandardMaterial;
+    borderReady: THREE.MeshStandardMaterial;
+    borderUnlocked: THREE.MeshStandardMaterial;
+    borderLocked: THREE.MeshStandardMaterial;
+    soilLocked: THREE.MeshStandardMaterial;
+    soilDry: THREE.MeshStandardMaterial;
+    soilWet: THREE.MeshStandardMaterial;
+    furrowDry: THREE.MeshStandardMaterial;
+    furrowWet: THREE.MeshStandardMaterial;
+  };
+}
+
+let _sharedFarmPlotAssets: SharedFarmPlotAssets | null = null;
+function getSharedFarmPlotAssets(): SharedFarmPlotAssets {
+  if (!_sharedFarmPlotAssets) {
+    _sharedFarmPlotAssets = {
+      geos: {
+        postRegular: new THREE.BoxGeometry(0.18, 0.85, 0.18),
+        postGate: new THREE.BoxGeometry(0.24, 1.05, 0.24),
+        postGateCap: new THREE.BoxGeometry(0.3, 0.12, 0.3),
+        railLongX: new THREE.BoxGeometry(8.4, 0.11, 0.09),
+        railLongZ: new THREE.BoxGeometry(0.09, 0.11, 8.4),
+        railFrontWing: new THREE.BoxGeometry(2.7, 0.11, 0.09),
+        plotBorder: new THREE.BoxGeometry(2.28, 0.2, 2.28),
+        plotSoil: new THREE.BoxGeometry(1.98, 0.2, 1.98),
+        furrow: new THREE.BoxGeometry(1.76, 0.04, 0.2),
+      },
+      mats: {
+        postRegular: new THREE.MeshStandardMaterial({ color: "#9c6644", roughness: 0.9 }),
+        postGate: new THREE.MeshStandardMaterial({ color: "#7f4f24", roughness: 0.9 }),
+        postGateCap: new THREE.MeshStandardMaterial({ color: "#d4a373", roughness: 0.8 }),
+        rail: new THREE.MeshStandardMaterial({ color: "#b08968", roughness: 0.88 }),
+        borderSelected: new THREE.MeshStandardMaterial({ color: "#f97316", roughness: 0.88 }),
+        borderReady: new THREE.MeshStandardMaterial({ color: "#eab308", roughness: 0.88 }),
+        borderUnlocked: new THREE.MeshStandardMaterial({ color: "#8b5a2b", roughness: 0.88 }),
+        borderLocked: new THREE.MeshStandardMaterial({ color: "#52525b", roughness: 0.88 }),
+        soilLocked: new THREE.MeshStandardMaterial({ color: "#6b7280", roughness: 0.96 }),
+        soilDry: new THREE.MeshStandardMaterial({ color: "#82573b", roughness: 0.96 }),
+        soilWet: new THREE.MeshStandardMaterial({ color: "#3d2314", roughness: 0.52 }),
+        furrowDry: new THREE.MeshStandardMaterial({ color: "#6c452c", roughness: 0.95 }),
+        furrowWet: new THREE.MeshStandardMaterial({ color: "#28150b", roughness: 0.95 }),
+      },
+    };
+  }
+  return _sharedFarmPlotAssets;
+}
 
 /**
  * 3D Farm ("Kebun Lembah") beside the Shop.
@@ -432,43 +510,8 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
       return () => window.clearInterval(timer);
     }, [nowMsProp, isPaused, hasGrowingCrop]);
 
-    // Shared geometries & materials for repeated farm fence/plot/furrow meshes (reduces VRAM & draw setup)
-    const shared = useMemo(() => {
-      const geos = {
-        postRegular: new THREE.BoxGeometry(0.18, 0.85, 0.18),
-        postGate: new THREE.BoxGeometry(0.24, 1.05, 0.24),
-        postGateCap: new THREE.BoxGeometry(0.3, 0.12, 0.3),
-        railLongX: new THREE.BoxGeometry(8.4, 0.11, 0.09),
-        railLongZ: new THREE.BoxGeometry(0.09, 0.11, 8.4),
-        railFrontWing: new THREE.BoxGeometry(2.7, 0.11, 0.09),
-        plotBorder: new THREE.BoxGeometry(2.28, 0.2, 2.28),
-        plotSoil: new THREE.BoxGeometry(1.98, 0.2, 1.98),
-        furrow: new THREE.BoxGeometry(1.76, 0.04, 0.2),
-      };
-      const mats = {
-        postRegular: new THREE.MeshStandardMaterial({ color: "#9c6644", roughness: 0.9 }),
-        postGate: new THREE.MeshStandardMaterial({ color: "#7f4f24", roughness: 0.9 }),
-        postGateCap: new THREE.MeshStandardMaterial({ color: "#d4a373", roughness: 0.8 }),
-        rail: new THREE.MeshStandardMaterial({ color: "#b08968", roughness: 0.88 }),
-        borderSelected: new THREE.MeshStandardMaterial({ color: "#f97316", roughness: 0.88 }),
-        borderReady: new THREE.MeshStandardMaterial({ color: "#eab308", roughness: 0.88 }),
-        borderUnlocked: new THREE.MeshStandardMaterial({ color: "#8b5a2b", roughness: 0.88 }),
-        borderLocked: new THREE.MeshStandardMaterial({ color: "#52525b", roughness: 0.88 }),
-        soilLocked: new THREE.MeshStandardMaterial({ color: "#6b7280", roughness: 0.96 }),
-        soilDry: new THREE.MeshStandardMaterial({ color: "#82573b", roughness: 0.96 }),
-        soilWet: new THREE.MeshStandardMaterial({ color: "#3d2314", roughness: 0.52 }),
-        furrowDry: new THREE.MeshStandardMaterial({ color: "#6c452c", roughness: 0.95 }),
-        furrowWet: new THREE.MeshStandardMaterial({ color: "#28150b", roughness: 0.95 }),
-      };
-      return { geos, mats };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        Object.values(shared.geos).forEach((g) => g.dispose());
-        Object.values(shared.mats).forEach((m) => m.dispose());
-      };
-    }, [shared]);
+    // Module-level singleton geometries & materials prevent React 19 StrictMode / route-switch disposal races
+    const shared = getSharedFarmPlotAssets();
 
     const plotPointerDownRef = useRef<{ x: number; y: number; time: number; isTouch: boolean } | null>(null);
     const [hoveredTarget, setHoveredTarget] = useState(false);
@@ -574,6 +617,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
               return (
                 <group key={`post-${idx}`} position={[px, 0.16, pz]}>
                   <mesh
+                    dispose={null}
                     position={[0, postH / 2, 0]}
                     geometry={isGatePost ? shared.geos.postGate : shared.geos.postRegular}
                     material={isGatePost ? shared.mats.postGate : shared.mats.postRegular}
@@ -581,6 +625,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
                   />
                   {isGatePost && (
                     <mesh
+                      dispose={null}
                       position={[0, postH + 0.08, 0]}
                       geometry={shared.geos.postGateCap}
                       material={shared.mats.postGateCap}
@@ -594,6 +639,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             {/* Back Fence Rails (z = -4.18) */}
             {[0.44, 0.74].map((ry) => (
               <mesh
+                dispose={null}
                 key={`back-${ry}`}
                 position={[0, ry, -4.18]}
                 geometry={shared.geos.railLongX}
@@ -605,6 +651,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             {/* Left Fence Rails (x = -4.18) */}
             {[0.44, 0.74].map((ry) => (
               <mesh
+                dispose={null}
                 key={`left-${ry}`}
                 position={[-4.18, ry, 0]}
                 geometry={shared.geos.railLongZ}
@@ -616,6 +663,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             {/* Right Fence Rails (x = +4.18) */}
             {[0.44, 0.74].map((ry) => (
               <mesh
+                dispose={null}
                 key={`right-${ry}`}
                 position={[4.18, ry, 0]}
                 geometry={shared.geos.railLongZ}
@@ -627,6 +675,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             {/* Front Fence Rails — Left Wing (x: -4.18 .. -1.48) */}
             {[0.44, 0.74].map((ry) => (
               <mesh
+                dispose={null}
                 key={`front-l-${ry}`}
                 position={[-2.83, ry, 4.18]}
                 geometry={shared.geos.railFrontWing}
@@ -638,6 +687,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
             {/* Front Fence Rails — Right Wing (x: +1.48 .. +4.18) */}
             {[0.44, 0.74].map((ry) => (
               <mesh
+                dispose={null}
                 key={`front-r-${ry}`}
                 position={[2.83, ry, 4.18]}
                 geometry={shared.geos.railFrontWing}
@@ -674,6 +724,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
               <group key={idx} position={[offset.x, 0, offset.z]}>
                 {/* Wooden border frame */}
                 <mesh
+                  dispose={null}
                   position={[0, 0.18, 0]}
                   geometry={shared.geos.plotBorder}
                   material={borderMat}
@@ -683,6 +734,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
 
                 {/* Soil interior (clickable plot hitbox) */}
                 <mesh
+                  dispose={null}
                   position={[0, 0.2, 0]}
                   geometry={shared.geos.plotSoil}
                   material={soilMat}
@@ -701,6 +753,7 @@ export const Farm3DGroup: React.FC<Farm3DGroupProps> = React.memo(
                 {isUnlocked &&
                   [-0.54, 0, 0.54].map((fz) => (
                     <mesh
+                      dispose={null}
                       key={fz}
                       position={[0, 0.31, fz]}
                       geometry={shared.geos.furrow}

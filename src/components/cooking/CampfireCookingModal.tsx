@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  RpgCheckIcon,
   RpgCloseIcon,
   RpgCoinIcon,
   RpgFoodIcon,
+  RpgHeartIcon,
+  RpgMealBowlIcon,
   RpgResetIcon,
+  RpgSkilletIcon,
 } from "../ui/JuroRpgIcons";
+import { InteractiveShelfSlot } from "../ui/InteractiveShelfSlot";
 import {
   RECIPE_CATALOG,
   getCampfireRecipes,
@@ -387,27 +392,27 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
         aria-label="Api Unggun"
         data-testid="campfire-modal"
         data-cooking-phase={simView?.phase ?? "menu"}
-        className="ui-wood-shell w-full max-w-md max-h-[88vh] flex flex-col rounded-[12px] overflow-hidden animate-scale-up"
+        className="ui-wood-shell w-full max-w-md max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden animate-scale-up"
       >
         {/* Wooden Hearth Header */}
-        <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 rounded-[7px] bg-[#4A2A12] border-2 border-[#3B2314] shadow-inner flex items-center justify-center shrink-0">
-              <RpgFoodIcon size={18} />
+            <span className="w-7 h-7 rounded-[7px] bg-[#4A2A12] border border-[#3B2314] shadow-inner flex items-center justify-center shrink-0">
+              <RpgFoodIcon size={17} />
             </span>
             <h2 className="font-sans text-sm font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
               Api Unggun
             </h2>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-[#3B2314] border-2 border-[#D98B2B] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold tabular-nums text-[#FEF3C7]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-[#3B2314] border border-[#D98B2B] shadow-[0_1.5px_0_#241409] font-mono-hud text-xs font-bold tabular-nums text-[#FEF3C7]">
               <RpgCoinIcon size={13} />
               <span>{coins}</span>
             </span>
             <button
               type="button"
               onClick={handleClose}
-              className="rpg-slot w-8 h-8 rounded-[7px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2D1A0E] hover:text-[#E86A17] dark:text-white cursor-pointer"
+              className="rpg-slot w-7.5 h-7.5 rounded-[7px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/75 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2D1A0E] hover:text-[#E86A17] dark:text-white cursor-pointer"
               aria-label="Tutup"
             >
               <RpgCloseIcon size={14} />
@@ -417,23 +422,25 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
 
         <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 rounded-[9px] overflow-hidden">
 
-        {/* Interactive Multi-Stage Campfire Cooking View — minimal, animation-first */}
+        {/* Interactive Direct-Stage Campfire Cooking View */}
         {activeRecipe && simView && activeHeatSpec ? (
           <div className="p-3.5 sm:p-4 flex flex-col items-center gap-3 bg-[#FAF3E3] dark:bg-[#161412] overflow-y-auto">
-            {/* Compact header: recipe name + cancel */}
+            {/* Compact header: recipe name + icon cancel */}
             <div className="w-full flex items-center justify-between gap-2 text-xs font-bold">
               <span className="text-[#2D1A0E] dark:text-white truncate">{activeRecipe.name}</span>
               <div className="flex items-center gap-2 shrink-0">
                 {simView.phase !== "done" && (
                   <button
                     type="button"
+                    aria-label="Batal memasak"
+                    title="Batal"
                     onClick={() => {
                       soundEffects.playDismiss();
                       clearActiveMinigame();
                     }}
-                    className="px-2.5 py-1 rounded-[6px] bg-[#EFE4CE] dark:bg-[#1C1917] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] text-[10px] font-bold uppercase text-[#2D1A0E] dark:text-neutral-200 hover:border-[#E86A17] hover:text-[#B84D0D] cursor-pointer transition-colors"
+                    className="w-7 h-7 rounded-[6px] bg-[#EFE4CE] dark:bg-[#1C1917] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] inline-flex items-center justify-center text-[#2D1A0E] dark:text-neutral-200 hover:border-[#E86A17] hover:text-[#B84D0D] cursor-pointer transition-colors"
                   >
-                    Batal
+                    <RpgCloseIcon size={12} />
                   </button>
                 )}
               </div>
@@ -441,14 +448,95 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
 
             {simView.phase !== "done" ? (
               <>
-                <CampfireSkilletScene
-                  recipeId={activeRecipe.id}
-                  heat={simView.heat}
-                  inIdealZone={simView.inIdealZone}
-                  isScorching={simView.isScorching}
-                  tossActive={tossActive}
-                  phase={simView.phase}
-                />
+                {/* Direct Interactive Skillet & Fire Stage (Hold to fan during heat, tap to flip during flip) */}
+                {simView.phase === "heat" ? (
+                  <button
+                    type="button"
+                    aria-label="Tahan Kipas Api"
+                    title="Tahan wajan dan bara untuk mengipasi api"
+                    onContextMenu={(e) => e.preventDefault()}
+                    onPointerDown={(e) => {
+                      if (e.pointerType === "mouse" && e.button !== 0) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      try {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      } catch {
+                        // synthetic pointer events without active pointerId
+                      }
+                      fanPointerIdRef.current = e.pointerId;
+                    }}
+                    onPointerUp={(e) => {
+                      e.stopPropagation();
+                      try {
+                        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                          e.currentTarget.releasePointerCapture(e.pointerId);
+                        }
+                      } catch {
+                        // ignore if not captured
+                      }
+                      if (fanPointerIdRef.current === e.pointerId) {
+                        fanPointerIdRef.current = null;
+                      }
+                    }}
+                    onPointerCancel={(e) => {
+                      e.stopPropagation();
+                      if (fanPointerIdRef.current === e.pointerId) {
+                        fanPointerIdRef.current = null;
+                      }
+                    }}
+                    className={`w-full rounded-[10px] p-2 border-2 transition-all touch-none select-none cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange ${
+                      simView.inIdealZone
+                        ? "border-[#267347] bg-[#EAF7EF] dark:bg-[#132219] shadow-[0_3px_0_#1B5736]"
+                        : simView.isScorching
+                        ? "border-[#C83E43] bg-[#FDECEC] dark:bg-[#261415] shadow-[0_3px_0_#8F2428]"
+                        : "border-[#3B2314] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[0_3px_0_#241409]"
+                    }`}
+                  >
+                    <CampfireSkilletScene
+                      recipeId={activeRecipe.id}
+                      heat={simView.heat}
+                      inIdealZone={simView.inIdealZone}
+                      isScorching={simView.isScorching}
+                      tossActive={tossActive}
+                      phase={simView.phase}
+                    />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Balik Wajan"
+                    title="Ketuk wajan saat jarum di zona hijau"
+                    onContextMenu={(e) => e.preventDefault()}
+                    onPointerDown={(e) => {
+                      if (e.pointerType === "mouse" && e.button !== 0) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleFlipAction();
+                    }}
+                    onClick={(e) => {
+                      if (e.detail === 0) {
+                        handleFlipAction();
+                      }
+                    }}
+                    className={`w-full rounded-[10px] p-2 border-2 transition-all touch-none select-none cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange ${
+                      flipInPerfect
+                        ? "border-[#267347] bg-[#EAF7EF] dark:bg-[#132219] shadow-[0_3px_0_#1B5736]"
+                        : flipInGood
+                        ? "border-[#C78328] bg-[#FFF7E2] dark:bg-[#241E12] shadow-[0_3px_0_#8C5A16]"
+                        : "border-[#3B2314] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[0_3px_0_#241409]"
+                    }`}
+                  >
+                    <CampfireSkilletScene
+                      recipeId={activeRecipe.id}
+                      heat={simView.heat}
+                      inIdealZone={simView.inIdealZone}
+                      isScorching={simView.isScorching}
+                      tossActive={tossActive}
+                      phase={simView.phase}
+                    />
+                  </button>
+                )}
 
                 {/* PHASE 1: HEAT MANAGEMENT — pure visual gauges */}
                 {simView.phase === "heat" && (
@@ -479,74 +567,27 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       data-scorching={simView.isScorching ? "true" : "false"}
                       className="relative w-full h-6 rounded-[6px] bg-[#2D1A0E] border-2 border-[#3B2314] overflow-hidden"
                     >
-                        {/* Ideal Ember Band */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute top-0 bottom-0 bg-[#3EB874]/85 border-x-2 border-[#1B5736]"
-                          style={{
-                            left: `${activeHeatSpec.idealMin}%`,
-                            width: `${activeHeatSpec.idealMax - activeHeatSpec.idealMin}%`,
-                          }}
-                        />
-                        {/* Scorch Danger Tail */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute top-0 bottom-0 right-0 bg-[#C83E43]/70"
-                          style={{
-                            left: `${activeHeatSpec.scorchThreshold}%`,
-                          }}
-                        />
-                        {/* Live Heat Indicator (clamped inside track so needle never clips) */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute top-0 bottom-0 w-2 -translate-x-1/2 bg-[#FAF3E3] border-x border-[#2D1A0E] z-10"
-                          style={{ left: `clamp(4px, ${simView.heat}%, calc(100% - 4px))` }}
-                        />
-                      </div>
-
-                    <button
-                      type="button"
-                      onContextMenu={(e) => e.preventDefault()}
-                      onPointerDown={(e) => {
-                        if (e.pointerType === "mouse" && e.button !== 0) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        try {
-                          e.currentTarget.setPointerCapture(e.pointerId);
-                        } catch {
-                          // synthetic pointer events without active pointerId
-                        }
-                        fanPointerIdRef.current = e.pointerId;
-                      }}
-                      onPointerUp={(e) => {
-                        e.stopPropagation();
-                        try {
-                          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                            e.currentTarget.releasePointerCapture(e.pointerId);
-                          }
-                        } catch {
-                          // ignore if not captured
-                        }
-                        if (fanPointerIdRef.current === e.pointerId) {
-                          fanPointerIdRef.current = null;
-                        }
-                      }}
-                      onPointerCancel={(e) => {
-                        e.stopPropagation();
-                        if (fanPointerIdRef.current === e.pointerId) {
-                          fanPointerIdRef.current = null;
-                        }
-                      }}
-                      className={`rpg-slot select-none w-full py-2.5 rounded-[7px] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] font-sans text-sm font-bold uppercase cursor-pointer touch-none transition-colors ${
-                        simView.inIdealZone
-                          ? "bg-[#267347]"
-                          : simView.isScorching
-                          ? "bg-[#C83E43]"
-                          : "bg-[#E86A17]"
-                      }`}
-                    >
-                      Tahan Kipas Api
-                    </button>
+                      <div
+                        aria-hidden="true"
+                        className="absolute top-0 bottom-0 bg-[#3EB874]/85 border-x-2 border-[#1B5736]"
+                        style={{
+                          left: `${activeHeatSpec.idealMin}%`,
+                          width: `${activeHeatSpec.idealMax - activeHeatSpec.idealMin}%`,
+                        }}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute top-0 bottom-0 right-0 bg-[#C83E43]/70"
+                        style={{
+                          left: `${activeHeatSpec.scorchThreshold}%`,
+                        }}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute top-0 bottom-0 w-2 -translate-x-1/2 bg-[#FAF3E3] border-x border-[#2D1A0E] z-10"
+                        style={{ left: `clamp(4px, ${simView.heat}%, calc(100% - 4px))` }}
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -578,7 +619,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                       data-flip-zone={flipZoneQuality}
                       className="relative w-full h-8 rounded-[6px] bg-[#2D1A0E] border-2 border-[#3B2314] overflow-hidden"
                     >
-                      {/* Good Band */}
                       <div
                         aria-hidden="true"
                         className="absolute top-0 bottom-0 bg-[#E8B143]/60"
@@ -587,7 +627,6 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           width: `${FLIP_GOOD_MAX - FLIP_GOOD_MIN}%`,
                         }}
                       />
-                      {/* Perfect Center Band */}
                       <div
                         aria-hidden="true"
                         className="absolute top-0 bottom-0 bg-[#3EB874]/90 border-x-2 border-[#1B5736]"
@@ -596,39 +635,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                           width: `${FLIP_PERFECT_MAX - FLIP_PERFECT_MIN}%`,
                         }}
                       />
-                      {/* Moving Skillet Timing Needle (clamped inside track) */}
                       <div
                         aria-hidden="true"
                         className="absolute top-0 bottom-0 w-2 -translate-x-1/2 bg-[#FAF3E3] border-x border-[#2D1A0E] z-10"
                         style={{ left: `clamp(4px, ${simView.flipCursor}%, calc(100% - 4px))` }}
                       />
                     </div>
-
-                    <button
-                      type="button"
-                      onContextMenu={(e) => e.preventDefault()}
-                      onPointerDown={(e) => {
-                        if (e.pointerType === "mouse" && e.button !== 0) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleFlipAction();
-                      }}
-                      onClick={(e) => {
-                        // Keyboard/assistive click fallback only when pointerdown did not run
-                        if (e.detail === 0) {
-                          handleFlipAction();
-                        }
-                      }}
-                      className={`rpg-slot select-none touch-none w-full py-2.5 rounded-[7px] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] font-sans text-sm font-bold uppercase cursor-pointer transition-colors ${
-                        flipInPerfect
-                          ? "bg-[#267347]"
-                          : flipInGood
-                          ? "bg-[#C78328]"
-                          : "bg-[#E86A17]"
-                      }`}
-                    >
-                      {flipInPerfect ? "Balik Sekarang!" : "Balik Wajan"}
-                    </button>
                   </div>
                 )}
               </>
@@ -655,13 +667,12 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                         ·
                       </span>
                       <span className="font-mono-hud text-sm font-bold tabular-nums text-[#2D1A0E] dark:text-neutral-200">
-                        Skor {simView.outcome.score}
+                        {simView.outcome.score}
                       </span>
                     </div>
 
-                    {/* Clean unboxed rewards summary */}
                     <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 font-mono-hud text-xs font-bold tabular-nums text-[#4F3520] dark:text-neutral-300">
-                      <span>+{1 + simView.outcome.extraPortions} Porsi</span>
+                      <span>×{1 + simView.outcome.extraPortions}</span>
                       {simView.outcome.bonusCoins > 0 && (
                         <>
                           <span className="text-[#8C7055]" aria-hidden="true">
@@ -688,49 +699,54 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                             ·
                           </span>
                           <span className="inline-flex items-center gap-1 text-[#2473A8] dark:text-sky-400">
-                            <DiamondGemSvg size={14} /> +1 Berlian
+                            <DiamondGemSvg size={14} /> +1
                           </span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  <div className="w-full grid grid-cols-3 gap-2 pt-2">
+                  <div className="w-full grid grid-cols-3 gap-2.5 pt-2">
                     <button
                       type="button"
+                      aria-label="Sajikan ke Juro"
+                      title="Sajikan ke Juro"
                       disabled={fedResultDish || (cookedInventory[activeRecipe.id] ?? 0) < 1}
                       onClick={() => {
                         if (feedDishToJuro(activeRecipe.id)) {
                           setFedResultDish(true);
                         }
                       }}
-                      className={`rpg-slot py-2 px-2 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                      className={`rpg-slot min-h-[34px] py-1.5 px-2 rounded-[7px] inline-flex items-center justify-center ${
                         fedResultDish || (cookedInventory[activeRecipe.id] ?? 0) < 1
                           ? "ui-plaque-muted cursor-not-allowed"
-                          : "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
+                          : "bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
                       }`}
                     >
-                      {fedResultDish ? "Diberikan" : "Sajikan"}
+                      {fedResultDish ? <RpgCheckIcon size={16} /> : <RpgFoodIcon size={17} />}
                     </button>
                     <button
                       type="button"
+                      aria-label="Masak lagi"
+                      title="Masak lagi"
                       disabled={!canCook(activeRecipe.id)}
                       onClick={() => startMinigame(activeRecipe.id)}
-                      className={`rpg-slot inline-flex items-center justify-center gap-1 py-2 px-2 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap ${
+                      className={`rpg-slot min-h-[34px] inline-flex items-center justify-center py-1.5 px-2 rounded-[7px] ${
                         canCook(activeRecipe.id)
-                          ? "bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] cursor-pointer"
+                          ? "bg-[#267347] hover:bg-[#1E5C38] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
                           : "ui-plaque-muted cursor-not-allowed"
                       }`}
                     >
-                      <RpgResetIcon size={12} />
-                      <span>Lagi</span>
+                      <RpgResetIcon size={15} />
                     </button>
                     <button
                       type="button"
+                      aria-label="Daftar resep"
+                      title="Daftar resep"
                       onClick={clearActiveMinigame}
-                      className="rpg-slot py-2 px-2 rounded-[7px] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] font-sans text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                      className="rpg-slot min-h-[34px] inline-flex items-center justify-center py-1.5 px-2 rounded-[7px] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] cursor-pointer"
                     >
-                      Resep
+                      <RpgSkilletIcon size={16} />
                     </button>
                   </div>
                 </div>
@@ -739,70 +755,79 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
           </div>
         ) : (
           <>
-            {/* Navigation Tabs */}
-            <div className="px-3 py-2 border-b-2 border-[#3B2314]/25 dark:border-[#4A3628] grid grid-cols-2 gap-2 bg-[#E8DCC4] dark:bg-[#141210]">
+            {/* Icon-Only Navigation Tabs */}
+            <div className="px-3 py-2 border-b border-[#3B2314]/20 dark:border-[#4A3628] grid grid-cols-2 gap-2.5 bg-[#E8DCC4] dark:bg-[#141210]">
               <button
                 type="button"
+                aria-label="Masak"
+                title="Masak"
                 onClick={() => {
                   soundEffects.playTab();
                   setTab("cook");
                 }}
-                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer transition-colors ${
+                className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
                   tab === "cook"
-                    ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409]"
-                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/45 hover:border-[#3B2314]"
+                    ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)]"
+                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/40 hover:border-[#3B2314]"
                 }`}
               >
-                Masak
+                <RpgSkilletIcon size={16} />
               </button>
               <button
                 type="button"
+                aria-label="Hidangan"
+                title="Hidangan"
                 onClick={() => {
                   soundEffects.playTab();
                   setTab("dishes");
                 }}
-                className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-xs font-bold uppercase cursor-pointer transition-colors ${
+                className={`rpg-slot relative min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                   tab === "dishes"
-                    ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409]"
-                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/45 hover:border-[#3B2314]"
+                    ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)]"
+                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/40 hover:border-[#3B2314]"
                 }`}
               >
-                Hidangan{ownedDishes.length > 0 ? ` (${ownedDishes.length})` : ""}
+                <RpgMealBowlIcon size={16} />
+                {ownedDishes.length > 0 && (
+                  <span className="font-mono-hud text-[10px] font-extrabold leading-none">
+                    ×{ownedDishes.length}
+                  </span>
+                )}
               </button>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
+            <div className="flex-1 min-h-0 overflow-y-auto p-3">
               {tab === "cook" ? (
-                getCampfireRecipes().map((recipe) => {
-                  const ready = canCook(recipe.id);
-                  const heatSpec = getHeatProfileSpec(recipe.heatProfile);
-                  const ownedQty = cookedInventory[recipe.id] ?? 0;
-                  return (
-                    <div
-                      key={recipe.id}
-                      className="ui-shelf-card p-2.5 rounded-[8px] bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center gap-2.5 group"
-                    >
-                      <div className="w-11 h-11 rounded-[7px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/80 flex items-center justify-center shrink-0">
-                        <DishIllustration id={recipe.id} size={32} />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-baseline gap-1.5 min-w-0">
-                          <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
-                            {recipe.name}
-                          </h3>
-                          {ownedQty > 0 && (
-                            <span className="font-mono-hud text-[11px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
-                              ×{ownedQty}
-                            </span>
-                          )}
+                <div className="grid grid-cols-2 gap-3">
+                  {getCampfireRecipes().map((recipe) => {
+                    const ready = canCook(recipe.id);
+                    const ownedQty = cookedInventory[recipe.id] ?? 0;
+                    return (
+                      <button
+                        key={recipe.id}
+                        type="button"
+                        disabled={!ready}
+                        aria-label="Masak"
+                        title={recipe.name}
+                        onClick={() => startMinigame(recipe.id)}
+                        className={`console-btn-bevel relative p-2.5 rounded-[10px] bg-[#FFF9ED] dark:bg-[#1C1917] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] flex flex-col items-center justify-between gap-2 text-center transition-all ${
+                          ready
+                            ? "hover:border-[#E86A17] hover:-translate-y-[1px] cursor-pointer"
+                            : "opacity-65 cursor-not-allowed"
+                        }`}
+                      >
+                        {ownedQty > 0 && (
+                          <span className="font-mono-hud absolute top-1.5 right-2 text-[10px] font-extrabold text-[#15803D] dark:text-emerald-400 leading-none">
+                            ×{ownedQty}
+                          </span>
+                        )}
+                        <div className="w-11 h-11 mt-0.5 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/35 flex items-center justify-center shrink-0">
+                          <DishIllustration id={recipe.id} size={34} />
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold">
-                          <span className="text-[#A6651A] dark:text-amber-400">
-                            {heatSpec.label}
-                          </span>
-                          <span className="text-[#9C846B]" aria-hidden="true">
-                            ·
-                          </span>
+                        <span className="font-sans text-[11px] font-bold text-[#2D1A0E] dark:text-white truncate w-full">
+                          {recipe.name}
+                        </span>
+                        <div className="flex flex-wrap items-center justify-center gap-1 font-mono-hud text-[10px] font-bold leading-tight">
                           {recipe.ingredients.map((ing) => {
                             const have =
                               ing.kind === "any_fish"
@@ -814,11 +839,10 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                             return (
                               <span
                                 key={`${recipe.id}-${ing.label}`}
-                                title={`Tersedia: ${have}`}
                                 className={
                                   ok
-                                    ? "text-[#2D1A0E] dark:text-neutral-200"
-                                    : "text-[#9C846B] dark:text-neutral-500"
+                                    ? "text-[#1E5C38] dark:text-emerald-400"
+                                    : "text-[#9E2B30] dark:text-rose-400"
                                 }
                               >
                                 {ing.label} ×{ing.qty}
@@ -826,74 +850,49 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
                             );
                           })}
                         </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={!ready}
-                        onClick={() => startMinigame(recipe.id)}
-                        className={`rpg-slot shrink-0 px-3 py-2 rounded-[7px] font-sans text-xs font-bold uppercase whitespace-nowrap ${
-                          ready
-                            ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
-                            : "ui-plaque-muted cursor-not-allowed"
-                        }`}
-                      >
-                        Masak
                       </button>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               ) : ownedDishes.length === 0 ? (
-                <div className="py-10 flex flex-col items-center gap-2 text-xs font-semibold text-[#6B4F37]">
-                  <CampfireFlameSvg size={44} />
-                  <span>Belum ada hidangan matang</span>
+                <div className="py-10 flex flex-col items-center justify-center">
+                  <CampfireFlameSvg size={46} />
                 </div>
               ) : (
-                ownedDishes.map((recipe) => {
-                  const qty = cookedInventory[recipe.id] ?? 0;
-                  return (
-                    <div
-                      key={recipe.id}
-                      className="ui-shelf-card p-2.5 rounded-[8px] bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center gap-2.5"
-                    >
-                      <div className="w-11 h-11 rounded-[7px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/80 flex items-center justify-center shrink-0">
-                        <DishIllustration id={recipe.id} size={32} />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-baseline gap-1.5">
-                          <h3 className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
-                            {recipe.name}
-                          </h3>
-                          {qty > 1 && (
-                            <span className="font-mono-hud text-[11px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
-                              ×{qty}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {ownedDishes.map((recipe) => {
+                    const qty = cookedInventory[recipe.id] ?? 0;
+                    return (
+                      <InteractiveShelfSlot
+                        key={recipe.id}
+                        visual={<DishIllustration id={recipe.id} size={34} />}
+                        label={recipe.name}
+                        subtitle={
+                          <>
+                            <span className="inline-flex items-center gap-0.5 text-[#9A3412] dark:text-amber-300">
+                              <RpgFoodIcon size={10} />+{recipe.hungerRestore}
                             </span>
-                          )}
-                        </div>
-                        <p className="font-mono-hud text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400">
-                          +{recipe.hungerRestore} Kenyang · +{recipe.happinessRestore} Bahagia
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => feedDishToJuro(recipe.id)}
-                          className="rpg-slot h-8 px-2.5 rounded-[7px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
-                        >
-                          Makan
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => sellDish(recipe.id, 1)}
-                          className="rpg-slot h-8 px-2.5 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
-                        >
-                          <RpgCoinIcon size={14} />
-                          <span>{recipe.sellPrice}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
+                            <span className="inline-flex items-center gap-0.5 text-[#BE123C] dark:text-rose-300">
+                              <RpgHeartIcon size={10} />+{recipe.happinessRestore}
+                            </span>
+                          </>
+                        }
+                        ariaLabel={`Jual ${recipe.name} ×1`}
+                        ownedCount={qty}
+                        footer={{ kind: "coin", amount: recipe.sellPrice }}
+                        enableHoldRepeat
+                        onAction={() => sellDish(recipe.id, 1)}
+                        secondaryAction={{
+                          ariaLabel: `Berikan ${recipe.name} ke Juro`,
+                          title: "Suapi Juro",
+                          icon: <RpgFoodIcon size={12} />,
+                          tone: "orange",
+                          onClick: () => feedDishToJuro(recipe.id),
+                        }}
+                      />
+                    );
+                  })}
+                </div>
               )}
             </div>
           </>

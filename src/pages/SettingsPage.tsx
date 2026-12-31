@@ -129,10 +129,10 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <section className="w-full space-y-4">
-      <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-        <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
-          <span className="w-8 h-8 rounded-[7px] bg-[#5C3A21] border-2 border-[#2A180B] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center shrink-0">
-            <RpgGearIcon size={18} />
+      <div className="ui-wood-header px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+        <h1 className="font-sans text-sm sm:text-base font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
+          <span className="w-7 h-7 rounded-[7px] bg-[#5C3A21] border border-[#2A180B] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] flex items-center justify-center shrink-0">
+            <RpgGearIcon size={16} />
           </span>
           <span>Pengaturan</span>
         </h1>
@@ -142,29 +142,29 @@ export const SettingsPage: React.FC = () => {
             soundEffects.playDismiss();
             navigate("/");
           }}
-          className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
+          className="rpg-slot w-8 h-8 rounded-[7px] border border-[#3B2314]/75 bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
           aria-label="Tutup dan kembali ke Home"
           title="Kembali ke Home"
         >
-          <RpgCloseIcon size={15} />
+          <RpgCloseIcon size={14} />
         </button>
       </div>
 
-      <div className="px-4 sm:px-6 pb-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
+      <div className="px-4 sm:px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
         {/* Column 1: Profil & Pairing (Unified Cloud + 2P + Buku Harian) */}
-        <Card shadowOffset="sm" className="p-3.5 sm:p-4 h-full flex flex-col">
+        <Card shadowOffset="sm" className="p-4 sm:p-5 h-full flex flex-col">
           <CaregiverHubPanel />
         </Card>
 
         {/* Column 2: Nama Juro + Gaya Menu Interaksi + Volume Audio + Panduan & Reset */}
-        <div className="flex flex-col gap-3.5 h-full">
+        <div className="flex flex-col gap-4 sm:gap-5 h-full">
           {/* Pet Name */}
-          <Card shadowOffset="sm" className="p-3.5">
-            <h2 className="font-sans text-xs font-bold uppercase text-charcoal mb-2 flex items-center gap-2">
-              <RpgUserIcon size={16} />
+          <Card shadowOffset="sm" className="p-4 space-y-2.5">
+            <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
+              <RpgUserIcon size={15} />
               <span>Nama Juro</span>
             </h2>
-            <form onSubmit={handleSaveName} className="flex items-center gap-2">
+            <form onSubmit={handleSaveName} className="flex items-center gap-2.5">
               <div className="flex-1 min-w-0">
                 <PixelInput
                   compact
@@ -188,26 +188,26 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Interaction Style */}
-          <Card shadowOffset="sm" className="p-3.5 space-y-2.5">
+          <Card shadowOffset="sm" className="p-4 space-y-3">
             <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
-              <RpgGearIcon size={16} />
+              <RpgGearIcon size={15} />
               <span>Gaya Menu Interaksi</span>
             </h2>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setActionMenuStyle("floating");
                   soundEffects.playPop();
                 }}
-                className={`console-btn-bevel px-2.5 py-2 rounded-[7px] border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`console-btn-bevel px-2.5 py-1.5 min-h-[34px] rounded-[7px] border cursor-pointer flex items-center justify-center gap-1.5 ${
                   actionMenuStyle === "floating"
-                    ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#9A3D08]"
-                    : "bg-[#EFE4CE] border-[#3B2314] text-[#2B190E] shadow-[inset_0_2px_0_rgba(255,255,255,0.6),0_2px_0_#241409] hover:bg-[#E7D8BD]"
+                    ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(154,61,8,0.45)]"
+                    : "bg-[#EFE4CE] border-[#3B2314]/60 text-[#2B190E] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_0_rgba(36,20,9,0.32)] hover:bg-[#E7D8BD] hover:border-[#3B2314]"
                 }`}
               >
-                <RpgChatIcon size={15} />
+                <RpgChatIcon size={14} />
                 <span className="font-sans text-[11px] font-bold uppercase text-charcoal whitespace-nowrap">
                   Melayang
                 </span>
@@ -219,13 +219,13 @@ export const SettingsPage: React.FC = () => {
                   setActionMenuStyle("dock");
                   soundEffects.playPop();
                 }}
-                className={`console-btn-bevel px-2.5 py-2 rounded-[7px] border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`console-btn-bevel px-2.5 py-1.5 min-h-[34px] rounded-[7px] border cursor-pointer flex items-center justify-center gap-1.5 ${
                   actionMenuStyle === "dock"
-                    ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#9A3D08]"
-                    : "bg-[#EFE4CE] border-[#3B2314] text-[#2B190E] shadow-[inset_0_2px_0_rgba(255,255,255,0.6),0_2px_0_#241409] hover:bg-[#E7D8BD]"
+                    ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(154,61,8,0.45)]"
+                    : "bg-[#EFE4CE] border-[#3B2314]/60 text-[#2B190E] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_0_rgba(36,20,9,0.32)] hover:bg-[#E7D8BD] hover:border-[#3B2314]"
                 }`}
               >
-                <RpgDockIcon size={15} />
+                <RpgDockIcon size={14} />
                 <span className="font-sans text-[11px] font-bold uppercase text-charcoal whitespace-nowrap">
                   Bilah Bawah
                 </span>
@@ -234,13 +234,13 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Audio & Volume Sliders */}
-          <Card shadowOffset="sm" className="p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
+          <Card shadowOffset="sm" className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2.5">
               <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
                 {soundEnabled ? (
-                  <RpgSoundOnIcon size={16} />
+                  <RpgSoundOnIcon size={15} />
                 ) : (
-                  <RpgSoundOffIcon size={16} />
+                  <RpgSoundOffIcon size={15} />
                 )}
                 <span>Volume Audio</span>
               </h2>
@@ -252,7 +252,7 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
 
-            <div className="pt-2 border-t-2 border-[#3B2314]/20 space-y-2">
+            <div className="pt-2.5 border-t border-[#3B2314]/15 space-y-2.5">
               {[
                 {
                   id: "vol-master",
@@ -315,11 +315,11 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Guide & Reset */}
-          <Card shadowOffset="sm" className="p-3.5 flex-1 flex flex-col justify-between gap-3">
+          <Card shadowOffset="sm" className="p-4 flex-1 flex flex-col justify-between gap-3.5">
             {hydrationError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 p-2.5 rounded-[7px] bg-[#FEF3C7] border-2 border-[#9A5B13] shadow-[0_2px_0_#78350F] text-[#78350F]"
+                className="flex items-start gap-2.5 p-2.5 rounded-[7px] bg-[#FEF3C7] border border-[#9A5B13]/80 shadow-[0_1.5px_0_rgba(120,53,15,0.35)] text-[#78350F]"
               >
                 <RpgAlertIcon size={16} className="shrink-0 mt-0.5" />
                 <p className="text-[11px] font-semibold leading-snug">
@@ -328,43 +328,29 @@ export const SettingsPage: React.FC = () => {
               </div>
             )}
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
-                <RpgPlayIcon size={15} />
-                <span>Panduan &amp; Intro</span>
+                <RpgPlayIcon size={14} />
+                <span>Intro Pembuka</span>
               </h2>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  label="Panduan"
-                  icon={RpgPlayIcon}
-                  size="sm"
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => {
-                    useUIStore.getState().markIntroSeen();
-                    useUIStore.getState().startValleyTour();
-                    navigate("/");
-                  }}
-                />
-                <Button
-                  label="Ulangi Intro"
-                  icon={RpgPlayIcon}
-                  size="sm"
-                  variant="secondary"
-                  className="w-full"
-                  onClick={handleReplayIntro}
-                />
-              </div>
+              <Button
+                label="Ulangi Intro"
+                icon={RpgPlayIcon}
+                size="sm"
+                variant="secondary"
+                className="w-full"
+                onClick={handleReplayIntro}
+              />
             </div>
 
-            <div className="pt-2.5 border-t-2 border-[#3B2314]/20 flex items-center justify-between gap-2">
+            <div className="pt-3 border-t border-[#3B2314]/15 flex items-center justify-between gap-2.5">
               <span className="text-xs font-semibold text-[#9E353A] flex items-center gap-1.5">
                 <RpgResetIcon size={14} />
                 <span>Reset Progres</span>
               </span>
 
               {confirmingReset ? (
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <Button
                     label="Yakin"
                     size="sm"
@@ -393,7 +379,7 @@ export const SettingsPage: React.FC = () => {
         {/* Full-width slim footer bar: Android App (.apk) */}
         <Card
           shadowOffset="sm"
-          className="md:col-span-2 p-3.5 flex flex-wrap items-center justify-between gap-3"
+          className="md:col-span-2 p-4 flex flex-wrap items-center justify-between gap-3.5"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <RpgPhoneIcon size={18} />

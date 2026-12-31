@@ -170,7 +170,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
       }}
     >
       <div
-        className="ui-wood-shell relative w-full max-w-lg rounded-[12px] flex flex-col max-h-[88vh] overflow-hidden animate-scale-up"
+        className="ui-wood-shell relative w-full max-w-lg rounded-[12px] flex flex-col max-h-[calc(100dvh-1.25rem)] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Wooden Notice Board Header Bar with Brass Corner Pins */}

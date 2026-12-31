@@ -2,6 +2,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { Navigate, createBrowserRouter, useRouteError } from "react-router-dom";
 import { RootLayout } from "../components/layout/RootLayout";
+import { HomePage } from "../pages/HomePage";
 import { RpgAlertIcon, RpgResetIcon } from "../components/ui/JuroRpgIcons";
 import { Button } from "../components/ui/Button";
 
@@ -124,7 +125,7 @@ export const RouteErrorBoundary: React.FC = () => {
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <RootLayout />,
+    element: <RootLayout HomeComponent={HomePage} />,
     errorElement: <RouteErrorBoundary />,
     children: [
       {

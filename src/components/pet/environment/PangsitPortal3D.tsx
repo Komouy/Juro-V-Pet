@@ -6,8 +6,7 @@ import {
   groundHeightAt,
 } from "../../../engine/world/mapTerrain";
 import { WorldOverlay } from "../viewport/WorldOverlay";
-import { LandmarkActionMenuCard } from "../viewport/LandmarkActionMenuCard";
-import { RpgFoodIcon, RpgSkilletIcon } from "../../ui/JuroRpgIcons";
+import { RpgSkilletIcon } from "../../ui/JuroRpgIcons";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
 export interface PangsitPortal3DProps {
@@ -42,6 +41,14 @@ function createPortalSignTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+let _sharedPortalSignTexture: THREE.CanvasTexture | null = null;
+function getSharedPortalSignTexture(): THREE.CanvasTexture {
+  if (!_sharedPortalSignTexture) {
+    _sharedPortalSignTexture = createPortalSignTexture();
+  }
+  return _sharedPortalSignTexture;
+}
+
 /**
  * Grand upright wooden gate portal standing at the end of the river, facing directly
  * toward Gerbang Tambang. WorldOverlay is rendered as a sibling outside the rotated
@@ -50,11 +57,8 @@ function createPortalSignTexture(): THREE.CanvasTexture {
 export const PangsitPortal3D: React.FC<PangsitPortal3DProps> = React.memo(
   ({
     isPaused = false,
-    isMenuOpen,
     shadowsEnabled = false,
     onSelectPortal,
-    onEnterPortal,
-    onCloseMenu,
   }) => {
     const leftLanternRef = useRef<THREE.Group>(null);
     const rightLanternRef = useRef<THREE.Group>(null);
@@ -66,15 +70,14 @@ export const PangsitPortal3D: React.FC<PangsitPortal3DProps> = React.memo(
       []
     );
 
-    const signTexture = useMemo(() => createPortalSignTexture(), []);
+    const signTexture = getSharedPortalSignTexture();
     useEffect(() => {
       return () => {
-        signTexture.dispose();
         if (typeof document !== "undefined") {
           document.body.style.cursor = "auto";
         }
       };
-    }, [signTexture]);
+    }, []);
 
     useFrame((state) => {
       if (isPaused) return;
@@ -250,44 +253,30 @@ export const PangsitPortal3D: React.FC<PangsitPortal3DProps> = React.memo(
           </mesh>
         </group>
 
-        {/* Anchored 3D Label / Contextual Menu Card (sibling outside group to prevent double transform) */}
+        {/* Anchored 1-Tap Label (sibling outside group to prevent double transform) */}
         <WorldOverlay
           id="pangsit-portal-overlay"
           position={[
             JURO_PANGSIT_PORTAL_POS.x,
-            groundY + (isMenuOpen ? 2.55 : 6.95),
+            groundY + 6.95,
             JURO_PANGSIT_PORTAL_POS.z,
           ]}
-          zIndex={isMenuOpen ? 82 : 16}
+          zIndex={16}
         >
-          {isMenuOpen ? (
-            <LandmarkActionMenuCard
-              menuId="pangsit-portal"
-              headerIcon={<RpgSkilletIcon size={17} />}
-              title="Toko Pangsit"
-              closeLabel="Tutup menu toko pangsit"
-              onClose={onCloseMenu}
-              actionIcon={<RpgFoodIcon size={15} />}
-              actionLabel="Masuk Kedai"
-              actionColorClass="bg-[#E86A17] hover:bg-[#D85E10] text-white"
-              onAction={onEnterPortal}
-            />
-          ) : (
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectPortal();
-              }}
-              className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] hover:border-[#E86A17] whitespace-nowrap select-none"
-            >
-              <RpgSkilletIcon size={13} />
-              <span className="font-sans text-[11px] font-extrabold text-[#2D1A0E] leading-none">
-                Toko Pangsit
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectPortal();
+            }}
+            className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] hover:border-[#E86A17] whitespace-nowrap select-none"
+          >
+            <RpgSkilletIcon size={13} />
+            <span className="font-sans text-[11px] font-extrabold text-[#2D1A0E] leading-none">
+              Toko Pangsit
+            </span>
+          </button>
         </WorldOverlay>
       </>
     );

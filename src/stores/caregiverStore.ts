@@ -21,7 +21,6 @@ import { useValleyOrderStore } from "./valleyOrderStore";
 import { useSocialRitualStore } from "./socialRitualStore";
 import { registerCaregiverBridge } from "../core/bridges/caregiverBridge";
 import { sanitizeWarungLevel } from "../domain/economy/warungUpgrades";
-import { sanitizeFloraLevel } from "../domain/farm/floraUpgrades";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { sanitizeCaughtFishRecord } from "../engine/fishing/fishCatalog";
 import {
@@ -46,8 +45,21 @@ import {
 } from "../domain/validators/pairingValidators";
 import { toNonNegativeFinite } from "../domain/validators/economyValidators";
 
-const PROFILE_STORAGE_KEY = "juro_caregiver_profile";
-const ROOM_STORAGE_KEY = "juro_caregiver_room";
+import {
+  PROFILE_STORAGE_KEY,
+  ROOM_STORAGE_KEY,
+  getStoredProfile,
+  getStoredRoomCode,
+  safeRemoveLocalStorage,
+  safeSetLocalStorage,
+} from "./caregiver/profileStorage";
+import {
+  applyRemoteSharedJuroState,
+  buildLocalPartnerPetState,
+  buildSharedJuroSnapshot,
+  hasPartnerPetMetaChanged,
+  type LocalLandmarkActivityFlags,
+} from "./caregiver/sharedStateSync";
 
 let activeSyncPort: IRoomSyncPort = juroSyncService;
 
@@ -60,63 +72,11 @@ export function getCaregiverSyncPort(): IRoomSyncPort {
 }
 
 let isSyncingFromRemote = false;
-let localLandmarkActivity = {
+let localLandmarkActivity: LocalLandmarkActivityFlags = {
   isFishing: false,
   isSittingOnBench: false,
   isBouncingOnTrampoline: false,
 };
-
-function safeSetLocalStorage(key: string, value: string): void {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // ignore storage quota/privacy mode errors
-  }
-}
-
-function safeRemoveLocalStorage(key: string): void {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function getStoredProfile(): CaregiverProfile | null {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== "object") return null;
-    if (typeof parsed.id !== "string" || typeof parsed.name !== "string") return null;
-    const cleanName = sanitizeCaregiverText(parsed.name, MAX_CAREGIVER_NAME_LENGTH);
-    if (!cleanName) return null;
-    const cleanRole =
-      sanitizeCaregiverText(
-        typeof parsed.roleTitle === "string" ? parsed.roleTitle : "Perawat Juro",
-        MAX_CAREGIVER_ROLE_LENGTH
-      ) || "Perawat Juro";
-    return {
-      id: parsed.id,
-      name: cleanName,
-      roleTitle: cleanRole,
-      avatarColor: typeof parsed.avatarColor === "string" ? parsed.avatarColor : "#F97316",
-      avatarDataUrl: sanitizeAvatarDataUrl(parsed.avatarDataUrl),
-      joinedAt: typeof parsed.joinedAt === "number" && Number.isFinite(parsed.joinedAt) ? parsed.joinedAt : Date.now(),
-    };
-  } catch {
-    // fallback
-  }
-  return null;
-}
-
-function getStoredRoomCode(): string | null {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
-  return localStorage.getItem(ROOM_STORAGE_KEY);
-}
 
 interface CaregiverState {
   myProfile: CaregiverProfile | null;
@@ -321,11 +281,13 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
           pairingStatus: "paired",
           errorMessage: null,
         });
-        const farmSnap = useFarmStore.getState();
-        void firebaseFarmSyncAdapter.pushPlots(result.roomCode, myProfile.id, {
-          plots: farmSnap.plots,
-          unlockedPlotCount: farmSnap.unlockedPlotCount,
-        });
+        if (activeSyncPort === juroSyncService) {
+          const farmSnap = useFarmStore.getState();
+          void firebaseFarmSyncAdapter.pushPlots(result.roomCode, myProfile.id, {
+            plots: farmSnap.plots,
+            unlockedPlotCount: farmSnap.unlockedPlotCount,
+          });
+        }
         get().initRealtimeSubscription();
         return { ok: true, roomCode: result.roomCode };
       }
@@ -597,44 +559,11 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
     syncCurrentState: async () => {
       const { activeRoomCode, myProfile } = get();
       if (!activeRoomCode || !myProfile) return false;
-      const pet = usePetStore.getState();
-      const game = useGameStore.getState();
-      const ordersState = useValleyOrderStore.getState();
-      const milestoneState = useMilestoneStore.getState();
-      return await activeSyncPort.syncJuroState(activeRoomCode, myProfile.id, {
-        hunger: pet.hunger,
-        energy: pet.energy,
-        cleanliness: pet.cleanliness,
-        happiness: pet.happiness,
-        affection: pet.affection,
-        level: pet.level,
-        xp: pet.xp,
-        xpToNextLevel: pet.xpToNextLevel,
-        currentState: pet.currentState,
-        coins: game.coins,
-        crystals: game.crystals,
-        caughtFish: game.caughtFish,
-        foodInventory: game.foodInventory,
-        potionInventory: game.potionInventory,
-        ownedToys: game.ownedToys,
-        activeSkin: game.activeSkin,
-        unlockedSkins: game.unlockedSkins,
-        activeHat: game.activeHat,
-        unlockedHats: game.unlockedHats,
-        deepestFloor: game.deepestFloor,
-        pickaxeLevel: game.pickaxeLevel,
-        warungLevel: game.warungLevel,
-        floraLevel: useFarmStore.getState().floraLevel,
-        valleyOrders: {
-          dateKey: ordersState.dateKey,
-          orders: ordersState.orders,
-          valleyPoints: ordersState.valleyPoints,
-          completedOrdersTotal: ordersState.completedOrdersTotal,
-        },
-        claimedMilestoneTiers: milestoneState.claimedTierIds,
-        socialRitual: useSocialRitualStore.getState().getPersistedSnapshot(),
-        memories: getPetMemories(),
-      });
+      return await activeSyncPort.syncJuroState(
+        activeRoomCode,
+        myProfile.id,
+        buildSharedJuroSnapshot()
+      );
     },
 
     setLocalLandmarkActivity: (flags) => {
@@ -657,31 +586,7 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
     syncMyPetToCloud: async () => {
       const { activeRoomCode, myProfile } = get();
       if (!activeRoomCode || !myProfile) return false;
-      const pet = usePetStore.getState();
-      const game = useGameStore.getState();
-
-      const myPetState: PartnerPetState = {
-        ownerCaregiverId: myProfile.id,
-        ownerName: myProfile.name,
-        ownerRoleTitle: myProfile.roleTitle,
-        name: pet.name,
-        level: pet.level,
-        hunger: pet.hunger,
-        energy: pet.energy,
-        cleanliness: pet.cleanliness,
-        happiness: pet.happiness,
-        affection: pet.affection,
-        currentState: pet.currentState,
-        activeSkin: game.activeSkin,
-        activeHat: game.activeHat,
-        isFishing: localLandmarkActivity.isFishing,
-        isSittingOnBench: localLandmarkActivity.isSittingOnBench,
-        isBouncingOnTrampoline: localLandmarkActivity.isBouncingOnTrampoline,
-        milestoneCounters: useMilestoneStore.getState().localCounters,
-        isOnline: true,
-        lastUpdated: Date.now(),
-      };
-
+      const myPetState = buildLocalPartnerPetState(myProfile, localLandmarkActivity);
       return await activeSyncPort.syncMyPet(activeRoomCode, myProfile.id, myPetState);
     },
 
@@ -698,54 +603,20 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
       get().syncMyPetToCloud();
 
       // Enable realtime shared farm plot sync while in Pairing Mode (solo stays 100% local)
-      setFarmRealtimePublisher((snap) => {
-        void firebaseFarmSyncAdapter.pushPlots(activeRoomCode, myProfile.id, snap);
-      });
-      firebaseFarmSyncAdapter.subscribe(activeRoomCode, myProfile.id, (remote) => {
-        useFarmStore.getState().applyRemotePlots(remote);
-      });
+      if (activeSyncPort === juroSyncService) {
+        setFarmRealtimePublisher((snap) => {
+          void firebaseFarmSyncAdapter.pushPlots(activeRoomCode, myProfile.id, snap);
+        });
+        firebaseFarmSyncAdapter.subscribe(activeRoomCode, myProfile.id, (remote) => {
+          useFarmStore.getState().applyRemotePlots(remote);
+        });
+      }
 
       activeSyncPort.subscribeToRoom(activeRoomCode, myProfile.id, {
         onJuroStateSync: (incoming) => {
           isSyncingFromRemote = true;
           try {
-            if (incoming.memories && Array.isArray(incoming.memories)) {
-              syncAndMergeMemories(incoming.memories);
-            }
-            if (incoming.updatedByCaregiverId && incoming.updatedByCaregiverId !== myProfile.id) {
-              useGameStore.setState((prev) => ({
-                unlockedSkins: Array.from(
-                  new Set([...(prev.unlockedSkins || []), ...(incoming.unlockedSkins || [])])
-                ),
-                unlockedHats: Array.from(
-                  new Set([...(prev.unlockedHats || []), ...(incoming.unlockedHats || [])])
-                ),
-                ownedToys: Array.from(
-                  new Set([...(prev.ownedToys || []), ...(incoming.ownedToys || [])])
-                ),
-                deepestFloor: Math.max(prev.deepestFloor ?? 1, incoming.deepestFloor ?? 1),
-                pickaxeLevel: Math.max(prev.pickaxeLevel ?? 1, incoming.pickaxeLevel ?? 1),
-                warungLevel: sanitizeWarungLevel(
-                  Math.max(prev.warungLevel ?? 1, incoming.warungLevel ?? 1)
-                ),
-              }));
-              if (incoming.floraLevel !== undefined) {
-                const farm = useFarmStore.getState();
-                const mergedFlora = sanitizeFloraLevel(Math.max(farm.floraLevel ?? 1, incoming.floraLevel));
-                if (mergedFlora !== farm.floraLevel) {
-                  farm.setFloraLevel(mergedFlora);
-                }
-              }
-              if (incoming.valleyOrders) {
-                useValleyOrderStore.getState().mergeRemoteOrders(incoming.valleyOrders);
-              }
-              if (incoming.claimedMilestoneTiers) {
-                useMilestoneStore.getState().mergeClaimedTiers(incoming.claimedMilestoneTiers);
-              }
-              if (incoming.socialRitual) {
-                useSocialRitualStore.getState().mergeRemoteSocialRitual(incoming.socialRitual);
-              }
-            }
+            applyRemoteSharedJuroState(incoming, myProfile.id);
           } finally {
             isSyncingFromRemote = false;
           }
@@ -772,19 +643,7 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
           }
           const prev = get().partnerPet;
           usePartnerPetStore.getState().setPartnerPet(partnerPet);
-          // Avoid re-rendering caregiver UI components when only high-frequency coordinates changed
-          const metaChanged =
-            (prev === null) !== (partnerPet === null) ||
-            prev?.isOnline !== partnerPet?.isOnline ||
-            prev?.ownerName !== partnerPet?.ownerName ||
-            prev?.name !== partnerPet?.name ||
-            prev?.activeSkin !== partnerPet?.activeSkin ||
-            prev?.activeHat !== partnerPet?.activeHat ||
-            prev?.level !== partnerPet?.level ||
-            Boolean(prev?.isFishing) !== Boolean(partnerPet?.isFishing) ||
-            Boolean(prev?.isSittingOnBench) !== Boolean(partnerPet?.isSittingOnBench) ||
-            Boolean(prev?.isBouncingOnTrampoline) !== Boolean(partnerPet?.isBouncingOnTrampoline);
-          if (metaChanged) {
+          if (hasPartnerPetMetaChanged(prev, partnerPet)) {
             set({
               partnerPet,
               isPartnerPetPresent: partnerPet !== null,

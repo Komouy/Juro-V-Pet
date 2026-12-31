@@ -67,6 +67,46 @@ export interface IntroCutsceneSceneProps {
  * Real-time 3D intro sequence: viscous slime droplets emerge from the lotus pond,
  * coalesce in the meadow across rapid day/night/weather cycles, and morph into Juro.
  */
+let _sharedIntroAssets: {
+  softShadowTexture: THREE.CanvasTexture | null;
+  dropletGeo: THREE.SphereGeometry;
+  rippleGeo: THREE.RingGeometry;
+} | null = null;
+const _introBodyGeoCache = new Map<string, THREE.BufferGeometry>();
+
+function getSharedIntroAssets() {
+  if (!_sharedIntroAssets) {
+    _sharedIntroAssets = {
+      softShadowTexture: createSoftShadowTexture(),
+      dropletGeo: new THREE.SphereGeometry(1, 14, 12),
+      rippleGeo: new THREE.RingGeometry(0.75, 1.0, 28),
+    };
+  }
+  return _sharedIntroAssets;
+}
+
+function getCachedIntroBodyGeo(
+  centerColor: string,
+  midColor: string,
+  edgeColor: string,
+  widthSegments: number,
+  heightSegments: number
+): THREE.BufferGeometry {
+  const key = `${centerColor}|${midColor}|${edgeColor}|${widthSegments}|${heightSegments}`;
+  const cached = _introBodyGeoCache.get(key);
+  if (cached) return cached;
+  const geo = buildJuroBodyGeometry({
+    centerColor,
+    midColor,
+    edgeColor,
+    hasHat: false,
+    widthSegments,
+    heightSegments,
+  });
+  _introBodyGeoCache.set(key, geo);
+  return geo;
+}
+
 export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
   introProgressRef,
   sphereSegments,
@@ -101,30 +141,14 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
   const dropletSeeds = useMemo(() => createDropletSeeds(), []);
   const skinPalette = getSkinById("classic-orange");
   const mouthShapes = useMemo(() => createMouthShapes(), []);
-  const softShadowTexture = useMemo(() => createSoftShadowTexture(), []);
-  const dropletGeo = useMemo(() => new THREE.SphereGeometry(1, 14, 12), []);
-  const rippleGeo = useMemo(() => new THREE.RingGeometry(0.75, 1.0, 28), []);
-  const juroBodyGeo = useMemo(
-    () =>
-      buildJuroBodyGeometry({
-        centerColor: skinPalette.centerColor,
-        midColor: skinPalette.midColor,
-        edgeColor: skinPalette.edgeColor,
-        hasHat: false,
-        widthSegments: sphereSegments[0],
-        heightSegments: sphereSegments[1],
-      }),
-    [skinPalette.centerColor, skinPalette.midColor, skinPalette.edgeColor, sphereSegments]
+  const { softShadowTexture, dropletGeo, rippleGeo } = getSharedIntroAssets();
+  const juroBodyGeo = getCachedIntroBodyGeo(
+    skinPalette.centerColor,
+    skinPalette.midColor,
+    skinPalette.edgeColor,
+    sphereSegments[0],
+    sphereSegments[1]
   );
-
-  useEffect(() => {
-    return () => {
-      dropletGeo.dispose();
-      rippleGeo.dispose();
-      juroBodyGeo.dispose();
-      softShadowTexture?.dispose();
-    };
-  }, [dropletGeo, rippleGeo, juroBodyGeo, softShadowTexture]);
 
   const fireSfxOnce = (id: string, fn: () => void) => {
     if (firedSfxRef.current.has(id)) return;
@@ -317,6 +341,7 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
       {/* Pond emergence ripples */}
       {[0, 1, 2].map((idx) => (
         <mesh
+          dispose={null}
           key={idx}
           ref={(el) => {
             ripplesRef.current[idx] = el;
@@ -337,6 +362,7 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
 
       {/* 18 instanced viscous orange slime droplets */}
       <instancedMesh
+        dispose={null}
         ref={dropletsRef}
         args={[dropletGeo, undefined, DROPLET_COUNT]}
         castShadow={shadowsEnabled}
@@ -367,7 +393,7 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
 
       {/* Coalescing Juro dumpling core */}
       <group ref={coreGroupRef} visible={false}>
-        <mesh geometry={juroBodyGeo} castShadow={shadowsEnabled} receiveShadow={shadowsEnabled}>
+        <mesh dispose={null} geometry={juroBodyGeo} castShadow={shadowsEnabled} receiveShadow={shadowsEnabled}>
           {usePhysicalMaterial ? (
             <meshPhysicalMaterial
               vertexColors={true}

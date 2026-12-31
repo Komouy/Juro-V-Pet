@@ -291,9 +291,9 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
   return (
     <div className="flex flex-col min-h-0">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#2D2A27] pb-3 mb-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#3B2314]/15 dark:border-[#2D2A27] pb-3 mb-3.5 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <RpgUsersIcon size={17} />
+          <RpgUsersIcon size={16} />
           <div className="min-w-0">
             <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-charcoal dark:text-white leading-tight truncate">
               Profil &amp; Pairing
@@ -303,7 +303,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {cloud.configured && (
             <button
               type="button"
@@ -311,7 +311,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
               onClick={handleSyncCloudNow}
               title="Sinkronkan save ke Cloud"
               aria-label="Sinkronkan save ke Cloud"
-              className="console-btn-bevel w-7 h-7 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer disabled:opacity-60"
+              className="console-btn-bevel w-7 h-7 rounded-[7px] border border-[#3B2314]/70 bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer disabled:opacity-60"
             >
               <RpgResetIcon size={13} />
             </button>
@@ -320,17 +320,17 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
             <button
               type="button"
               onClick={onClose}
-              className="console-btn-bevel w-7 h-7 rounded-[7px] border-2 border-[#3B2314] dark:border-[#3A3530] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] dark:text-neutral-200 cursor-pointer"
+              className="console-btn-bevel w-7 h-7 rounded-[7px] border border-[#3B2314]/70 dark:border-[#3A3530] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] dark:text-neutral-200 cursor-pointer"
               aria-label="Tutup dialog"
             >
-              <RpgCloseIcon size={14} />
+              <RpgCloseIcon size={13} />
             </button>
           )}
         </div>
       </div>
 
       {/* Console Tab Switcher */}
-      <div className="mb-3 shrink-0">
+      <div className="mb-3.5 shrink-0">
         <PixelSegmented
           fullWidth
           className="w-full"
@@ -420,7 +420,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                 onClick={() => avatarInputRef.current?.click()}
                 title="Klik untuk unggah foto profil"
                 aria-label="Unggah foto profil"
-                className="w-10 h-10 rounded-[8px] bg-[#E86A17] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] flex items-center justify-center font-sans font-bold text-sm shrink-0 overflow-hidden cursor-pointer hover:bg-[#D45B0E] transition-colors"
+                className="w-10 h-10 rounded-[8px] bg-[#E86A17] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.45)] flex items-center justify-center font-sans font-bold text-sm shrink-0 overflow-hidden cursor-pointer hover:bg-[#D45B0E] transition-colors"
               >
                 {myProfile?.avatarDataUrl ? (
                   <img
@@ -745,7 +745,7 @@ export const CaregiverHubModal: React.FC<CaregiverHubModalProps> = ({ isOpen, on
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ui-wood-shell relative w-full max-w-md rounded-[12px] p-1.5 max-h-[85vh] overflow-y-auto animate-scale-up"
+        className="ui-wood-shell relative w-full max-w-md rounded-[12px] p-1.5 max-h-[calc(100dvh-1.25rem)] overflow-y-auto overflow-x-hidden animate-scale-up"
       >
         <div className="ui-parchment-well rounded-[8px] p-4">
           <CaregiverHubPanel onClose={onClose} />

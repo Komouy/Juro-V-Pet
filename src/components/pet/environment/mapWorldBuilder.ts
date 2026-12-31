@@ -3,6 +3,7 @@ import type { PixelTextureSet } from "./pixelTextures";
 import { buildTerrainAndWater } from "./terrainBuilder";
 import { buildLandmarks } from "./landmarkBuilder";
 import { buildPropsAndRain } from "./propBuilder";
+import { mergeStaticDecorMeshes } from "./mergeStaticDecorMeshes";
 import { sanitizeWarungLevel } from "../../../domain/economy/warungUpgrades";
 import {
   createWorldBuildContext,
@@ -39,6 +40,15 @@ export function buildRetroWorld(
   );
   const landmarkHitboxes = buildLandmarks(ctx);
   const rain = buildPropsAndRain(ctx, rainCount, isSnowWorld);
+  mergeStaticDecorMeshes({
+    ctx,
+    terrainMesh,
+    waterMesh,
+    waterfall,
+    kois,
+    rain,
+    landmarkHitboxes,
+  });
 
   return {
     rootGroup: ctx.rootGroup,

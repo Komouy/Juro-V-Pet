@@ -147,7 +147,7 @@ function isLikelyDefaultSave(pet: unknown, game: unknown): boolean {
 }
 
 async function refreshProfileAndWallet(userId: string): Promise<void> {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) return;
 
   const [profileRes, walletRes] = await Promise.all([
@@ -184,7 +184,7 @@ async function refreshProfileAndWallet(userId: string): Promise<void> {
  * Uses Anonymous Sign-In automatically on first boot.
  */
 export async function ensureCloudSession(): Promise<string | null> {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) {
     updateSnapshot({ configured: false, status: "unconfigured", errorMessage: null });
     return null;
@@ -238,7 +238,7 @@ export async function ensureCloudSession(): Promise<string | null> {
  * Pulls the player's latest cloud save (if present).
  */
 export async function pullCloudSave(userId: string): Promise<CloudSavePayload | null> {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) return null;
 
   updateSnapshot({ status: "syncing", errorMessage: null });
@@ -287,7 +287,7 @@ export async function pushCloudSave(
   payload: CloudSavePayload,
   options?: { forceOverwrite?: boolean }
 ): Promise<boolean> {
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) return false;
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -411,7 +411,7 @@ export async function checkDisplayNameAvailable(
     return { available: false, message: validation.message ?? "Nama tidak valid." };
   }
 
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) {
     return { available: false, message: "Supabase belum terhubung." };
   }
@@ -448,7 +448,7 @@ export async function claimUniqueDisplayName(
     return { ok: false, message: validation.message ?? "Nama tidak valid." };
   }
 
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) {
     return { ok: false, message: "Supabase belum terhubung." };
   }
@@ -513,7 +513,7 @@ export async function linkAccountWithEmail(
     return { ok: false, message: "Kata sandi minimal 6 karakter." };
   }
 
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) {
     return { ok: false, message: "Supabase belum terhubung." };
   }

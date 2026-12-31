@@ -91,7 +91,7 @@ export function fulfillFloraDailyRequest(
   recordUnifiedCareAction({
     actionType: "shop",
     fallbackLogType: "interaction",
-    description: `Memenuhi permintaan Bibi Flora: ${req.cropName} ×${req.qty} (+${req.rewardCoins} koin, +${req.rewardValleyPoints} Poin Lembah, +${req.bonusSeedQty} ${req.bonusSeedName}).`,
+    description: `Memenuhi permintaan Bibi Flora: ${req.cropName} ×${req.qty}, hadiah ${req.rewardCoins} koin, ${req.rewardValleyPoints} Poin Lembah, ${req.bonusSeedQty} ${req.bonusSeedName}.`,
     statChanges: { coins: req.rewardCoins },
     itemUsedName: req.cropName,
   });
@@ -186,7 +186,7 @@ export function fulfillKokoDailyRequest(
   recordUnifiedCareAction({
     actionType: "shop",
     fallbackLogType: "interaction",
-    description: `Memenuhi permintaan Pak Koko: ${req.itemName} ×${req.qty} (+${req.rewardCoins} koin, +${req.rewardValleyPoints} Poin Lembah, +${req.bonusFoodQty} ${req.bonusFoodName}).`,
+    description: `Memenuhi permintaan Pak Koko: ${req.itemName} ×${req.qty}, hadiah ${req.rewardCoins} koin, ${req.rewardValleyPoints} Poin Lembah, ${req.bonusFoodQty} ${req.bonusFoodName}.`,
     statChanges: { coins: req.rewardCoins },
     itemUsedName: req.itemName,
   });

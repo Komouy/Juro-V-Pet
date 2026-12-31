@@ -33,11 +33,25 @@ export function normalizeWeather(
   return w;
 }
 
+const SNOW_CYCLE_DAYS = 3;
+
+export function getLocalCalendarDayNumber(date: Date = new Date()): number {
+  return Math.floor(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
+  );
+}
+
 /**
- * Returns true during the year-end snow season (December 24 through December 31 inclusive).
+ * Siklus musim lembah: 2 hari musim hijau normal diikuti 1 hari musim salju
+ * (musim salju datang otomatis setiap 3 hari sekali secara deterministik).
  */
 export function isSnowSeasonDate(date: Date = new Date()): boolean {
-  return date.getMonth() === 11 && date.getDate() >= 24 && date.getDate() <= 31;
+  return getLocalCalendarDayNumber(date) % SNOW_CYCLE_DAYS === 0;
+}
+
+export function getDaysUntilNextSnow(date: Date = new Date()): number {
+  const rem = getLocalCalendarDayNumber(date) % SNOW_CYCLE_DAYS;
+  return rem === 0 ? 0 : SNOW_CYCLE_DAYS - rem;
 }
 
 export function isRainingWeather(

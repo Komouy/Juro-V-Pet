@@ -51,7 +51,7 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
     recordUnifiedCareAction({
       actionType: "shop",
       fallbackLogType: "interaction",
-      description: `Meningkatkan Toko Pangsit ke Level ${res.newLevel} (${tier?.name ?? "Kedai Baru"}).`,
+      description: `Meningkatkan Toko Pangsit ke Level ${res.newLevel}, ${tier?.name ?? "Kedai Baru"}.`,
       statChanges: { coins: -(res.cost ?? 0) },
     });
     usePersonalityStore
@@ -76,9 +76,9 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Upgrade Kedai"
-        className="ui-wood-shell w-full max-w-sm rounded-[12px] overflow-hidden"
+        className="ui-wood-shell w-full max-w-sm max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
       >
-        <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <ArrowBigUp className="w-4 h-4 text-[#FACC15] shrink-0" />
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
@@ -96,7 +96,7 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
                 soundEffects.playDismiss();
                 onClose();
               }}
-              className="w-7 h-7 rounded-[6px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] inline-flex items-center justify-center text-[#2D1A0E] cursor-pointer"
+              className="w-7 h-7 rounded-[6px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2D1A0E] cursor-pointer"
               aria-label="Tutup"
             >
               <RpgCloseIcon size={12} />
@@ -104,7 +104,7 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
           </div>
         </div>
 
-        <div className="ui-parchment-well m-2 rounded-[9px] overflow-hidden flex flex-col">
+        <div className="ui-parchment-well m-2 rounded-[9px] overflow-y-auto flex-1 min-h-0 flex flex-col">
           <div className="divide-y divide-[#3B2314]/15">
             {PANGSIT_UPGRADE_TIERS.map((tier) => {
               const unlocked = pangsitLevel >= tier.level;

@@ -1,5 +1,5 @@
 import type { CareActionType, CaregiverActionLog } from "../../types/caregiver";
-import type { FloatingFeedbackItem } from "../../stores/floatingFeedbackStore";
+import type { FloatingFeedbackItem } from "../../types/feedback";
 
 export type GameSoundEvent =
   | "pop"

@@ -5,27 +5,38 @@ import { persistenceService } from "../services/persistenceService";
 import { notificationService } from "../services/notificationService";
 import { usePetStore } from "../stores/petStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
+import { MobileLandscapeGuard } from "../components/ui/MobileLandscapeGuard";
 
 export const App: React.FC = () => {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
+    let scheduleInterval: ReturnType<typeof setInterval> | undefined;
     let isCancelled = false;
 
-    const handleVisibilityChange = () => {
+    const scheduleLatestAlerts = () => {
       const { hunger, energy, cleanliness, name } = usePetStore.getState();
+      void notificationService.scheduleBackgroundAlerts(
+        { hunger, energy, cleanliness },
+        name
+      );
+    };
+
+    const handleVisibilityChange = () => {
+      const { hunger, energy, cleanliness } = usePetStore.getState();
       if (typeof document !== "undefined" && document.hidden) {
         // Saat aplikasi diminimalkan atau beralih ke latar belakang:
-        // Jadwalkan alarm notifikasi native mandiri
-        notificationService.scheduleBackgroundAlerts(
-          { hunger, energy, cleanliness },
-          name
-        );
+        // Jadwalkan alarm notifikasi mandiri (Android AlarmManager & Web SW)
+        scheduleLatestAlerts();
       } else {
-        // Saat aplikasi dibuka kembali: bersihkan jadwal pengingat lama agar tidak berulang
-        notificationService.cancelScheduledAlerts();
-        notificationService.checkCriticalNeeds({ hunger, energy, cleanliness });
+        // Saat aplikasi dibuka kembali: perbarui jadwal latar belakang (tanpa spam di foreground)
+        void notificationService.cancelScheduledAlerts().then(() => {
+          if (!isCancelled) {
+            scheduleLatestAlerts();
+          }
+        });
+        void notificationService.checkCriticalNeeds({ hunger, energy, cleanliness });
       }
     };
 
@@ -51,20 +62,25 @@ export const App: React.FC = () => {
 
       if (isCancelled) return;
 
-      // Periksa status kebutuhan kritis pada startup dan berkala tiap 60 detik saat aktif
+      // Proaktif jadwalkan alarm latar belakang saat startup dan tiap 5 menit
+      // agar notifikasi tetap berbunyi meski aplikasi ditutup paksa (swipe close)
+      scheduleLatestAlerts();
+      scheduleInterval = setInterval(scheduleLatestAlerts, 5 * 60 * 1000);
+
+      // Periksa status kebutuhan kritis secara berkala saat tab di latar belakang
       const checkNeeds = () => {
         const { hunger, energy, cleanliness } = usePetStore.getState();
-        notificationService.checkCriticalNeeds({ hunger, energy, cleanliness });
+        void notificationService.checkCriticalNeeds({ hunger, energy, cleanliness });
       };
 
-      checkNeeds();
       interval = setInterval(checkNeeds, 60_000);
 
       if (typeof document !== "undefined") {
         document.addEventListener("visibilitychange", handleVisibilityChange);
       }
       if (typeof window !== "undefined") {
-        window.addEventListener("pagehide", handleVisibilityChange);
+        window.addEventListener("pagehide", scheduleLatestAlerts);
+        window.addEventListener("blur", scheduleLatestAlerts);
       }
     };
 
@@ -73,11 +89,13 @@ export const App: React.FC = () => {
     return () => {
       isCancelled = true;
       if (interval) clearInterval(interval);
+      if (scheduleInterval) clearInterval(scheduleInterval);
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", handleVisibilityChange);
       }
       if (typeof window !== "undefined") {
-        window.removeEventListener("pagehide", handleVisibilityChange);
+        window.removeEventListener("pagehide", scheduleLatestAlerts);
+        window.removeEventListener("blur", scheduleLatestAlerts);
       }
     };
   }, []);
@@ -95,5 +113,10 @@ export const App: React.FC = () => {
     );
   }
 
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <RouterProvider router={router} />
+      <MobileLandscapeGuard />
+    </>
+  );
 };

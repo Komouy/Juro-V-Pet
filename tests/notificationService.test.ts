@@ -4,6 +4,7 @@ import {
   notificationService,
   NOTIF_ID_HUNGER,
   NOTIF_ID_BEDTIME,
+  NOTIF_ID_CLEANLINESS,
   NOTIF_ID_GREETING,
 } from "../src/services/notificationService";
 
@@ -63,7 +64,7 @@ describe("Notification Service", () => {
       baseNow
     );
 
-    expect(plans.length).toBe(3);
+    expect(plans.length).toBe(4);
 
     const hungerPlan = plans.find((p) => p.id === NOTIF_ID_HUNGER);
     expect(hungerPlan).toBeDefined();
@@ -74,6 +75,11 @@ describe("Notification Service", () => {
     expect(sleepPlan).toBeDefined();
     expect(sleepPlan?.title).toContain("Mengantuk");
     expect(sleepPlan?.triggerAt.getTime()).toBe(baseNow + 20 * 60 * 1000);
+
+    const cleanPlan = plans.find((p) => p.id === NOTIF_ID_CLEANLINESS);
+    expect(cleanPlan).toBeDefined();
+    expect(cleanPlan?.title).toContain("Memandikan");
+    expect(cleanPlan?.triggerAt.getTime()).toBeGreaterThan(baseNow + 30 * 60 * 1000);
 
     const greetingPlan = plans.find((p) => p.id === NOTIF_ID_GREETING);
     expect(greetingPlan).toBeDefined();

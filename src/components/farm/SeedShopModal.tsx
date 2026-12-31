@@ -1,7 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { RpgClockIcon, RpgCloseIcon, RpgCoinIcon, RpgLockIcon, RpgQuestScrollIcon } from "../ui/JuroRpgIcons";
+import {
+  RpgBagIcon,
+  RpgClockIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgFoodIcon,
+  RpgHomeIcon,
+  RpgLockIcon,
+  RpgMealBowlIcon,
+  RpgQuestScrollIcon,
+  RpgSproutIcon,
+} from "../ui/JuroRpgIcons";
 import { HelpHintPopover } from "../ui/HelpHintPopover";
+import { InteractiveShelfSlot } from "../ui/InteractiveShelfSlot";
 import { GameItemSvg } from "../items/GameItemSvg";
 import { CoinGainBadge, type CoinGainEvent } from "../ui/CoinGainBadge";
 import { CropIllustration } from "./CropIllustration";
@@ -307,11 +319,11 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       }}
     >
       <div
-        className="ui-wood-shell w-full max-w-md rounded-[12px] flex flex-col max-h-[min(86dvh,calc(100dvh-2rem))] overflow-hidden animate-scale-up"
+        className="ui-wood-shell w-full max-w-md rounded-[12px] flex flex-col max-h-[calc(100dvh-1.25rem)] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
-        <div aria-hidden="true" className="ui-awning-flora h-2.5 w-full shrink-0" />
-        <header className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div aria-hidden="true" className="ui-awning-flora h-2 w-full shrink-0" />
+        <header className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h2 className="font-sans text-sm font-extrabold uppercase tracking-wide text-[#FFFBEB] leading-tight">
               Bibi Flora
@@ -324,7 +336,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
 
           <div className="flex items-center gap-2 shrink-0">
             <span
-              className={`relative h-[34px] inline-flex items-center gap-1.5 px-3 rounded-[7px] bg-[#3B2314] dark:bg-[#141210] border-2 border-[#D98B2B] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold leading-none transition-transform ${
+              className={`relative h-[32px] inline-flex items-center gap-1.5 px-2.5 rounded-[7px] bg-[#3B2314] dark:bg-[#141210] border border-[#D98B2B] shadow-[0_1.5px_0_#241409] font-mono-hud text-xs font-bold leading-none transition-transform ${
                 walletPulse ? "animate-wallet-pop text-[#FDE047]" : "text-[#FEF3C7]"
               }`}
             >
@@ -338,17 +350,17 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                 soundEffects.playDismiss();
                 onClose();
               }}
-              className="rpg-slot w-[34px] h-[34px] rounded-[7px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FAF3E3] dark:bg-[#1C1917] text-[#2D1A0E] hover:text-[#E86A17] dark:text-white shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
+              className="rpg-slot w-[32px] h-[32px] rounded-[7px] border border-[#3B2314]/75 dark:border-[#4A3628] bg-[#FAF3E3] dark:bg-[#1C1917] text-[#2D1A0E] hover:text-[#E86A17] dark:text-white shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center cursor-pointer"
               aria-label="Tutup kios benih"
             >
-              <RpgCloseIcon size={15} />
+              <RpgCloseIcon size={14} />
             </button>
           </div>
         </header>
 
         <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 rounded-[9px] overflow-hidden">
         {/* Daily Botanical Request Strip (Dialogue stored in ?) */}
-        <div className="px-3 py-2.5 border-b-2 border-[#3B2314]/20 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 shrink-0">
+        <div className="px-3 py-2 border-b border-[#3B2314]/15 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <BibiFloraPortrait />
@@ -363,9 +375,9 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               Kios Lv.{floraLevel}
             </span>
           </div>
-          <div className="ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#3B2314] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-between gap-2">
+          <div className="ui-shelf-card px-2.5 py-2 rounded-[8px] border border-[#3B2314]/65 bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-[6px] border-2 border-[#3B2314] bg-[#EFE4CE] dark:bg-[#141210] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-[6px] border border-[#3B2314]/45 bg-[#EFE4CE] dark:bg-[#141210] flex items-center justify-center shrink-0">
                 <CropIllustration seedId={floraRequest.seedId} variant="crop" size={24} />
               </div>
               <div className="min-w-0">
@@ -389,14 +401,14 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               </div>
             </div>
             {floraDone ? (
-              <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1.5 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
+              <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
                 Selesai
               </span>
             ) : floraStock.canFulfill ? (
               <button
                 type="button"
                 onClick={handleFulfillFloraRequest}
-                className="rpg-slot shrink-0 px-2.5 py-1.5 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_0_#241409] cursor-pointer"
+                className="rpg-slot shrink-0 px-2.5 py-1 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap bg-[#267347] hover:bg-[#1E5C38] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.4)] cursor-pointer"
               >
                 Serahkan
               </button>
@@ -404,233 +416,157 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
           </div>
         </div>
 
-        {/* Equal-width Tab Switcher */}
-        <div className="px-3 py-2 border-b-2 border-[#3B2314]/25 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-4 gap-1.5 shrink-0">
+        {/* Icon-Only Equal-width Tab Switcher */}
+        <div className="px-3 py-2 border-b border-[#3B2314]/20 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-4 gap-2 shrink-0">
           <button
             type="button"
+            aria-label="Benih"
+            title="Benih"
             onClick={() => {
               soundEffects.playClick();
               setActiveTab("seeds");
             }}
-            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "seeds"
-                ? "bg-[#267347] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409]"
-                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 hover:border-[#3B2314]"
+                ? "bg-[#267347] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.4)]"
+                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"
             }`}
           >
-            Benih
+            <RpgSproutIcon size={16} />
           </button>
           <button
             type="button"
+            aria-label="Sayur"
+            title="Sayur"
             onClick={() => {
               soundEffects.playClick();
               setActiveTab("veggies");
             }}
-            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "veggies"
-                ? "bg-[#267347] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409]"
-                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 hover:border-[#3B2314]"
+                ? "bg-[#267347] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.4)]"
+                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"
             }`}
           >
-            Sayur
+            <RpgMealBowlIcon size={16} />
           </button>
           <button
             type="button"
+            aria-label="Panen"
+            title="Panen"
             onClick={() => {
               soundEffects.playClick();
               setActiveTab("crops");
             }}
-            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "crops"
-                ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409]"
-                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 hover:border-[#3B2314]"
+                ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.4)]"
+                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"
             }`}
           >
-            Panen
+            <RpgBagIcon size={15} />
           </button>
           <button
             type="button"
+            aria-label="Renovasi"
+            title="Renovasi"
             onClick={() => {
               soundEffects.playClick();
               setActiveTab("upgrade");
             }}
-            className={`rpg-slot py-1.5 rounded-[7px] border-2 font-sans text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "upgrade"
-                ? "bg-[#7E4F2B] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_2px_0_#241409]"
-                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/45 hover:border-[#3B2314]"
+                ? "bg-[#7E4F2B] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1.5px_0_rgba(36,20,9,0.4)]"
+                : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"
             }`}
           >
-            Renovasi
+            <RpgHomeIcon size={16} />
           </button>
         </div>
 
-        <div className="p-3 overflow-y-auto space-y-2 flex-1">
+        <div className="p-3 overflow-y-auto overflow-x-hidden space-y-2.5 flex-1">
           {activeTab === "seeds" ? (
-            SEED_CATALOG.map((seed) => {
-              const avail = stock[seed.id] ?? 0;
-              const owned = seedInventory[seed.id] ?? 0;
-              const isLocked = floraLevel < seed.requiredFloraLevel;
-              const canBuy = !isLocked && avail > 0 && coins >= seed.seedPrice;
-              const shortName = seed.name.replace(/^Benih\s+/i, "");
+            <div className="grid grid-cols-2 gap-2.5">
+              {SEED_CATALOG.map((seed) => {
+                const avail = stock[seed.id] ?? 0;
+                const owned = seedInventory[seed.id] ?? 0;
+                const isLocked = floraLevel < seed.requiredFloraLevel;
+                const canBuy = !isLocked && avail > 0 && coins >= seed.seedPrice;
+                const shortName = seed.name.replace(/^Benih\s+/i, "");
 
-              return (
-                <div
-                  key={seed.id}
-                  className={`ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center justify-between gap-3 group ${
-                    isLocked ? "opacity-75" : ""
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className="w-11 h-11 rounded-[7px] border-2 border-[#3B2314]/80 dark:border-[#4A3628] shrink-0 flex items-center justify-center"
-                      style={{ backgroundColor: `${seed.cropColor}1F` }}
-                    >
-                      <CropIllustration seedId={seed.id} variant="seed" size={32} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-sans text-[13px] font-bold text-[#2D1A0E] dark:text-white truncate leading-tight">
-                          {shortName}
-                        </span>
-                        {owned > 0 && (
-                          <span className="font-mono-hud text-[11px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
-                            ×{owned}
-                          </span>
-                        )}
-                      </div>
-                      <div className="font-mono-hud text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400 flex items-center gap-1.5 mt-0.5 leading-none">
-                        <span>{formatReadableDuration(seed.growDurationMs)}</span>
-                        {!isLocked && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>Stok {avail}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {isLocked ? (
-                    <button
-                      type="button"
-                      onClick={() => {
+                return (
+                  <InteractiveShelfSlot
+                    key={seed.id}
+                    visual={<CropIllustration seedId={seed.id} variant="seed" size={34} />}
+                    label={shortName}
+                    ariaLabel={
+                      isLocked
+                        ? `Benih ${shortName} terkunci Kios Lv.${seed.requiredFloraLevel}`
+                        : `Beli Benih ${shortName} ×1`
+                    }
+                    title={`Benih ${shortName} — Tumbuh ${formatReadableDuration(seed.growDurationMs)}${
+                      isLocked ? "" : ` · Stok kios ${avail}`
+                    }`}
+                    ownedCount={owned}
+                    footer={
+                      isLocked
+                        ? { kind: "locked", text: `Lv.${seed.requiredFloraLevel}` }
+                        : avail > 0
+                        ? { kind: "coin", amount: seed.seedPrice }
+                        : { kind: "empty" }
+                    }
+                    disabled={!isLocked && !canBuy}
+                    enableHoldRepeat={!isLocked && canBuy}
+                    onAction={() => {
+                      if (isLocked) {
                         soundEffects.playClick();
                         setActiveTab("upgrade");
-                      }}
-                      className="ui-plaque-locked rpg-slot shrink-0 min-w-[78px] h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-[7px] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                    >
-                      <RpgLockIcon size={12} />
-                      <span>Lv.{seed.requiredFloraLevel}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!canBuy}
-                      onClick={() => handleBuy(seed.id)}
-                      className={`rpg-slot shrink-0 min-w-[78px] h-[34px] inline-flex items-center justify-center gap-1.5 px-3 rounded-[7px] font-sans text-xs font-bold uppercase leading-none ${
-                        canBuy
-                          ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
-                          : "ui-plaque-muted cursor-not-allowed"
-                      }`}
-                    >
-                      {avail > 0 ? (
-                        <>
-                          <RpgCoinIcon size={13} />
-                          <span className="font-mono-hud">{seed.seedPrice}</span>
-                        </>
-                      ) : (
-                        <span>Habis</span>
-                      )}
-                    </button>
-                  )}
-                </div>
-              );
-            })
+                      } else {
+                        handleBuy(seed.id);
+                      }
+                    }}
+                  />
+                );
+              })}
+            </div>
           ) : activeTab === "veggies" ? (
-            SEED_CATALOG.map((seed) => {
-              const unitPrice = getDirectCropBuyPrice(seed);
-              const owned = countOwnedCropBySeed(seed.id);
-              const isLocked = floraLevel < seed.requiredFloraLevel;
-              const canBuy1 = !isLocked && coins >= unitPrice;
-              const canBuy5 = !isLocked && coins >= unitPrice * 5;
+            <div className="grid grid-cols-2 gap-2">
+              {SEED_CATALOG.map((seed) => {
+                const unitPrice = getDirectCropBuyPrice(seed);
+                const owned = countOwnedCropBySeed(seed.id);
+                const isLocked = floraLevel < seed.requiredFloraLevel;
+                const canBuy = !isLocked && coins >= unitPrice;
 
-              return (
-                <div
-                  key={seed.id}
-                  className={`ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center justify-between gap-2.5 group ${
-                    isLocked ? "opacity-75" : ""
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className="w-11 h-11 rounded-[7px] border-2 border-[#3B2314]/80 dark:border-[#4A3628] shrink-0 flex items-center justify-center"
-                      style={{ backgroundColor: `${seed.cropColor}1F` }}
-                    >
-                      <CropIllustration seedId={seed.id} variant="crop" size={32} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-sans text-[13px] font-bold text-[#2D1A0E] dark:text-white truncate leading-tight">
-                          {seed.cropName}
-                        </span>
-                        {owned > 0 && (
-                          <span className="font-mono-hud text-[11px] font-bold text-[#15803D] dark:text-emerald-400 shrink-0">
-                            ×{owned}
-                          </span>
-                        )}
-                      </div>
-                      <div className="font-mono-hud text-[10px] font-semibold text-[#6B4F37] dark:text-neutral-400 mt-0.5 leading-none">
-                        Siap masak
-                      </div>
-                    </div>
-                  </div>
-
-                  {isLocked ? (
-                    <button
-                      type="button"
-                      onClick={() => {
+                return (
+                  <InteractiveShelfSlot
+                    key={seed.id}
+                    visual={<CropIllustration seedId={seed.id} variant="crop" size={34} />}
+                    label={seed.cropName}
+                    ariaLabel={
+                      isLocked
+                        ? `${seed.cropName} terkunci Kios Lv.${seed.requiredFloraLevel}`
+                        : `Beli ${seed.cropName} ×1`
+                    }
+                    ownedCount={owned}
+                    footer={
+                      isLocked
+                        ? { kind: "locked", text: `Lv.${seed.requiredFloraLevel}` }
+                        : { kind: "coin", amount: unitPrice }
+                    }
+                    disabled={!isLocked && !canBuy}
+                    enableHoldRepeat={!isLocked && canBuy}
+                    onAction={() => {
+                      if (isLocked) {
                         soundEffects.playClick();
                         setActiveTab("upgrade");
-                      }}
-                      className="ui-plaque-locked rpg-slot shrink-0 min-w-[78px] h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-[7px] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                    >
-                      <RpgLockIcon size={12} />
-                      <span>Lv.{seed.requiredFloraLevel}</span>
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={!canBuy1}
-                        aria-label={`Beli ${seed.cropName} ×1`}
-                        onClick={() => handleBuyDirectCrop(seed.id, 1)}
-                        className={`rpg-slot h-[34px] inline-flex items-center justify-center gap-1 px-2.5 rounded-[7px] font-sans text-xs font-bold leading-none ${
-                          canBuy1
-                            ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
-                            : "ui-plaque-muted cursor-not-allowed"
-                        }`}
-                      >
-                        <RpgCoinIcon size={12} />
-                        <span className="font-mono-hud">{unitPrice}</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!canBuy5}
-                        aria-label={`Beli ${seed.cropName} ×5`}
-                        onClick={() => handleBuyDirectCrop(seed.id, 5)}
-                        className={`rpg-slot h-[34px] inline-flex items-center justify-center px-2 rounded-[7px] font-mono-hud text-[11px] font-bold leading-none ${
-                          canBuy5
-                            ? "bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] cursor-pointer"
-                            : "ui-plaque-muted cursor-not-allowed"
-                        }`}
-                      >
-                        ×5
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })
+                      } else {
+                        handleBuyDirectCrop(seed.id, 1);
+                      }
+                    }}
+                  />
+                );
+              })}
+            </div>
           ) : activeTab === "upgrade" ? (
             <div className="space-y-2">
               <div className="px-3 py-2.5 rounded-[8px] border-2 border-[#3B2314] bg-[#EFE4CE] dark:bg-[#141210] shadow-[inset_0_2px_0_rgba(255,255,255,0.55)] space-y-2">
@@ -730,102 +666,73 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               })}
             </div>
           ) : cropEntries.length === 0 ? (
-            <div className="py-10 text-center space-y-2">
+            <div className="py-10 flex justify-center">
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/50 dark:border-[#4A3628]">
                 <CropIllustration seedId="garlic" variant="crop" size={28} className="opacity-50" />
               </div>
-              <p className="text-xs font-semibold text-[#6B4F37] dark:text-neutral-400">
-                Belum ada hasil panen.
-              </p>
             </div>
           ) : (
-            <>
+            <div className="space-y-2">
               {cropEntries.length > 1 && (
                 <div className="flex justify-end">
                   <button
                     type="button"
+                    aria-label="Jual Semua"
+                    title="Jual Semua"
                     onClick={() => {
                       const earned = sellAllCrops();
                       triggerSaleFeedback(earned);
                     }}
-                    className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                    className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_2px_0_#241409] font-mono-hud text-xs font-extrabold cursor-pointer"
                   >
                     <RpgCoinIcon size={13} />
-                    <span>Jual Semua</span>
                   </button>
                 </div>
               )}
 
-              {cropEntries.map((entry) => {
-                const seed = getSeedById(entry.seedId);
-                if (!seed) return null;
-                const mut = MUTATION_CATALOG[entry.mutation];
-                const unitPrice = calculateCropSellPrice(seed, entry.mutation);
+              <div className="grid grid-cols-2 gap-2">
+                {cropEntries.map((entry) => {
+                  const seed = getSeedById(entry.seedId);
+                  if (!seed) return null;
+                  const mut = MUTATION_CATALOG[entry.mutation];
+                  const unitPrice = calculateCropSellPrice(seed, entry.mutation);
+                  const displayName =
+                    entry.mutation !== "normal"
+                      ? `${seed.cropName} ${mut.label}`
+                      : seed.cropName;
 
-                return (
-                  <div
-                    key={entry.key}
-                    className="ui-shelf-card px-2.5 py-2 rounded-[8px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_2px_0_#FFFFFF,0_3px_0_#241409] flex items-center justify-between gap-2.5"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-11 h-11 rounded-[7px] border-2 border-[#3B2314]/80 dark:border-[#4A3628] shrink-0 flex items-center justify-center"
-                        style={{ backgroundColor: `${seed.cropColor}1F` }}
-                      >
+                  return (
+                    <InteractiveShelfSlot
+                      key={entry.key}
+                      visual={
                         <CropIllustration
                           seedId={seed.id}
                           variant="crop"
                           mutation={entry.mutation}
-                          size={30}
+                          size={32}
                         />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-sans text-[13px] font-bold text-[#2D1A0E] dark:text-white truncate leading-tight">
-                            {seed.cropName}
-                          </span>
-                          <span className="font-mono-hud text-[10px] font-bold text-[#6B4F37] dark:text-neutral-400 shrink-0">
-                            ×{entry.count}
-                          </span>
-                        </div>
-                        <div className="font-mono-hud text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400 flex items-center gap-1.5 mt-0.5 leading-none">
-                          {entry.mutation !== "normal" && (
-                            <>
-                              <span className="text-[#A6651A] dark:text-amber-400 font-bold">
-                                {mut.label}
-                              </span>
-                              <span aria-hidden="true">·</span>
-                            </>
-                          )}
-                          <span>{unitPrice} koin</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => feedCropToJuro(entry.key)}
-                        className="rpg-slot h-[34px] px-2.5 rounded-[7px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                      >
-                        Makan
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const earned = sellCrop(entry.key, 1);
-                          triggerSaleFeedback(earned);
-                        }}
-                        className="rpg-slot h-[34px] inline-flex items-center gap-1 px-2.5 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-                      >
-                        <RpgCoinIcon size={12} />
-                        <span>Jual</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </>
+                      }
+                      label={displayName}
+                      ariaLabel={`Jual ${displayName} ×1`}
+                      ownedCount={entry.count}
+                      footer={{ kind: "coin", amount: unitPrice }}
+                      enableHoldRepeat
+                      onAction={() => {
+                        const earned = sellCrop(entry.key, 1);
+                        triggerSaleFeedback(earned);
+                      }}
+                      secondaryAction={{
+                        ariaLabel: `Berikan ${displayName} ke Juro`,
+                        title: "Suapi Juro",
+                        icon: <RpgFoodIcon size={12} />,
+                        tone: "orange",
+                        onClick: () => feedCropToJuro(entry.key),
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
         </div>

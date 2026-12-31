@@ -65,7 +65,7 @@ export function triggerJuroDailyRitual(
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",
-      description: `Keinginan harian Juro terpenuhi: ${wish.title} (+${wish.rewardCoins} koin).`,
+      description: `Keinginan harian Juro terpenuhi: ${wish.title}, hadiah ${wish.rewardCoins} koin.`,
       statChanges: {
         coins: wish.rewardCoins,
         affection: wish.rewardAffection,
@@ -84,7 +84,7 @@ export function triggerJuroDailyRitual(
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",
-      description: `Seluruh ritme harian Juro terpenuhi (Hari ke-${outcome.newStreak}).`,
+      description: `Seluruh ritme harian Juro terpenuhi, hari ke-${outcome.newStreak}.`,
       statChanges: {
         coins: outcome.coinsEarned,
         affection: outcome.affectionEarned,

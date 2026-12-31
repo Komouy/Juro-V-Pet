@@ -480,24 +480,6 @@ export function useLandmarkInteractions({
     closeJuroMenu,
   ]);
 
-  const handleFishingPierClick = useCallback(() => {
-    setShowStatDetails(false);
-    setActiveTray("none");
-    setIsChatOpen(false);
-    closeJuroMenu();
-    setIsBenchMenuOpen(false);
-    setIsTrampolineMenuOpen(false);
-
-    if (isPierMenuOpen) {
-      soundEffects.playDismiss();
-      setIsPierMenuOpen(false);
-      return;
-    }
-
-    soundEffects.playPop();
-    setIsPierMenuOpen(true);
-  }, [isPierMenuOpen, setShowStatDetails, setActiveTray, setIsChatOpen, closeJuroMenu]);
-
   const handleFishingPierArrival = useCallback(() => {
     isHeadingToPierRef.current = false;
     closeJuroMenu();
@@ -572,6 +554,14 @@ export function useLandmarkInteractions({
     juroWorldPosRef,
     setWalkCommand,
   ]);
+
+  const handleFishingPierClick = useCallback(() => {
+    setShowStatDetails(false);
+    setActiveTray("none");
+    setIsChatOpen(false);
+    closeJuroMenu();
+    handleStartFishing();
+  }, [setShowStatDetails, setActiveTray, setIsChatOpen, closeJuroMenu, handleStartFishing]);
 
   const handleCloseFishing = useCallback(() => {
     setIsFishingOpen(false);

@@ -2,67 +2,82 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GraphicsTier } from "../../engine/world/graphicsProfile";
+import {
+  createLatheVesselGeometry,
+  createSoftBoxGeometry,
+  createTaperedLimbGeometry,
+  getSharedContactShadowAssets,
+  getSharedSoftClayMaterial,
+  mergeDioramaParts,
+  type DioramaPartSpec,
+} from "../../engine/world/softDioramaKit";
+import { NOOP_RAYCAST } from "../pet/environment/worldBuilderTypes";
 
 const PEDESTRIAN_OUTFITS = [
-  "#2563EB",
-  "#D97706",
-  "#059669",
-  "#7C3AED",
-  "#DC2626",
-  "#0F766E",
-  "#EA580C",
-  "#4F46E5",
+  "#3B82F6",
+  "#E0822B",
+  "#10B981",
+  "#8B5CF6",
+  "#E14D43",
+  "#14B8A6",
+  "#EA6C20",
+  "#6366F1",
 ];
 
 const PEDESTRIAN_HAIR = ["#2B211A", "#4A2C1D", "#1E1B18", "#5C2D16", "#3F3F46"];
-const PEDESTRIAN_SKIN = ["#F0C7AC", "#E6B89C", "#D9A482", "#EFC6A8"];
+const PEDESTRIAN_SKIN = ["#F2C9AE", "#E8BA9E", "#DBA785", "#F0C8AA"];
 
 interface PedestrianSharedGeo {
   headGeo: THREE.SphereGeometry;
   hairGeo: THREE.SphereGeometry;
-  torsoGeo: THREE.CylinderGeometry;
-  legGeo: THREE.CylinderGeometry;
+  torsoGeo: THREE.BufferGeometry;
+  legGeo: THREE.BufferGeometry;
+  armGeo: THREE.BufferGeometry;
+  handGeo: THREE.SphereGeometry;
 }
 
 /**
- * Fase 4b: InstancedMesh human crowd strolling along the roadside & plaza.
- * Uses 5 instanced meshes (5 draw calls total) for left/right animated legs,
- * colored torsos, heads, and hair caps — scaled by GraphicsTier.
+ * Instanced soft-capsule human crowd strolling along the roadside & plaza,
+ * complete with naturally swinging arms and hands + soft contact-AO shadow disc.
  */
-const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier }) => {
-  const count = tier === "low" ? 4 : tier === "balanced" ? 8 : 12;
+let _sharedPedestrianGeos: PedestrianSharedGeo | null = null;
+function getSharedPedestrianGeos(): PedestrianSharedGeo {
+  if (!_sharedPedestrianGeos) {
+    _sharedPedestrianGeos = {
+      headGeo: new THREE.SphereGeometry(0.225, 12, 10),
+      hairGeo: new THREE.SphereGeometry(0.24, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      torsoGeo: createTaperedLimbGeometry(0.185, 0.245, 0.56, 12),
+      legGeo: createTaperedLimbGeometry(0.068, 0.058, 0.44, 8),
+      armGeo: createTaperedLimbGeometry(0.048, 0.042, 0.34, 8),
+      handGeo: new THREE.SphereGeometry(0.048, 8, 6),
+    };
+  }
+  return _sharedPedestrianGeos;
+}
 
+const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier }) => {
+  const count = tier === "low" ? 4 : tier === "balanced" ? 7 : 10;
+
+  const shadowRef = useRef<THREE.InstancedMesh>(null);
   const leftLegRef = useRef<THREE.InstancedMesh>(null);
   const rightLegRef = useRef<THREE.InstancedMesh>(null);
+  const leftArmRef = useRef<THREE.InstancedMesh>(null);
+  const rightArmRef = useRef<THREE.InstancedMesh>(null);
+  const leftHandRef = useRef<THREE.InstancedMesh>(null);
+  const rightHandRef = useRef<THREE.InstancedMesh>(null);
   const torsoRef = useRef<THREE.InstancedMesh>(null);
   const headRef = useRef<THREE.InstancedMesh>(null);
   const hairRef = useRef<THREE.InstancedMesh>(null);
 
-  const geos = useMemo<PedestrianSharedGeo>(
-    () => ({
-      headGeo: new THREE.SphereGeometry(0.22, 10, 8),
-      hairGeo: new THREE.SphereGeometry(0.235, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.56),
-      torsoGeo: new THREE.CylinderGeometry(0.22, 0.26, 0.64, 9),
-      legGeo: new THREE.CylinderGeometry(0.068, 0.062, 0.54, 6),
-    }),
-    []
-  );
-
-  useEffect(() => {
-    return () => {
-      geos.headGeo.dispose();
-      geos.hairGeo.dispose();
-      geos.torsoGeo.dispose();
-      geos.legGeo.dispose();
-    };
-  }, [geos]);
+  const shadowAssets = useMemo(() => getSharedContactShadowAssets(), []);
+  const geos = getSharedPedestrianGeos();
 
   const agents = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({
         laneZ: -3.3 - (i % 3) * 2.25,
         dir: i % 2 === 0 ? 1 : -1,
-        speed: 0.95 + (i % 4) * 0.26,
+        speed: 0.9 + (i % 4) * 0.24,
         phase: (i / count) * 28 - 14,
         outfitColor: new THREE.Color(PEDESTRIAN_OUTFITS[i % PEDESTRIAN_OUTFITS.length]),
         hairColor: new THREE.Color(PEDESTRIAN_HAIR[i % PEDESTRIAN_HAIR.length]),
@@ -78,9 +93,25 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
       agents.forEach((a, i) => torsoRef.current!.setColorAt(i, a.outfitColor));
       if (torsoRef.current.instanceColor) torsoRef.current.instanceColor.needsUpdate = true;
     }
+    if (leftArmRef.current) {
+      agents.forEach((a, i) => leftArmRef.current!.setColorAt(i, a.outfitColor));
+      if (leftArmRef.current.instanceColor) leftArmRef.current.instanceColor.needsUpdate = true;
+    }
+    if (rightArmRef.current) {
+      agents.forEach((a, i) => rightArmRef.current!.setColorAt(i, a.outfitColor));
+      if (rightArmRef.current.instanceColor) rightArmRef.current.instanceColor.needsUpdate = true;
+    }
     if (headRef.current) {
       agents.forEach((a, i) => headRef.current!.setColorAt(i, a.skinColor));
       if (headRef.current.instanceColor) headRef.current.instanceColor.needsUpdate = true;
+    }
+    if (leftHandRef.current) {
+      agents.forEach((a, i) => leftHandRef.current!.setColorAt(i, a.skinColor));
+      if (leftHandRef.current.instanceColor) leftHandRef.current.instanceColor.needsUpdate = true;
+    }
+    if (rightHandRef.current) {
+      agents.forEach((a, i) => rightHandRef.current!.setColorAt(i, a.skinColor));
+      if (rightHandRef.current.instanceColor) rightHandRef.current.instanceColor.needsUpdate = true;
     }
     if (hairRef.current) {
       agents.forEach((a, i) => hairRef.current!.setColorAt(i, a.hairColor));
@@ -90,53 +121,101 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    const sh = shadowRef.current;
     const ll = leftLegRef.current;
     const rl = rightLegRef.current;
+    const la = leftArmRef.current;
+    const ra = rightArmRef.current;
+    const lh = leftHandRef.current;
+    const rh = rightHandRef.current;
     const tr = torsoRef.current;
     const hd = headRef.current;
     const hr = hairRef.current;
-    if (!ll || !rl || !tr || !hd || !hr) return;
+    if (!sh || !ll || !rl || !la || !ra || !lh || !rh || !tr || !hd || !hr) return;
 
     for (let i = 0; i < agents.length; i += 1) {
       const a = agents[i];
-      const rawX = ((a.phase + t * a.speed * a.dir + 15) % 30 + 30) % 30 - 15;
-      const stride = Math.sin(t * 6.2 + i * 1.4);
-      const bob = Math.abs(stride) * 0.05;
+      const rawX = (((a.phase + t * a.speed * a.dir + 15) % 30) + 30) % 30 - 15;
+      const stride = Math.sin(t * 6.0 + i * 1.4);
+      const bob = Math.abs(stride) * 0.036;
       const yaw = a.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      const armSwing = stride * 0.36;
+
+      // Ground contact shadow
+      dummy.position.set(rawX, 0.025, a.laneZ);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(0.34, 1, 0.28);
+      dummy.updateMatrix();
+      sh.setMatrixAt(i, dummy.matrix);
 
       // Left leg
-      dummy.position.set(rawX + stride * 0.08 * a.dir, 0.27, a.laneZ - 0.09);
-      dummy.rotation.set(0, yaw, stride * 0.26);
+      dummy.position.set(rawX + stride * 0.07 * a.dir, 0.27, a.laneZ - 0.085);
+      dummy.rotation.set(0, yaw, stride * 0.22);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       ll.setMatrixAt(i, dummy.matrix);
 
       // Right leg
-      dummy.position.set(rawX - stride * 0.08 * a.dir, 0.27, a.laneZ + 0.09);
-      dummy.rotation.set(0, yaw, -stride * 0.26);
+      dummy.position.set(rawX - stride * 0.07 * a.dir, 0.27, a.laneZ + 0.085);
+      dummy.rotation.set(0, yaw, -stride * 0.22);
       dummy.updateMatrix();
       rl.setMatrixAt(i, dummy.matrix);
 
-      // Torso
+      // Soft capsule torso
       dummy.position.set(rawX, 0.88 + bob, a.laneZ);
       dummy.rotation.set(0, yaw, 0);
       dummy.updateMatrix();
       tr.setMatrixAt(i, dummy.matrix);
 
+      // Swinging Left & Right Arms + Hands (opposite to leg stride, tucked neatly at shoulders)
+      const shoulderY = 1.07 + bob;
+      const armMidLen = 0.16;
+      const handLen = 0.33;
+
+      const leftSwingX = -Math.sin(armSwing) * a.dir;
+      const leftSwingY = -Math.cos(armSwing);
+      dummy.position.set(rawX + leftSwingX * armMidLen, shoulderY + leftSwingY * armMidLen, a.laneZ - 0.215);
+      dummy.rotation.set(0, 0, armSwing * a.dir);
+      dummy.updateMatrix();
+      la.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(rawX + leftSwingX * handLen, shoulderY + leftSwingY * handLen, a.laneZ - 0.215);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      lh.setMatrixAt(i, dummy.matrix);
+
+      const rightSwingX = Math.sin(armSwing) * a.dir;
+      const rightSwingY = -Math.cos(armSwing);
+      dummy.position.set(rawX + rightSwingX * armMidLen, shoulderY + rightSwingY * armMidLen, a.laneZ + 0.215);
+      dummy.rotation.set(0, 0, -armSwing * a.dir);
+      dummy.updateMatrix();
+      ra.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(rawX + rightSwingX * handLen, shoulderY + rightSwingY * handLen, a.laneZ + 0.215);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      rh.setMatrixAt(i, dummy.matrix);
+
       // Head
-      dummy.position.set(rawX, 1.42 + bob, a.laneZ);
+      dummy.position.set(rawX, 1.41 + bob, a.laneZ);
+      dummy.rotation.set(0, yaw, 0);
       dummy.updateMatrix();
       hd.setMatrixAt(i, dummy.matrix);
 
-      // Hair cap tilted slightly back so face stays visible
-      dummy.position.set(rawX - 0.02 * a.dir, 1.47 + bob, a.laneZ);
-      dummy.rotation.set(0, yaw, 0.14);
+      // Soft rounded hair cap
+      dummy.position.set(rawX - 0.02 * a.dir, 1.46 + bob, a.laneZ);
+      dummy.rotation.set(0, yaw, 0.15);
       dummy.updateMatrix();
       hr.setMatrixAt(i, dummy.matrix);
     }
 
+    sh.instanceMatrix.needsUpdate = true;
     ll.instanceMatrix.needsUpdate = true;
     rl.instanceMatrix.needsUpdate = true;
+    la.instanceMatrix.needsUpdate = true;
+    ra.instanceMatrix.needsUpdate = true;
+    lh.instanceMatrix.needsUpdate = true;
+    rh.instanceMatrix.needsUpdate = true;
     tr.instanceMatrix.needsUpdate = true;
     hd.instanceMatrix.needsUpdate = true;
     hr.instanceMatrix.needsUpdate = true;
@@ -144,99 +223,98 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
 
   return (
     <group>
-      <instancedMesh ref={leftLegRef} args={[geos.legGeo, undefined, count]} frustumCulled={false}>
-        <meshStandardMaterial color="#334155" roughness={0.86} />
+      <instancedMesh
+        ref={shadowRef}
+        args={[shadowAssets.geometry, shadowAssets.material, count]}
+        dispose={null}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      />
+      <instancedMesh
+        ref={leftLegRef}
+        dispose={null}
+        args={[geos.legGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#334155" roughness={0.84} />
       </instancedMesh>
-      <instancedMesh ref={rightLegRef} args={[geos.legGeo, undefined, count]} frustumCulled={false}>
-        <meshStandardMaterial color="#1E293B" roughness={0.86} />
+      <instancedMesh
+        ref={rightLegRef}
+        dispose={null}
+        args={[geos.legGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#1E293B" roughness={0.84} />
       </instancedMesh>
-      <instancedMesh ref={torsoRef} args={[geos.torsoGeo, undefined, count]} frustumCulled={false}>
+      <instancedMesh
+        ref={leftArmRef}
+        dispose={null}
+        args={[geos.armGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
         <meshStandardMaterial color="#FFFFFF" roughness={0.78} />
       </instancedMesh>
-      <instancedMesh ref={headRef} args={[geos.headGeo, undefined, count]} frustumCulled={false}>
-        <meshStandardMaterial color="#FFFFFF" roughness={0.72} />
+      <instancedMesh
+        ref={rightArmRef}
+        dispose={null}
+        args={[geos.armGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#FFFFFF" roughness={0.78} />
       </instancedMesh>
-      <instancedMesh ref={hairRef} args={[geos.hairGeo, undefined, count]} frustumCulled={false}>
-        <meshStandardMaterial color="#FFFFFF" roughness={0.82} />
+      <instancedMesh
+        ref={leftHandRef}
+        dispose={null}
+        args={[geos.handGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#FFFFFF" roughness={0.7} />
+      </instancedMesh>
+      <instancedMesh
+        ref={rightHandRef}
+        dispose={null}
+        args={[geos.handGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#FFFFFF" roughness={0.7} />
+      </instancedMesh>
+      <instancedMesh
+        ref={torsoRef}
+        dispose={null}
+        args={[geos.torsoGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#FFFFFF" roughness={0.76} />
+      </instancedMesh>
+      <instancedMesh
+        ref={headRef}
+        dispose={null}
+        args={[geos.headGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#FFFFFF" roughness={0.68} />
+      </instancedMesh>
+      <instancedMesh
+        ref={hairRef}
+        dispose={null}
+        args={[geos.hairGeo, undefined, count]}
+        frustumCulled={false}
+        raycast={NOOP_RAYCAST}
+      >
+        <meshStandardMaterial color="#FFFFFF" roughness={0.8} />
       </instancedMesh>
     </group>
   );
 });
 PlazaPedestrianPool.displayName = "PlazaPedestrianPool";
-
-const AnimatedPlazaFountain: React.FC = React.memo(() => {
-  const dropletsRef = useRef<THREE.Group>(null);
-
-  useFrame((state) => {
-    if (!dropletsRef.current) return;
-    const t = state.clock.elapsedTime;
-    dropletsRef.current.children.forEach((child, idx) => {
-      const cycle = (t * 1.45 + idx * 0.16) % 1;
-      const angle = (idx / 6) * Math.PI * 2;
-      const r = 0.14 + cycle * 0.95;
-      const y = 2.05 + Math.sin(cycle * Math.PI) * 0.65 - cycle * 1.32;
-      child.position.set(Math.cos(angle) * r, Math.max(0.68, y), Math.sin(angle) * r);
-      child.scale.setScalar(0.85 - cycle * 0.35);
-    });
-  });
-
-  return (
-    <group position={[0, 0, -13.6]}>
-      {/* Raised cobblestone circular plaza terrace (radius 3.4 -> z in [-17.0, -10.2], cleanly behind curb at -9.54) */}
-      <mesh position={[0, 0.065, 0]}>
-        <cylinderGeometry args={[3.3, 3.42, 0.06, 24]} />
-        <meshStandardMaterial color="#D6C7B2" roughness={0.92} />
-      </mesh>
-      {/* Outer sculpted basin */}
-      <mesh position={[0, 0.36, 0]}>
-        <cylinderGeometry args={[2.35, 2.55, 0.68, 16]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.82} />
-      </mesh>
-      {/* Basin lip rim */}
-      <mesh position={[0, 0.68, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.32, 0.12, 8, 20]} />
-        <meshStandardMaterial color="#F1F5F9" roughness={0.76} />
-      </mesh>
-      {/* Water surface */}
-      <mesh position={[0, 0.62, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[2.18, 16]} />
-        <meshStandardMaterial
-          color="#38BDF8"
-          emissive="#0284C7"
-          emissiveIntensity={0.18}
-          roughness={0.18}
-        />
-      </mesh>
-      {/* Central pedestal + upper bowl */}
-      <mesh position={[0, 1.12, 0]}>
-        <cylinderGeometry args={[0.38, 0.56, 1.2, 12]} />
-        <meshStandardMaterial color="#CBD5E1" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 1.72, 0]}>
-        <cylinderGeometry args={[0.92, 0.45, 0.28, 14]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.78} />
-      </mesh>
-      <mesh position={[0, 1.86, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.78, 12]} />
-        <meshStandardMaterial color="#7DD3FC" roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 2.02, 0]}>
-        <cylinderGeometry args={[0.14, 0.22, 0.36, 10]} />
-        <meshStandardMaterial color="#F1F5F9" roughness={0.75} />
-      </mesh>
-      {/* Animated arching water droplets */}
-      <group ref={dropletsRef}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <mesh key={i}>
-            <sphereGeometry args={[0.11, 7, 6]} />
-            <meshBasicMaterial color="#E0F2FE" transparent opacity={0.82} />
-          </mesh>
-        ))}
-      </group>
-    </group>
-  );
-});
-AnimatedPlazaFountain.displayName = "AnimatedPlazaFountain";
 
 interface BuildingSpec {
   x: number;
@@ -249,238 +327,394 @@ interface BuildingSpec {
 }
 
 const TOWN_BUILDINGS: readonly BuildingSpec[] = [
-  { x: -11.4, z: -19.2, w: 5.4, h: 4.8, wallColor: "#F5E6D3", roofColor: "#B94A34", awningColor: "#15803D" },
-  { x: -4.2, z: -19.8, w: 5.0, h: 5.4, wallColor: "#EFE0C9", roofColor: "#9A4721", awningColor: "#D97706" },
-  { x: 4.2, z: -19.8, w: 5.2, h: 5.0, wallColor: "#F7EBDA", roofColor: "#B45309", awningColor: "#2563EB" },
-  { x: 11.4, z: -19.2, w: 5.4, h: 4.6, wallColor: "#EAD6BE", roofColor: "#A63D2F", awningColor: "#C2410C" },
+  { x: -11.4, z: -19.2, w: 5.4, h: 4.8, wallColor: "#F5E7D4", roofColor: "#BD533C", awningColor: "#15803D" },
+  { x: -4.2, z: -19.8, w: 5.0, h: 5.4, wallColor: "#EFE1CB", roofColor: "#A44E26", awningColor: "#D97706" },
+  { x: 4.2, z: -19.8, w: 5.2, h: 5.0, wallColor: "#F8ECDB", roofColor: "#BA5A12", awningColor: "#2563EB" },
+  { x: 11.4, z: -19.2, w: 5.4, h: 4.6, wallColor: "#ECD8C1", roofColor: "#AE4536", awningColor: "#C2410C" },
 ];
 
+interface CachedAlunAlunMeshes {
+  opaqueGeo: THREE.BufferGeometry;
+  glowGeo: THREE.BufferGeometry;
+  waterGeo: THREE.BufferGeometry;
+  cloudGeo: THREE.BufferGeometry;
+}
+
+let _cachedAlunAlun: CachedAlunAlunMeshes | null = null;
+
 /**
- * Detailed cozy town square & roadside scenery viewed from Juro's Pangsit Shop window.
+ * Builds and caches the entire static Alun-Alun town square, beveled curbs, rounded park benches,
+ * sculpted lathe fountain, multi-puff trees, and 4 storybook buildings into just 4 merged geometries!
+ * Reduces ~95 separate React <mesh> draw calls down to 4 draw calls!
+ */
+function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
+  if (_cachedAlunAlun) return _cachedAlunAlun;
+
+  const opaqueParts: DioramaPartSpec[] = [];
+  const glowParts: DioramaPartSpec[] = [];
+  const waterParts: DioramaPartSpec[] = [];
+  const cloudParts: DioramaPartSpec[] = [];
+  const temps: THREE.BufferGeometry[] = [];
+  const track = <T extends THREE.BufferGeometry>(g: T): T => {
+    temps.push(g);
+    return g;
+  };
+
+  // 1. Puffy rounded clouds
+  const cloudPuff = track(new THREE.SphereGeometry(1.0, 10, 8));
+  [
+    [-9, 8.8, -24, 1.3],
+    [-1.5, 9.5, -26, 1.55],
+    [8.5, 8.6, -24, 1.35],
+  ].forEach(([cx, cy, cz, sc]) => {
+    cloudParts.push(
+      { geometry: cloudPuff, color: "#FFFFFF", position: [cx, cy, cz], scale: [1.15 * sc, 0.9 * sc, 0.9 * sc], aoStrength: 0.06 },
+      { geometry: cloudPuff, color: "#F8FAFC", position: [cx - 0.95 * sc, cy - 0.18 * sc, cz + 0.08], scale: [0.85 * sc, 0.72 * sc, 0.75 * sc], aoStrength: 0.06 },
+      { geometry: cloudPuff, color: "#F8FAFC", position: [cx + 0.98 * sc, cy - 0.16 * sc, cz - 0.05], scale: [0.88 * sc, 0.74 * sc, 0.75 * sc], aoStrength: 0.06 }
+    );
+  });
+
+  // 2. Sidewalk, beveled stone curbs, warm cobblestone avenue, rounded crosswalk stones, & park lawn
+  opaqueParts.push(
+    {
+      geometry: track(new THREE.BoxGeometry(68, 0.12, 3.8)),
+      color: "#E2CEB4",
+      position: [0, -0.04, -2.5],
+      aoStrength: 0.06,
+    },
+    {
+      geometry: track(createSoftBoxGeometry(68, 0.15, 0.22, 0.055, 2)),
+      color: "#BEB09C",
+      position: [0, 0.015, -4.46],
+      aoStrength: 0.14,
+    },
+    {
+      geometry: track(new THREE.BoxGeometry(68, 0.1, 4.8)),
+      color: "#8D949E",
+      position: [0, -0.08, -6.95],
+      aoStrength: 0.06,
+    },
+    {
+      geometry: track(createSoftBoxGeometry(68, 0.15, 0.22, 0.055, 2)),
+      color: "#BEB09C",
+      position: [0, 0.015, -9.44],
+      aoStrength: 0.14,
+    },
+    {
+      geometry: track(new THREE.BoxGeometry(74, 0.14, 14.0)),
+      color: "#77BA5F",
+      position: [0, -0.03, -16.54],
+      aoStrength: 0.05,
+    },
+    {
+      geometry: track(createSoftBoxGeometry(3.3, 0.05, 2.25, 0.02, 2)),
+      color: "#D9CBB6",
+      position: [0, 0.05, -10.7],
+      aoStrength: 0.1,
+    }
+  );
+
+  const crosswalkStone = track(createSoftBoxGeometry(0.48, 0.026, 3.35, 0.012, 2));
+  [-1.5, -0.5, 0.5, 1.5].forEach((cx) => {
+    opaqueParts.push({
+      geometry: crosswalkStone,
+      color: "#EBE4D8",
+      position: [cx, -0.012, -6.95],
+      aoStrength: 0.08,
+    });
+  });
+
+  // 3. Sculpted Lathe Fountain at (0, 0, -13.6)
+  const fz = -13.6;
+  const fountainTerrace = track(new THREE.CylinderGeometry(3.32, 3.45, 0.07, 24));
+  const fountainBasin = track(
+    createLatheVesselGeometry(
+      [
+        [0.01, 0.05],
+        [2.52, 0.05],
+        [2.44, 0.35],
+        [2.34, 0.64],
+        [2.48, 0.72],
+        [2.46, 0.79],
+        [2.26, 0.78],
+        [2.16, 0.54],
+        [0.01, 0.54],
+      ],
+      22
+    )
+  );
+  const fountainPedestal = track(
+    createLatheVesselGeometry(
+      [
+        [0.01, 0.54],
+        [0.58, 0.54],
+        [0.44, 0.92],
+        [0.36, 1.48],
+        [0.92, 1.72],
+        [0.96, 1.84],
+        [0.82, 1.86],
+        [0.24, 1.84],
+        [0.16, 2.16],
+        [0.01, 2.22],
+      ],
+      16
+    )
+  );
+  opaqueParts.push(
+    { geometry: fountainTerrace, color: "#D9CBB6", position: [0, 0.06, fz], aoStrength: 0.14 },
+    { geometry: fountainBasin, color: "#E6ECF2", position: [0, 0, fz], aoStrength: 0.2 },
+    { geometry: fountainPedestal, color: "#DCE4EC", position: [0, 0, fz], aoStrength: 0.2 }
+  );
+  waterParts.push(
+    {
+      geometry: track(new THREE.CylinderGeometry(2.2, 2.16, 0.04, 20)),
+      color: "#4CC3FA",
+      position: [0, 0.63, fz],
+      aoStrength: 0.05,
+      topHighlight: 0.14,
+    },
+    {
+      geometry: track(new THREE.CylinderGeometry(0.8, 0.76, 0.03, 14)),
+      color: "#7DD3FC",
+      position: [0, 1.84, fz],
+      aoStrength: 0.05,
+      topHighlight: 0.14,
+    }
+  );
+
+  // 4. Sculpted Wrought-Iron Streetlamps
+  const lampPost = track(
+    createLatheVesselGeometry(
+      [
+        [0.16, 0],
+        [0.14, 0.28],
+        [0.09, 0.55],
+        [0.065, 3.15],
+        [0.12, 3.22],
+      ],
+      10
+    )
+  );
+  const lampCap = track(
+    createLatheVesselGeometry(
+      [
+        [0.28, 0],
+        [0.14, 0.14],
+        [0.03, 0.24],
+        [0.001, 0.27],
+      ],
+      10
+    )
+  );
+  const lampBulb = track(new THREE.SphereGeometry(0.23, 12, 10));
+  [-6.2, 6.2].forEach((lx) => {
+    opaqueParts.push(
+      { geometry: lampPost, color: "#2D3036", position: [lx, 0.04, -9.6], aoStrength: 0.18 },
+      { geometry: lampCap, color: "#1E2024", position: [lx, 3.55, -9.6], aoStrength: 0.15 }
+    );
+    glowParts.push({
+      geometry: lampBulb,
+      color: "#FEF3C7",
+      position: [lx, 3.36, -9.6],
+      aoStrength: 0.04,
+      topHighlight: 0.16,
+    });
+  });
+
+  // 5. Soft Bevelled Oak Park Benches
+  const benchSeat = track(createSoftBoxGeometry(1.68, 0.1, 0.5, 0.04, 2));
+  const benchBack = track(createSoftBoxGeometry(1.68, 0.3, 0.09, 0.04, 2));
+  const benchLeg = track(createSoftBoxGeometry(0.11, 0.42, 0.44, 0.035, 2));
+  [-4.2, 4.2].forEach((bx) => {
+    opaqueParts.push(
+      { geometry: benchSeat, color: "#A36235", position: [bx, 0.42, -10.5], aoStrength: 0.2 },
+      { geometry: benchBack, color: "#915329", position: [bx, 0.72, -10.71], rotation: [-0.1, 0, 0], aoStrength: 0.18 },
+      { geometry: benchLeg, color: "#3A3D45", position: [bx - 0.65, 0.21, -10.5], aoStrength: 0.22 },
+      { geometry: benchLeg, color: "#3A3D45", position: [bx + 0.65, 0.21, -10.5], aoStrength: 0.22 }
+    );
+  });
+
+  // 6. Organic Multi-Puff Soft Trees
+  const treeTrunk = track(
+    createLatheVesselGeometry(
+      [
+        [0.36, 0],
+        [0.27, 0.45],
+        [0.21, 1.45],
+        [0.18, 2.25],
+      ],
+      10
+    )
+  );
+  const foliagePuff = track(new THREE.SphereGeometry(1.0, 12, 10));
+  [
+    [-8.8, -11.4, 1.05],
+    [-5.2, -13.4, 0.92],
+    [5.2, -13.4, 0.96],
+    [8.8, -11.4, 1.08],
+  ].forEach(([tx, tz, sc], idx) => {
+    opaqueParts.push(
+      { geometry: treeTrunk, color: "#734121", position: [tx, 0, tz], scale: [sc, sc, sc], aoStrength: 0.26 },
+      {
+        geometry: foliagePuff,
+        color: idx % 2 === 0 ? "#52A44C" : "#5EB053",
+        position: [tx, 2.58 * sc, tz],
+        scale: [1.22 * sc, 1.12 * sc, 1.18 * sc],
+        aoStrength: 0.24,
+        topHighlight: 0.12,
+      },
+      {
+        geometry: foliagePuff,
+        color: "#69BD5A",
+        position: [tx - 0.72 * sc, 2.24 * sc, tz + 0.34 * sc],
+        scale: [0.82 * sc, 0.78 * sc, 0.82 * sc],
+        aoStrength: 0.24,
+        topHighlight: 0.1,
+      },
+      {
+        geometry: foliagePuff,
+        color: "#438E3F",
+        position: [tx + 0.74 * sc, 2.28 * sc, tz - 0.22 * sc],
+        scale: [0.85 * sc, 0.8 * sc, 0.85 * sc],
+        aoStrength: 0.26,
+        topHighlight: 0.08,
+      }
+    );
+  });
+
+  // 7. Soft-Bevelled Storybook Town Facades
+  for (const b of TOWN_BUILDINGS) {
+    const basePlinth = track(createSoftBoxGeometry(b.w + 0.2, 0.72, 3.84, 0.08, 2));
+    const wall = track(createSoftBoxGeometry(b.w, b.h, 3.62, 0.14, 2));
+    const pillar = track(createSoftBoxGeometry(0.28, b.h - 0.1, 0.24, 0.06, 2));
+    const roofSlope = track(createSoftBoxGeometry(b.w + 0.76, 0.26, 2.65, 0.08, 2));
+    const roofRidge = track(createSoftBoxGeometry(b.w + 0.86, 0.22, 0.34, 0.09, 2));
+    const chimney = track(createSoftBoxGeometry(0.64, 1.12, 0.64, 0.08, 2));
+    const door = track(createSoftBoxGeometry(1.16, 1.78, 0.14, 0.06, 2));
+    const awning = track(createSoftBoxGeometry(b.w - 0.55, 0.15, 0.96, 0.06, 2));
+    const winFrame = track(createSoftBoxGeometry(1.14, 1.14, 0.12, 0.05, 2));
+    const winGlass = track(createSoftBoxGeometry(0.88, 0.88, 0.06, 0.03, 1));
+    const mullionH = track(createSoftBoxGeometry(0.9, 0.08, 0.05, 0.02, 1));
+    const mullionV = track(createSoftBoxGeometry(0.08, 0.9, 0.05, 0.02, 1));
+
+    opaqueParts.push(
+      { geometry: basePlinth, color: "#BEB3A6", position: [b.x, 0.35, b.z], aoStrength: 0.22 },
+      { geometry: wall, color: b.wallColor, position: [b.x, b.h / 2 + 0.2, b.z], aoStrength: 0.18 },
+      { geometry: pillar, color: "#6F4021", position: [b.x - b.w / 2, b.h / 2 + 0.2, b.z + 1.88], aoStrength: 0.22 },
+      { geometry: pillar, color: "#6F4021", position: [b.x + b.w / 2, b.h / 2 + 0.2, b.z + 1.88], aoStrength: 0.22 },
+      { geometry: roofSlope, color: b.roofColor, position: [b.x, b.h + 0.65, b.z + 0.75], rotation: [0.45, 0, 0], aoStrength: 0.16, topHighlight: 0.1 },
+      { geometry: roofSlope, color: b.roofColor, position: [b.x, b.h + 0.65, b.z - 0.75], rotation: [-0.45, 0, 0], aoStrength: 0.16, topHighlight: 0.1 },
+      { geometry: roofRidge, color: "#5C2D14", position: [b.x, b.h + 1.18, b.z], aoStrength: 0.14 },
+      { geometry: chimney, color: "#9E4B25", position: [b.x + b.w * 0.28, b.h + 1.35, b.z - 0.4], aoStrength: 0.2 },
+      { geometry: door, color: "#5F3017", position: [b.x, 1.12, b.z + 1.94], aoStrength: 0.2 },
+      { geometry: awning, color: b.awningColor, position: [b.x, 2.2, b.z + 2.24], rotation: [0.32, 0, 0], aoStrength: 0.16 }
+    );
+
+    [-1.35, 1.35].forEach((wx) => {
+      const wy = b.h - 1.15;
+      const wz = b.z + 1.88;
+      opaqueParts.push(
+        { geometry: winFrame, color: "#5F3017", position: [b.x + wx, wy, wz], aoStrength: 0.18 },
+        { geometry: mullionH, color: "#5F3017", position: [b.x + wx, wy, wz + 0.1], aoStrength: 0.12 },
+        { geometry: mullionV, color: "#5F3017", position: [b.x + wx, wy, wz + 0.1], aoStrength: 0.12 }
+      );
+      glowParts.push({
+        geometry: winGlass,
+        color: "#FEF3C7",
+        position: [b.x + wx, wy, wz + 0.06],
+        aoStrength: 0.04,
+      });
+    });
+  }
+
+  _cachedAlunAlun = {
+    opaqueGeo: mergeDioramaParts(opaqueParts),
+    glowGeo: mergeDioramaParts(glowParts),
+    waterGeo: mergeDioramaParts(waterParts),
+    cloudGeo: mergeDioramaParts(cloudParts),
+  };
+
+  temps.forEach((g) => g.dispose());
+  return _cachedAlunAlun;
+}
+
+let _sharedFountainDropletAssets: {
+  dropletGeo: THREE.SphereGeometry;
+  dropletMat: THREE.MeshBasicMaterial;
+} | null = null;
+function getSharedFountainDropletAssets() {
+  if (!_sharedFountainDropletAssets) {
+    _sharedFountainDropletAssets = {
+      dropletGeo: new THREE.SphereGeometry(0.105, 7, 6),
+      dropletMat: new THREE.MeshBasicMaterial({
+        color: "#E0F2FE",
+        transparent: true,
+        opacity: 0.82,
+      }),
+    };
+  }
+  return _sharedFountainDropletAssets;
+}
+
+let _sharedBackdropCloudMat: THREE.MeshBasicMaterial | null = null;
+function getSharedBackdropCloudMat(): THREE.MeshBasicMaterial {
+  if (!_sharedBackdropCloudMat) {
+    _sharedBackdropCloudMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  }
+  return _sharedBackdropCloudMat;
+}
+
+const FountainDroplets3D: React.FC = React.memo(() => {
+  const dropletsRef = useRef<THREE.Group>(null);
+  const { dropletGeo, dropletMat } = getSharedFountainDropletAssets();
+
+  useFrame((state) => {
+    if (!dropletsRef.current) return;
+    const t = state.clock.elapsedTime;
+    dropletsRef.current.children.forEach((child, idx) => {
+      const cycle = (t * 1.45 + idx * 0.16) % 1;
+      const angle = (idx / 6) * Math.PI * 2;
+      const r = 0.14 + cycle * 0.95;
+      const y = 2.08 + Math.sin(cycle * Math.PI) * 0.65 - cycle * 1.32;
+      child.position.set(Math.cos(angle) * r, Math.max(0.68, y), Math.sin(angle) * r);
+      child.scale.setScalar(0.85 - cycle * 0.35);
+    });
+  });
+
+  return (
+    <group ref={dropletsRef} position={[0, 0, -13.6]}>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <mesh dispose={null} key={i} geometry={dropletGeo} material={dropletMat} raycast={NOOP_RAYCAST} />
+      ))}
+    </group>
+  );
+});
+FountainDroplets3D.displayName = "FountainDroplets3D";
+
+/**
+ * Merged Soft-Clay Alun-Alun & Roadside Backdrop viewed from Juro's Pangsit Shop window.
  */
 export const PangsitTownBackdrop3D: React.FC<{
   tier: GraphicsTier;
-  shadowsEnabled: boolean;
-}> = React.memo(({ tier, shadowsEnabled }) => {
+  shadowsEnabled?: boolean;
+}> = React.memo(({ tier }) => {
+  const meshes = useMemo(() => getCachedAlunAlunMeshes(), []);
+  const matteMat = useMemo(() => getSharedSoftClayMaterial("matte"), []);
+  const glowMat = useMemo(() => getSharedSoftClayMaterial("emissiveWarm"), []);
+  const waterMat = useMemo(() => getSharedSoftClayMaterial("ceramic"), []);
+  const cloudMat = getSharedBackdropCloudMat();
+
   return (
     <group>
-      {/* Warm sunny sky & soft puffy clouds */}
-      <color attach="background" args={["#CDE8FB"]} />
-      <fog attach="fog" args={["#DCEFFA", 19, 48]} />
+      <color attach="background" args={["#D2ECFC"]} />
+      <fog attach="fog" args={["#E1F2FC", 20, 49]} />
 
-      {[
-        [-9, 8.8, -24, 1.3],
-        [-1.5, 9.5, -26, 1.6],
-        [8.5, 8.6, -24, 1.4],
-      ].map(([cx, cy, cz, sc], idx) => (
-        <group key={`cloud-${idx}`} position={[cx, cy, cz]} scale={sc}>
-          <mesh position={[0, 0, 0]}>
-            <sphereGeometry args={[1.1, 9, 7]} />
-            <meshBasicMaterial color="#FFFFFF" />
-          </mesh>
-          <mesh position={[-1.0, -0.2, 0.1]}>
-            <sphereGeometry args={[0.82, 8, 6]} />
-            <meshBasicMaterial color="#F8FAFC" />
-          </mesh>
-          <mesh position={[1.05, -0.18, -0.05]}>
-            <sphereGeometry args={[0.86, 8, 6]} />
-            <meshBasicMaterial color="#F8FAFC" />
-          </mesh>
-        </group>
-      ))}
+      <mesh geometry={meshes.cloudGeo} material={cloudMat} dispose={null} raycast={NOOP_RAYCAST} />
+      <mesh geometry={meshes.opaqueGeo} material={matteMat} dispose={null} raycast={NOOP_RAYCAST} />
+      <mesh geometry={meshes.glowGeo} material={glowMat} dispose={null} raycast={NOOP_RAYCAST} />
+      <mesh geometry={meshes.waterGeo} material={waterMat} dispose={null} raycast={NOOP_RAYCAST} />
 
-      {/* === ROADSIDE SIDEWALK, STREET & ALUN-ALUN === */}
-      {/* Front shop tiled sidewalk (z in [-4.40, -0.60], top y=0.02) */}
-      <mesh position={[0, -0.04, -2.5]} receiveShadow={shadowsEnabled}>
-        <boxGeometry args={[68, 0.12, 3.8]} />
-        <meshStandardMaterial color="#DFCBB0" roughness={0.92} />
-      </mesh>
-      {/* Stone curb between sidewalk & street (z in [-4.55, -4.37], top y=0.08) */}
-      <mesh position={[0, 0.01, -4.46]}>
-        <boxGeometry args={[68, 0.14, 0.18]} />
-        <meshStandardMaterial color="#B8A994" roughness={0.9} />
-      </mesh>
-      {/* Warm cobblestone avenue (z in [-9.35, -4.55], top y=-0.03) */}
-      <mesh position={[0, -0.08, -6.95]} receiveShadow={shadowsEnabled}>
-        <boxGeometry args={[68, 0.1, 4.8]} />
-        <meshStandardMaterial color="#8E96A0" roughness={0.94} />
-      </mesh>
-      {/* Crosswalk bands strictly inside street (z in [-8.65, -5.25], top y=-0.005) */}
-      {[-1.5, -0.5, 0.5, 1.5].map((cx, idx) => (
-        <mesh key={`cw-${idx}`} position={[cx, -0.015, -6.95]}>
-          <boxGeometry args={[0.45, 0.02, 3.4]} />
-          <meshStandardMaterial color="#E7E0D3" roughness={0.9} />
-        </mesh>
-      ))}
-      {/* Far sidewalk curb (z in [-9.54, -9.34], top y=0.08) */}
-      <mesh position={[0, 0.01, -9.44]}>
-        <boxGeometry args={[68, 0.14, 0.2]} />
-        <meshStandardMaterial color="#B8A994" roughness={0.9} />
-      </mesh>
-      {/* Lush green Alun-Alun park lawn (z in [-23.54, -9.54], starts cleanly behind far curb!) */}
-      <mesh position={[0, -0.03, -16.54]} receiveShadow={shadowsEnabled}>
-        <boxGeometry args={[74, 0.14, 14.0]} />
-        <meshStandardMaterial color="#73B75B" roughness={0.92} />
-      </mesh>
-      {/* Central plaza walkway (z in [-11.8, -9.6], cleanly between far curb and fountain terrace) */}
-      <mesh position={[0, 0.055, -10.7]}>
-        <boxGeometry args={[3.2, 0.04, 2.2]} />
-        <meshStandardMaterial color="#D6C7B2" roughness={0.92} />
-      </mesh>
-
-      {/* Tiered Animated Plaza Fountain */}
-      <AnimatedPlazaFountain />
-
-      {/* Warm Wrought-Iron Streetlamps along the plaza edge */}
-      {[-6.2, 6.2].map((lx, idx) => (
-        <group key={`lamp-${idx}`} position={[lx, 0, -9.6]}>
-          <mesh position={[0, 1.65, 0]}>
-            <cylinderGeometry args={[0.07, 0.11, 3.3, 8]} />
-            <meshStandardMaterial color="#27272A" roughness={0.6} metalness={0.4} />
-          </mesh>
-          <mesh position={[0, 3.38, 0]}>
-            <sphereGeometry args={[0.24, 10, 8]} />
-            <meshStandardMaterial
-              color="#FEF9C3"
-              emissive="#F59E0B"
-              emissiveIntensity={0.75}
-              roughness={0.3}
-            />
-          </mesh>
-          <mesh position={[0, 3.64, 0]}>
-            <coneGeometry args={[0.3, 0.22, 8]} />
-            <meshStandardMaterial color="#18181B" roughness={0.65} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Cozy Wooden Park Benches & Flower Beds */}
-      {[-4.2, 4.2].map((bx, idx) => (
-        <group key={`bench-${idx}`} position={[bx, 0, -10.5]}>
-          <mesh position={[0, 0.42, 0]}>
-            <boxGeometry args={[1.65, 0.1, 0.48]} />
-            <meshStandardMaterial color="#9A5B2F" roughness={0.85} />
-          </mesh>
-          <mesh position={[0, 0.72, -0.2]}>
-            <boxGeometry args={[1.65, 0.32, 0.08]} />
-            <meshStandardMaterial color="#8A4B24" roughness={0.85} />
-          </mesh>
-          <mesh position={[-0.65, 0.21, 0]}>
-            <boxGeometry args={[0.1, 0.42, 0.42]} />
-            <meshStandardMaterial color="#3F3F46" roughness={0.7} />
-          </mesh>
-          <mesh position={[0.65, 0.21, 0]}>
-            <boxGeometry args={[0.1, 0.42, 0.42]} />
-            <meshStandardMaterial color="#3F3F46" roughness={0.7} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Lush Multi-Cluster Stylized Plaza Trees */}
-      {[
-        [-8.8, -11.4, 1.05],
-        [-5.2, -13.4, 0.92],
-        [5.2, -13.4, 0.96],
-        [8.8, -11.4, 1.08],
-      ].map(([tx, tz, sc], idx) => (
-        <group key={`tree-${idx}`} position={[tx, 0, tz]} scale={sc}>
-          <mesh position={[0, 1.15, 0]}>
-            <cylinderGeometry args={[0.22, 0.34, 2.3, 8]} />
-            <meshStandardMaterial color="#6D3B1A" roughness={0.9} />
-          </mesh>
-          <mesh position={[0, 2.55, 0]}>
-            <sphereGeometry args={[1.18, 10, 8]} />
-            <meshStandardMaterial color={idx % 2 === 0 ? "#4D9A48" : "#5AA84F"} roughness={0.86} />
-          </mesh>
-          <mesh position={[-0.72, 2.22, 0.35]}>
-            <sphereGeometry args={[0.78, 9, 7]} />
-            <meshStandardMaterial color="#65B856" roughness={0.86} />
-          </mesh>
-          <mesh position={[0.72, 2.28, -0.22]}>
-            <sphereGeometry args={[0.82, 9, 7]} />
-            <meshStandardMaterial color="#3E863B" roughness={0.86} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Detailed Storybook Town Facades across the Alun-Alun */}
-      {TOWN_BUILDINGS.map((b, idx) => (
-        <group key={`bldg-${idx}`} position={[b.x, 0, b.z]}>
-          {/* Stone base trim */}
-          <mesh position={[0, 0.35, 0]}>
-            <boxGeometry args={[b.w + 0.16, 0.7, 3.8]} />
-            <meshStandardMaterial color="#B8ADA0" roughness={0.9} />
-          </mesh>
-          {/* Main plaster wall */}
-          <mesh position={[0, b.h / 2 + 0.2, 0]}>
-            <boxGeometry args={[b.w, b.h, 3.6]} />
-            <meshStandardMaterial color={b.wallColor} roughness={0.88} />
-          </mesh>
-          {/* Wooden timber pillars proudly forward of both plaster wall (1.8) & stone base (1.9) */}
-          {[-b.w / 2, b.w / 2].map((cx, cIdx) => (
-            <mesh key={cIdx} position={[cx, b.h / 2 + 0.2, 1.88]}>
-              <boxGeometry args={[0.26, b.h, 0.22]} />
-              <meshStandardMaterial color="#6B3D1E" roughness={0.86} />
-            </mesh>
-          ))}
-          {/* Overhanging pitched roof + ridge */}
-          <mesh position={[0, b.h + 0.65, 0.75]} rotation={[0.45, 0, 0]}>
-            <boxGeometry args={[b.w + 0.7, 0.24, 2.6]} />
-            <meshStandardMaterial color={b.roofColor} roughness={0.78} />
-          </mesh>
-          <mesh position={[0, b.h + 0.65, -0.75]} rotation={[-0.45, 0, 0]}>
-            <boxGeometry args={[b.w + 0.7, 0.24, 2.6]} />
-            <meshStandardMaterial color={b.roofColor} roughness={0.78} />
-          </mesh>
-          <mesh position={[0, b.h + 1.18, 0]}>
-            <boxGeometry args={[b.w + 0.8, 0.2, 0.3]} />
-            <meshStandardMaterial color="#5C2D14" roughness={0.82} />
-          </mesh>
-          {/* Brick chimney */}
-          <mesh position={[b.w * 0.28, b.h + 1.35, -0.4]}>
-            <boxGeometry args={[0.62, 1.1, 0.62]} />
-            <meshStandardMaterial color="#9A4721" roughness={0.88} />
-          </mesh>
-          {/* Wooden entry door cleanly proud of stone base trim (front at z=1.99 vs base 1.90) */}
-          <mesh position={[0, 1.12, 1.93]}>
-            <boxGeometry args={[1.15, 1.78, 0.12]} />
-            <meshStandardMaterial color="#5C2D14" roughness={0.84} />
-          </mesh>
-          <mesh position={[0, 2.18, 2.22]} rotation={[0.32, 0, 0]}>
-            <boxGeometry args={[b.w - 0.6, 0.12, 0.92]} />
-            <meshStandardMaterial color={b.awningColor} roughness={0.8} />
-          </mesh>
-          {/* Upper story warm glowing windows cleanly separated in Z to prevent z-fighting */}
-          {[-1.35, 1.35].map((wx, wIdx) => (
-            <group key={wIdx} position={[wx, b.h - 1.15, 1.87]}>
-              <mesh>
-                <boxGeometry args={[1.12, 1.12, 0.1]} />
-                <meshStandardMaterial color="#5C2D14" roughness={0.82} />
-              </mesh>
-              <mesh position={[0, 0, 0.065]}>
-                <boxGeometry args={[0.88, 0.88, 0.05]} />
-                <meshStandardMaterial
-                  color="#FEF3C7"
-                  emissive="#F59E0B"
-                  emissiveIntensity={0.25}
-                  roughness={0.3}
-                />
-              </mesh>
-              {/* Window mullion cross */}
-              <mesh position={[0, 0, 0.11]}>
-                <boxGeometry args={[0.9, 0.08, 0.04]} />
-                <meshStandardMaterial color="#5C2D14" roughness={0.82} />
-              </mesh>
-              <mesh position={[0, 0, 0.11]}>
-                <boxGeometry args={[0.08, 0.9, 0.04]} />
-                <meshStandardMaterial color="#5C2D14" roughness={0.82} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      ))}
-
-      {/* Instanced Human Crowd strolling the street & plaza */}
+      <FountainDroplets3D />
       <PlazaPedestrianPool tier={tier} />
     </group>
   );

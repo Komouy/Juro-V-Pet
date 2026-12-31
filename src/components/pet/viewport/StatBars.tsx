@@ -7,7 +7,6 @@ import {
   RpgFoodIcon,
   RpgHeartIcon,
   RpgMoonIcon,
-  RpgSmileIcon,
 } from "../../ui/JuroRpgIcons";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import { isStatAtOneBar } from "../../../domain/pet/circadianSchedule";
@@ -18,13 +17,14 @@ export interface StatBarsProps {
   level: number;
   hunger: number;
   energy: number;
-  happiness: number;
+  happiness?: number;
   cleanliness: number;
   affection?: number;
   currentState: string;
   showStatDetails: boolean;
   onToggleStatDetails: () => void;
   onOpenTray?: (tray: "food" | "toy" | "bath" | "sleep") => void;
+  belowBarContent?: React.ReactNode;
 }
 
 const MINI_SEGMENTS = 4;
@@ -36,7 +36,7 @@ function getFilledSegments(value: number, total: number): number {
   return Math.ceil((rounded / 100) * total);
 }
 
-interface SlimeAvatarProps {
+interface DumplingAvatarProps {
   currentState: string;
   hunger: number;
   energy: number;
@@ -45,7 +45,7 @@ interface SlimeAvatarProps {
   affection: number;
 }
 
-const SlimeEmotionAvatar: React.FC<SlimeAvatarProps> = ({
+const DumplingEmotionAvatar: React.FC<DumplingAvatarProps> = ({
   currentState,
   hunger,
   energy,
@@ -60,95 +60,75 @@ const SlimeEmotionAvatar: React.FC<SlimeAvatarProps> = ({
   );
   const expr = isSleep ? "sleep" : moodEval.expressionKey;
   const cheekColor = expr === "angry" ? "#EF4444" : "#F43F5E";
-  const cheekOpacity = expr === "angry" ? 0.8 : 0.58;
+  const cheekOpacity = expr === "angry" ? 0.78 : 0.56;
 
-  // Keep Juro's core brand hue consistent across all moods (no muddy brown / slate override)
+  // Siluet pangsit Juro lembut (tanpa alis) konsisten dengan identitas karakter 3D
   return (
     <svg
       viewBox="0 0 24 24"
-      width={18}
-      height={18}
-      shapeRendering="crispEdges"
+      width={20}
+      height={20}
       className="shrink-0"
       aria-hidden="true"
     >
-      {/* Base Slime Body */}
-      <rect x="5" y="8" width="14" height="11" fill="#F97316" />
-      <rect x="7" y="6" width="10" height="14" fill="#F97316" />
-      <rect x="6" y="7" width="12" height="13" fill="#F97316" />
-      {/* Outline */}
-      <rect x="4" y="9" width="1" height="9" fill="#18181B" />
-      <rect x="19" y="9" width="1" height="9" fill="#18181B" />
-      <rect x="5" y="7" width="2" height="2" fill="#18181B" />
-      <rect x="17" y="7" width="2" height="2" fill="#18181B" />
-      <rect x="7" y="5" width="10" height="1" fill="#18181B" />
-      <rect x="5" y="19" width="14" height="1" fill="#18181B" />
-      {/* Cheeks */}
-      <rect x="6" y="13" width="2" height="1" fill={cheekColor} opacity={cheekOpacity} />
-      <rect x="16" y="13" width="2" height="1" fill={cheekColor} opacity={cheekOpacity} />
+      {/* Lipatan puncak pangsit */}
+      <path
+        d="M9 6.6 C9.6 4.4 11.2 3.8 12 4.8 C12.8 3.8 14.4 4.4 15 6.6"
+        fill="#FFF3D6"
+        stroke="#3B2314"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Tubuh pangsit lembut */}
+      <path
+        d="M4.5 14.6 C4.5 9.6 7.5 6.4 12 6.4 C16.5 6.4 19.5 9.6 19.5 14.6 C19.5 18.2 16.4 19.8 12 19.8 C7.6 19.8 4.5 18.2 4.5 14.6 Z"
+        fill="#FFF7E6"
+        stroke="#3B2314"
+        strokeWidth="1.4"
+      />
+      {/* Sorotan lembut atas */}
+      <ellipse cx="9.6" cy="9.4" rx="2.4" ry="1.1" fill="#FFFFFF" opacity="0.7" />
+      {/* Pipi merona */}
+      <ellipse cx="7.4" cy="14.2" rx="1.4" ry="0.8" fill={cheekColor} opacity={cheekOpacity} />
+      <ellipse cx="16.6" cy="14.2" rx="1.4" ry="0.8" fill={cheekColor} opacity={cheekOpacity} />
 
-      {/* Subtle dust specks only when dirty */}
       {expr === "dirty" && (
         <>
-          <rect x="6" y="16" width="2" height="1" fill="#78350F" opacity="0.7" />
-          <rect x="16" y="15" width="2" height="1" fill="#78350F" opacity="0.6" />
+          <circle cx="7.2" cy="16.8" r="0.9" fill="#92400E" opacity="0.55" />
+          <circle cx="16.4" cy="16.2" r="0.8" fill="#92400E" opacity="0.5" />
         </>
       )}
 
-      {/* Eyes & Mouth per unified expression */}
-      {expr === "sleep" ? (
+      {/* Mata & mulut sesuai ekspresi (tanpa alis) */}
+      {expr === "sleep" || expr === "tired" || expr === "bored" ? (
         <>
-          <rect x="7" y="11" width="3" height="1" fill="#18181B" />
-          <rect x="14" y="11" width="3" height="1" fill="#18181B" />
-          <rect x="11" y="13" width="2" height="1" fill="#18181B" />
+          <path d="M8.1 12.6 Q9.2 13.4 10.3 12.6" fill="none" stroke="#2D1A0E" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M13.7 12.6 Q14.8 13.4 15.9 12.6" fill="none" stroke="#2D1A0E" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M11 15.2 Q12 15.6 13 15.2" fill="none" stroke="#2D1A0E" strokeWidth="1.3" strokeLinecap="round" />
         </>
       ) : expr === "angry" ? (
         <>
-          <rect x="7" y="9" width="2" height="1" fill="#18181B" />
-          <rect x="9" y="10" width="1" height="1" fill="#18181B" />
-          <rect x="15" y="9" width="2" height="1" fill="#18181B" />
-          <rect x="14" y="10" width="1" height="1" fill="#18181B" />
-          <rect x="8" y="11" width="2" height="2" fill="#18181B" />
-          <rect x="14" y="11" width="2" height="2" fill="#18181B" />
-          <rect x="10" y="15" width="4" height="1" fill="#18181B" />
-          <rect x="11" y="14" width="2" height="1" fill="#18181B" />
+          <circle cx="9.2" cy="12.4" r="1.2" fill="#2D1A0E" />
+          <circle cx="14.8" cy="12.4" r="1.2" fill="#2D1A0E" />
+          <path d="M10.4 15.8 Q12 14.6 13.6 15.8" fill="none" stroke="#2D1A0E" strokeWidth="1.4" strokeLinecap="round" />
         </>
       ) : expr === "hungry" ? (
         <>
-          {/* Wide pleading eyes + small rounded mouth with pink inner tongue */}
-          <rect x="8" y="10" width="2" height="2" fill="#18181B" />
-          <rect x="14" y="10" width="2" height="2" fill="#18181B" />
-          <rect x="8" y="10" width="1" height="1" fill="#FFFFFF" />
-          <rect x="14" y="10" width="1" height="1" fill="#FFFFFF" />
-          <rect x="10" y="13" width="4" height="2" fill="#18181B" />
-          <rect x="11" y="14" width="2" height="1" fill="#FB7185" />
-        </>
-      ) : expr === "dirty" ? (
-        <>
-          <rect x="8" y="11" width="2" height="2" fill="#18181B" />
-          <rect x="14" y="11" width="2" height="2" fill="#18181B" />
-          <rect x="10" y="14" width="4" height="1" fill="#18181B" />
-        </>
-      ) : expr === "tired" ? (
-        <>
-          <rect x="7" y="11" width="3" height="1" fill="#18181B" />
-          <rect x="14" y="11" width="3" height="1" fill="#18181B" />
-          <rect x="11" y="14" width="2" height="1" fill="#18181B" />
-        </>
-      ) : expr === "bored" ? (
-        <>
-          <rect x="7" y="11" width="3" height="1" fill="#18181B" />
-          <rect x="14" y="11" width="3" height="1" fill="#18181B" />
-          <rect x="10" y="14" width="4" height="1" fill="#18181B" />
+          <circle cx="9.2" cy="12.1" r="1.3" fill="#2D1A0E" />
+          <circle cx="14.8" cy="12.1" r="1.3" fill="#2D1A0E" />
+          <circle cx="8.8" cy="11.6" r="0.45" fill="#FFFFFF" />
+          <circle cx="14.4" cy="11.6" r="0.45" fill="#FFFFFF" />
+          <ellipse cx="12" cy="15.3" rx="1.6" ry="1.2" fill="#2D1A0E" />
+          <ellipse cx="12" cy="15.8" rx="1" ry="0.6" fill="#FB7185" />
         </>
       ) : (
         <>
-          <rect x="8" y="10" width="2" height="2" fill="#18181B" />
-          <rect x="14" y="10" width="2" height="2" fill="#18181B" />
-          <rect x="8" y="10" width="1" height="1" fill="#FFFFFF" />
-          <rect x="14" y="10" width="1" height="1" fill="#FFFFFF" />
-          <rect x="10" y="13" width="4" height="1" fill="#18181B" />
-          <rect x="11" y="14" width="2" height="1" fill="#18181B" />
+          <circle cx="9.2" cy="12.2" r="1.25" fill="#2D1A0E" />
+          <circle cx="14.8" cy="12.2" r="1.25" fill="#2D1A0E" />
+          <circle cx="8.8" cy="11.7" r="0.45" fill="#FFFFFF" />
+          <circle cx="14.4" cy="11.7" r="0.45" fill="#FFFFFF" />
+          <path d="M10.4 14.8 Q12 16.1 13.6 14.8" fill="none" stroke="#2D1A0E" strokeWidth="1.35" strokeLinecap="round" />
         </>
       )}
     </svg>
@@ -160,13 +140,14 @@ export const StatBars: React.FC<StatBarsProps> = ({
   level,
   hunger,
   energy,
-  happiness,
+  happiness = 80,
   cleanliness,
   affection = 80,
   currentState,
   showStatDetails,
   onToggleStatDetails,
   onOpenTray,
+  belowBarContent,
 }) => {
   const moodEval = evaluatePersonalityState(
     { hunger, energy, happiness, cleanliness, affection },
@@ -194,15 +175,6 @@ export const StatBars: React.FC<StatBarsProps> = ({
       iconColor: "text-indigo-500 dark:text-indigo-400",
     },
     {
-      key: "happiness" as const,
-      label: "Senang",
-      trayAction: "toy" as const,
-      value: Math.round(happiness),
-      icon: RpgSmileIcon,
-      barColor: "bg-amber-500",
-      iconColor: "text-amber-600 dark:text-amber-400",
-    },
-    {
       key: "cleanliness" as const,
       label: "Bersih",
       trayAction: "bath" as const,
@@ -223,9 +195,9 @@ export const StatBars: React.FC<StatBarsProps> = ({
   ];
 
   return (
-    <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 z-30 pointer-events-none">
-      <div className="relative pointer-events-auto">
-        {/* Compact Handheld Wood-Stroke Status Strip */}
+    <div className="absolute top-2.5 sm:top-3 left-[max(0.75rem,env(safe-area-inset-left))] z-30 pointer-events-none flex flex-col items-start gap-2">
+      <div className="relative pointer-events-auto w-[228px] sm:w-[244px]">
+        {/* Compact Handheld Wood-Stroke Status Strip (exact same width as expanded detail card) */}
         <button
           type="button"
           onClick={() => {
@@ -234,10 +206,10 @@ export const StatBars: React.FC<StatBarsProps> = ({
           }}
           aria-expanded={showStatDetails}
           aria-label="Lihat detail status Juro"
-          className="console-btn-bevel h-9 inline-flex items-center gap-1.5 sm:gap-2 px-2 rounded-[8px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.8),0_3px_0_#241409] hover:border-[#E86A17] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
+          className="console-btn-bevel w-full h-8.5 inline-flex items-center justify-between gap-1.5 px-2.5 rounded-[9px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_1.5px_0_rgba(36,20,9,0.42)] hover:border-[#E86A17] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
         >
           <span className="inline-flex items-center justify-center">
-            <SlimeEmotionAvatar
+            <DumplingEmotionAvatar
               currentState={currentState}
               hunger={hunger}
               energy={energy}
@@ -262,7 +234,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                   strokeWidth={2.3}
                   className={`${isLow ? "text-rose-600" : stat.iconColor} shrink-0`}
                 />
-                <div className="relative w-3.5 sm:w-5 h-2.5 rounded-[3px] bg-[#E2D4B8] border-[1.5px] border-[#3B2314] p-[1px] grid grid-cols-4 gap-[1px] overflow-hidden">
+                <div className="relative w-5 sm:w-5.5 h-2.5 rounded-[3px] bg-[#E2D4B8] border border-[#3B2314]/70 p-[1px] grid grid-cols-4 gap-[1px] overflow-hidden">
                   {Array.from({ length: MINI_SEGMENTS }, (_, idx) => (
                     <span
                       key={idx}
@@ -281,14 +253,14 @@ export const StatBars: React.FC<StatBarsProps> = ({
           })}
         </button>
 
-        {/* Tap-to-Peek Dense Crafted Wood & Parchment Readout Popover (opens downward from top-left) */}
+        {/* Tap-to-Peek Dense Crafted Wood & Parchment Readout Popover (aligned flush with top strip) */}
         {showStatDetails && (
-          <div className="animate-tray-enter absolute top-11 left-0 w-62 rounded-[9px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.8),0_4px_0_#241409] p-2.5 space-y-2">
+          <div className="animate-tray-enter absolute top-10 left-0 z-40 w-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-[10px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2.5px_0_rgba(36,20,9,0.42)] p-3 space-y-2.5">
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b-2 border-[#3B2314]/20">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#3B2314]/15">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="inline-flex items-center">
-                    <SlimeEmotionAvatar
+                    <DumplingEmotionAvatar
                       currentState={currentState}
                       hunger={hunger}
                       energy={energy}
@@ -312,7 +284,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                     soundEffects.playClick();
                     onToggleStatDetails();
                   }}
-                  className="console-btn-bevel inline-flex items-center gap-1 px-2 py-1 rounded-[6px] bg-[#EFE3CA] hover:bg-[#FFF0D6] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] font-sans text-[10px] font-bold uppercase text-[#2D1A0E] hover:text-[#B84D0D] shrink-0 cursor-pointer"
+                  className="console-btn-bevel inline-flex items-center gap-1 px-2 py-1 rounded-[6px] bg-[#EFE3CA] hover:bg-[#FFF0D6] border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] font-sans text-[10px] font-bold uppercase text-[#2D1A0E] hover:text-[#B84D0D] shrink-0 cursor-pointer"
                   title="Buka halaman Evolusi"
                 >
                   <RpgEvolutionIcon size={13} />
@@ -320,7 +292,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                 </Link>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {stats.map((stat) => {
                   const Icon = stat.icon;
                   const isLow = isStatAtOneBar(stat.value);
@@ -337,14 +309,14 @@ export const StatBars: React.FC<StatBarsProps> = ({
                           onToggleStatDetails();
                         }
                       }}
-                      className="w-full flex items-center gap-1.5 px-1 py-1 rounded-[5px] hover:bg-[#E8D8BA] cursor-pointer text-left transition-colors group"
+                      className="w-full flex items-center gap-1.5 px-1.5 py-1 rounded-[6px] hover:bg-[#E8D8BA] cursor-pointer text-left transition-colors group"
                       title={
                         stat.trayAction
                           ? `Klik untuk aksi ${stat.label}`
                           : "Elus Juro langsung untuk menambah Kasih Sayang"
                       }
                     >
-                      <div className="flex items-center gap-1.5 w-[70px] shrink-0">
+                      <div className="flex items-center gap-1.5 w-[68px] shrink-0">
                         <Icon
                           size={13}
                           strokeWidth={2.3}
@@ -354,7 +326,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                           {stat.label}
                         </span>
                       </div>
-                      <div className="relative flex-1 h-3 rounded-[4px] bg-[#E2D4B8] border-[1.5px] border-[#3B2314] p-[1px] grid grid-cols-8 gap-[1px] overflow-hidden">
+                      <div className="relative flex-1 h-2.5 rounded-[4px] bg-[#E2D4B8] border border-[#3B2314]/70 p-[1px] grid grid-cols-8 gap-[1px] overflow-hidden">
                         {Array.from({ length: DETAIL_SEGMENTS }, (_, idx) => (
                           <span
                             key={idx}
@@ -387,6 +359,12 @@ export const StatBars: React.FC<StatBarsProps> = ({
           </div>
         )}
       </div>
+
+      {belowBarContent && (
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          {belowBarContent}
+        </div>
+      )}
     </div>
   );
 };

@@ -28,7 +28,6 @@ import {
   RpgShopIcon,
   RpgSkilletIcon,
   RpgSleepIcon,
-  RpgSmileIcon,
   RpgSoundOnIcon,
   RpgSproutIcon,
   RpgToyIcon,
@@ -60,13 +59,12 @@ export const ValleyTourPreview: React.FC<ValleyTourPreviewProps> = ({ stepId }) 
       return (
         <ScreenFrame>
           <div className="grid grid-cols-2 gap-2">
-            {/* Left: StatBars (5 stats) + Evolusi */}
+            {/* Left: StatBars (4 stats) + Evolusi */}
             <div className="p-2 rounded-[4px] bg-[#FDFBF7] dark:bg-[#121216] border border-charcoal/40 space-y-1.5">
               <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1">
                   <RpgFoodIcon size={11} />
                   <RpgMoonIcon size={11} />
-                  <RpgSmileIcon size={11} />
                   <RpgDropletIcon size={11} />
                   <RpgHeartIcon size={11} />
                 </div>

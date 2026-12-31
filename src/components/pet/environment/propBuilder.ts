@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   ISLAND_RADIUS,
   JURO_FARM_POS,
@@ -13,10 +14,141 @@ import {
   type RockSpec,
   type TreeSpec,
 } from "../../../engine/world/mapTerrain";
+import { createLatheVesselGeometry } from "../../../engine/world/softDioramaKit";
 import { disableRaycast, type RainSystem, type WorldBuildContext } from "./worldBuilderTypes";
 
+function mergeNormalizedParts(
+  parts: THREE.BufferGeometry[],
+  keepUv: boolean
+): THREE.BufferGeometry {
+  const prepared = parts.map((raw) => {
+    const g = raw.index ? raw.toNonIndexed() : raw.clone();
+    if (!g.getAttribute("normal")) {
+      g.computeVertexNormals();
+    }
+    for (const key of Object.keys(g.attributes)) {
+      if (key === "position" || key === "normal") continue;
+      if (keepUv && key === "uv") continue;
+      g.deleteAttribute(key);
+    }
+    raw.dispose();
+    return g;
+  });
+  const merged = mergeGeometries(prepared, false);
+  for (const g of prepared) g.dispose();
+  if (!merged) return new THREE.BufferGeometry();
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 /**
- * Builds instanced pine trees, round trees, rocks, grass tufts, wildflowers,
+ * Soft-clay pine canopy: 3 gently flared, bevel-bottomed tiers merged into 1 geometry
+ * so all pine trees share a single canopy InstancedMesh (saving 2 draw calls vs 3 cones).
+ */
+function createSoftPineCanopyGeometry(): THREE.BufferGeometry {
+  const tiers: Array<{ y: number; rBot: number; rMid: number; h: number }> = [
+    { y: 1.05, rBot: 1.46, rMid: 0.92, h: 1.95 },
+    { y: 2.25, rBot: 1.14, rMid: 0.7, h: 1.78 },
+    { y: 3.35, rBot: 0.78, rMid: 0.44, h: 1.5 },
+  ];
+  const parts: THREE.BufferGeometry[] = tiers.map((t) => {
+    const profile: Array<[number, number]> = [
+      [0.01, t.y - 0.08],
+      [t.rBot * 0.86, t.y - 0.04],
+      [t.rBot, t.y + 0.14],
+      [t.rBot * 0.94, t.y + 0.36],
+      [t.rMid, t.y + t.h * 0.56],
+      [t.rMid * 0.42, t.y + t.h * 0.86],
+      [0.06, t.y + t.h * 0.97],
+      [0.005, t.y + t.h],
+    ];
+    return createLatheVesselGeometry(profile, 10);
+  });
+  return mergeNormalizedParts(parts, true);
+}
+
+/**
+ * Soft-clay multi-lobe broadleaf canopy merged into 1 geometry (saving 1 draw call vs 2 spheres).
+ */
+function createSoftRoundCanopyGeometry(): THREE.BufferGeometry {
+  const lobes: Array<{ pos: [number, number, number]; scale: [number, number, number]; r: number }> = [
+    { pos: [0, 2.25, 0], scale: [1.18, 0.88, 1.14], r: 1.28 },
+    { pos: [0.58, 2.78, 0.22], scale: [1.04, 0.86, 1.0], r: 0.88 },
+    { pos: [-0.56, 2.58, -0.26], scale: [0.98, 0.84, 0.96], r: 0.84 },
+    { pos: [0.06, 3.05, -0.22], scale: [0.92, 0.82, 0.92], r: 0.72 },
+  ];
+  const parts = lobes.map((l) => {
+    const g = new THREE.SphereGeometry(l.r, 11, 8);
+    g.scale(l.scale[0], l.scale[1], l.scale[2]);
+    g.translate(l.pos[0], l.pos[1], l.pos[2]);
+    return g;
+  });
+  return mergeNormalizedParts(parts, true);
+}
+
+/**
+ * Organic flared tree trunk replacing rigid straight cylinders.
+ */
+function createSoftTrunkGeometry(height: number, baseR: number, topR: number): THREE.BufferGeometry {
+  const profile: Array<[number, number]> = [
+    [baseR * 1.38, 0],
+    [baseR * 1.12, height * 0.16],
+    [baseR * 0.92, height * 0.45],
+    [topR * 1.05, height * 0.82],
+    [topR, height],
+  ];
+  return createLatheVesselGeometry(profile, 8);
+}
+
+/**
+ * 3-blade curved grass tuft merged into 1 geometry (1 draw call for all meadow tufts).
+ */
+function createSoftGrassTuftGeometry(): THREE.BufferGeometry {
+  const blades: Array<{ x: number; z: number; h: number; rx: number; rz: number; ry: number }> = [
+    { x: 0, z: 0, h: 0.44, rx: 0.14, rz: 0.06, ry: 0.1 },
+    { x: -0.1, z: 0.05, h: 0.34, rx: -0.2, rz: 0.28, ry: 1.9 },
+    { x: 0.1, z: -0.04, h: 0.36, rx: 0.22, rz: -0.26, ry: 4.1 },
+  ];
+  const parts = blades.map((b) => {
+    const g = new THREE.ConeGeometry(0.11, b.h, 5);
+    g.scale(1.0, 1.0, 0.42);
+    g.translate(0, b.h * 0.46, 0);
+    g.rotateX(b.rx);
+    g.rotateZ(b.rz);
+    g.rotateY(b.ry);
+    g.translate(b.x, 0, b.z);
+    return g;
+  });
+  return mergeNormalizedParts(parts, false);
+}
+
+/**
+ * 5-petal cozy wildflower bloom with stem merged into 1 geometry (1 draw call for all flowers).
+ */
+function createSoftWildflowerGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const stem = new THREE.CylinderGeometry(0.022, 0.03, 0.16, 5);
+  stem.translate(0, 0.07, 0);
+  parts.push(stem);
+
+  const center = new THREE.SphereGeometry(0.062, 6, 5);
+  center.scale(1, 0.65, 1);
+  center.translate(0, 0.16, 0);
+  parts.push(center);
+
+  for (let i = 0; i < 5; i += 1) {
+    const angle = (i / 5) * Math.PI * 2;
+    const petal = new THREE.SphereGeometry(0.068, 6, 5);
+    petal.scale(1.15, 0.38, 0.85);
+    petal.rotateY(-angle);
+    petal.translate(Math.cos(angle) * 0.092, 0.155, Math.sin(angle) * 0.092);
+    parts.push(petal);
+  }
+  return mergeNormalizedParts(parts, false);
+}
+
+/**
+ * Builds instanced soft-clay pine trees, round trees, rocks, grass tufts, wildflowers,
  * and rain particles + pond water ripples.
  */
 export function buildPropsAndRain(
@@ -36,14 +168,14 @@ export function buildPropsAndRain(
     new THREE.MeshStandardMaterial({
       map: isSnowWorld ? null : textures.foliagePine,
       color: isSnowWorld ? "#e2ecf5" : "#f7faf2",
-      roughness: 0.9,
+      roughness: 0.88,
     })
   );
   const roundMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: isSnowWorld ? null : textures.foliageRound,
       color: isSnowWorld ? "#eaf1f8" : "#f7faf2",
-      roughness: 0.88,
+      roughness: 0.86,
     })
   );
 
@@ -64,61 +196,34 @@ export function buildPropsAndRain(
 
   if (pineTrees.length > 0) {
     const pTrunk = new THREE.InstancedMesh(
-      trackGeo(new THREE.CylinderGeometry(0.22, 0.34, 1.45, 8)),
+      trackGeo(createSoftTrunkGeometry(1.5, 0.34, 0.2)),
       trunkMat,
       pineTrees.length
     );
-    const pCone1 = new THREE.InstancedMesh(
-      trackGeo(new THREE.ConeGeometry(1.48, 2.05, 10)),
-      pineMat,
-      pineTrees.length
-    );
-    const pCone2 = new THREE.InstancedMesh(
-      trackGeo(new THREE.ConeGeometry(1.14, 1.9, 10)),
-      pineMat,
-      pineTrees.length
-    );
-    const pCone3 = new THREE.InstancedMesh(
-      trackGeo(new THREE.ConeGeometry(0.76, 1.6, 10)),
+    const pCanopy = new THREE.InstancedMesh(
+      trackGeo(createSoftPineCanopyGeometry()),
       pineMat,
       pineTrees.length
     );
 
     pTrunk.receiveShadow = shadowsEnabled;
-    pCone1.castShadow = shadowsEnabled;
-    pCone1.receiveShadow = shadowsEnabled;
-    pCone2.receiveShadow = shadowsEnabled;
-    pCone3.receiveShadow = shadowsEnabled;
+    pCanopy.castShadow = shadowsEnabled;
+    pCanopy.receiveShadow = shadowsEnabled;
 
     pineTrees.forEach((t: TreeSpec, idx: number) => {
       const gy = groundHeightAt(t.x, t.z);
       const s = t.scale;
 
-      dummy.position.set(t.x, gy + 0.65 * s, t.z);
+      dummy.position.set(t.x, gy - 0.05 * s, t.z);
       dummy.rotation.set(0, t.rotation, 0);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       pTrunk.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(t.x, gy + 1.9 * s, t.z);
-      dummy.updateMatrix();
-      pCone1.setMatrixAt(idx, dummy.matrix);
-      pCone1.setColorAt(idx, foliagePalette[t.tintIndex]);
-
-      dummy.position.set(t.x, gy + 3.05 * s, t.z);
-      dummy.rotation.y = t.rotation + 0.4;
-      dummy.updateMatrix();
-      pCone2.setMatrixAt(idx, dummy.matrix);
-      pCone2.setColorAt(idx, foliagePalette[t.tintIndex]);
-
-      dummy.position.set(t.x, gy + 4.1 * s, t.z);
-      dummy.rotation.y = t.rotation + 0.8;
-      dummy.updateMatrix();
-      pCone3.setMatrixAt(idx, dummy.matrix);
-      pCone3.setColorAt(idx, foliagePalette[t.tintIndex]);
+      pCanopy.setMatrixAt(idx, dummy.matrix);
+      pCanopy.setColorAt(idx, foliagePalette[t.tintIndex]);
     });
 
-    [pTrunk, pCone1, pCone2, pCone3].forEach((im) => {
+    [pTrunk, pCanopy].forEach((im) => {
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.computeBoundingSphere();
@@ -129,54 +234,34 @@ export function buildPropsAndRain(
 
   if (roundTrees.length > 0) {
     const rTrunk = new THREE.InstancedMesh(
-      trackGeo(new THREE.CylinderGeometry(0.22, 0.34, 1.7, 8)),
+      trackGeo(createSoftTrunkGeometry(1.75, 0.34, 0.2)),
       trunkMat,
       roundTrees.length
     );
-    const rCrownMain = new THREE.InstancedMesh(
-      trackGeo(new THREE.SphereGeometry(1.32, 12, 9)),
-      roundMat,
-      roundTrees.length
-    );
-    const rCrownTop = new THREE.InstancedMesh(
-      trackGeo(new THREE.SphereGeometry(0.92, 10, 8)),
+    const rCanopy = new THREE.InstancedMesh(
+      trackGeo(createSoftRoundCanopyGeometry()),
       roundMat,
       roundTrees.length
     );
 
     rTrunk.receiveShadow = shadowsEnabled;
-    rCrownMain.castShadow = shadowsEnabled;
-    rCrownMain.receiveShadow = shadowsEnabled;
-    rCrownTop.receiveShadow = shadowsEnabled;
+    rCanopy.castShadow = shadowsEnabled;
+    rCanopy.receiveShadow = shadowsEnabled;
 
     roundTrees.forEach((t: TreeSpec, idx: number) => {
       const gy = groundHeightAt(t.x, t.z);
       const s = t.scale;
 
-      dummy.position.set(t.x, gy + 0.8 * s, t.z);
+      dummy.position.set(t.x, gy - 0.05 * s, t.z);
       dummy.rotation.set(0, t.rotation, 0);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       rTrunk.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(t.x, gy + 2.3 * s, t.z);
-      dummy.scale.set(s * 1.15, s * 0.86, s * 1.15);
-      dummy.updateMatrix();
-      rCrownMain.setMatrixAt(idx, dummy.matrix);
-      rCrownMain.setColorAt(idx, foliagePalette[t.tintIndex]);
-
-      dummy.position.set(
-        t.x + Math.cos(t.rotation) * 0.42 * s,
-        gy + 2.95 * s,
-        t.z + Math.sin(t.rotation) * 0.42 * s
-      );
-      dummy.scale.set(s * 1.05, s * 0.88, s * 1.05);
-      dummy.updateMatrix();
-      rCrownTop.setMatrixAt(idx, dummy.matrix);
-      rCrownTop.setColorAt(idx, foliagePalette[t.tintIndex]);
+      rCanopy.setMatrixAt(idx, dummy.matrix);
+      rCanopy.setColorAt(idx, foliagePalette[t.tintIndex]);
     });
 
-    [rTrunk, rCrownMain, rCrownTop].forEach((im) => {
+    [rTrunk, rCanopy].forEach((im) => {
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.computeBoundingSphere();
@@ -188,19 +273,34 @@ export function buildPropsAndRain(
   if (rocks.length > 0) {
     const rockGeo = trackGeo(new THREE.DodecahedronGeometry(0.75, 1));
     const rockMatInst = trackMat(
-      new THREE.MeshStandardMaterial({ color: "#a5adb8", roughness: 0.88, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.88, flatShading: true })
     );
+    const rockPalette = isSnowWorld
+      ? [
+          new THREE.Color("#cbd5e1"),
+          new THREE.Color("#b8c7d8"),
+          new THREE.Color("#d6e2ee"),
+          new THREE.Color("#9fb0c4"),
+        ]
+      : [
+          new THREE.Color("#a8a29e"),
+          new THREE.Color("#9ca3af"),
+          new THREE.Color("#b6ab9f"),
+          new THREE.Color("#8f99a4"),
+        ];
     const rockInst = new THREE.InstancedMesh(rockGeo, rockMatInst, rocks.length);
     rockInst.receiveShadow = shadowsEnabled;
     rocks.forEach((r: RockSpec, idx: number) => {
       const gy = groundHeightAt(r.x, r.z);
-      dummy.position.set(r.x, gy + 0.25 * r.scale, r.z);
+      dummy.position.set(r.x, gy + 0.22 * r.scale, r.z);
       dummy.rotation.set(r.rotation * 0.2, r.rotation, 0);
       dummy.scale.set(r.scale * 1.15, r.scale * 0.72, r.scale);
       dummy.updateMatrix();
       rockInst.setMatrixAt(idx, dummy.matrix);
+      rockInst.setColorAt(idx, rockPalette[idx % rockPalette.length]);
     });
     rockInst.instanceMatrix.needsUpdate = true;
+    if (rockInst.instanceColor) rockInst.instanceColor.needsUpdate = true;
     rockInst.computeBoundingSphere();
     disableRaycast(rockInst);
     rootGroup.add(rockInst);
@@ -208,8 +308,8 @@ export function buildPropsAndRain(
 
   // 2. Grass Tufts & Wildflowers
   const randProps = mulberry32(99123);
-  const tuftPositions: Array<[number, number, number]> = [];
-  const flowerPositions: Array<[number, number, number]> = [];
+  const tuftPositions: Array<[number, number, number, number]> = [];
+  const flowerPositions: Array<[number, number, number, number]> = [];
 
   for (let i = 0; i < 240; i++) {
     const angle = randProps() * Math.PI * 2;
@@ -223,43 +323,66 @@ export function buildPropsAndRain(
     if (td < 1.5) continue;
 
     if (td < 4.5 || randProps() > 0.6) {
-      if (tuftPositions.length < 72) {
-        tuftPositions.push([x, z, randProps() * Math.PI]);
-      } else if (flowerPositions.length < 64) {
-        flowerPositions.push([x, z, randProps() * Math.PI]);
+      const scale = 0.85 + randProps() * 0.35;
+      if (tuftPositions.length < 76) {
+        tuftPositions.push([x, z, randProps() * Math.PI * 2, scale]);
+      } else if (flowerPositions.length < 68) {
+        flowerPositions.push([x, z, randProps() * Math.PI * 2, scale]);
       }
     }
   }
 
   if (tuftPositions.length > 0) {
-    const tuftGeo = trackGeo(new THREE.ConeGeometry(0.22, 0.42, 5));
-    const tuftMat = trackMat(new THREE.MeshStandardMaterial({ color: "#8ad150", roughness: 0.82 }));
+    const tuftGeo = trackGeo(createSoftGrassTuftGeometry());
+    const tuftMat = trackMat(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.82 }));
+    const tuftPalette = isSnowWorld
+      ? [
+          new THREE.Color("#dbeafe"),
+          new THREE.Color("#cbd5e1"),
+          new THREE.Color("#e2e8f0"),
+        ]
+      : [
+          new THREE.Color("#7ec850"),
+          new THREE.Color("#8fd45a"),
+          new THREE.Color("#6db847"),
+        ];
     const tuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftPositions.length);
-    tuftPositions.forEach(([x, z, rot], idx) => {
-      dummy.position.set(x, groundHeightAt(x, z) + 0.18, z);
+    tuftPositions.forEach(([x, z, rot, sc], idx) => {
+      dummy.position.set(x, groundHeightAt(x, z) - 0.02, z);
       dummy.rotation.set(0, rot, 0);
-      dummy.scale.set(1.1, 1.0, 0.55);
+      dummy.scale.set(sc, sc, sc);
       dummy.updateMatrix();
       tuftInst.setMatrixAt(idx, dummy.matrix);
+      tuftInst.setColorAt(idx, tuftPalette[idx % tuftPalette.length]);
     });
     tuftInst.instanceMatrix.needsUpdate = true;
+    if (tuftInst.instanceColor) tuftInst.instanceColor.needsUpdate = true;
     tuftInst.computeBoundingSphere();
     disableRaycast(tuftInst);
     rootGroup.add(tuftInst);
   }
 
-  if (flowerPositions.length > 0) {
-    const flGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.08, 0.08, 6));
-    const flMat = trackMat(new THREE.MeshStandardMaterial({ color: "#f598b3", roughness: 0.7 }));
+  if (!isSnowWorld && flowerPositions.length > 0) {
+    const flGeo = trackGeo(createSoftWildflowerGeometry());
+    const flMat = trackMat(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.68 }));
+    const flowerPalette = [
+      new THREE.Color("#f9a8d4"),
+      new THREE.Color("#fde047"),
+      new THREE.Color("#fef3c7"),
+      new THREE.Color("#93c5fd"),
+      new THREE.Color("#fdba74"),
+    ];
     const flInst = new THREE.InstancedMesh(flGeo, flMat, flowerPositions.length);
-    flowerPositions.forEach(([x, z, rot], idx) => {
-      dummy.position.set(x, groundHeightAt(x, z) + 0.06, z);
+    flowerPositions.forEach(([x, z, rot, sc], idx) => {
+      dummy.position.set(x, groundHeightAt(x, z) - 0.01, z);
       dummy.rotation.set(0, rot, 0);
-      dummy.scale.set(1, 1, 1);
+      dummy.scale.set(sc, sc, sc);
       dummy.updateMatrix();
       flInst.setMatrixAt(idx, dummy.matrix);
+      flInst.setColorAt(idx, flowerPalette[idx % flowerPalette.length]);
     });
     flInst.instanceMatrix.needsUpdate = true;
+    if (flInst.instanceColor) flInst.instanceColor.needsUpdate = true;
     flInst.computeBoundingSphere();
     disableRaycast(flInst);
     rootGroup.add(flInst);

@@ -200,6 +200,38 @@ const HERO_NIGHT_STARS: Array<{ pos: [number, number, number]; size: number; col
   { pos: [26, 10.5, 28], size: 2.3, color: "#e0f2fe", phase: 2.0 },
 ];
 
+interface SharedSkyAssets {
+  sunGlowTex: THREE.CanvasTexture | null;
+  sunRayTex: THREE.CanvasTexture | null;
+  starTex: THREE.CanvasTexture | null;
+  cloudTextures: THREE.CanvasTexture[];
+  starGeos: { geoA: THREE.BufferGeometry; geoB: THREE.BufferGeometry };
+}
+
+let _sharedSkyAssets: SharedSkyAssets | null = null;
+function getSharedSkyAssets(): SharedSkyAssets {
+  if (!_sharedSkyAssets) {
+    const geoA = new THREE.BufferGeometry();
+    geoA.setAttribute(
+      "position",
+      new THREE.BufferAttribute(generateStarPositions(180, 42, 46, 58), 3)
+    );
+    const geoB = new THREE.BufferGeometry();
+    geoB.setAttribute(
+      "position",
+      new THREE.BufferAttribute(generateStarPositions(72, 1337, 44, 54), 3)
+    );
+    _sharedSkyAssets = {
+      sunGlowTex: createRadialGlowTexture(96),
+      sunRayTex: createSunRayTexture(128),
+      starTex: createStarSpriteTexture(48),
+      cloudTextures: createCloudSpriteTextures(),
+      starGeos: { geoA, geoB },
+    };
+  }
+  return _sharedSkyAssets;
+}
+
 export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
   ({
     weather,
@@ -230,61 +262,12 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
 
     const raining = isRaining || weather === "hujan";
     const needNightSky = introActive || (isNight && !raining);
-    const needSunSky = introActive || (!isNight && !raining);
-
-    const sunGlowTex = useMemo(
-      () => (needSunSky || needNightSky ? createRadialGlowTexture(96) : null),
-      [needSunSky, needNightSky]
-    );
-    const sunRayTex = useMemo(
-      () => (needSunSky ? createSunRayTexture(128) : null),
-      [needSunSky]
-    );
-    const starTex = useMemo(
-      () => (needNightSky ? createStarSpriteTexture(48) : null),
-      [needNightSky]
-    );
-    const cloudTextures = useMemo(() => createCloudSpriteTextures(), []);
-
-    useEffect(() => {
-      return () => {
-        sunGlowTex?.dispose();
-      };
-    }, [sunGlowTex]);
-
-    useEffect(() => {
-      return () => {
-        sunRayTex?.dispose();
-      };
-    }, [sunRayTex]);
-
-    useEffect(() => {
-      return () => {
-        starTex?.dispose();
-      };
-    }, [starTex]);
-
-    useEffect(() => {
-      return () => {
-        cloudTextures.forEach((tex) => tex.dispose());
-      };
-    }, [cloudTextures]);
-
-    const starGeos = useMemo(() => {
-      if (!needNightSky) return null;
-      const geoA = new THREE.BufferGeometry();
-      geoA.setAttribute("position", new THREE.BufferAttribute(generateStarPositions(180, 42, 46, 58), 3));
-      const geoB = new THREE.BufferGeometry();
-      geoB.setAttribute("position", new THREE.BufferAttribute(generateStarPositions(72, 1337, 44, 54), 3));
-      return { geoA, geoB };
-    }, [needNightSky]);
-
-    useEffect(() => {
-      return () => {
-        starGeos?.geoA.dispose();
-        starGeos?.geoB.dispose();
-      };
-    }, [starGeos]);
+    const skyAssets = getSharedSkyAssets();
+    const sunGlowTex = skyAssets.sunGlowTex;
+    const sunRayTex = skyAssets.sunRayTex;
+    const starTex = skyAssets.starTex;
+    const cloudTextures = skyAssets.cloudTextures;
+    const starGeos = needNightSky ? skyAssets.starGeos : null;
 
   // Cloud sprite tint & opacity per weather/time phase (rain follows current time-of-day)
   const { cloudColor, cloudOpacity } = useMemo(() => {
@@ -584,7 +567,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       {/* --- 3. TWINKLING STARFIELD (Malam) --- */}
       {needNightSky && starGeos && (
         <group ref={starsGroupRef}>
-          <points ref={starsLayerARef} geometry={starGeos.geoA} raycast={NOOP_RAYCAST}>
+          <points ref={starsLayerARef} dispose={null} geometry={starGeos.geoA} raycast={NOOP_RAYCAST}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.25}
@@ -598,7 +581,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
             />
           </points>
 
-          <points ref={starsLayerBRef} geometry={starGeos.geoB} raycast={NOOP_RAYCAST}>
+          <points ref={starsLayerBRef} dispose={null} geometry={starGeos.geoB} raycast={NOOP_RAYCAST}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.8}

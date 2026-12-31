@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { usePetStore } from "../../../stores/petStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
@@ -123,7 +123,9 @@ export function usePetSpeech({
       clearTimeout(speechTimerRef.current);
       speechTimerRef.current = null;
     }
-    setSpeechBubble((prev) => ({ ...prev, visible: false, isLoading: false }));
+    setSpeechBubble((prev) =>
+      !prev.visible && !prev.isLoading ? prev : { ...prev, visible: false, isLoading: false }
+    );
   }, []);
 
   const isSpeechBubbleVisible = speechBubble.visible && !isFishingOpen;
@@ -344,11 +346,17 @@ export function usePetSpeech({
         pet.cleanliness < NEED_SPEECH_THRESHOLD ||
         pet.happiness < NEED_SPEECH_THRESHOLD;
 
-      const delay = isFirst
-        ? SPONTANEOUS_INITIAL_MIN_MS + Math.floor(Math.random() * SPONTANEOUS_INITIAL_RANGE_MS)
-        : hasUrgentNeed
-        ? URGENT_NEED_INTERVAL_MIN_MS + Math.floor(Math.random() * URGENT_NEED_INTERVAL_RANGE_MS)
-        : SPONTANEOUS_INTERVAL_MIN_MS + Math.floor(Math.random() * SPONTANEOUS_INTERVAL_RANGE_MS);
+      const isPairingActive = Boolean(useCaregiverStore.getState().activeRoomCode);
+      const pairingFactor = isPairingActive ? 2.2 : 1;
+
+      const delay = Math.round(
+        (isFirst
+          ? SPONTANEOUS_INITIAL_MIN_MS + Math.floor(Math.random() * SPONTANEOUS_INITIAL_RANGE_MS)
+          : hasUrgentNeed
+          ? URGENT_NEED_INTERVAL_MIN_MS + Math.floor(Math.random() * URGENT_NEED_INTERVAL_RANGE_MS)
+          : SPONTANEOUS_INTERVAL_MIN_MS + Math.floor(Math.random() * SPONTANEOUS_INTERVAL_RANGE_MS)) *
+          pairingFactor
+      );
 
       spontaneousTimerRef.current = window.setTimeout(async () => {
         await triggerSpontaneousMonologue();
@@ -550,7 +558,7 @@ export function usePetSpeech({
 
         if (speechTimerRef.current) clearTimeout(speechTimerRef.current);
         speechTimerRef.current = window.setTimeout(() => {
-          setSpeechBubble((prev) => ({ ...prev, visible: false }));
+          setSpeechBubble((prev) => (prev.visible ? { ...prev, visible: false } : prev));
         }, 8500);
         return reply;
       } catch {
@@ -560,7 +568,7 @@ export function usePetSpeech({
         setSpeechBubble({ text: fallback, isLoading: false, visible: true });
         if (speechTimerRef.current) clearTimeout(speechTimerRef.current);
         speechTimerRef.current = window.setTimeout(() => {
-          setSpeechBubble((prev) => ({ ...prev, visible: false }));
+          setSpeechBubble((prev) => (prev.visible ? { ...prev, visible: false } : prev));
         }, 7000);
         return fallback;
       } finally {
@@ -589,14 +597,28 @@ export function usePetSpeech({
     };
   }, [speechBubble.visible, speechBubble.isLoading, hideSpeechBubble]);
 
-  return {
-    speechBubble: {
+  const speechBubbleView = useMemo(
+    () => ({
       ...speechBubble,
       visible: isSpeechBubbleVisible,
-    },
-    hideSpeechBubble,
-    showDirectSpeech,
-    replyToUserMessage,
-    triggerInteractionSpeech,
-  };
+    }),
+    [speechBubble, isSpeechBubbleVisible]
+  );
+
+  return useMemo(
+    () => ({
+      speechBubble: speechBubbleView,
+      hideSpeechBubble,
+      showDirectSpeech,
+      replyToUserMessage,
+      triggerInteractionSpeech,
+    }),
+    [
+      speechBubbleView,
+      hideSpeechBubble,
+      showDirectSpeech,
+      replyToUserMessage,
+      triggerInteractionSpeech,
+    ]
+  );
 }

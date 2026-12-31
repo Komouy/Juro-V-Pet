@@ -79,8 +79,14 @@ describe("Tahap 2 Foundation & Architecture", () => {
 
     expect(screen.getByLabelText("Saldo: 320 Koin dan 5 Berlian")).toBeTruthy();
 
+    // Buka mini sidebar tipis di tengah kiri
+    fireEvent.click(screen.getByRole("button", { name: "Buka menu samping" }));
+
     fireEvent.click(screen.getByRole("button", { name: "Buka Misi Harian" }));
     expect(openJournal).toHaveBeenCalledTimes(1);
+
+    // Buka kembali sidebar untuk cek tombol Notifikasi dan Pengaturan
+    fireEvent.click(screen.getByRole("button", { name: "Buka menu samping" }));
 
     expect(
       screen.getByRole("button", { name: /(Aktifkan|Matikan) Notifikasi/ })

@@ -1,7 +1,7 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 let cachedClient: SupabaseClient | null = null;
-let didAttemptInit = false;
+let pendingInit: Promise<SupabaseClient | null> | null = null;
 
 function looksLikeServiceRoleKey(key: string): boolean {
   const parts = key.split(".");
@@ -36,26 +36,32 @@ export function isSupabaseConfigured(): boolean {
 }
 
 /**
- * Returns the shared Supabase browser client or null when env variables are absent
- * (allowing offline gameplay and unit tests to run cleanly without network access).
+ * Lazily loads `@supabase/supabase-js` and returns the shared browser client,
+ * or null when env variables are absent (keeping Solo/offline startup bundle lean).
  */
-export function getSupabaseClient(): SupabaseClient | null {
-  if (didAttemptInit) return cachedClient;
-  didAttemptInit = true;
-
+export async function getSupabaseClient(): Promise<SupabaseClient | null> {
+  if (cachedClient) return cachedClient;
   const cfg = getSupabaseConfig();
-  if (!cfg) {
-    cachedClient = null;
-    return null;
-  }
+  if (!cfg) return null;
 
-  cachedClient = createClient(cfg.url, cfg.anonKey, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storageKey: "juro-supabase-auth-v1",
-    },
-  });
-  return cachedClient;
+  if (!pendingInit) {
+    pendingInit = import("@supabase/supabase-js")
+      .then(({ createClient }) => {
+        cachedClient = createClient(cfg.url, cfg.anonKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storageKey: "juro-supabase-auth-v1",
+          },
+        });
+        return cachedClient;
+      })
+      .catch((err) => {
+        pendingInit = null;
+        console.error("Gagal memuat SDK Supabase:", err);
+        return null;
+      });
+  }
+  return pendingInit;
 }

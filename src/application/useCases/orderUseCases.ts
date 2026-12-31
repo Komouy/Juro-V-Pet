@@ -104,7 +104,7 @@ export function fulfillValleyOrder(orderId: string): boolean {
   recordUnifiedCareAction({
     actionType: "shop",
     fallbackLogType: "interaction",
-    description: `Menyelesaikan Pesanan Lembah "${order.title}" dari ${order.requesterName} (+${order.rewardCoins} Koin, +${order.rewardDiamonds} Berlian, +${order.rewardValleyPoints} Poin Lembah).`,
+    description: `Menyelesaikan Pesanan Lembah "${order.title}" dari ${order.requesterName} dan menerima ${order.rewardCoins} Koin, ${order.rewardDiamonds} Berlian, ${order.rewardValleyPoints} Poin Lembah.`,
     statChanges: { coins: order.rewardCoins },
     itemUsedName: order.title,
   });

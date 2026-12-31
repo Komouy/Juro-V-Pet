@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
 import * as THREE from "three";
 import { NOOP_RAYCAST } from "../../components/pet/environment/worldBuilderTypes";
 
@@ -241,68 +241,63 @@ function createCreamSwirlTierGeometry(
  * Custom 3D cat strawberry cream cake costume overlay for Juro's
  * "cat-cream-cake" dumpling skin.
  */
+let _sharedCatCreamCakeAssets: {
+  bunTex: THREE.CanvasTexture;
+  sliceTex: THREE.CanvasTexture;
+  berryTex: THREE.CanvasTexture;
+  earGeo: THREE.BufferGeometry;
+  catMouthGeo: THREE.TubeGeometry;
+  topBerryGeo: THREE.LatheGeometry;
+  creamTier1: THREE.SphereGeometry;
+  creamTier2: THREE.SphereGeometry;
+  creamTier3: THREE.SphereGeometry;
+} | null = null;
+
+function getSharedCatCreamCakeAssets() {
+  if (!_sharedCatCreamCakeAssets) {
+    const bunTex = createBakedBunTexture();
+    const sliceTex = createStrawberrySliceTexture();
+    const berryTex = createWholeBerryTexture();
+    const earGeo = createRoundedCatEarGeometry();
+
+    const mouthCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.14, 0.015, 0),
+      new THREE.Vector3(-0.075, -0.025, 0.014),
+      new THREE.Vector3(0.0, 0.008, 0.018),
+      new THREE.Vector3(0.075, -0.025, 0.014),
+      new THREE.Vector3(0.14, 0.015, 0),
+    ]);
+    const catMouthGeo = new THREE.TubeGeometry(mouthCurve, 20, 0.016, 8, false);
+
+    const berryPts: THREE.Vector2[] = [
+      new THREE.Vector2(0.0, 0.27),
+      new THREE.Vector2(0.07, 0.24),
+      new THREE.Vector2(0.145, 0.16),
+      new THREE.Vector2(0.20, 0.05),
+      new THREE.Vector2(0.215, -0.06),
+      new THREE.Vector2(0.185, -0.15),
+      new THREE.Vector2(0.10, -0.19),
+      new THREE.Vector2(0.0, -0.20),
+    ];
+
+    _sharedCatCreamCakeAssets = {
+      bunTex,
+      sliceTex,
+      berryTex,
+      earGeo,
+      catMouthGeo,
+      topBerryGeo: new THREE.LatheGeometry(berryPts, 24),
+      creamTier1: createCreamSwirlTierGeometry(0.46, 0.21, 9, 0.09),
+      creamTier2: createCreamSwirlTierGeometry(0.36, 0.19, 8, 0.10),
+      creamTier3: createCreamSwirlTierGeometry(0.25, 0.16, 7, 0.11),
+    };
+  }
+  return _sharedCatCreamCakeAssets;
+}
+
 export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
   ({ shadowsEnabled = false }) => {
-    const assets = useMemo(() => {
-      const bunTex = createBakedBunTexture();
-      const sliceTex = createStrawberrySliceTexture();
-      const berryTex = createWholeBerryTexture();
-      const earGeo = createRoundedCatEarGeometry();
-
-      // Smooth curved cat "w" mouth using TubeGeometry for crisp bakery-icing look
-      const mouthCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.14, 0.015, 0),
-        new THREE.Vector3(-0.075, -0.025, 0.014),
-        new THREE.Vector3(0.0, 0.008, 0.018),
-        new THREE.Vector3(0.075, -0.025, 0.014),
-        new THREE.Vector3(0.14, 0.015, 0),
-      ]);
-      const catMouthGeo = new THREE.TubeGeometry(mouthCurve, 20, 0.016, 8, false);
-
-      // Whole top strawberry lathe silhouette
-      const berryPts: THREE.Vector2[] = [
-        new THREE.Vector2(0.0, 0.27),
-        new THREE.Vector2(0.07, 0.24),
-        new THREE.Vector2(0.145, 0.16),
-        new THREE.Vector2(0.20, 0.05),
-        new THREE.Vector2(0.215, -0.06),
-        new THREE.Vector2(0.185, -0.15),
-        new THREE.Vector2(0.10, -0.19),
-        new THREE.Vector2(0.0, -0.20),
-      ];
-      const topBerryGeo = new THREE.LatheGeometry(berryPts, 24);
-
-      // 3 stacked fluted whipped cream tiers
-      const creamTier1 = createCreamSwirlTierGeometry(0.46, 0.21, 9, 0.09);
-      const creamTier2 = createCreamSwirlTierGeometry(0.36, 0.19, 8, 0.10);
-      const creamTier3 = createCreamSwirlTierGeometry(0.25, 0.16, 7, 0.11);
-
-      return {
-        bunTex,
-        sliceTex,
-        berryTex,
-        earGeo,
-        catMouthGeo,
-        topBerryGeo,
-        creamTier1,
-        creamTier2,
-        creamTier3,
-      };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        assets.bunTex.dispose();
-        assets.sliceTex.dispose();
-        assets.berryTex.dispose();
-        assets.earGeo.dispose();
-        assets.catMouthGeo.dispose();
-        assets.topBerryGeo.dispose();
-        assets.creamTier1.dispose();
-        assets.creamTier2.dispose();
-        assets.creamTier3.dispose();
-      };
-    }, [assets]);
+    const assets = getSharedCatCreamCakeAssets();
 
     return (
       <group raycast={NOOP_RAYCAST}>
@@ -354,6 +349,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
 
           {/* Sculpted Smooth Rounded Cat Ears (Left & Right) */}
           <mesh
+            dispose={null}
             geometry={assets.earGeo}
             position={[-0.64, 0.44, 0.04]}
             rotation={[0.06, 0.12, 0.32]}
@@ -363,6 +359,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             <meshStandardMaterial map={assets.bunTex} roughness={0.70} />
           </mesh>
           <mesh
+            dispose={null}
             geometry={assets.earGeo}
             position={[0.64, 0.44, 0.04]}
             rotation={[0.06, -0.12, -0.32]}
@@ -385,7 +382,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             </mesh>
 
             {/* Smooth Rounded "w" Smile */}
-            <mesh geometry={assets.catMouthGeo} position={[0, 0.0, 0.04]} raycast={NOOP_RAYCAST}>
+            <mesh dispose={null} geometry={assets.catMouthGeo} position={[0, 0.0, 0.04]} raycast={NOOP_RAYCAST}>
               <meshBasicMaterial color="#4A2B18" />
             </mesh>
 
@@ -424,6 +421,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
 
           {/* 3-Tier Stacked Ruffled Whipped Cream Swirl */}
           <mesh
+            dispose={null}
             geometry={assets.creamTier1}
             position={[0, 0.56, 0.0]}
             castShadow={shadowsEnabled}
@@ -432,6 +430,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             <meshStandardMaterial color="#FFF6E8" roughness={0.62} metalness={0.0} />
           </mesh>
           <mesh
+            dispose={null}
             geometry={assets.creamTier2}
             position={[0, 0.72, 0.0]}
             castShadow={shadowsEnabled}
@@ -440,6 +439,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             <meshStandardMaterial color="#FFF9F0" roughness={0.60} metalness={0.0} />
           </mesh>
           <mesh
+            dispose={null}
             geometry={assets.creamTier3}
             position={[0, 0.87, 0.0]}
             raycast={NOOP_RAYCAST}
@@ -449,6 +449,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
 
           {/* Glossy Whole Red Strawberry with Seed Texture perched on top */}
           <mesh
+            dispose={null}
             geometry={assets.topBerryGeo}
             position={[0, 1.07, 0.0]}
             rotation={[0.04, 0.3, -0.05]}

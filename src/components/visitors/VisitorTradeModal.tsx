@@ -24,9 +24,11 @@ import { useMilestoneStore } from "../../stores/milestoneStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { HelpHintPopover } from "../ui/HelpHintPopover";
+import { InteractiveShelfSlot } from "../ui/InteractiveShelfSlot";
 import { PotionIllustration } from "../shop/PotionIllustration";
 import { FishIllustration } from "../fishing/FishIllustration";
 import {
+  RpgCheckIcon,
   RpgCloseIcon,
   RpgCoinIcon,
   RpgDiamondIcon,
@@ -156,7 +158,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
       return;
     }
     soundEffects.playCash();
-    const logText = `Membeli ${potion.name} dari Pengelana Musim (-${potion.price} koin).`;
+    const logText = `Membeli ${potion.name} dari Pengelana Musim seharga ${potion.price} koin.`;
     const cg = useCaregiverStore.getState();
     if (cg.myProfile) {
       cg.recordAction("shop", logText, { coins: -potion.price });
@@ -178,7 +180,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
     }
     soundEffects.playCash();
     const totalCost = unitPrice * qty;
-    const logText = `Membeli ${qty}x ${fish.name} dari Rubah Lentera (-${totalCost} koin).`;
+    const logText = `Membeli ${qty}x ${fish.name} dari Rubah Lentera seharga ${totalCost} koin.`;
     const cg = useCaregiverStore.getState();
     if (cg.myProfile) {
       cg.recordAction("shop", logText, { coins: -totalCost });
@@ -226,11 +228,11 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={visitor.name}
-        className={`ui-wood-shell w-full rounded-[12px] overflow-hidden animate-scale-up ${
-          activeTab === "potions" || activeTab === "fish" ? "max-w-[380px]" : "max-w-[336px]"
+        className={`ui-wood-shell w-full max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden animate-scale-up ${
+          activeTab === "potions" || activeTab === "fish" ? "max-w-[388px]" : "max-w-[344px]"
         }`}
       >
-        <div className="ui-wood-header px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0 flex items-center gap-1.5">
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
               {visitor.name}
@@ -248,14 +250,14 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
               soundEffects.playDismiss();
               onClose();
             }}
-            className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2D1A0E] hover:text-[#E86A17] cursor-pointer"
+            className="rpg-slot w-7 h-7 rounded-[6px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2D1A0E] hover:text-[#E86A17] cursor-pointer"
             aria-label="Tutup"
           >
             <RpgCloseIcon size={13} />
           </button>
         </div>
 
-        <div className="ui-parchment-well m-2 rounded-[9px] p-3 flex flex-col items-center gap-3">
+        <div className="ui-parchment-well m-2 rounded-[9px] p-3 flex flex-col items-center gap-3 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
           <div className="w-full flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <VisitorArt id={visitor.id} />
@@ -263,7 +265,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
             </div>
 
             {(isSeasonTraveler || isLanternFox) && (
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] bg-[#3B2314] border-2 border-[#D98B2B] font-mono-hud text-[11px] font-bold text-[#FEF3C7]">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[#3B2314] border border-[#D98B2B] font-mono-hud text-[11px] font-bold text-[#FEF3C7]">
                 <RpgCoinIcon size={12} />
                 <span>{coins}</span>
               </span>
@@ -271,53 +273,56 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
           </div>
 
           {(isSeasonTraveler || isLanternFox) && (
-            <div className="w-full grid grid-cols-2 gap-1.5 p-1 rounded-[8px] bg-[#E5D7BF] border-2 border-[#3B2314]">
+            <div className="w-full grid grid-cols-2 gap-2 p-1 rounded-[8px] bg-[#E5D7BF] border border-[#3B2314]/55">
               <button
                 type="button"
+                aria-label="Tukar"
+                title="Tukar"
                 onClick={() => {
                   soundEffects.playTab();
                   setTabState({ visitorId: visitor.id, tab: "trade" });
                 }}
-                className={`py-1.5 rounded-[6px] font-sans text-[11px] font-extrabold uppercase inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[32px] py-1.5 rounded-[6px] inline-flex items-center justify-center cursor-pointer transition-colors ${
                   activeTab === "trade"
-                    ? "bg-[#E86A17] text-white border border-[#3B2314]"
+                    ? "bg-[#E86A17] text-white border border-[#3B2314]/80"
                     : "text-[#3B2314] hover:bg-[#FAF3E3]/70"
                 }`}
               >
-                {isLanternFox ? <RpgDiamondIcon size={13} /> : <RpgMealBowlIcon size={13} />}
-                <span>Tukar</span>
+                {isLanternFox ? <RpgDiamondIcon size={15} /> : <RpgMealBowlIcon size={15} />}
               </button>
               {isSeasonTraveler ? (
                 <button
                   type="button"
+                  aria-label="Ramuan"
+                  title="Ramuan"
                   onClick={() => {
                     soundEffects.playTab();
                     setTabState({ visitorId: visitor.id, tab: "potions" });
                   }}
-                  className={`py-1.5 rounded-[6px] font-sans text-[11px] font-extrabold uppercase inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`min-h-[32px] py-1.5 rounded-[6px] inline-flex items-center justify-center cursor-pointer transition-colors ${
                     activeTab === "potions"
-                      ? "bg-[#E86A17] text-white border border-[#3B2314]"
+                      ? "bg-[#E86A17] text-white border border-[#3B2314]/80"
                       : "text-[#3B2314] hover:bg-[#FAF3E3]/70"
                   }`}
                 >
-                  <RpgPotionIcon size={13} />
-                  <span>Ramuan</span>
+                  <RpgPotionIcon size={15} />
                 </button>
               ) : (
                 <button
                   type="button"
+                  aria-label="Ikan"
+                  title="Ikan"
                   onClick={() => {
                     soundEffects.playTab();
                     setTabState({ visitorId: visitor.id, tab: "fish" });
                   }}
-                  className={`py-1.5 rounded-[6px] font-sans text-[11px] font-extrabold uppercase inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`min-h-[32px] py-1.5 rounded-[6px] inline-flex items-center justify-center cursor-pointer transition-colors ${
                     activeTab === "fish"
-                      ? "bg-[#E86A17] text-white border border-[#3B2314]"
+                      ? "bg-[#E86A17] text-white border border-[#3B2314]/80"
                       : "text-[#3B2314] hover:bg-[#FAF3E3]/70"
                   }`}
                 >
-                  <RpgFishIcon size={13} />
-                  <span>Ikan</span>
+                  <RpgFishIcon size={15} />
                 </button>
               )}
             </div>
@@ -326,8 +331,8 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
           {activeTab === "trade" && (
             <>
               {/* Retro Inventory Barter Row: Offer Slot -> Reward Slot */}
-              <div className="w-full flex items-center justify-center gap-2">
-                <div className="flex-1 min-w-0 rounded-[8px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] px-2.5 py-2 flex items-center gap-2">
+              <div className="w-full flex items-center justify-center gap-2.5">
+                <div className="flex-1 min-w-0 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] px-2.5 py-2 flex items-center gap-2">
                   <div className="shrink-0 flex items-center justify-center">
                     {visitor.requestKind === "epic_or_legendary_fish" ? (
                       <RpgFishIcon size={18} />
@@ -347,7 +352,10 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                           : "Hidangan")}
                     </div>
                     {available >= 1 && (
-                      <div className="font-mono-hud text-[9px] font-bold uppercase text-[#1E5C38] flex items-center gap-1 mt-0.5">
+                      <div
+                        className="inline-flex items-center text-[#1E5C38] mt-0.5"
+                        aria-label="Stok tersedia"
+                      >
                         <svg viewBox="0 0 16 16" width="11" height="11" className="shrink-0" aria-hidden="true">
                           <path
                             d="M3 8.5 L6.4 11.8 L13 4.5"
@@ -358,7 +366,6 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                             strokeLinejoin="round"
                           />
                         </svg>
-                        <span>Siap</span>
                       </div>
                     )}
                   </div>
@@ -375,7 +382,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                   />
                 </svg>
 
-                <div className="shrink-0 rounded-[8px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] px-3 py-2 flex flex-col items-center justify-center gap-0.5">
+                <div className="shrink-0 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] px-3 py-2 flex flex-col items-center justify-center gap-0.5">
                   <div className="flex items-center gap-1.5">
                     <RpgDiamondIcon size={14} />
                     <span className="font-mono-hud text-xs font-bold text-[#2D1A0E]">
@@ -398,11 +405,11 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                 type="button"
                 disabled={!canTrade}
                 onClick={handleTrade}
-                className={`rpg-slot w-full py-2.5 rounded-[7px] font-sans text-xs font-bold uppercase ${
+                className={`rpg-slot w-full py-2 rounded-[7px] font-sans text-xs font-bold uppercase ${
                   alreadyTraded
                     ? "ui-plaque-done animate-ui-stamp cursor-default"
                     : canTrade
-                    ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] cursor-pointer"
+                    ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
                     : "ui-plaque-muted cursor-not-allowed"
                 }`}
               >
@@ -412,131 +419,58 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
           )}
 
           {isSeasonTraveler && activeTab === "potions" && (
-            <div className="w-full space-y-2">
+            <div className="w-full grid grid-cols-3 gap-2.5">
               {POTION_CATALOG.map((potion) => {
                 const owned = potionInventory[potion.id] ?? 0;
                 const canBuy = coins >= potion.price;
                 return (
-                  <div
+                  <InteractiveShelfSlot
                     key={potion.id}
-                    className="p-2.5 rounded-[8px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-between gap-2.5"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-[7px] bg-[#EFE4CE] border-2 border-[#3B2314] flex items-center justify-center shrink-0">
-                        <PotionIllustration potion={potion} size={30} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-sans text-xs font-extrabold text-[#2D1A0E] truncate">
-                            {potion.name}
-                          </span>
-                          {owned > 0 && (
-                            <span className="font-mono-hud text-[10px] font-bold text-[#15803D] shrink-0">
-                              ×{owned}
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-mono-hud text-[10px] font-semibold text-[#6B4B32] truncate">
-                          {potion.shortEffect}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={!canBuy}
-                        onClick={() => handleBuyPotion(potion)}
-                        className={`h-8 px-2.5 rounded-[6px] inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold ${
-                          canBuy
-                            ? "bg-[#E86A17] hover:bg-[#D45B0E] text-white border-2 border-[#3B2314] shadow-[0_2px_0_#241409] cursor-pointer"
-                            : "ui-plaque-muted cursor-not-allowed"
-                        }`}
-                      >
-                        <RpgCoinIcon size={12} />
-                        <span>{potion.price}</span>
-                      </button>
-
-                      {owned > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => handleUsePotion(potion)}
-                          className="h-8 px-2.5 rounded-[6px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[0_2px_0_#241409] font-sans text-[10px] font-extrabold uppercase cursor-pointer"
-                        >
-                          Pakai
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                    visual={<PotionIllustration potion={potion} size={32} />}
+                    label={potion.name}
+                    ariaLabel={`${potion.price}`}
+                    title={`Beli ${potion.name} — ${potion.shortEffect}`}
+                    ownedCount={owned}
+                    footer={{ kind: "coin", amount: potion.price }}
+                    disabled={!canBuy}
+                    enableHoldRepeat
+                    onAction={() => handleBuyPotion(potion)}
+                    secondaryAction={
+                      owned > 0
+                        ? {
+                            ariaLabel: `Pakai ${potion.name}`,
+                            title: "Pakai",
+                            icon: <RpgCheckIcon size={12} />,
+                            tone: "green",
+                            onClick: () => handleUsePotion(potion),
+                          }
+                        : undefined
+                    }
+                  />
                 );
               })}
             </div>
           )}
 
           {isLanternFox && activeTab === "fish" && (
-            <div className="w-full space-y-2">
+            <div className="w-full grid grid-cols-3 gap-2">
               {rubahShopFish.map((fish) => {
                 const unitPrice = getDirectFishBuyPrice(fish);
                 if (unitPrice === null) return null;
                 const owned = caughtFish[fish.id]?.count ?? 0;
-                const canBuy1 = coins >= unitPrice;
-                const canBuy5 = coins >= unitPrice * 5;
+                const canBuy = coins >= unitPrice;
                 return (
-                  <div
+                  <InteractiveShelfSlot
                     key={fish.id}
-                    className="p-2.5 rounded-[8px] bg-[#FFF9ED] border-2 border-[#3B2314] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-between gap-2.5"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-[7px] bg-[#EFE4CE] border-2 border-[#3B2314] flex items-center justify-center shrink-0">
-                        <FishIllustration fishId={fish.id} size={30} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-sans text-xs font-extrabold text-[#2D1A0E] truncate">
-                            {fish.name}
-                          </span>
-                          {owned > 0 && (
-                            <span className="font-mono-hud text-[10px] font-bold text-[#15803D] shrink-0">
-                              ×{owned}
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-mono-hud text-[10px] font-semibold text-[#6B4B32] truncate">
-                          {fish.rarity}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={!canBuy1}
-                        aria-label={`Beli ${fish.name} ×1`}
-                        onClick={() => handleBuyFish(fish, 1)}
-                        className={`h-8 px-2.5 rounded-[6px] inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold ${
-                          canBuy1
-                            ? "bg-[#E86A17] hover:bg-[#D45B0E] text-white border-2 border-[#3B2314] shadow-[0_2px_0_#241409] cursor-pointer"
-                            : "ui-plaque-muted cursor-not-allowed"
-                        }`}
-                      >
-                        <RpgCoinIcon size={12} />
-                        <span>{unitPrice}</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!canBuy5}
-                        aria-label={`Beli ${fish.name} ×5`}
-                        onClick={() => handleBuyFish(fish, 5)}
-                        className={`h-8 px-2 rounded-[6px] font-mono-hud text-[11px] font-bold ${
-                          canBuy5
-                            ? "bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[0_2px_0_#241409] cursor-pointer"
-                            : "ui-plaque-muted cursor-not-allowed"
-                        }`}
-                      >
-                        ×5
-                      </button>
-                    </div>
-                  </div>
+                    visual={<FishIllustration fishId={fish.id} size={32} />}
+                    label={fish.name}
+                    ariaLabel={`Beli ${fish.name} ×1`}
+                    ownedCount={owned}
+                    footer={{ kind: "coin", amount: unitPrice }}
+                    disabled={!canBuy}
+                    enableHoldRepeat
+                    onAction={() => handleBuyFish(fish, 1)}
+                  />
                 );
               })}
             </div>

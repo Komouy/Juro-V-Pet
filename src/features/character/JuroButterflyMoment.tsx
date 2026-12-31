@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -15,6 +15,34 @@ const BUTTERFLY_SPECS = [
 
 const NOOP_RAYCAST = () => {};
 
+let _sharedButterflyAssets: {
+  wingGeo: THREE.PlaneGeometry;
+  bodyGeo: THREE.BoxGeometry;
+  bodyMat: THREE.MeshStandardMaterial;
+  wingMats: THREE.MeshStandardMaterial[];
+} | null = null;
+
+function getSharedButterflyAssets() {
+  if (!_sharedButterflyAssets) {
+    _sharedButterflyAssets = {
+      wingGeo: new THREE.PlaneGeometry(0.18, 0.24),
+      bodyGeo: new THREE.BoxGeometry(0.03, 0.03, 0.16),
+      bodyMat: new THREE.MeshStandardMaterial({ color: "#3f2e21", roughness: 0.7 }),
+      wingMats: BUTTERFLY_SPECS.map(
+        (spec) =>
+          new THREE.MeshStandardMaterial({
+            color: spec.color,
+            emissive: spec.color,
+            emissiveIntensity: 0.35,
+            roughness: 0.45,
+            side: THREE.DoubleSide,
+          })
+      ),
+    };
+  }
+  return _sharedButterflyAssets;
+}
+
 /**
  * Lightweight 3D butterfly trio that gently orbits Juro during random joyful moments.
  */
@@ -27,35 +55,7 @@ export const JuroButterflyMoment: React.FC<JuroButterflyMomentProps> = ({
   const leftWingRefs = useRef<Array<THREE.Mesh | null>>([]);
   const rightWingRefs = useRef<Array<THREE.Mesh | null>>([]);
 
-  const wingGeo = useMemo(() => new THREE.PlaneGeometry(0.18, 0.24), []);
-  const bodyGeo = useMemo(() => new THREE.BoxGeometry(0.03, 0.03, 0.16), []);
-  const bodyMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: "#3f2e21", roughness: 0.7 }),
-    []
-  );
-  const wingMats = useMemo(
-    () =>
-      BUTTERFLY_SPECS.map(
-        (spec) =>
-          new THREE.MeshStandardMaterial({
-            color: spec.color,
-            emissive: spec.color,
-            emissiveIntensity: 0.35,
-            roughness: 0.45,
-            side: THREE.DoubleSide,
-          })
-      ),
-    []
-  );
-
-  useEffect(() => {
-    return () => {
-      wingGeo.dispose();
-      bodyGeo.dispose();
-      bodyMat.dispose();
-      wingMats.forEach((m) => m.dispose());
-    };
-  }, [wingGeo, bodyGeo, bodyMat, wingMats]);
+  const { wingGeo, bodyGeo, bodyMat, wingMats } = getSharedButterflyAssets();
 
   useFrame((state) => {
     if (!visible || !rootRef.current) return;
@@ -100,8 +100,9 @@ export const JuroButterflyMoment: React.FC<JuroButterflyMomentProps> = ({
           }}
           scale={spec.scale}
         >
-          <mesh geometry={bodyGeo} material={bodyMat} raycast={NOOP_RAYCAST} />
+          <mesh dispose={null} geometry={bodyGeo} material={bodyMat} raycast={NOOP_RAYCAST} />
           <mesh
+            dispose={null}
             ref={(el) => {
               leftWingRefs.current[idx] = el;
             }}
@@ -112,6 +113,7 @@ export const JuroButterflyMoment: React.FC<JuroButterflyMomentProps> = ({
             raycast={NOOP_RAYCAST}
           />
           <mesh
+            dispose={null}
             ref={(el) => {
               rightWingRefs.current[idx] = el;
             }}

@@ -1,19 +1,9 @@
+import type { DataSnapshot, Query } from "firebase/database";
 import {
-  ref,
-  set,
-  get,
-  update,
-  push,
-  onValue,
-  off,
-  onDisconnect,
-  query,
-  limitToLast,
-  serverTimestamp,
-  type DataSnapshot,
-  type Query,
-} from "firebase/database";
-import { getFirebaseDatabaseInstance, isFirebaseConfigured } from "./firebaseConfig";
+  getCachedFirebaseRtdb,
+  isFirebaseConfigured,
+  loadFirebaseRtdb,
+} from "./firebaseConfig";
 import type {
   CaregiverProfile,
   CaregiverActionLog,
@@ -26,7 +16,7 @@ import type {
   PartnerMovementPayload,
   RoomSyncCallbacks,
 } from "../../ports/roomSyncPort";
-import { ActivityLogDeduplicator } from "../../features/multiplayer/SyncCoordinator";
+import { ActivityLogDeduplicator } from "../../core/sync/ActivityLogDeduplicator";
 
 export type SyncCallbacks = RoomSyncCallbacks;
 
@@ -93,6 +83,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
   private lifecycleCleanup: (() => void) | null = null;
   private onConnectionStateChangeCb: ((state: "disconnected") => void) | null = null;
   private logDeduplicator = new ActivityLogDeduplicator(250);
+  private subscribeToken = 0;
 
   public isReady(): boolean {
     return isFirebaseConfigured();
@@ -103,19 +94,20 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     initialJuro: SharedJuroState,
     attempt = 0
   ): Promise<{ ok: boolean; roomCode?: string; error?: string }> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) {
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) {
       return { ok: false, error: "Firebase Realtime Database belum terkonfigurasi." };
     }
+    const { db, rtdb } = loaded;
     if (attempt >= MAX_CREATE_RETRIES) {
       return { ok: false, error: "Gagal menghasilkan kode kamar unik. Silakan coba lagi." };
     }
 
     try {
       const roomCode = generatePairingCode();
-      const roomRef = ref(db, `rooms/${roomCode}`);
+      const roomRef = rtdb.ref(db, `rooms/${roomCode}`);
 
-      const existing = await get(roomRef);
+      const existing = await rtdb.get(roomRef);
       if (existing.exists()) {
         return this.createPairingRoom(caregiver, initialJuro, attempt + 1);
       }
@@ -169,7 +161,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         },
       };
 
-      await set(roomRef, sanitizeForFirebase(roomData));
+      await rtdb.set(roomRef, sanitizeForFirebase(roomData));
       return { ok: true, roomCode };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal membuat kamar pairing Juro.";
@@ -181,10 +173,11 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     roomCodeInput: string,
     caregiver: CaregiverProfile
   ): Promise<{ ok: boolean; roomData?: JuroPairingRoomData; error?: string }> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) {
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) {
       return { ok: false, error: "Firebase Realtime Database belum terkonfigurasi." };
     }
+    const { db, rtdb } = loaded;
 
     const cleanCode = sanitizeRoomCode(roomCodeInput);
     if (!cleanCode) {
@@ -192,8 +185,8 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     }
 
     try {
-      const roomRef = ref(db, `rooms/${cleanCode}`);
-      const snapshot = await get(roomRef);
+      const roomRef = rtdb.ref(db, `rooms/${cleanCode}`);
+      const snapshot = await rtdb.get(roomRef);
 
       if (!snapshot.exists()) {
         return { ok: false, error: `Kamar pairing dengan kode "${cleanCode}" tidak ditemukan.` };
@@ -211,7 +204,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       }
 
       if (!isAlreadyCaregiver1 && !isAlreadyCaregiver2) {
-        const joinLogRef = push(ref(db, `rooms/${cleanCode}/activityLogs`));
+        const joinLogRef = rtdb.push(rtdb.ref(db, `rooms/${cleanCode}/activityLogs`));
         const joinLog: CaregiverActionLog = {
           id: joinLogRef.key || `log_${Date.now()}`,
           timestamp: Date.now(),
@@ -240,12 +233,12 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
           lastUpdated: Date.now(),
         };
 
-        await update(
-          ref(db, `rooms/${cleanCode}`),
+        await rtdb.update(
+          rtdb.ref(db, `rooms/${cleanCode}`),
           sanitizeForFirebase({
             "caregivers/caregiver2": caregiver,
             [`pets/${caregiver.id}`]: myInitialPet,
-            lastUpdatedAt: serverTimestamp(),
+            lastUpdatedAt: rtdb.serverTimestamp(),
             [`activityLogs/${joinLog.id}`]: joinLog,
           })
         );
@@ -269,149 +262,157 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     myCaregiverId: string,
     callbacks: RoomSyncCallbacks
   ): () => void {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) return () => {};
+    if (!isFirebaseConfigured()) return () => {};
 
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode) return () => {};
     this.unsubscribe();
+    const myToken = ++this.subscribeToken;
     this.logDeduplicator.reset();
     this.onConnectionStateChangeCb = (state) => callbacks.onConnectionStateChange?.(state);
     callbacks.onConnectionStateChange?.("connecting");
 
-    const presencePath = `rooms/${cleanCode}/pets/${myCaregiverId}/isOnline`;
-    const presenceRef = ref(db, presencePath);
+    void loadFirebaseRtdb().then((loaded) => {
+      if (!loaded || myToken !== this.subscribeToken) return;
+      const { db, rtdb } = loaded;
 
-    const markPresenceOnline = () => {
+      const presencePath = `rooms/${cleanCode}/pets/${myCaregiverId}/isOnline`;
+      const presenceRef = rtdb.ref(db, presencePath);
+
+      const markPresenceOnline = () => {
+        try {
+          rtdb.onDisconnect(presenceRef).set(false).catch(() => {});
+          rtdb.set(presenceRef, true).catch(() => {});
+        } catch {
+          // Ignored in offline fallback
+        }
+      };
+
       try {
-        onDisconnect(presenceRef).set(false).catch(() => {});
-        set(presenceRef, true).catch(() => {});
+        const connectedRef = rtdb.ref(db, ".info/connected");
+        const presenceListener = (snap: DataSnapshot) => {
+          if (snap.val() === true) {
+            markPresenceOnline();
+            callbacks.onConnectionStateChange?.("connected");
+          } else {
+            callbacks.onConnectionStateChange?.("reconnecting");
+          }
+        };
+
+        rtdb.onValue(connectedRef, presenceListener);
+        this.activePresenceListener = {
+          path: ".info/connected",
+          callback: presenceListener,
+          myPresencePath: presencePath,
+        };
       } catch {
-        // Ignored in offline fallback
+        // Offline / mock fallback
       }
-    };
 
-    try {
-      const connectedRef = ref(db, ".info/connected");
-      const presenceListener = (snap: DataSnapshot) => {
-        if (snap.val() === true) {
-          markPresenceOnline();
-          callbacks.onConnectionStateChange?.("connected");
-        } else {
-          callbacks.onConnectionStateChange?.("reconnecting");
-        }
-      };
-
-      onValue(connectedRef, presenceListener);
-      this.activePresenceListener = {
-        path: ".info/connected",
-        callback: presenceListener,
-        myPresencePath: presencePath,
-      };
-    } catch {
-      // Offline / mock fallback
-    }
-
-    if (typeof window !== "undefined" && typeof document !== "undefined") {
-      const onVisibilityOrOnline = () => {
-        if (document.visibilityState === "visible" && navigator.onLine !== false) {
-          markPresenceOnline();
-        }
-      };
-      document.addEventListener("visibilitychange", onVisibilityOrOnline);
-      window.addEventListener("online", onVisibilityOrOnline);
-      this.lifecycleCleanup = () => {
-        document.removeEventListener("visibilitychange", onVisibilityOrOnline);
-        window.removeEventListener("online", onVisibilityOrOnline);
-      };
-    }
-
-    const onError = (err: Error) => {
-      console.warn("Realtime sub-listener error:", err);
-      callbacks.onConnectionStateChange?.("reconnecting");
-      callbacks.onError?.(err);
-    };
-
-    // 1. Sub-listener: Shared Juro State
-    const juroRef = ref(db, `rooms/${cleanCode}/juro`);
-    const juroCb = (snap: DataSnapshot) => {
-      if (!snap.exists()) return;
-      const juroVal = snap.val() as SharedJuroState;
-      callbacks.onJuroStateSync(juroVal);
-    };
-    onValue(juroRef, juroCb, onError);
-    this.subListeners.push({ target: juroRef, callback: juroCb });
-
-    // 2. Sub-listener: Caregivers Roster
-    const caregiversRef = ref(db, `rooms/${cleanCode}/caregivers`);
-    const caregiversCb = (snap: DataSnapshot) => {
-      if (!snap.exists()) {
-        callbacks.onRoomClosed?.();
-        callbacks.onError?.(new Error("Kamar pairing telah ditutup atau dihapus."));
-        return;
+      if (typeof window !== "undefined" && typeof document !== "undefined") {
+        const onVisibilityOrOnline = () => {
+          if (document.visibilityState === "visible" && navigator.onLine !== false) {
+            markPresenceOnline();
+          }
+        };
+        document.addEventListener("visibilitychange", onVisibilityOrOnline);
+        window.addEventListener("online", onVisibilityOrOnline);
+        this.lifecycleCleanup = () => {
+          document.removeEventListener("visibilitychange", onVisibilityOrOnline);
+          window.removeEventListener("online", onVisibilityOrOnline);
+        };
       }
-      const cg = snap.val() as JuroPairingRoomData["caregivers"];
-      const partner =
-        cg.caregiver1?.id === myCaregiverId ? cg.caregiver2 ?? null : cg.caregiver1 ?? null;
-      callbacks.onPartnerStatusChange?.(partner);
-    };
-    onValue(caregiversRef, caregiversCb, onError);
-    this.subListeners.push({ target: caregiversRef, callback: caregiversCb });
 
-    // 3. Sub-listener: Dual-Pet Realtime States & Coordinates (deduplicated against self-echo)
-    const petsRef = ref(db, `rooms/${cleanCode}/pets`);
-    let lastPartnerSignature = "";
-    const petsCb = (snap: DataSnapshot) => {
-      if (!snap.exists()) {
-        if (lastPartnerSignature !== "null") {
-          lastPartnerSignature = "null";
-          callbacks.onPartnerPetSync?.(null);
+      const onError = (err: Error) => {
+        console.warn("Realtime sub-listener error:", err);
+        callbacks.onConnectionStateChange?.("reconnecting");
+        callbacks.onError?.(err);
+      };
+
+      // 1. Sub-listener: Shared Juro State
+      const juroRef = rtdb.ref(db, `rooms/${cleanCode}/juro`);
+      const juroCb = (snap: DataSnapshot) => {
+        if (!snap.exists()) return;
+        const juroVal = snap.val() as SharedJuroState;
+        callbacks.onJuroStateSync(juroVal);
+      };
+      rtdb.onValue(juroRef, juroCb, onError);
+      this.subListeners.push({ target: juroRef, callback: juroCb });
+
+      // 2. Sub-listener: Caregivers Roster
+      const caregiversRef = rtdb.ref(db, `rooms/${cleanCode}/caregivers`);
+      const caregiversCb = (snap: DataSnapshot) => {
+        if (!snap.exists()) {
+          callbacks.onRoomClosed?.();
+          callbacks.onError?.(new Error("Kamar pairing telah ditutup atau dihapus."));
+          return;
         }
-        return;
-      }
-      const petsMap = snap.val() as Record<string, PartnerPetState>;
-      const partnerEntry = Object.entries(petsMap).find(([cgId]) => cgId !== myCaregiverId);
-      const partner = partnerEntry ? partnerEntry[1] : null;
-      const sig = partner
-        ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${Boolean(partner.isFishing)}|${Boolean(partner.isSittingOnBench)}|${Boolean(partner.isBouncingOnTrampoline)}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}|${JSON.stringify(partner.milestoneCounters ?? null)}`
-        : "null";
-      if (sig === lastPartnerSignature) return;
-      lastPartnerSignature = sig;
-      callbacks.onPartnerPetSync?.(partner);
-    };
-    onValue(petsRef, petsCb, onError);
-    this.subListeners.push({ target: petsRef, callback: petsCb });
+        const cg = snap.val() as JuroPairingRoomData["caregivers"];
+        const partner =
+          cg.caregiver1?.id === myCaregiverId ? cg.caregiver2 ?? null : cg.caregiver1 ?? null;
+        callbacks.onPartnerStatusChange?.(partner);
+      };
+      rtdb.onValue(caregiversRef, caregiversCb, onError);
+      this.subListeners.push({ target: caregiversRef, callback: caregiversCb });
 
-    // 4. Sub-listener: Recent Activity Logs (capped at last 60 + ID deduplication)
-    const logsQuery = query(ref(db, `rooms/${cleanCode}/activityLogs`), limitToLast(60));
-    let initialBatchDone = false;
-    const logsCb = (snap: DataSnapshot) => {
-      if (!snap.exists()) {
+      // 3. Sub-listener: Dual-Pet Realtime States & Coordinates (deduplicated against self-echo)
+      const petsRef = rtdb.ref(db, `rooms/${cleanCode}/pets`);
+      let lastPartnerSignature = "";
+      const petsCb = (snap: DataSnapshot) => {
+        if (!snap.exists()) {
+          if (lastPartnerSignature !== "null") {
+            lastPartnerSignature = "null";
+            callbacks.onPartnerPetSync?.(null);
+          }
+          return;
+        }
+        const petsMap = snap.val() as Record<string, PartnerPetState>;
+        const partnerEntry = Object.entries(petsMap).find(([cgId]) => cgId !== myCaregiverId);
+        const partner = partnerEntry ? partnerEntry[1] : null;
+        const sig = partner
+          ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${Boolean(partner.isFishing)}|${Boolean(partner.isSittingOnBench)}|${Boolean(partner.isBouncingOnTrampoline)}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}|${JSON.stringify(partner.milestoneCounters ?? null)}`
+          : "null";
+        if (sig === lastPartnerSignature) return;
+        lastPartnerSignature = sig;
+        callbacks.onPartnerPetSync?.(partner);
+      };
+      rtdb.onValue(petsRef, petsCb, onError);
+      this.subListeners.push({ target: petsRef, callback: petsCb });
+
+      // 4. Sub-listener: Recent Activity Logs (capped at last 60 + ID deduplication)
+      const logsQuery = rtdb.query(
+        rtdb.ref(db, `rooms/${cleanCode}/activityLogs`),
+        rtdb.limitToLast(60)
+      );
+      let initialBatchDone = false;
+      const logsCb = (snap: DataSnapshot) => {
+        if (!snap.exists()) {
+          if (!initialBatchDone) {
+            callbacks.onInitialLogsLoaded?.([]);
+            initialBatchDone = true;
+          }
+          return;
+        }
+
+        const rawMap = snap.val() as Record<string, CaregiverActionLog>;
+        const logsAsc = Object.values(rawMap).sort((a, b) => a.timestamp - b.timestamp);
+
         if (!initialBatchDone) {
-          callbacks.onInitialLogsLoaded?.([]);
+          this.logDeduplicator.seed(logsAsc.map((l) => l.id));
+          callbacks.onInitialLogsLoaded?.([...logsAsc].reverse());
           initialBatchDone = true;
+          return;
         }
-        return;
-      }
 
-      const rawMap = snap.val() as Record<string, CaregiverActionLog>;
-      const logsAsc = Object.values(rawMap).sort((a, b) => a.timestamp - b.timestamp);
-
-      if (!initialBatchDone) {
-        this.logDeduplicator.seed(logsAsc.map((l) => l.id));
-        callbacks.onInitialLogsLoaded?.([...logsAsc].reverse());
-        initialBatchDone = true;
-        return;
-      }
-
-      for (const log of logsAsc) {
-        if (log && this.logDeduplicator.isNewAndTrack(log.id) && log.caregiverId !== myCaregiverId) {
-          callbacks.onActivityLogAdded?.(log);
+        for (const log of logsAsc) {
+          if (log && this.logDeduplicator.isNewAndTrack(log.id) && log.caregiverId !== myCaregiverId) {
+            callbacks.onActivityLogAdded?.(log);
+          }
         }
-      }
-    };
-    onValue(logsQuery, logsCb, onError);
-    this.subListeners.push({ target: logsQuery, callback: logsCb });
+      };
+      rtdb.onValue(logsQuery, logsCb, onError);
+      this.subListeners.push({ target: logsQuery, callback: logsCb });
+    });
 
     return () => this.unsubscribe();
   }
@@ -425,15 +426,15 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     >,
     updatedJuro: Partial<SharedJuroState>
   ): Promise<boolean> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) return false;
-
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode) return false;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return false;
+    const { db, rtdb } = loaded;
 
     try {
-      const logsRef = ref(db, `rooms/${cleanCode}/activityLogs`);
-      const newLogRef = push(logsRef);
+      const logsRef = rtdb.ref(db, `rooms/${cleanCode}/activityLogs`);
+      const newLogRef = rtdb.push(logsRef);
       const logId = newLogRef.key || `log_${Date.now()}`;
 
       const fullLog: CaregiverActionLog = {
@@ -448,14 +449,14 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
 
       const updates: Record<string, unknown> = {
         [`rooms/${cleanCode}/activityLogs/${logId}`]: fullLog,
-        [`rooms/${cleanCode}/lastUpdatedAt`]: serverTimestamp(),
+        [`rooms/${cleanCode}/lastUpdatedAt`]: rtdb.serverTimestamp(),
       };
 
       const myPetPrefix = `rooms/${cleanCode}/pets/${caregiver.id}`;
       updates[`${myPetPrefix}/ownerCaregiverId`] = caregiver.id;
       updates[`${myPetPrefix}/ownerName`] = caregiver.name;
       updates[`${myPetPrefix}/ownerRoleTitle`] = caregiver.roleTitle;
-      updates[`${myPetPrefix}/lastUpdated`] = serverTimestamp();
+      updates[`${myPetPrefix}/lastUpdated`] = rtdb.serverTimestamp();
       updates[`${myPetPrefix}/isOnline`] = true;
 
       const syncedPetFields: Array<keyof PartnerPetState> = [
@@ -500,9 +501,9 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         }
       }
       updates[`rooms/${cleanCode}/juro/updatedByCaregiverId`] = caregiver.id;
-      updates[`rooms/${cleanCode}/juro/lastUpdated`] = serverTimestamp();
+      updates[`rooms/${cleanCode}/juro/lastUpdated`] = rtdb.serverTimestamp();
 
-      await update(ref(db), sanitizeForFirebase(updates));
+      await rtdb.update(rtdb.ref(db), sanitizeForFirebase(updates));
       return true;
     } catch (err) {
       console.error("Gagal mengirim aksi pengasuhan ke Firebase:", err);
@@ -515,15 +516,15 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     caregiverId: string,
     updatedJuro: Partial<SharedJuroState>
   ): Promise<boolean> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) return false;
-
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode) return false;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return false;
+    const { db, rtdb } = loaded;
 
     try {
       const updates: Record<string, unknown> = {
-        [`rooms/${cleanCode}/lastUpdatedAt`]: serverTimestamp(),
+        [`rooms/${cleanCode}/lastUpdatedAt`]: rtdb.serverTimestamp(),
       };
 
       for (const [key, val] of Object.entries(updatedJuro)) {
@@ -532,9 +533,9 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         }
       }
       updates[`rooms/${cleanCode}/juro/updatedByCaregiverId`] = caregiverId;
-      updates[`rooms/${cleanCode}/juro/lastUpdated`] = serverTimestamp();
+      updates[`rooms/${cleanCode}/juro/lastUpdated`] = rtdb.serverTimestamp();
 
-      await update(ref(db), sanitizeForFirebase(updates));
+      await rtdb.update(rtdb.ref(db), sanitizeForFirebase(updates));
       return true;
     } catch (err) {
       console.error("Gagal menyinkronkan status Juro ke Firebase:", err);
@@ -550,22 +551,23 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     caregiverId: string,
     petState: Partial<PartnerPetState>
   ): Promise<boolean> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) return false;
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode) return false;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return false;
+    const { db, rtdb } = loaded;
 
     try {
       const updates: Record<string, unknown> = {
-        [`rooms/${cleanCode}/lastUpdatedAt`]: serverTimestamp(),
-        [`rooms/${cleanCode}/pets/${caregiverId}/lastUpdated`]: serverTimestamp(),
+        [`rooms/${cleanCode}/lastUpdatedAt`]: rtdb.serverTimestamp(),
+        [`rooms/${cleanCode}/pets/${caregiverId}/lastUpdated`]: rtdb.serverTimestamp(),
       };
       for (const [key, val] of Object.entries(petState)) {
         if (val !== undefined && key !== "lastUpdated") {
           updates[`rooms/${cleanCode}/pets/${caregiverId}/${key}`] = val;
         }
       }
-      await update(ref(db), sanitizeForFirebase(updates));
+      await rtdb.update(rtdb.ref(db), sanitizeForFirebase(updates));
       return true;
     } catch (err) {
       console.error("Gagal menyinkronkan status pet saya ke Firebase:", err);
@@ -581,16 +583,17 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     caregiverId: string,
     movement: PartnerMovementPayload
   ): Promise<boolean> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) return false;
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode) return false;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return false;
+    const { db, rtdb } = loaded;
 
     try {
       const prefix = `rooms/${cleanCode}/pets/${caregiverId}`;
       const updates: Record<string, unknown> = {
         [`${prefix}/position`]: movement.position,
-        [`${prefix}/lastUpdated`]: serverTimestamp(),
+        [`${prefix}/lastUpdated`]: rtdb.serverTimestamp(),
         [`${prefix}/isOnline`]: true,
       };
       if (movement.yaw !== undefined) {
@@ -611,7 +614,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       if (movement.isBouncingOnTrampoline !== undefined) {
         updates[`${prefix}/isBouncingOnTrampoline`] = movement.isBouncingOnTrampoline;
       }
-      await update(ref(db), sanitizeForFirebase(updates));
+      await rtdb.update(rtdb.ref(db), sanitizeForFirebase(updates));
       return true;
     } catch {
       return false;
@@ -619,12 +622,13 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
   }
 
   public async markOfflineBeforeLeave(roomCode: string, caregiverId: string): Promise<void> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) return;
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode || !caregiverId) return;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return;
+    const { db, rtdb } = loaded;
     try {
-      await set(ref(db, `rooms/${cleanCode}/pets/${caregiverId}/isOnline`), false);
+      await rtdb.set(rtdb.ref(db, `rooms/${cleanCode}/pets/${caregiverId}/isOnline`), false);
     } catch {
       // Ignore network errors while leaving
     }
@@ -634,14 +638,15 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     roomCode: string,
     caregiver: CaregiverProfile
   ): Promise<boolean> {
-    const db = getFirebaseDatabaseInstance();
-    if (!db) return false;
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode || !caregiver.id) return false;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return false;
+    const { db, rtdb } = loaded;
 
     try {
-      const caregiversRef = ref(db, `rooms/${cleanCode}/caregivers`);
-      const snap = await get(caregiversRef);
+      const caregiversRef = rtdb.ref(db, `rooms/${cleanCode}/caregivers`);
+      const snap = await rtdb.get(caregiversRef);
       if (!snap.exists()) return false;
 
       const cg = snap.val() as JuroPairingRoomData["caregivers"];
@@ -653,13 +658,13 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
           : null;
       if (!slot) return false;
 
-      await update(
-        ref(db, `rooms/${cleanCode}`),
+      await rtdb.update(
+        rtdb.ref(db, `rooms/${cleanCode}`),
         sanitizeForFirebase({
           [`caregivers/${slot}`]: caregiver,
           [`pets/${caregiver.id}/ownerName`]: caregiver.name,
           [`pets/${caregiver.id}/ownerRoleTitle`]: caregiver.roleTitle,
-          lastUpdatedAt: serverTimestamp(),
+          lastUpdatedAt: rtdb.serverTimestamp(),
         })
       );
       return true;
@@ -669,30 +674,33 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
   }
 
   public unsubscribe(): void {
-    const db = getFirebaseDatabaseInstance();
+    this.subscribeToken += 1;
+    const loaded = getCachedFirebaseRtdb();
 
     if (this.lifecycleCleanup) {
       this.lifecycleCleanup();
       this.lifecycleCleanup = null;
     }
 
-    if (this.activePresenceListener && db) {
+    if (this.activePresenceListener && loaded) {
       try {
-        const connectedRef = ref(db, this.activePresenceListener.path);
-        off(connectedRef, "value", this.activePresenceListener.callback);
-        const presenceRef = ref(db, this.activePresenceListener.myPresencePath);
-        set(presenceRef, false).catch(() => {});
+        const connectedRef = loaded.rtdb.ref(loaded.db, this.activePresenceListener.path);
+        loaded.rtdb.off(connectedRef, "value", this.activePresenceListener.callback);
+        const presenceRef = loaded.rtdb.ref(loaded.db, this.activePresenceListener.myPresencePath);
+        loaded.rtdb.set(presenceRef, false).catch(() => {});
       } catch {
         // Ignored
       }
       this.activePresenceListener = null;
     }
 
-    for (const entry of this.subListeners) {
-      try {
-        off(entry.target, "value", entry.callback);
-      } catch {
-        // Ignored
+    if (loaded) {
+      for (const entry of this.subListeners) {
+        try {
+          loaded.rtdb.off(entry.target, "value", entry.callback);
+        } catch {
+          // Ignored
+        }
       }
     }
     this.subListeners = [];

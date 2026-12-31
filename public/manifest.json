@@ -1,0 +1,18 @@
+{
+  "name": "Juro Living",
+  "short_name": "Juro",
+  "description": "Pet pangsit virtual 3D interaktif dengan kebun lembah, memancing, tambang, dan kedai pangsit.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#F4EFE6",
+  "theme_color": "#F97316",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

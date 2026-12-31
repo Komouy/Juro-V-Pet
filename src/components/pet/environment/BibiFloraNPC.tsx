@@ -7,9 +7,8 @@ import {
   groundHeightAt,
 } from "../../../engine/world/mapTerrain";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
-import { LandmarkActionMenuCard } from "../viewport/LandmarkActionMenuCard";
 import { WorldOverlay } from "../viewport/WorldOverlay";
-import { RpgFloraNpcIcon, RpgSproutIcon } from "../../ui/JuroRpgIcons";
+import { RpgFloraNpcIcon } from "../../ui/JuroRpgIcons";
 import { useFarmStore } from "../../../stores/farmStore";
 import type { FloraKioskLevel } from "../../../data/farmCatalog";
 
@@ -97,16 +96,41 @@ function getSharedFloraTierAssets(): SharedFloraTierAssets {
   return _sharedFloraTierAssets;
 }
 
+let _sharedStallBulbAssets: {
+  stallBulbGeo: THREE.SphereGeometry;
+  stallBulbMat: THREE.MeshBasicMaterial;
+} | null = null;
+
+function getSharedStallBulbAssets() {
+  if (!_sharedStallBulbAssets) {
+    _sharedStallBulbAssets = {
+      stallBulbGeo: new THREE.SphereGeometry(0.09, 8, 6),
+      stallBulbMat: new THREE.MeshBasicMaterial({ color: "#fde047" }),
+    };
+  }
+  return _sharedStallBulbAssets;
+}
+
 const FLORA_JAR_SPECS = [
   { x: -0.52, y: 0.69, kind: "green" },
   { x: -0.18, y: 0.69, kind: "amber" },
   { x: 0.18, y: 0.69, kind: "purple" },
   { x: 0.52, y: 0.69, kind: "red" },
-  { x: -0.48, y: 1.11, kind: "red" },
-  { x: -0.12, y: 1.11, kind: "green" },
-  { x: 0.24, y: 1.11, kind: "amber" },
-  { x: 0.56, y: 1.11, kind: "purple" },
+  { x: -0.48, y: 1.37, kind: "red" },
+  { x: -0.12, y: 1.37, kind: "green" },
+  { x: 0.24, y: 1.37, kind: "amber" },
+  { x: 0.56, y: 1.37, kind: "purple" },
 ] as const;
+
+const FLORA_AWNING_THEME: Record<
+  FloraKioskLevel,
+  { mainColor: string; stripeColor: string; counterColor: string }
+> = {
+  1: { mainColor: "#16a34a", stripeColor: "#fef3c7", counterColor: "#9c6644" },
+  2: { mainColor: "#15803d", stripeColor: "#fef9c3", counterColor: "#8b5a2b" },
+  3: { mainColor: "#0f766e", stripeColor: "#fde68a", counterColor: "#7c4a24" },
+  4: { mainColor: "#065f46", stripeColor: "#fcd34d", counterColor: "#6c3d1e" },
+};
 
 /**
  * Progressive 3D stall upgrades matching FLORA_KIOSK_TIERS (Lv.1-4).
@@ -125,13 +149,14 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
     };
 
     return (
-      <>
+      <group dispose={null}>
         {floraLevel >= 2 && (
           <group name="flora-tier-2">
-            {/* Flanking wooden flower planter boxes with sprouts and berry/pumpkin buds */}
-            {[-1.03, 1.03].map((px, idx) => (
-              <group key={px} position={[px, 0, 0.62]}>
+            {/* Flanking wooden flower planter boxes positioned cleanly outside counter width */}
+            {[-1.09, 1.09].map((px, idx) => (
+              <group key={px} position={[px, 0, 0.66]}>
                 <mesh
+                  dispose={null}
                   position={[0, 0.27, 0]}
                   geometry={a.planterBoxGeo}
                   material={a.woodDarkMat}
@@ -140,30 +165,35 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
                   raycast={NOOP_RAYCAST}
                 />
                 <mesh
+                  dispose={null}
                   position={[0, 0.42, 0]}
                   geometry={a.soilGeo}
                   material={a.soilMat}
                   raycast={NOOP_RAYCAST}
                 />
                 <mesh
+                  dispose={null}
                   position={[0, 0.5, -0.1]}
                   geometry={a.leafSphereGeoA}
                   material={a.leafGreenMat}
                   raycast={NOOP_RAYCAST}
                 />
                 <mesh
+                  dispose={null}
                   position={[0, 0.5, 0.1]}
                   geometry={a.leafSphereGeoB}
                   material={a.leafDeepMat}
                   raycast={NOOP_RAYCAST}
                 />
                 <mesh
+                  dispose={null}
                   position={[idx === 0 ? 0.03 : -0.03, 0.58, -0.09]}
                   geometry={a.budGeoA}
                   material={idx === 0 ? a.budOrangeMat : a.budCoralMat}
                   raycast={NOOP_RAYCAST}
                 />
                 <mesh
+                  dispose={null}
                   position={[idx === 0 ? -0.03 : 0.03, 0.56, 0.11]}
                   geometry={a.budGeoB}
                   material={a.budYellowMat}
@@ -172,16 +202,28 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
               </group>
             ))}
 
+            {/* Front wooden botanical plaque mounted flush on counter facade */}
+            <mesh position={[0, 0.44, 0.99]} raycast={NOOP_RAYCAST}>
+              <boxGeometry args={[0.92, 0.28, 0.04]} />
+              <meshStandardMaterial color="#fef3c7" roughness={0.78} />
+            </mesh>
+            <mesh position={[0, 0.44, 0.975]} raycast={NOOP_RAYCAST}>
+              <boxGeometry args={[0.98, 0.34, 0.03]} />
+              <meshStandardMaterial color="#5b3a24" roughness={0.86} />
+            </mesh>
+
             {/* Twin warm hanging side bulbs under front awning corners */}
             {[-0.74, 0.74].map((bx) => (
               <group key={bx}>
                 <mesh
+                  dispose={null}
                   position={[bx, 1.81, 0.88]}
                   geometry={a.cordGeo}
                   material={a.cordMat}
                   raycast={NOOP_RAYCAST}
                 />
                 <mesh
+                  dispose={null}
                   position={[bx, 1.66, 0.88]}
                   geometry={stallBulbGeo}
                   material={stallBulbMat}
@@ -194,42 +236,44 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
 
         {floraLevel >= 3 && (
           <group name="flora-tier-3">
-            {/* Rear wooden seed display shelf rack */}
+            {/* Rear wooden seed display shelf rack positioned cleanly behind Bibi Flora & hat */}
             <mesh
-              position={[0, 0.78, -0.58]}
+              position={[0, 0.92, -0.79]}
               castShadow={shadowsEnabled}
               receiveShadow={shadowsEnabled}
               raycast={NOOP_RAYCAST}
             >
-              <boxGeometry args={[1.64, 1.22, 0.07]} />
+              <boxGeometry args={[1.64, 1.48, 0.06]} />
               <meshStandardMaterial color="#6c472d" roughness={0.9} />
             </mesh>
-            <mesh position={[-0.78, 0.78, -0.5]} raycast={NOOP_RAYCAST}>
-              <boxGeometry args={[0.08, 1.26, 0.18]} />
+            <mesh position={[-0.78, 0.92, -0.72]} raycast={NOOP_RAYCAST}>
+              <boxGeometry args={[0.08, 1.52, 0.16]} />
               <meshStandardMaterial color="#5b3a24" roughness={0.9} />
             </mesh>
-            <mesh position={[0.78, 0.78, -0.5]} raycast={NOOP_RAYCAST}>
-              <boxGeometry args={[0.08, 1.26, 0.18]} />
+            <mesh position={[0.78, 0.92, -0.72]} raycast={NOOP_RAYCAST}>
+              <boxGeometry args={[0.08, 1.52, 0.16]} />
               <meshStandardMaterial color="#5b3a24" roughness={0.9} />
             </mesh>
-            <mesh position={[0, 0.56, -0.47]} raycast={NOOP_RAYCAST}>
-              <boxGeometry args={[1.52, 0.06, 0.22]} />
+            <mesh position={[0, 0.56, -0.7]} raycast={NOOP_RAYCAST}>
+              <boxGeometry args={[1.52, 0.06, 0.18]} />
               <meshStandardMaterial color="#8f633e" roughness={0.85} />
             </mesh>
-            <mesh position={[0, 0.98, -0.47]} raycast={NOOP_RAYCAST}>
-              <boxGeometry args={[1.52, 0.06, 0.22]} />
+            <mesh position={[0, 1.24, -0.7]} raycast={NOOP_RAYCAST}>
+              <boxGeometry args={[1.52, 0.06, 0.18]} />
               <meshStandardMaterial color="#8f633e" roughness={0.85} />
             </mesh>
 
             {/* Stocked seed jars and crates on rear shelves (shared geometries & materials) */}
             {FLORA_JAR_SPECS.map((jar, idx) => (
-              <group key={idx} position={[jar.x, jar.y, -0.47]}>
+              <group key={idx} position={[jar.x, jar.y, -0.7]}>
                 <mesh
+                  dispose={null}
                   geometry={a.jarGeo}
                   material={jarMats[jar.kind]}
                   raycast={NOOP_RAYCAST}
                 />
                 <mesh
+                  dispose={null}
                   position={[0, 0.105, 0]}
                   geometry={a.jarCapGeo}
                   material={a.jarCapMat}
@@ -239,13 +283,14 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
             ))}
 
             {/* Brass counter front trim strip */}
-            <mesh position={[0, 0.74, 0.995]} material={a.goldMat} raycast={NOOP_RAYCAST}>
+            <mesh dispose={null} position={[0, 0.74, 1.025]} material={a.goldMat} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[1.88, 0.055, 0.03]} />
             </mesh>
 
             {/* Botanical pennant tabs along front awning lip */}
             {[-0.68, -0.34, 0, 0.34, 0.68].map((px, idx) => (
               <mesh
+                dispose={null}
                 key={px}
                 position={[px, 1.87, 0.98]}
                 geometry={a.pennantGeo}
@@ -260,8 +305,8 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
 
         {floraLevel >= 4 && (
           <group name="flora-tier-4">
-            {/* Mini brass-and-glass greenhouse skylight ridge atop canopy */}
-            <group position={[0, 2.22, 0.36]} rotation={[0.22, 0, 0]}>
+            {/* Mini brass-and-glass greenhouse skylight ridge seated flush atop canopy */}
+            <group position={[0, 2.17, 0.36]} rotation={[0.22, 0, 0]}>
               <mesh position={[0, 0, 0]} raycast={NOOP_RAYCAST}>
                 <boxGeometry args={[1.28, 0.06, 0.78]} />
                 <meshStandardMaterial color="#d97706" metalness={0.3} roughness={0.4} />
@@ -300,6 +345,7 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
                   [0.095, 0, 0],
                 ].map((pos, idx) => (
                   <mesh
+                    dispose={null}
                     key={idx}
                     position={pos as [number, number, number]}
                     geometry={a.petalGeo}
@@ -316,11 +362,13 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
                 {[0.72, 1.08, 1.44].map((vy, ringIdx) => (
                   <group key={vy} position={[0, vy, 0]}>
                     <mesh
+                      dispose={null}
                       geometry={a.vineRingGeo}
                       material={a.leafDeepMat}
                       raycast={NOOP_RAYCAST}
                     />
                     <mesh
+                      dispose={null}
                       position={[postIdx === 0 ? -0.075 : 0.075, 0, 0.04]}
                       geometry={a.blossomGeo}
                       material={ringIdx % 2 === 0 ? a.budYellowMat : a.blossomRoseMat}
@@ -332,7 +380,7 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
             ))}
 
             {/* Woven botanical welcome mat on front deck edge */}
-            <mesh position={[0, 0.13, 1.04]} material={a.goldMat} raycast={NOOP_RAYCAST}>
+            <mesh dispose={null} position={[0, 0.13, 1.04]} material={a.goldMat} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[1.16, 0.02, 0.38]} />
             </mesh>
             <mesh position={[0, 0.135, 1.04]} raycast={NOOP_RAYCAST}>
@@ -341,7 +389,7 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
             </mesh>
           </group>
         )}
-      </>
+      </group>
     );
   }
 );
@@ -368,16 +416,14 @@ export interface BibiFloraNPCProps {
 export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
   ({
     isPaused = false,
-    isMenuOpen,
     isLabelHidden = false,
     floraLevel,
     onSelectNpc,
-    onStartSeedShop,
-    onCloseMenu,
     shadowsEnabled = false,
   }) => {
     const storeFloraLevel = useFarmStore((s) => s.floraLevel);
     const activeFloraLevel: FloraKioskLevel = floraLevel ?? storeFloraLevel;
+    const awningTheme = FLORA_AWNING_THEME[activeFloraLevel] ?? FLORA_AWNING_THEME[1];
     const npcBodyRef = useRef<THREE.Group>(null);
     const pointerDownPosRef = useRef<{
       x: number;
@@ -399,22 +445,7 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
       };
     }, [hovered]);
 
-    const shared = useMemo(() => {
-      const geos = {
-        stallBulb: new THREE.SphereGeometry(0.09, 8, 6),
-      };
-      const mats = {
-        stallBulb: new THREE.MeshBasicMaterial({ color: "#fde047" }),
-      };
-      return { geos, mats };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        Object.values(shared.geos).forEach((g) => g.dispose());
-        Object.values(shared.mats).forEach((m) => m.dispose());
-      };
-    }, [shared]);
+    const { stallBulbGeo, stallBulbMat } = getSharedStallBulbAssets();
 
     const groundY = useMemo(
       () => groundHeightAt(JURO_SEED_NPC_POS.x, JURO_SEED_NPC_POS.z),
@@ -487,12 +518,12 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
           </mesh>
 
           {/* Solid foundation skirt matching farm deck height */}
-          <mesh position={[0, -0.18, 0.28]} receiveShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[2.35, 0.6, 1.9]} />
+          <mesh position={[0, -0.18, 0.2]} receiveShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+            <boxGeometry args={[2.46, 0.6, 2.08]} />
             <meshStandardMaterial color="#7a5c3c" roughness={0.96} />
           </mesh>
-          <mesh position={[0, 0.06, 0.28]} receiveShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[2.3, 0.14, 1.85]} />
+          <mesh position={[0, 0.06, 0.2]} receiveShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+            <boxGeometry args={[2.42, 0.14, 2.02]} />
             <meshStandardMaterial color="#8f754f" roughness={0.95} />
           </mesh>
 
@@ -502,42 +533,43 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
             <meshBasicMaterial color="#27272a" />
           </mesh>
           <mesh
+            dispose={null}
             position={[0, 1.66, 0.92]}
-            geometry={shared.geos.stallBulb}
-            material={shared.mats.stallBulb}
+            geometry={stallBulbGeo}
+            material={stallBulbMat}
             raycast={NOOP_RAYCAST}
           />
 
-          {/* Small wooden counter in front of Bibi Flora */}
+          {/* Small wooden counter in front of Bibi Flora (cleared of NPC body) */}
           <mesh
-            position={[0, 0.4, 0.66]}
+            position={[0, 0.4, 0.74]}
             castShadow={shadowsEnabled}
             receiveShadow={shadowsEnabled}
             raycast={NOOP_RAYCAST}
           >
-            <boxGeometry args={[1.75, 0.64, 0.56]} />
-            <meshStandardMaterial color="#9c6644" roughness={0.85} />
+            <boxGeometry args={[1.75, 0.64, 0.46]} />
+            <meshStandardMaterial color={awningTheme.counterColor} roughness={0.85} />
           </mesh>
-          <mesh position={[0, 0.74, 0.66]} raycast={NOOP_RAYCAST}>
-            <boxGeometry args={[1.88, 0.08, 0.66]} />
+          <mesh position={[0, 0.74, 0.74]} raycast={NOOP_RAYCAST}>
+            <boxGeometry args={[1.88, 0.08, 0.54]} />
             <meshStandardMaterial color="#ddb892" roughness={0.82} />
           </mesh>
 
           {/* Seed bags on counter */}
-          <mesh position={[-0.45, 0.88, 0.68]} raycast={NOOP_RAYCAST}>
+          <mesh position={[-0.45, 0.9, 0.75]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.26, 0.24, 0.2]} />
             <meshStandardMaterial color="#ef4444" roughness={0.75} />
           </mesh>
-          <mesh position={[0, 0.88, 0.68]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0, 0.9, 0.75]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.26, 0.24, 0.2]} />
             <meshStandardMaterial color="#22c55e" roughness={0.75} />
           </mesh>
-          <mesh position={[0.45, 0.88, 0.68]} raycast={NOOP_RAYCAST}>
+          <mesh position={[0.45, 0.9, 0.75]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[0.26, 0.24, 0.2]} />
             <meshStandardMaterial color="#a855f7" roughness={0.75} />
           </mesh>
 
-          {/* Canopy posts & striped green/cream awning */}
+          {/* Canopy posts & striped awning tinted per renovation level */}
           <mesh position={[-0.78, 1.08, 0.45]} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.05, 0.05, 2.0, 6]} />
             <meshStandardMaterial color="#7f5539" roughness={0.9} />
@@ -553,7 +585,7 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
             raycast={NOOP_RAYCAST}
           >
             <boxGeometry args={[2.0, 0.14, 1.35]} />
-            <meshStandardMaterial color="#16a34a" roughness={0.72} />
+            <meshStandardMaterial color={awningTheme.mainColor} roughness={0.72} />
           </mesh>
           <mesh
             position={[0, 2.08, 0.36]}
@@ -561,19 +593,19 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
             raycast={NOOP_RAYCAST}
           >
             <boxGeometry args={[0.65, 0.15, 1.36]} />
-            <meshStandardMaterial color="#fef3c7" roughness={0.75} />
+            <meshStandardMaterial color={awningTheme.stripeColor} roughness={0.75} />
           </mesh>
 
           <BibiFloraTierOrnaments
             floraLevel={activeFloraLevel}
-            stallBulbGeo={shared.geos.stallBulb}
-            stallBulbMat={shared.mats.stallBulb}
+            stallBulbGeo={stallBulbGeo}
+            stallBulbMat={stallBulbMat}
             shadowsEnabled={shadowsEnabled}
           />
 
-          {/* Bibi Flora Body (Yellow Juro-like Chubby Slime + Straw Hat) */}
-          <group ref={npcBodyRef} position={[0, 0.64, -0.02]}>
-            <mesh scale={[1.15, 0.92, 1.05]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+          {/* Bibi Flora Body (Yellow Chubby Dumpling + Straw Hat, cleared from counter & rear shelf) */}
+          <group ref={npcBodyRef} position={[0, 0.64, -0.06]}>
+            <mesh scale={[1.1, 0.92, 0.9]} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.56, 20, 16]} />
               <meshStandardMaterial
                 color="#facc15"
@@ -608,10 +640,10 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
               <meshBasicMaterial color="#fb7185" transparent opacity={0.7} />
             </mesh>
 
-            {/* Straw Hat (Topi Jerami) */}
+            {/* Straw Hat (Topi Jerami) sized to clear rear shelf and counter */}
             <group position={[0, 0.44, -0.02]} rotation={[-0.08, 0, 0]}>
               <mesh raycast={NOOP_RAYCAST}>
-                <cylinderGeometry args={[0.78, 0.82, 0.07, 18]} />
+                <cylinderGeometry args={[0.62, 0.66, 0.07, 18]} />
                 <meshStandardMaterial
                   color="#eab308"
                   emissive="#ca8a04"
@@ -638,22 +670,10 @@ export const BibiFloraNPC: React.FC<BibiFloraNPCProps> = React.memo(
 
         <WorldOverlay
           id="bibi-flora"
-          position={[JURO_SEED_NPC_POS.x, groundY + (isMenuOpen ? 3.35 : 3.15), JURO_SEED_NPC_POS.z]}
-          zIndex={isMenuOpen ? 80 : 15}
+          position={[JURO_SEED_NPC_POS.x, groundY + 3.15, JURO_SEED_NPC_POS.z]}
+          zIndex={15}
         >
-          {isMenuOpen ? (
-            <LandmarkActionMenuCard
-              menuId="bibi-flora"
-              headerIcon={<RpgFloraNpcIcon size={17} />}
-              title="Bibi Flora"
-              closeLabel="Tutup menu Bibi Flora"
-              onClose={() => onCloseMenu?.()}
-              actionIcon={<RpgSproutIcon size={15} />}
-              actionLabel="Kios Benih"
-              actionColorClass="bg-emerald-600 hover:bg-emerald-700 text-white"
-              onAction={() => onStartSeedShop?.()}
-            />
-          ) : isLabelHidden ? null : (
+          {isLabelHidden ? null : (
             <button
               type="button"
               onPointerDown={(e) => e.stopPropagation()}

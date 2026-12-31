@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
 import * as THREE from "three";
 import {
@@ -10,9 +10,12 @@ import {
   resolveLandmarkEntryPoint,
   type ControlIntent,
 } from "../../../core/controls/controlIntents";
+import { getSeedById } from "../../../data/farmCatalog";
 import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
+import { computePlotStage } from "../../../domain/farm/farmRules";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import type { WalkCommand } from "../../../features/character/JuroModel";
+import { useFarmStore } from "../../../stores/farmStore";
 import { useGameStore } from "../../../stores/gameStore";
 import { useJournalStore } from "../../../stores/journalStore";
 import { usePetStore } from "../../../stores/petStore";
@@ -183,39 +186,88 @@ export function useViewportLandmarkMenus({
   const handleFarmPlotClick = useCallback(
     (plotId: number) => {
       closeAllNpcAndCampfireMenus();
+      closeBuiltInLandmarkMenus();
+      setShowStatDetails(false);
       walkJuroThenOpenUi(
         { type: "interact_farm_plot", plotId },
         2.3,
-        () => setSelectedFarmPlotId(plotId)
+        () => {
+          const farmState = useFarmStore.getState();
+          const plot = farmState.plots[plotId];
+          const isUnlocked = plotId < farmState.unlockedPlotCount;
+          if (isUnlocked && plot && plot.seedId) {
+            const seed = getSeedById(plot.seedId);
+            const nowMs = Date.now();
+            const stage = computePlotStage(plot, seed, nowMs);
+            if (stage === "ready") {
+              farmState.harvestPlot(plotId, nowMs);
+              setSelectedFarmPlotId(null);
+              return;
+            }
+            if (!plot.watered) {
+              farmState.waterPlot(plotId);
+              setSelectedFarmPlotId(null);
+              return;
+            }
+          }
+          setSelectedFarmPlotId(plotId);
+        }
       );
     },
-    [walkJuroThenOpenUi, closeAllNpcAndCampfireMenus]
+    [
+      walkJuroThenOpenUi,
+      closeAllNpcAndCampfireMenus,
+      closeBuiltInLandmarkMenus,
+      setShowStatDetails,
+    ]
   );
 
   const handleStartSeedShop = useCallback(() => {
+    if (isFishingOpenRef.current) return;
     cancelPendingFarmWalk();
+    setShowStatDetails(false);
     setIsSeedNpcMenuOpen(false);
+    closeBuiltInLandmarkMenus();
     useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
     walkJuroThenOpenUi(
       { type: "interact_landmark", landmarkId: "seed_npc", immediateMenu: false },
       2.3,
       () => onOpenSeedShop()
     );
-  }, [cancelPendingFarmWalk, walkJuroThenOpenUi, onOpenSeedShop]);
+  }, [
+    isFishingOpenRef,
+    cancelPendingFarmWalk,
+    setShowStatDetails,
+    closeBuiltInLandmarkMenus,
+    walkJuroThenOpenUi,
+    onOpenSeedShop,
+  ]);
 
   const handleStartCampfire = useCallback(() => {
+    if (isFishingOpenRef.current) return;
     cancelPendingFarmWalk();
+    setShowStatDetails(false);
     setIsCampfireMenuOpen(false);
+    closeBuiltInLandmarkMenus();
     useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
     walkJuroThenOpenUi(
       { type: "interact_landmark", landmarkId: "campfire", immediateMenu: false },
       2.2,
       () => onOpenCampfire()
     );
-  }, [cancelPendingFarmWalk, walkJuroThenOpenUi, onOpenCampfire]);
+  }, [
+    isFishingOpenRef,
+    cancelPendingFarmWalk,
+    setShowStatDetails,
+    closeBuiltInLandmarkMenus,
+    walkJuroThenOpenUi,
+    onOpenCampfire,
+  ]);
 
   const handleStartNoticeBoard = useCallback(() => {
+    if (isFishingOpenRef.current) return;
     cancelPendingFarmWalk();
+    setShowStatDetails(false);
     closeBuiltInLandmarkMenus();
     useGameStore
       .getState()
@@ -227,10 +279,18 @@ export function useViewportLandmarkMenus({
         useJournalStore.getState().openJournal("orders", true);
       }
     );
-  }, [cancelPendingFarmWalk, closeBuiltInLandmarkMenus, walkJuroThenOpenUi]);
+  }, [
+    isFishingOpenRef,
+    cancelPendingFarmWalk,
+    setShowStatDetails,
+    closeBuiltInLandmarkMenus,
+    walkJuroThenOpenUi,
+  ]);
 
   const handleStartPangsitPortal = useCallback(() => {
+    if (isFishingOpenRef.current) return;
     cancelPendingFarmWalk();
+    setShowStatDetails(false);
     setIsPangsitPortalMenuOpen(false);
     closeBuiltInLandmarkMenus();
     useGameStore
@@ -243,12 +303,22 @@ export function useViewportLandmarkMenus({
         onEnterPangsitShop?.();
       }
     );
-  }, [cancelPendingFarmWalk, closeBuiltInLandmarkMenus, walkJuroThenOpenUi, onEnterPangsitShop]);
+  }, [
+    isFishingOpenRef,
+    cancelPendingFarmWalk,
+    setShowStatDetails,
+    closeBuiltInLandmarkMenus,
+    walkJuroThenOpenUi,
+    onEnterPangsitShop,
+  ]);
 
   const handleStartVisitorTrade = useCallback(
     (visitor: VisitorSpec) => {
+      if (isFishingOpenRef.current) return;
       cancelPendingFarmWalk();
+      setShowStatDetails(false);
       setOpenVisitorMenuId(null);
+      closeBuiltInLandmarkMenus();
       useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
       const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
       const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
@@ -258,98 +328,29 @@ export function useViewportLandmarkMenus({
         () => onOpenVisitor(visitor)
       );
     },
-    [cancelPendingFarmWalk, walkJuroThenOpenUi, onOpenVisitor]
-  );
-
-  const toggleLandmarkMenu = useCallback(
-    (menuId: string, onToggle: (wasJustDismissed: boolean) => void) => {
-      if (isFishingOpenRef.current) return;
-      setShowStatDetails(false);
-      setActiveTray("none");
-      setIsChatOpen(false);
-      closeJuroMenu();
-      cancelPendingFarmWalk();
-      closeBuiltInLandmarkMenus();
-
-      const dismissed = lastOutsideDismissedMenuRef.current;
-      const wasJustDismissed = Boolean(
-        dismissed && dismissed.id === menuId && Date.now() - dismissed.at < 350
-      );
-      if (wasJustDismissed) {
-        lastOutsideDismissedMenuRef.current = null;
-        soundEffects.playDismiss();
-      }
-      onToggle(wasJustDismissed);
-    },
     [
       isFishingOpenRef,
-      setShowStatDetails,
-      setActiveTray,
-      setIsChatOpen,
-      closeJuroMenu,
       cancelPendingFarmWalk,
+      setShowStatDetails,
       closeBuiltInLandmarkMenus,
+      walkJuroThenOpenUi,
+      onOpenVisitor,
     ]
   );
 
   const handleCampfireClick = useCallback(() => {
-    toggleLandmarkMenu("campfire", (wasJustDismissed) => {
-      setIsSeedNpcMenuOpen(false);
-      setOpenVisitorMenuId(null);
-      if (wasJustDismissed) {
-        setIsCampfireMenuOpen(false);
-        return;
-      }
-      setIsCampfireMenuOpen((prev) => {
-        if (prev) {
-          soundEffects.playDismiss();
-          return false;
-        }
-        soundEffects.playPop();
-        return true;
-      });
-    });
-  }, [toggleLandmarkMenu]);
+    handleStartCampfire();
+  }, [handleStartCampfire]);
 
   const handleSeedNpcClick = useCallback(() => {
-    toggleLandmarkMenu("bibi-flora", (wasJustDismissed) => {
-      setIsCampfireMenuOpen(false);
-      setOpenVisitorMenuId(null);
-      if (wasJustDismissed) {
-        setIsSeedNpcMenuOpen(false);
-        return;
-      }
-      setIsSeedNpcMenuOpen((prev) => {
-        if (prev) {
-          soundEffects.playDismiss();
-          return false;
-        }
-        soundEffects.playPop();
-        return true;
-      });
-    });
-  }, [toggleLandmarkMenu]);
+    handleStartSeedShop();
+  }, [handleStartSeedShop]);
 
   const handleVisitorClick = useCallback(
     (visitor: VisitorSpec) => {
-      toggleLandmarkMenu(visitor.id, (wasJustDismissed) => {
-        setIsCampfireMenuOpen(false);
-        setIsSeedNpcMenuOpen(false);
-        if (wasJustDismissed) {
-          setOpenVisitorMenuId(null);
-          return;
-        }
-        setOpenVisitorMenuId((prev) => {
-          if (prev === visitor.id) {
-            soundEffects.playDismiss();
-            return null;
-          }
-          soundEffects.playPop();
-          return visitor.id;
-        });
-      });
+      handleStartVisitorTrade(visitor);
     },
-    [toggleLandmarkMenu]
+    [handleStartVisitorTrade]
   );
 
   const handleCloseCampfireMenu = useCallback(() => {
@@ -363,24 +364,8 @@ export function useViewportLandmarkMenus({
   }, []);
 
   const handlePangsitPortalClick = useCallback(() => {
-    toggleLandmarkMenu("pangsit-portal", (wasJustDismissed) => {
-      setIsCampfireMenuOpen(false);
-      setIsSeedNpcMenuOpen(false);
-      setOpenVisitorMenuId(null);
-      if (wasJustDismissed) {
-        setIsPangsitPortalMenuOpen(false);
-        return;
-      }
-      setIsPangsitPortalMenuOpen((prev) => {
-        if (prev) {
-          soundEffects.playDismiss();
-          return false;
-        }
-        soundEffects.playPop();
-        return true;
-      });
-    });
-  }, [toggleLandmarkMenu]);
+    handleStartPangsitPortal();
+  }, [handleStartPangsitPortal]);
 
   const handleClosePangsitPortalMenu = useCallback(() => {
     soundEffects.playDismiss();
@@ -425,31 +410,57 @@ export function useViewportLandmarkMenus({
     closeAllNpcAndCampfireMenus,
   ]);
 
-  return {
-    isCampfireMenuOpen,
-    isSeedNpcMenuOpen,
-    isPangsitPortalMenuOpen,
-    openVisitorMenuId,
-    setIsCampfireMenuOpen,
-    setIsSeedNpcMenuOpen,
-    setOpenVisitorMenuId,
-    selectedFarmPlotId,
-    closeAllNpcAndCampfireMenus,
-    cancelPendingFarmWalk,
-    handleCloseFarmPlotMenu,
-    handleFarmPlotClick,
-    handleStartSeedShop,
-    handleStartCampfire,
-    handleStartNoticeBoard,
-    handleStartPangsitPortal,
-    handleStartVisitorTrade,
-    handleCampfireClick,
-    handleSeedNpcClick,
-    handlePangsitPortalClick,
-    handleVisitorClick,
-    handleCloseCampfireMenu,
-    handleCloseSeedNpcMenu,
-    handleClosePangsitPortalMenu,
-    handleCloseVisitorMenu,
-  };
+  return useMemo(
+    () => ({
+      isCampfireMenuOpen,
+      isSeedNpcMenuOpen,
+      isPangsitPortalMenuOpen,
+      openVisitorMenuId,
+      setIsCampfireMenuOpen,
+      setIsSeedNpcMenuOpen,
+      setOpenVisitorMenuId,
+      selectedFarmPlotId,
+      closeAllNpcAndCampfireMenus,
+      cancelPendingFarmWalk,
+      handleCloseFarmPlotMenu,
+      handleFarmPlotClick,
+      handleStartSeedShop,
+      handleStartCampfire,
+      handleStartNoticeBoard,
+      handleStartPangsitPortal,
+      handleStartVisitorTrade,
+      handleCampfireClick,
+      handleSeedNpcClick,
+      handlePangsitPortalClick,
+      handleVisitorClick,
+      handleCloseCampfireMenu,
+      handleCloseSeedNpcMenu,
+      handleClosePangsitPortalMenu,
+      handleCloseVisitorMenu,
+    }),
+    [
+      isCampfireMenuOpen,
+      isSeedNpcMenuOpen,
+      isPangsitPortalMenuOpen,
+      openVisitorMenuId,
+      selectedFarmPlotId,
+      closeAllNpcAndCampfireMenus,
+      cancelPendingFarmWalk,
+      handleCloseFarmPlotMenu,
+      handleFarmPlotClick,
+      handleStartSeedShop,
+      handleStartCampfire,
+      handleStartNoticeBoard,
+      handleStartPangsitPortal,
+      handleStartVisitorTrade,
+      handleCampfireClick,
+      handleSeedNpcClick,
+      handlePangsitPortalClick,
+      handleVisitorClick,
+      handleCloseCampfireMenu,
+      handleCloseSeedNpcMenu,
+      handleClosePangsitPortalMenu,
+      handleCloseVisitorMenu,
+    ]
+  );
 }

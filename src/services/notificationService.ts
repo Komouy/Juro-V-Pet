@@ -28,6 +28,7 @@ const CRITICAL_COOLDOWN_MS = 45 * 60 * 1000; // 45 menit cooldown agar tidak spa
 class NotificationService {
   private lastCriticalTimes: Record<string, number> = {};
   private isChannelInitialized = false;
+  private swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;
 
   constructor() {
     this.loadLastCriticalTimes();
@@ -57,6 +58,30 @@ class NotificationService {
     } catch {
       // Abaikan jika storage penuh
     }
+  }
+
+  private async ensureServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+    if (Capacitor.isNativePlatform()) return null;
+    if (
+      typeof window === "undefined" ||
+      typeof navigator === "undefined" ||
+      !("serviceWorker" in navigator)
+    ) {
+      return null;
+    }
+    if (!this.swRegistrationPromise) {
+      this.swRegistrationPromise = navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .then(async (reg) => {
+          try {
+            return await navigator.serviceWorker.ready;
+          } catch {
+            return reg;
+          }
+        })
+        .catch(() => null);
+    }
+    return this.swRegistrationPromise;
   }
 
   isSupported(): boolean {
@@ -93,7 +118,10 @@ class NotificationService {
       } catch (err) {
         console.warn("Gagal membuat channel notifikasi native:", err);
       }
+      return;
     }
+    this.isChannelInitialized = true;
+    await this.ensureServiceWorker();
   }
 
   async hasPermission(): Promise<boolean> {
@@ -131,6 +159,7 @@ class NotificationService {
 
     if (typeof window !== "undefined" && "Notification" in window) {
       try {
+        await this.ensureServiceWorker();
         const perm = await Notification.requestPermission();
         const granted = perm === "granted";
         if (granted) this.setEnabled(true);
@@ -163,7 +192,6 @@ class NotificationService {
               id,
               title,
               body,
-              smallIcon: "ic_stat_name",
               channelId: NOTIF_CHANNEL_ID,
               sound: undefined,
             },
@@ -177,10 +205,26 @@ class NotificationService {
 
     if (typeof window !== "undefined" && "Notification" in window) {
       if (Notification.permission === "granted") {
+        // Prioritaskan ServiceWorkerRegistration.showNotification agar kompatibel dengan Android Chrome
+        const swReg = await this.ensureServiceWorker();
+        if (swReg && typeof swReg.showNotification === "function") {
+          try {
+            await swReg.showNotification(title, {
+              body,
+              icon: "/favicon.svg",
+              badge: "/favicon.svg",
+              tag: `juro-notif-${id}`,
+            });
+            return;
+          } catch {
+            // Lanjut ke fallback Notification constructor untuk browser desktop
+          }
+        }
+
         try {
           new Notification(title, {
             body,
-            icon: "/favicon.ico",
+            icon: "/favicon.svg",
           });
         } catch (err) {
           console.warn("Gagal memunculkan notifikasi web:", err);
@@ -201,18 +245,17 @@ class NotificationService {
       plans.push({
         id: NOTIF_ID_HUNGER,
         title: `${petName} Sedang Kelaparan!`,
-        body: `Perut ${petName} keroncongan. Yuk berikan camilan atau buah segar!`,
-        triggerAt: new Date(now + 15 * 60 * 1000), // 15 menit ke depan
+        body: `Perut ${petName} keroncongan. Berikan camilan hangat segera.`,
+        triggerAt: new Date(now + 15 * 60 * 1000),
         channelId: NOTIF_CHANNEL_ID,
       });
     } else {
-      // Hitung estimasi waktu hingga rasa lapar menyentuh 25
-      const hoursToDecay = (needs.hunger - 25) / 2; // ~2 poin per jam
+      const hoursToDecay = (needs.hunger - 25) / 2;
       const minutesToDecay = Math.max(30, Math.min(24 * 60, Math.round(hoursToDecay * 60)));
       plans.push({
         id: NOTIF_ID_HUNGER,
         title: `${petName} Mulai Lapar!`,
-        body: `${petName} sudah mulai lapar di lembah. Sempatkan beri makan ya!`,
+        body: `${petName} sudah mulai lapar di lembah. Sempatkan beri makan ya.`,
         triggerAt: new Date(now + minutesToDecay * 60 * 1000),
         channelId: NOTIF_CHANNEL_ID,
       });
@@ -223,12 +266,11 @@ class NotificationService {
       plans.push({
         id: NOTIF_ID_BEDTIME,
         title: `${petName} Sangat Mengantuk!`,
-        body: `Energi ${petName} hampir habis. Waktunya taruh ${petName} di tempat tidur.`,
+        body: `Energi ${petName} hampir habis. Waktunya antarkan ${petName} ke sofa tidur.`,
         triggerAt: new Date(now + 20 * 60 * 1000),
         channelId: NOTIF_CHANNEL_ID,
       });
     } else {
-      // Jadwalkan jam tidur malam pukul 21:30
       const bedtimeTarget = new Date(now);
       bedtimeTarget.setHours(21, 30, 0, 0);
       if (bedtimeTarget.getTime() <= now) {
@@ -237,17 +279,38 @@ class NotificationService {
       plans.push({
         id: NOTIF_ID_BEDTIME,
         title: `Waktu Istirahat ${petName}`,
-        body: `Malam telah tiba di lembah. Antarkan ${petName} ke ranjang empuknya yuk!`,
+        body: `Malam telah tiba di lembah. Antarkan ${petName} beristirahat.`,
         triggerAt: bedtimeTarget,
         channelId: NOTIF_CHANNEL_ID,
       });
     }
 
-    // 3. Jadwal Sapaan Kangen (Jika tidak membuka app selama 6 jam)
+    // 3. Jadwal Pengingat Kebersihan / Mandi
+    if (needs.cleanliness <= 20) {
+      plans.push({
+        id: NOTIF_ID_CLEANLINESS,
+        title: `${petName} Butuh Mandi Segar!`,
+        body: `Tubuh ${petName} mulai kotor. Sabuni dan bilas dengan shower.`,
+        triggerAt: new Date(now + 25 * 60 * 1000),
+        channelId: NOTIF_CHANNEL_ID,
+      });
+    } else if (needs.cleanliness <= 60) {
+      const hoursToDirty = (needs.cleanliness - 20) / 2.2;
+      const minutesToDirty = Math.max(40, Math.min(24 * 60, Math.round(hoursToDirty * 60)));
+      plans.push({
+        id: NOTIF_ID_CLEANLINESS,
+        title: `Waktunya Memandikan ${petName}`,
+        body: `Kebersihan ${petName} mulai menurun. Sempatkan mandi segar di lembah.`,
+        triggerAt: new Date(now + minutesToDirty * 60 * 1000),
+        channelId: NOTIF_CHANNEL_ID,
+      });
+    }
+
+    // 4. Jadwal Sapaan Kangen (Jika tidak membuka app selama 6 jam)
     plans.push({
       id: NOTIF_ID_GREETING,
       title: `${petName} Menunggumu di Lembah`,
-      body: `${petName} sedang santai di lembah dan kangen bermain denganmu.`,
+      body: `${petName} sedang santai di lembah dan menunggumu bermain.`,
       triggerAt: new Date(now + 6 * 60 * 60 * 1000),
       channelId: NOTIF_CHANNEL_ID,
     });
@@ -261,6 +324,8 @@ class NotificationService {
   ): Promise<boolean> {
     if (!this.isEnabled()) return false;
 
+    const plans = this.calculateBackgroundSchedules(needs, petName);
+
     if (Capacitor.isNativePlatform()) {
       try {
         const hasPerm = await this.hasPermission();
@@ -269,7 +334,6 @@ class NotificationService {
         await this.initNotificationChannel();
         await this.cancelScheduledAlerts();
 
-        const plans = this.calculateBackgroundSchedules(needs, petName);
         const notifications = plans.map((p) => ({
           id: p.id,
           title: p.title,
@@ -279,7 +343,6 @@ class NotificationService {
             allowWhileIdle: true,
           },
           channelId: NOTIF_CHANNEL_ID,
-          smallIcon: "ic_stat_name",
         }));
 
         await LocalNotifications.schedule({ notifications });
@@ -288,6 +351,25 @@ class NotificationService {
         console.warn("Gagal menjadwalkan notifikasi latar belakang native:", err);
         return false;
       }
+    }
+
+    // Web / PWA: kirim jadwal ke Service Worker aktif agar tetap berjalan saat tab di latar belakang
+    const hasPerm = await this.hasPermission();
+    if (!hasPerm) return false;
+
+    const swReg = await this.ensureServiceWorker();
+    const worker = swReg?.active ?? navigator.serviceWorker?.controller ?? null;
+    if (worker) {
+      worker.postMessage({
+        type: "SCHEDULE_NOTIFICATIONS",
+        plans: plans.map((p) => ({
+          id: p.id,
+          title: p.title,
+          body: p.body,
+          triggerAtMs: p.triggerAt.getTime(),
+        })),
+      });
+      return true;
     }
 
     return false;
@@ -307,6 +389,13 @@ class NotificationService {
       } catch {
         // Abaikan jika tidak ada jadwal tertunda
       }
+      return;
+    }
+
+    const swReg = await this.ensureServiceWorker();
+    const worker = swReg?.active ?? navigator.serviceWorker?.controller ?? null;
+    if (worker) {
+      worker.postMessage({ type: "CANCEL_NOTIFICATIONS" });
     }
   }
 
@@ -314,7 +403,7 @@ class NotificationService {
     if (!this.isEnabled()) return;
 
     const isBackground = typeof document !== "undefined" ? document.hidden : true;
-    if (Capacitor.isNativePlatform() || isBackground) {
+    if (isBackground) {
       await this.sendNotification(
         `${partnerName} merawat Juro`,
         actionDescription,
@@ -329,10 +418,10 @@ class NotificationService {
     const now = Date.now();
     const isBackground = typeof document !== "undefined" ? document.hidden : true;
 
-    // Hanya notifikasi jika tab sedang di latar belakang atau di native app
-    if (!Capacitor.isNativePlatform() && !isBackground) return;
+    // Hanya memunculkan notifikasi instan ketika aplikasi berada di latar belakang
+    // agar tidak mengganggu saat pengguna sedang membuka aplikasi di layar utama.
+    if (!isBackground) return;
 
-    // Cek rasa lapar
     if (needs.hunger <= 25) {
       const lastHunger = this.lastCriticalTimes.hunger || 0;
       if (now - lastHunger > CRITICAL_COOLDOWN_MS) {
@@ -340,14 +429,13 @@ class NotificationService {
         this.saveLastCriticalTimes();
         await this.sendNotification(
           "Juro Sedang Kelaparan!",
-          "Perut Juro keroncongan. Yuk berikan camilan atau buah segar!",
+          "Perut Juro keroncongan. Berikan camilan hangat segera.",
           NOTIF_ID_HUNGER
         );
         return;
       }
     }
 
-    // Cek energi
     if (needs.energy <= 20) {
       const lastEnergy = this.lastCriticalTimes.energy || 0;
       if (now - lastEnergy > CRITICAL_COOLDOWN_MS) {
@@ -355,14 +443,13 @@ class NotificationService {
         this.saveLastCriticalTimes();
         await this.sendNotification(
           "Juro Sangat Mengantuk!",
-          "Energi Juro hampir habis. Waktunya taruh Juro di tempat tidur.",
+          "Energi Juro hampir habis. Waktunya antarkan Juro ke sofa tidur.",
           NOTIF_ID_BEDTIME
         );
         return;
       }
     }
 
-    // Cek kebersihan
     if (needs.cleanliness <= 20) {
       const lastClean = this.lastCriticalTimes.cleanliness || 0;
       if (now - lastClean > CRITICAL_COOLDOWN_MS) {
@@ -370,7 +457,7 @@ class NotificationService {
         this.saveLastCriticalTimes();
         await this.sendNotification(
           "Juro Butuh Mandi Segar!",
-          "Tubuh Juro mulai kotor. Sabuni dan bilas dengan shower yuk!",
+          "Tubuh Juro mulai kotor. Sabuni dan bilas dengan shower.",
           NOTIF_ID_CLEANLINESS
         );
       }
@@ -387,7 +474,7 @@ class NotificationService {
     this.setEnabled(true);
     await this.sendNotification(
       "Notifikasi Juro Aktif",
-      "Kamu dan pasanganmu akan menerima pengingat saat Juro butuh dirawat!",
+      "Anda akan menerima pengingat saat Juro membutuhkan perawatan.",
       999
     );
     return true;

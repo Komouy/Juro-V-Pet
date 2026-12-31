@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { WorldOverlay } from "../pet/viewport/WorldOverlay";
 import {
   EXTRA_PLOT_UNLOCK_COST,
-  MUTATION_CATALOG,
   SEED_CATALOG,
   getSeedById,
   type SeedId,
@@ -15,7 +14,14 @@ import {
 import { getFarmPlotWorldPos, groundHeightAt } from "../../engine/world/mapTerrain";
 import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
-import { RpgCloseIcon, RpgCoinIcon, RpgDropletIcon, RpgLockIcon } from "../ui/JuroRpgIcons";
+import {
+  RpgCheckIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgDropletIcon,
+  RpgFloraNpcIcon,
+  RpgLockIcon,
+} from "../ui/JuroRpgIcons";
 import { CropIllustration } from "./CropIllustration";
 
 export interface FarmPlotMenuProps {
@@ -35,7 +41,7 @@ function formatShortTime(ms: number): string {
 }
 
 /**
- * 3D-anchored contextual menu above the selected farm plot after Juro walks over.
+ * Compact 3D-anchored icon-only seed strip and growth status token above a selected farm plot.
  */
 export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
   plotId,
@@ -111,22 +117,8 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         data-farm-plot-menu="true"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="animate-tray-enter pointer-events-auto select-none w-[206px] p-2.5 rounded-[9px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409] space-y-2"
+        className="animate-tray-enter pointer-events-auto select-none inline-flex items-center gap-1.5 p-1.5 rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409]"
       >
-        <div className="flex items-center justify-between gap-2 border-b-2 border-[#3B2314]/20 dark:border-[#4A3628] pb-1.5">
-          <span className="font-sans text-[11px] font-extrabold uppercase text-[#2D1A0E] dark:text-white truncate">
-            {!isUnlocked ? "Lahan" : seed ? seed.cropName : "Tanam"}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-0.5 rounded-[5px] border-2 border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] cursor-pointer transition-colors"
-            aria-label="Tutup menu petak"
-          >
-            <RpgCloseIcon size={13} />
-          </button>
-        </div>
-
         {!isUnlocked ? (
           <button
             type="button"
@@ -134,35 +126,34 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
             onClick={() => {
               if (unlockExtraPlot()) onClose();
             }}
-            className={`console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-[7px] font-sans text-[11px] font-bold uppercase ${
+            aria-label="Buka petak kebun"
+            title="Buka petak kebun"
+            className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-[8px] font-mono-hud text-xs font-extrabold ${
               coins >= EXTRA_PLOT_UNLOCK_COST
                 ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
                 : "ui-plaque-muted cursor-not-allowed"
             }`}
           >
             <RpgLockIcon size={13} />
-            <RpgCoinIcon size={12} />
-            <span>Buka ({EXTRA_PLOT_UNLOCK_COST})</span>
+            <RpgCoinIcon size={13} />
+            <span>{EXTRA_PLOT_UNLOCK_COST}</span>
           </button>
         ) : stage === "empty" ? (
           ownedSeeds.length === 0 ? (
-            <div className="space-y-2 text-center">
-              <p className="text-[11px] font-semibold text-[#6B4F37] dark:text-neutral-400">
-                Belum ada benih di tas.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenSeedShop();
-                }}
-                className="console-btn-bevel w-full py-1.5 px-2 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-              >
-                Ke Bibi Flora
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenSeedShop();
+              }}
+              aria-label="Ke Bibi Flora"
+              title="Ke Bibi Flora"
+              className="console-btn-bevel relative w-11 h-11 rounded-[8px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
+            >
+              <RpgFloraNpcIcon size={20} />
+            </button>
           ) : (
-            <div className="space-y-1.5 max-h-36 overflow-y-auto">
+            <div className="flex items-center gap-1.5 max-w-[230px] overflow-x-auto">
               {ownedSeeds.map((s) => (
                 <button
                   key={s.id}
@@ -171,15 +162,12 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                     plantSeed(plotId, s.id as SeedId, { isRaining, isNight, nowMs });
                     onClose();
                   }}
-                  className="console-btn-bevel w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[7px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] hover:border-[#E86A17] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[0_2px_0_#241409] text-[#2D1A0E] dark:text-white cursor-pointer transition-colors"
+                  aria-label={`Tanam ${s.cropName}`}
+                  title={s.cropName}
+                  className="console-btn-bevel relative shrink-0 w-12 h-12 rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] hover:border-[#E86A17] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <CropIllustration seedId={s.id} variant="seed" size={18} />
-                    <span className="font-sans text-[11px] font-bold truncate">
-                      {s.cropName}
-                    </span>
-                  </span>
-                  <span className="font-mono-hud text-[10px] font-bold text-[#B84D0D] shrink-0">
+                  <CropIllustration seedId={s.id} variant="seed" size={26} />
+                  <span className="font-mono-hud absolute bottom-0.5 right-1 text-[10px] font-extrabold text-[#B84D0D] dark:text-amber-300 leading-none">
                     ×{seedInventory[s.id]}
                   </span>
                 </button>
@@ -187,60 +175,59 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
             </div>
           )
         ) : stage === "ready" ? (
-          <div className="space-y-1.5">
-            {plot.mutation !== "normal" && (
-              <div className="text-center font-sans text-[10px] font-bold uppercase text-[#A6651A] dark:text-amber-400">
-                {MUTATION_CATALOG[plot.mutation].label}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                harvestPlot(plotId, nowMs);
-                onClose();
-              }}
-              className="console-btn-bevel w-full py-2 px-3 rounded-[7px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
-            >
-              Panen
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              harvestPlot(plotId, nowMs);
+              onClose();
+            }}
+            aria-label="Panen"
+            title="Panen"
+            className="console-btn-bevel w-11 h-11 rounded-[8px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
+          >
+            <RpgCheckIcon size={18} />
+          </button>
         ) : (
-          <div className="space-y-2">
-            {plot.mutation !== "normal" && (
-              <div className="text-center font-sans text-[10px] font-bold uppercase text-[#A6651A] dark:text-amber-400">
-                {MUTATION_CATALOG[plot.mutation].label}
-              </div>
-            )}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold text-[#4F3520] dark:text-neutral-300">
-                <span>{progressPct}%</span>
+          <div className="flex items-center gap-2 px-1.5 py-0.5">
+            {seed && <CropIllustration seedId={seed.id} variant="crop" size={22} />}
+            <div className="w-24 space-y-1">
+              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold text-[#4F3520] dark:text-neutral-300 leading-none">
                 <span>{formatShortTime(remainingMs)}</span>
+                {plot.watered && <RpgDropletIcon size={11} />}
               </div>
-              <div className="relative w-full h-2.5 rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border-2 border-[#3B2314] overflow-hidden">
+              <div className="relative w-full h-2 rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border-2 border-[#3B2314] overflow-hidden">
                 <div
                   className="h-full bg-[#267347] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
-                <span aria-hidden="true" className="ui-bar-gloss pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-45" />
               </div>
             </div>
-            {plot.watered ? (
-              <div className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[6px] bg-[#DFEFFA] dark:bg-sky-950/50 text-[#1D547A] dark:text-sky-300 border-2 border-[#2473A8] font-sans text-[10px] font-bold uppercase">
-                <RpgDropletIcon size={12} />
-                <span>Lembap · +25% Cepat</span>
-              </div>
-            ) : (
+            {!plot.watered && (
               <button
                 type="button"
-                onClick={() => waterPlot(plotId)}
-                className="console-btn-bevel w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                onClick={() => {
+                  waterPlot(plotId);
+                  onClose();
+                }}
+                aria-label="Siram tanaman"
+                title="Siram tanaman"
+                className="console-btn-bevel w-9 h-9 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-2 border-[#3B2314] shadow-[0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
               >
-                <RpgDropletIcon size={13} />
-                <span>Siram +25% Cepat</span>
+                <RpgDropletIcon size={14} />
               </button>
             )}
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-8 h-8 rounded-[7px] border-2 border-[#3B2314]/50 hover:border-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] text-[#3B2314] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+          aria-label="Tutup menu petak"
+          title="Tutup"
+        >
+          <RpgCloseIcon size={13} />
+        </button>
       </div>
     </WorldOverlay>
   );

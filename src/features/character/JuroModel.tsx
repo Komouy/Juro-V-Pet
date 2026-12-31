@@ -75,6 +75,33 @@ function getSharedJuroTextures() {
   return _sharedJuroTextures;
 }
 
+const _juroBodyGeoCache = new Map<string, THREE.BufferGeometry>();
+
+function getCachedJuroBodyGeometry(params: {
+  centerColor: string;
+  midColor: string;
+  edgeColor: string;
+  hasHat: boolean;
+  widthSegments: number;
+  heightSegments: number;
+  modelVariant?: string;
+}): THREE.BufferGeometry {
+  const key = [
+    params.centerColor,
+    params.midColor,
+    params.edgeColor,
+    params.hasHat ? "hat" : "nohat",
+    params.widthSegments,
+    params.heightSegments,
+    params.modelVariant ?? "dumpling",
+  ].join("|");
+  const cached = _juroBodyGeoCache.get(key);
+  if (cached) return cached;
+  const built = buildJuroBodyGeometry(params);
+  _juroBodyGeoCache.set(key, built);
+  return built;
+}
+
 export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   onDraggingChange: _onDraggingChange,
   bathStateRef,
@@ -272,11 +299,16 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   );
   const myBedSlot = isPartner ? (initialPosition || JURO_BED_SLOT_2) : JURO_BED_SLOT_1;
   const myBenchSlot = isPartner ? JURO_BENCH_SLOT_2 : JURO_BENCH_SLOT_1;
-  const myPierSlot = getFishingPierTarget(
-    Boolean(activeRoomCode && myProfileId && partnerProfileId),
-    myProfileId,
-    partnerProfileId
+  const myPierSlot = useMemo(
+    () =>
+      getFishingPierTarget(
+        Boolean(activeRoomCode && myProfileId && partnerProfileId),
+        myProfileId,
+        partnerProfileId
+      ),
+    [activeRoomCode, myProfileId, partnerProfileId]
   );
+  const lastHandledWalkNonceRef = useRef<number | null>(null);
   const fsm = useMemo(() => new BehaviorStateMachine("idle"), []);
   const lastSyncedWanderTargetRef = useRef(new THREE.Vector3(Number.NaN, 0, Number.NaN));
 
@@ -322,7 +354,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     const initialSleep = isPartner
       ? !isPartnerOnline || partnerState === "sleep"
       : usePetStore.getState().currentState === "sleep";
-    const initialLevel = level ?? usePetStore.getState().level;
+    const rawLevel = level ?? usePetStore.getState().level;
+    const initialLevel = Number.isFinite(rawLevel) ? Math.max(1, rawLevel) : 1;
     const initialGrowth = 0.68 + (Math.min(10, Math.max(1, initialLevel)) - 1) * (0.52 / 9);
     const initBottom = BODY_BOTTOM_LOCAL * JURO_BASE_SCALE * initialGrowth;
 
@@ -413,6 +446,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
 
   useEffect(() => {
     if (!walkCommand || isPartner) return;
+    if (lastHandledWalkNonceRef.current === walkCommand.nonce) return;
+    lastHandledWalkNonceRef.current = walkCommand.nonce;
     enqueueWalkPath({
       walkCommand,
       isPartner,
@@ -462,33 +497,15 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   const hasHat = Boolean(activeHat && activeHat !== "hat-none");
   const sphereWidthSegs = sphereSegments[0];
   const sphereHeightSegs = sphereSegments[1];
-  const outerBodyGeometry = useMemo(
-    () =>
-      buildJuroBodyGeometry({
-        centerColor: skinPalette.centerColor,
-        midColor: skinPalette.midColor,
-        edgeColor: skinPalette.edgeColor,
-        hasHat,
-        widthSegments: sphereWidthSegs,
-        heightSegments: sphereHeightSegs,
-        modelVariant: skinPalette.modelVariant,
-      }),
-    [
-      skinPalette.centerColor,
-      skinPalette.midColor,
-      skinPalette.edgeColor,
-      skinPalette.modelVariant,
-      hasHat,
-      sphereWidthSegs,
-      sphereHeightSegs,
-    ]
-  );
-
-  useEffect(() => {
-    return () => {
-      outerBodyGeometry.dispose();
-    };
-  }, [outerBodyGeometry]);
+  const outerBodyGeometry = getCachedJuroBodyGeometry({
+    centerColor: skinPalette.centerColor,
+    midColor: skinPalette.midColor,
+    edgeColor: skinPalette.edgeColor,
+    hasHat,
+    widthSegments: sphereWidthSegs,
+    heightSegments: sphereHeightSegs,
+    modelVariant: skinPalette.modelVariant,
+  });
 
   const mouthShapes = useMemo(() => getSharedMouthShapes(), []);
 

@@ -39,6 +39,8 @@ import type { PartnerPetState } from "../../../types/caregiver";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { usePartnerPetStore } from "../../../stores/partnerPetStore";
+import { PersistentStagePortal } from "./PersistentWebGLStage";
+import { useHasPersistentWebGLStage } from "./persistentWebGLStageStore";
 import type { DragVisualState, WeatherPalette } from "./viewportConstants";
 
 interface SceneCanvasProps {
@@ -123,6 +125,7 @@ interface SceneCanvasProps {
   isValleyTourActive?: boolean;
   valleyTourStep?: number;
   povTransition?: PovTransitionTarget | null;
+  onWorldReady?: () => void;
 }
 
 /**
@@ -363,6 +366,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   isValleyTourActive = false,
   valleyTourStep = 0,
   povTransition = null,
+  onWorldReady,
 }) => {
   const introProgressRef = useRef(0);
   const bgColorRef = useRef<THREE.Color>(null);
@@ -399,23 +403,50 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
     }
   }, [isIntroPlaying, activePalette]);
 
+  const isMobileTouch = React.useMemo(() => {
+    if (typeof window === "undefined") return false;
+    const coarse =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches;
+    const touchPoints = typeof navigator !== "undefined" ? navigator.maxTouchPoints ?? 0 : 0;
+    return coarse || touchPoints > 0 || Math.min(window.innerWidth, window.innerHeight) < 768;
+  }, []);
+
+  // Avoid heavy shadow-map passes & MSAA framebuffer pressure on mobile GPUs (especially during 2-Juro Pairing)
+  const effectiveShadowsEnabled = graphicsProfile.shadowsEnabled && !isMobileTouch;
+  const effectiveDpr = isMobileTouch
+    ? Math.min(graphicsProfile.dpr, 1.5)
+    : graphicsProfile.dpr;
+
   const shadowMapSize = React.useMemo<[number, number]>(
     () => [graphicsProfile.shadowMapSize || 512, graphicsProfile.shadowMapSize || 512],
     [graphicsProfile.shadowMapSize]
   );
 
-  const glConfig = React.useMemo(
-    () => ({
-      antialias: graphicsProfile.antialias,
-      alpha: false,
-      powerPreference: (graphicsProfile.tier === "high" ? "default" : "low-power") as WebGLPowerPreference,
-      toneMapping: THREE.ACESFilmicToneMapping,
-      toneMappingExposure: 0.96,
-      stencil: false,
-      depth: true,
-    }),
-    [graphicsProfile.antialias, graphicsProfile.tier]
-  );
+  const [glConfig] = React.useState(() => ({
+    antialias: isMobileTouch ? false : graphicsProfile.antialias,
+    alpha: false,
+    powerPreference: (
+      !isMobileTouch && graphicsProfile.tier === "high" ? "default" : "low-power"
+    ) as WebGLPowerPreference,
+    toneMapping: THREE.ACESFilmicToneMapping,
+    toneMappingExposure: 0.96,
+    stencil: false,
+    depth: true,
+    failIfMajorPerformanceCaveat: false,
+  }));
+
+  const [isContextLost, setIsContextLost] = React.useState(false);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+
+  useEffect(() => {
+    const gl = rendererRef.current;
+    if (!gl) return;
+    gl.setPixelRatio(effectiveDpr);
+    if (gl.shadowMap) {
+      gl.shadowMap.enabled = effectiveShadowsEnabled;
+    }
+  }, [effectiveDpr, effectiveShadowsEnabled]);
 
   const mouseButtons = React.useMemo(
     () => ({
@@ -426,22 +457,67 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
     [cameraMode]
   );
 
-  const contextLostBoundRef = useRef(false);
+  const canvasDomRef = useRef<HTMLCanvasElement | null>(null);
+  const contextLostHandlerRef = useRef<((e: Event) => void) | null>(null);
+  const contextRestoredHandlerRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      const dom = canvasDomRef.current;
+      if (dom && contextLostHandlerRef.current) {
+        dom.removeEventListener("webglcontextlost", contextLostHandlerRef.current, false);
+      }
+      if (dom && contextRestoredHandlerRef.current) {
+        dom.removeEventListener("webglcontextrestored", contextRestoredHandlerRef.current, false);
+      }
+      canvasDomRef.current = null;
+      contextLostHandlerRef.current = null;
+      contextRestoredHandlerRef.current = null;
+      rendererRef.current = null;
+    };
+  }, []);
 
   const handleCreated = React.useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
+      rendererRef.current = gl;
       if (detectSoftwareWebGL(gl)) {
         setIsSoftwareGl(true);
       }
-      if (contextLostBoundRef.current) return;
-      contextLostBoundRef.current = true;
       const dom = gl.domElement;
+      if (canvasDomRef.current === dom) return;
+      if (canvasDomRef.current && contextLostHandlerRef.current) {
+        canvasDomRef.current.removeEventListener(
+          "webglcontextlost",
+          contextLostHandlerRef.current,
+          false
+        );
+      }
+      if (canvasDomRef.current && contextRestoredHandlerRef.current) {
+        canvasDomRef.current.removeEventListener(
+          "webglcontextrestored",
+          contextRestoredHandlerRef.current,
+          false
+        );
+      }
       const handleContextLost = (e: Event) => {
         e.preventDefault();
+        setIsContextLost(true);
       };
+      const handleContextRestored = () => {
+        setIsContextLost(false);
+        gl.setPixelRatio(Math.min(1.25, effectiveDpr));
+        if (gl.shadowMap) {
+          gl.shadowMap.enabled = false;
+        }
+        onAdaptiveDowngrade?.();
+      };
+      canvasDomRef.current = dom;
+      contextLostHandlerRef.current = handleContextLost;
+      contextRestoredHandlerRef.current = handleContextRestored;
       dom.addEventListener("webglcontextlost", handleContextLost, false);
+      dom.addEventListener("webglcontextrestored", handleContextRestored, false);
     },
-    [setIsSoftwareGl]
+    [setIsSoftwareGl, onAdaptiveDowngrade, effectiveDpr]
   );
 
   const handlePartnerPetClick = React.useCallback(() => {
@@ -464,21 +540,18 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
     dragVisual.moved &&
     dragVisual.payload.kind === "food";
 
-  return (
-    <Canvas
-      frameloop={isPaused ? "demand" : "always"}
-      shadows={graphicsProfile.shadowsEnabled ? SHADOWS_PCF : false}
-      camera={CAMERA_CONFIG}
-      dpr={graphicsProfile.dpr}
-      onCreated={handleCreated}
-      gl={glConfig}
-    >
-      <Suspense fallback={null}>
+  const hasPersistentStage = useHasPersistentWebGLStage();
+  const handleSoftwareGlDetected = React.useCallback(() => {
+    setIsSoftwareGl(true);
+  }, [setIsSoftwareGl]);
+
+  const sceneContent = (
+    <>
         <color ref={bgColorRef} attach="background" args={[activePalette.sky]} />
         <fogExp2 ref={fogRef} attach="fog" args={[activePalette.sky, activePalette.fogDensity]} />
 
         <PerformanceWatchdog
-          enabled={!isPaused && graphicsProfile.tier !== "low"}
+          enabled={!isPaused && !isContextLost && !isFishingOnPier && graphicsProfile.tier !== "low"}
           tier={graphicsProfile.tier}
           onDowngrade={onAdaptiveDowngrade}
         />
@@ -543,7 +616,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           position={SUN_DEFAULT_POS}
           color={activePalette.sunColor}
           intensity={activePalette.sunIntensity}
-          castShadow={graphicsProfile.shadowsEnabled}
+          castShadow={effectiveShadowsEnabled}
           shadow-mapSize={shadowMapSize}
           shadow-camera-near={2}
           shadow-camera-far={78}
@@ -599,6 +672,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           onCloseFarmPlotMenu={onCloseFarmPlotMenu}
           onSeedNpcClick={isIntroPlaying ? undefined : onSeedNpcClick}
           onStartSeedShop={onStartSeedShop}
+          onWorldReady={onWorldReady}
         />
 
         {!isIntroPlaying && onSeedNpcClick && (
@@ -609,7 +683,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             onSelectNpc={onSeedNpcClick}
             onStartSeedShop={onStartSeedShop}
             onCloseMenu={onCloseSeedNpcMenu}
-            shadowsEnabled={graphicsProfile.shadowsEnabled}
+            shadowsEnabled={effectiveShadowsEnabled}
           />
         )}
 
@@ -627,7 +701,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           <PangsitPortal3D
             isPaused={isPaused}
             isMenuOpen={isPangsitPortalMenuOpen}
-            shadowsEnabled={graphicsProfile.shadowsEnabled}
+            shadowsEnabled={effectiveShadowsEnabled}
             onSelectPortal={onPangsitPortalClick}
             onEnterPortal={onStartPangsitPortal}
             onCloseMenu={onClosePangsitPortalMenu}
@@ -639,7 +713,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             introProgressRef={introProgressRef}
             sphereSegments={graphicsProfile.juroSphereSegs}
             usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
-            shadowsEnabled={graphicsProfile.shadowsEnabled}
+            shadowsEnabled={effectiveShadowsEnabled}
             onComplete={onIntroComplete}
           />
         ) : (
@@ -671,7 +745,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               showCaregiverNameplate={isPaired}
               sphereSegments={graphicsProfile.juroSphereSegs}
               usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
-              shadowsEnabled={graphicsProfile.shadowsEnabled}
+              shadowsEnabled={effectiveShadowsEnabled}
               isBlowingBubbles={isBlowingBubbles}
               isDraggingFood={isDraggingFood}
             />
@@ -685,18 +759,44 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             {activePartnerPet && (
               <JuroModel
                 isPartner={true}
-                customSkin={activePartnerPet.activeSkin}
-                customHat={activePartnerPet.activeHat}
-                level={activePartnerPet.level}
+                customSkin={
+                  typeof activePartnerPet.activeSkin === "string"
+                    ? activePartnerPet.activeSkin
+                    : "classic-orange"
+                }
+                customHat={
+                  typeof activePartnerPet.activeHat === "string"
+                    ? activePartnerPet.activeHat
+                    : "hat-none"
+                }
+                level={
+                  typeof activePartnerPet.level === "number" &&
+                  Number.isFinite(activePartnerPet.level)
+                    ? Math.max(1, Math.round(activePartnerPet.level))
+                    : 1
+                }
                 partnerState={activePartnerPet.currentState as PetBehaviorState}
-                isPartnerOnline={activePartnerPet.isOnline}
+                isPartnerOnline={Boolean(activePartnerPet.isOnline)}
                 partnerPosition={activePartnerPet.position}
                 partnerWalkTarget={activePartnerPet.walkTarget ?? null}
-                partnerYaw={activePartnerPet.yaw}
+                partnerYaw={
+                  typeof activePartnerPet.yaw === "number" &&
+                  Number.isFinite(activePartnerPet.yaw)
+                    ? activePartnerPet.yaw
+                    : 0
+                }
                 partnerLastUpdated={activePartnerPet.lastUpdated}
                 initialPosition={JURO_BED_SLOT_2}
-                partnerName={activePartnerPet.name}
-                caregiverName={activePartnerPet.ownerName}
+                partnerName={
+                  typeof activePartnerPet.name === "string" && activePartnerPet.name.trim()
+                    ? activePartnerPet.name
+                    : "Juro"
+                }
+                caregiverName={
+                  typeof activePartnerPet.ownerName === "string"
+                    ? activePartnerPet.ownerName
+                    : ""
+                }
                 showCaregiverNameplate={isPaired}
                 isFishingOnPier={Boolean(activePartnerPet.isFishing)}
                 isSittingOnBench={Boolean(activePartnerPet.isSittingOnBench)}
@@ -704,7 +804,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
                 isRaining={isRaining}
                 sphereSegments={graphicsProfile.juroSphereSegs}
                 usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
-                shadowsEnabled={graphicsProfile.shadowsEnabled}
+                shadowsEnabled={effectiveShadowsEnabled}
                 onPetClick={handlePartnerPetClick}
               />
             )}
@@ -726,7 +826,34 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             />
           </>
         )}
-      </Suspense>
+    </>
+  );
+
+  if (hasPersistentStage) {
+    return (
+      <PersistentStagePortal
+        sceneId="valley"
+        content={sceneContent}
+        frameloop={isPaused ? "demand" : "always"}
+        dpr={effectiveDpr}
+        shadowsEnabled={effectiveShadowsEnabled}
+        camera={CAMERA_CONFIG}
+        onSoftwareGlDetected={handleSoftwareGlDetected}
+        onContextRestoredDowngrade={onAdaptiveDowngrade}
+      />
+    );
+  }
+
+  return (
+    <Canvas
+      frameloop={isPaused || isContextLost ? "demand" : "always"}
+      shadows={effectiveShadowsEnabled ? SHADOWS_PCF : false}
+      camera={CAMERA_CONFIG}
+      dpr={effectiveDpr}
+      onCreated={handleCreated}
+      gl={glConfig}
+    >
+      <Suspense fallback={null}>{sceneContent}</Suspense>
     </Canvas>
   );
 };

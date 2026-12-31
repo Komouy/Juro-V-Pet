@@ -39,7 +39,7 @@ export function upgradeWarungPakKoko(): WarungUpgradeResult {
   usePetStore.getState().addXP(30);
   soundEffects.playLevelUp();
 
-  const logText = `Merombak Warung Pak Koko menjadi ${nextTier.name} (-${nextTier.coinCost} koin).`;
+  const logText = `Merombak Warung Pak Koko menjadi ${nextTier.name} seharga ${nextTier.coinCost} koin.`;
   const cg = useCaregiverStore.getState();
   if (cg.myProfile) {
     void cg.recordAction("shop", logText, { coins: -nextTier.coinCost });

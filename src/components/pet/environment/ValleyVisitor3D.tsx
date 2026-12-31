@@ -9,11 +9,8 @@ import {
 } from "../../../data/visitorCatalog";
 import { groundHeightAt } from "../../../engine/world/mapTerrain";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
-import { LandmarkActionMenuCard } from "../viewport/LandmarkActionMenuCard";
 import {
   RpgLanternFoxIcon,
-  RpgLanternIcon,
-  RpgMealBowlIcon,
   RpgTravelerIcon,
 } from "../../ui/JuroRpgIcons";
 
@@ -61,18 +58,12 @@ function getSharedVisitorAssets(): SharedVisitorAssets {
 const SingleVisitorMesh: React.FC<{
   visitor: VisitorSpec;
   isPaused?: boolean;
-  isMenuOpen: boolean;
   onSelectVisitor: (visitor: VisitorSpec) => void;
-  onStartVisitorTrade?: (visitor: VisitorSpec) => void;
-  onCloseVisitorMenu?: () => void;
 }> = React.memo(
   ({
     visitor,
     isPaused = false,
-    isMenuOpen,
     onSelectVisitor,
-    onStartVisitorTrade,
-    onCloseVisitorMenu,
   }) => {
     const groupRef = useRef<THREE.Group>(null);
     const lanternRef = useRef<THREE.Group>(null);
@@ -145,17 +136,22 @@ const SingleVisitorMesh: React.FC<{
     };
 
     const isLanternFox = visitor.id === "lantern-fox";
+    const visitorScale = isLanternFox ? 1 : 1.32;
+    const nameplateOffsetY = isLanternFox ? 2.08 : 2.72;
     const va = getSharedVisitorAssets();
 
     return (
       <>
         <group
           ref={groupRef}
+          dispose={null}
           position={[visitor.position.x, groundY, visitor.position.z]}
           rotation={[0, visitor.rotationY, 0]}
+          scale={[visitorScale, visitorScale, visitorScale]}
         >
           {/* Invisible comfortable click hitbox */}
           <mesh
+            dispose={null}
             position={[0, 0.9, 0]}
             geometry={va.hitboxGeo}
             material={va.hitboxMat}
@@ -168,15 +164,15 @@ const SingleVisitorMesh: React.FC<{
         {visitor.id === "lantern-fox" ? (
           <group raycast={NOOP_RAYCAST}>
             {/* Tiny Dark Paws resting cleanly on the ground */}
-            <mesh position={[-0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
-            <mesh position={[0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
+            <mesh dispose={null} position={[-0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
+            <mesh dispose={null} position={[0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
 
             {/* Plump Cozy Fox Body */}
-            <mesh position={[0, 0.44, 0]} scale={[1.02, 1.12, 0.96]} material={va.foxOrangeMat} raycast={NOOP_RAYCAST}>
+            <mesh dispose={null} position={[0, 0.44, 0]} scale={[1.02, 1.12, 0.96]} material={va.foxOrangeMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.37, 16, 12]} />
             </mesh>
             {/* Soft Cream Belly */}
-            <mesh position={[0, 0.4, 0.25]} scale={[0.78, 0.94, 0.5]} material={va.creamFurMat} raycast={NOOP_RAYCAST}>
+            <mesh dispose={null} position={[0, 0.4, 0.25]} scale={[0.78, 0.94, 0.5]} material={va.creamFurMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.27, 12, 10]} />
             </mesh>
 
@@ -216,16 +212,16 @@ const SingleVisitorMesh: React.FC<{
               </mesh>
 
               {/* Big Glossy Eyes with Catchlights */}
-              <mesh position={[-0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[-0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.052, 10, 8]} />
               </mesh>
-              <mesh position={[-0.13, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[-0.13, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.017, 6, 6]} />
               </mesh>
-              <mesh position={[0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.052, 10, 8]} />
               </mesh>
-              <mesh position={[0.16, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[0.16, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.017, 6, 6]} />
               </mesh>
 
@@ -274,8 +270,8 @@ const SingleVisitorMesh: React.FC<{
 
             {/* Wooden Staff & Hanging Glowing Paper Lampion */}
             <group position={[0.46, 0.0, 0.22]}>
-              <mesh position={[0, 0.72, 0]} geometry={va.staffGeo} material={va.staffWoodMat} raycast={NOOP_RAYCAST} />
-              <mesh position={[0.16, 1.38, 0]} rotation={[0, 0, Math.PI / 2]} material={va.staffWoodMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[0, 0.72, 0]} geometry={va.staffGeo} material={va.staffWoodMat} raycast={NOOP_RAYCAST} />
+              <mesh dispose={null} position={[0.16, 1.38, 0]} rotation={[0, 0, Math.PI / 2]} material={va.staffWoodMat} raycast={NOOP_RAYCAST}>
                 <cylinderGeometry args={[0.026, 0.026, 0.36, 8]} />
               </mesh>
               <group ref={lanternRef} position={[0.3, 1.12, 0]}>
@@ -303,8 +299,8 @@ const SingleVisitorMesh: React.FC<{
         ) : (
           <group raycast={NOOP_RAYCAST}>
             {/* Dark Leather Boots */}
-            <mesh position={[-0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
-            <mesh position={[0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
+            <mesh dispose={null} position={[-0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
+            <mesh dispose={null} position={[0.14, 0.09, 0.08]} scale={[0.95, 0.72, 1.35]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
 
             {/* Layered Teal-Indigo Winter Cloak */}
             <mesh position={[0, 0.54, 0]} raycast={NOOP_RAYCAST}>
@@ -357,16 +353,16 @@ const SingleVisitorMesh: React.FC<{
                 <meshBasicMaterial color="#F7A8B8" transparent opacity={0.65} />
               </mesh>
               {/* Glossy Eyes with Catchlights */}
-              <mesh position={[-0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[-0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.04, 8, 6]} />
               </mesh>
-              <mesh position={[-0.092, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[-0.092, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.013, 6, 6]} />
               </mesh>
-              <mesh position={[0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.04, 8, 6]} />
               </mesh>
-              <mesh position={[0.118, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh dispose={null} position={[0.118, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.013, 6, 6]} />
               </mesh>
 
@@ -411,7 +407,7 @@ const SingleVisitorMesh: React.FC<{
 
             {/* Wooden Walking Staff with Glowing Amber Orb */}
             <group position={[0.46, 0.0, 0.2]}>
-              <mesh position={[0, 0.72, 0]} geometry={va.staffGeo} material={va.staffWoodMat} raycast={NOOP_RAYCAST} />
+              <mesh dispose={null} position={[0, 0.72, 0]} geometry={va.staffGeo} material={va.staffWoodMat} raycast={NOOP_RAYCAST} />
               <mesh position={[0, 1.5, 0]} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.11, 12, 10]} />
                 <meshBasicMaterial color="#38BDF8" />
@@ -425,48 +421,26 @@ const SingleVisitorMesh: React.FC<{
         )}
         </group>
 
-        {/* Anchored 3D Contextual Navigation Card or subtle Nameplate above Visitor */}
+        {/* Anchored 1-Tap Nameplate above Visitor */}
         <WorldOverlay
           id={`visitor-${visitor.id}`}
-          position={[visitor.position.x, groundY + (isMenuOpen ? 2.25 : 2.08), visitor.position.z]}
-          zIndex={isMenuOpen ? 80 : 12}
+          position={[visitor.position.x, groundY + nameplateOffsetY, visitor.position.z]}
+          zIndex={12}
         >
-          {isMenuOpen ? (
-            <LandmarkActionMenuCard
-              menuId={visitor.id}
-              headerIcon={
-                isLanternFox ? <RpgLanternFoxIcon size={17} /> : <RpgTravelerIcon size={17} />
-              }
-              title={visitor.name}
-              closeLabel={`Tutup menu ${visitor.name}`}
-              onClose={() => onCloseVisitorMenu?.()}
-              actionIcon={
-                isLanternFox ? <RpgLanternIcon size={15} /> : <RpgMealBowlIcon size={15} />
-              }
-              actionLabel={isLanternFox ? "Tukar Ikan" : "Tukar Masakan"}
-              actionColorClass={
-                isLanternFox
-                  ? "bg-amber-600 hover:bg-amber-700 text-white"
-                  : "bg-indigo-600 hover:bg-indigo-700 text-white"
-              }
-              onAction={() => onStartVisitorTrade?.(visitor)}
-            />
-          ) : (
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectVisitor(visitor);
-              }}
-              className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange whitespace-nowrap select-none"
-            >
-              {isLanternFox ? <RpgLanternFoxIcon size={13} /> : <RpgTravelerIcon size={13} />}
-              <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
-                {visitor.name}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectVisitor(visitor);
+            }}
+            className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange whitespace-nowrap select-none"
+          >
+            {isLanternFox ? <RpgLanternFoxIcon size={13} /> : <RpgTravelerIcon size={13} />}
+            <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
+              {visitor.name}
+            </span>
+          </button>
         </WorldOverlay>
       </>
     );
@@ -483,9 +457,6 @@ export const ValleyVisitor3D: React.FC<ValleyVisitor3DProps> = React.memo(
     now,
     isPaused = false,
     onSelectVisitor,
-    openVisitorMenuId = null,
-    onStartVisitorTrade,
-    onCloseVisitorMenu,
   }) => {
     const visitors = useMemo(() => getActiveVisitorsForDate(now ?? new Date()), [now]);
     return (
@@ -495,10 +466,7 @@ export const ValleyVisitor3D: React.FC<ValleyVisitor3DProps> = React.memo(
             key={v.id}
             visitor={v}
             isPaused={isPaused}
-            isMenuOpen={openVisitorMenuId === v.id}
             onSelectVisitor={onSelectVisitor}
-            onStartVisitorTrade={onStartVisitorTrade}
-            onCloseVisitorMenu={onCloseVisitorMenu}
           />
         ))}
       </>

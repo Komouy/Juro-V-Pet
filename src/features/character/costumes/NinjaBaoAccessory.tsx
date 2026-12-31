@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
 import * as THREE from "three";
 import { NOOP_RAYCAST } from "../../../components/pet/environment/worldBuilderTypes";
 
@@ -126,39 +126,41 @@ function createRibbonTailGeometry(): THREE.ExtrudeGeometry {
  * black waist sash with front knot & hanging tails, tucked metallic shuriken,
  * and determined angled eyebrows.
  */
+let _sharedNinjaBaoAssets: {
+  plateTex: THREE.CanvasTexture;
+  shurikenGeo: THREE.ExtrudeGeometry;
+  tailGeo: THREE.ExtrudeGeometry;
+  headbandGeo: THREE.LatheGeometry;
+} | null = null;
+
+function getSharedNinjaBaoAssets() {
+  if (!_sharedNinjaBaoAssets) {
+    const headbandPts: THREE.Vector2[] = [
+      new THREE.Vector2(0.95, -0.145),
+      new THREE.Vector2(1.035, -0.135),
+      new THREE.Vector2(1.01, 0.0),
+      new THREE.Vector2(0.955, 0.135),
+      new THREE.Vector2(0.88, 0.145),
+    ];
+    _sharedNinjaBaoAssets = {
+      plateTex: createForeheadPlateTexture(),
+      shurikenGeo: createShurikenGeometry(),
+      tailGeo: createRibbonTailGeometry(),
+      headbandGeo: new THREE.LatheGeometry(headbandPts, 44),
+    };
+  }
+  return _sharedNinjaBaoAssets;
+}
+
 export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.memo(
   ({ shadowsEnabled = false }) => {
-    const assets = useMemo(() => {
-      const plateTex = createForeheadPlateTexture();
-      const shurikenGeo = createShurikenGeometry();
-      const tailGeo = createRibbonTailGeometry();
-
-      // Thick snug headband collar sculpted via LatheGeometry so it hugs the bao contour
-      const headbandPts: THREE.Vector2[] = [
-        new THREE.Vector2(0.95, -0.145),
-        new THREE.Vector2(1.035, -0.135),
-        new THREE.Vector2(1.01, 0.0),
-        new THREE.Vector2(0.955, 0.135),
-        new THREE.Vector2(0.88, 0.145),
-      ];
-      const headbandGeo = new THREE.LatheGeometry(headbandPts, 44);
-
-      return { plateTex, shurikenGeo, tailGeo, headbandGeo };
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        assets.plateTex.dispose();
-        assets.shurikenGeo.dispose();
-        assets.tailGeo.dispose();
-        assets.headbandGeo.dispose();
-      };
-    }, [assets]);
+    const assets = getSharedNinjaBaoAssets();
 
     return (
       <group raycast={NOOP_RAYCAST}>
         {/* === BLACK NINJA FOREHEAD HEADBAND === */}
         <mesh
+          dispose={null}
           geometry={assets.headbandGeo}
           position={[0, 0.28, 0]}
           scale={[1.095, 1.0, 1.04]}
@@ -187,6 +189,7 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
         {/* Side Flying Black Headband Ribbon Tails (Right Side +X) */}
         <group position={[1.05, 0.29, -0.02]}>
           <mesh
+            dispose={null}
             geometry={assets.tailGeo}
             rotation={[0.06, -0.25, 0.44]}
             castShadow={shadowsEnabled}
@@ -195,6 +198,7 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
             <meshStandardMaterial color="#18181B" roughness={0.76} />
           </mesh>
           <mesh
+            dispose={null}
             geometry={assets.tailGeo}
             position={[0.02, -0.04, -0.04]}
             rotation={[-0.08, -0.18, -0.14]}
@@ -235,6 +239,7 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
 
         {/* === METALLIC 4-POINT SHURIKEN TUCKED ON LEFT HIP === */}
         <mesh
+          dispose={null}
           geometry={assets.shurikenGeo}
           position={[-0.96, -0.34, 0.52]}
           rotation={[0.25, -0.78, 0.35]}

@@ -148,7 +148,7 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
     recordUnifiedCareAction({
       actionType: "interaction",
       fallbackLogType: "interaction",
-      description: `Menukar 1 ${visitor.requestLabel.toLowerCase()} dengan ${visitor.name} (${affinityTier.title}).`,
+      description: `Menukar 1 ${visitor.requestLabel.toLowerCase()} dengan ${visitor.name} selaku ${affinityTier.title}.`,
       statChanges: affinityTier.bonusCoins > 0 ? { coins: affinityTier.bonusCoins } : undefined,
     });
     return true;

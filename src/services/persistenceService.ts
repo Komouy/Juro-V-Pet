@@ -1,20 +1,6 @@
-import {
-  db,
-  type PetSaveRecord,
-  type GameSaveRecord,
-  type PreferencesSaveRecord,
-  type FarmSaveRecord,
-  type JournalSaveRecord,
-  type MilestoneSaveRecord,
-  type PersonalitySaveRecord,
-  type CookingSaveRecord,
-  type VisitorTradesSaveRecord,
-  type ValleyOrdersSaveRecord,
-  type SocialRitualSaveRecord,
-} from "./db";
+import { db } from "./db";
 import { usePetStore } from "../stores/petStore";
 import { useGameStore } from "../stores/gameStore";
-import { sanitizeCaughtFishRecord } from "../engine/fishing/fishCatalog";
 import { useUIStore } from "../stores/uiStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import { useFarmStore } from "../stores/farmStore";
@@ -25,6 +11,7 @@ import { useCookingStore } from "../stores/cookingStore";
 import { useVisitorStore } from "../stores/visitorStore";
 import { useValleyOrderStore } from "../stores/valleyOrderStore";
 import { useSocialRitualStore } from "../stores/socialRitualStore";
+import { notificationService } from "./notificationService";
 import {
   safeNum,
   sanitizeFarmSnapshot,
@@ -34,34 +21,13 @@ import {
 } from "../domain/validators/saveSanitizers";
 import { sanitizeWarungLevel } from "../domain/economy/warungUpgrades";
 import { sanitizePangsitLevel } from "../data/pangsitUpgradeCatalog";
-import {
-  CRYSTAL_CATALOG,
-  DEFAULT_CRYSTALS,
-  DEFAULT_FOOD_INVENTORY,
-  DEFAULT_OWNED_TOYS,
-  DEFAULT_PANTRY_INVENTORY,
-  DEFAULT_POTION_INVENTORY,
-  DEFAULT_UNLOCKED_HATS,
-  DEFAULT_UNLOCKED_SKINS,
-  HAT_CATALOG,
-  POTION_CATALOG,
-  SHOP_FOODS,
-  SHOP_PANTRY_ITEMS,
-  SHOP_TOYS,
-  SKIN_CATALOG,
-  type CrystalId,
-} from "../data/economyCatalog";
+import { SKIN_CATALOG } from "../data/economyCatalog";
 import {
   MAX_MINING_STAMINA,
   generateMineFloor,
   isValidMineBoard,
 } from "../engine/mining/mineGenerator";
-import {
-  clearChatHistory,
-  getPetMemories,
-  setPetMemories,
-  syncAndMergeMemories,
-} from "./petMemoryService";
+import { syncAndMergeMemories } from "./petMemoryService";
 import {
   ensureCloudSession,
   extractSaveRevision,
@@ -72,288 +38,45 @@ import {
   type CloudSavePayload,
 } from "./supabase/cloudSaveService";
 import { isSupabaseConfigured } from "./supabase/supabaseClient";
+import {
+  LEGACY_COOKING_KEY,
+  LEGACY_FARM_KEY,
+  LEGACY_JOURNAL_KEY,
+  LEGACY_MILESTONE_KEY,
+  LEGACY_PERSONALITY_KEY,
+  LEGACY_SOCIAL_RITUAL_KEY,
+  LEGACY_VALLEY_ORDERS_KEY,
+  LEGACY_VISITOR_KEY,
+  getAutoBackupInfoFromStorage,
+  readLegacyJson,
+  readRollingBackup,
+  writeRollingBackup,
+  type AutoBackupInfo,
+} from "./persistence/rollingBackup";
+import {
+  applyPreferencesToUIStore,
+  sanitizeCaughtFish,
+  sanitizeCrystals,
+  sanitizeFoodInventory,
+  sanitizeLastPosition,
+  sanitizeOwnedToys,
+  sanitizePantryInventory,
+  sanitizePotionInventory,
+  sanitizeUnlockedHats,
+  sanitizeUnlockedSkins,
+} from "./persistence/saveRecordSanitizers";
+import { buildLocalSaveRecords, resetAllLocalStores } from "./persistence/storeSnapshot";
+import { buildExportSaveJson, importSaveJson } from "./persistence/saveTransfer";
 
-const LEGACY_FARM_KEY = "juro_farm_state_v1";
-const LEGACY_JOURNAL_KEY = "juro_daily_quests_v1";
-const LEGACY_MILESTONE_KEY = "juro_valley_milestones_v1";
-const LEGACY_PERSONALITY_KEY = "juro_personality_v1";
-const LEGACY_COOKING_KEY = "juro_cooked_dishes_v1";
-const LEGACY_VISITOR_KEY = "juro_visitor_trades_v1";
-const LEGACY_VALLEY_ORDERS_KEY = "juro_valley_orders_v1";
-const LEGACY_SOCIAL_RITUAL_KEY = "juro_social_ritual_v1";
-const AUTO_BACKUP_STORAGE_KEY = "juro_auto_backup_v1";
-
-export interface AutoBackupInfo {
-  savedAt: number;
-  petName: string;
-  level: number;
-  coins: number;
-}
-
-interface RollingBackupPayload {
-  version: number;
-  savedAt: number;
-  saveRevision?: number;
-  pet: PetSaveRecord;
-  game: GameSaveRecord;
-  preferences?: PreferencesSaveRecord;
-  farm: FarmSaveRecord;
-  journal?: JournalSaveRecord;
-  milestones?: MilestoneSaveRecord;
-  personality?: PersonalitySaveRecord;
-  cooking?: Record<string, number>;
-  visitorTrades?: string[];
-  valleyOrders?: ValleyOrdersSaveRecord;
-  socialRitual?: SocialRitualSaveRecord;
-}
-
-function readRollingBackup(): RollingBackupPayload | null {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(AUTO_BACKUP_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<RollingBackupPayload>;
-    if (!parsed || typeof parsed !== "object" || !parsed.pet || !parsed.game) return null;
-    return parsed as RollingBackupPayload;
-  } catch {
-    return null;
-  }
-}
-
-function writeRollingBackup(payload: {
-  savedAt: number;
-  saveRevision: number;
-  pet: PetSaveRecord;
-  game: GameSaveRecord;
-  preferences: PreferencesSaveRecord;
-  farm: FarmSaveRecord;
-  journal: JournalSaveRecord;
-  milestones: MilestoneSaveRecord;
-  personality: PersonalitySaveRecord;
-  cooking: Record<string, number>;
-  visitorTrades: string[];
-  valleyOrders: ValleyOrdersSaveRecord;
-  socialRitual: SocialRitualSaveRecord;
-}): void {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
-  try {
-    // Lightweight full-domain mirror so sudden refreshes / IDB evictions never drop progress
-    const compact: RollingBackupPayload = {
-      version: 3,
-      savedAt: payload.savedAt,
-      saveRevision: payload.saveRevision,
-      pet: payload.pet,
-      game: {
-        ...payload.game,
-        logs: Array.isArray(payload.game.logs) ? payload.game.logs.slice(-30) : [],
-      },
-      preferences: payload.preferences,
-      farm: payload.farm,
-      journal: payload.journal,
-      milestones: payload.milestones,
-      personality: payload.personality,
-      cooking: payload.cooking,
-      visitorTrades: payload.visitorTrades.slice(-60),
-      valleyOrders: payload.valleyOrders,
-      socialRitual: payload.socialRitual,
-    };
-    localStorage.setItem(AUTO_BACKUP_STORAGE_KEY, JSON.stringify(compact));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-function applyPreferencesToUIStore(savedPrefs: PreferencesSaveRecord): void {
-  const safeTheme = "light" as const;
-  const safeSound =
-    typeof savedPrefs.soundEnabled === "boolean" ? savedPrefs.soundEnabled : true;
-  const currentUI = useUIStore.getState();
-  const nextMaster =
-    typeof savedPrefs.masterVolume === "number" && Number.isFinite(savedPrefs.masterVolume)
-      ? Math.max(0, Math.min(100, Math.round(savedPrefs.masterVolume)))
-      : currentUI.masterVolume;
-  const nextBgm =
-    typeof savedPrefs.bgmVolume === "number" && Number.isFinite(savedPrefs.bgmVolume)
-      ? Math.max(0, Math.min(100, Math.round(savedPrefs.bgmVolume)))
-      : currentUI.bgmVolume;
-  const nextSfx =
-    typeof savedPrefs.sfxVolume === "number" && Number.isFinite(savedPrefs.sfxVolume)
-      ? Math.max(0, Math.min(100, Math.round(savedPrefs.sfxVolume)))
-      : currentUI.sfxVolume;
-  const nextMenuStyle =
-    savedPrefs.actionMenuStyle === "floating" || savedPrefs.actionMenuStyle === "dock"
-      ? savedPrefs.actionMenuStyle
-      : currentUI.actionMenuStyle;
-  const nextHasSeenIntro =
-    typeof savedPrefs.hasSeenIntro === "boolean"
-      ? savedPrefs.hasSeenIntro || currentUI.hasSeenIntro
-      : currentUI.hasSeenIntro;
-  const nextHasSeenTour =
-    typeof savedPrefs.hasSeenValleyTour === "boolean"
-      ? savedPrefs.hasSeenValleyTour || currentUI.hasSeenValleyTour
-      : currentUI.hasSeenValleyTour;
-
-  useUIStore.setState({
-    theme: safeTheme,
-    soundEnabled: safeSound,
-    masterVolume: nextMaster,
-    bgmVolume: nextBgm,
-    sfxVolume: nextSfx,
-    actionMenuStyle: nextMenuStyle,
-    hasSeenIntro: nextHasSeenIntro,
-    hasSeenValleyTour: nextHasSeenTour,
-  });
-
-  if (typeof window !== "undefined" && window.localStorage) {
-    try {
-      if (nextHasSeenIntro) window.localStorage.setItem("juro_has_seen_intro", "true");
-      if (nextHasSeenTour) window.localStorage.setItem("juro_valley_tour_seen_v1", "true");
-      window.localStorage.setItem("juro_action_menu_style", nextMenuStyle);
-      window.localStorage.setItem(
-        "juro_audio_volumes_v1",
-        JSON.stringify({
-          masterVolume: nextMaster,
-          bgmVolume: nextBgm,
-          sfxVolume: nextSfx,
-        })
-      );
-    } catch {
-      // ignore storage errors
-    }
-  }
-  if (typeof document !== "undefined") {
-    document.documentElement.classList.remove("dark");
-  }
-}
-
-function clearRollingBackup(): void {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
-  try {
-    localStorage.removeItem(AUTO_BACKUP_STORAGE_KEY);
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function sanitizeLastPosition(
-  rawPos: unknown
-): { x: number; y: number; z: number } | undefined {
-  if (!rawPos || typeof rawPos !== "object") return undefined;
-  const p = rawPos as Record<string, unknown>;
-  if (
-    typeof p.x === "number" &&
-    Number.isFinite(p.x) &&
-    typeof p.y === "number" &&
-    Number.isFinite(p.y) &&
-    typeof p.z === "number" &&
-    Number.isFinite(p.z)
-  ) {
-    return { x: p.x, y: p.y, z: p.z };
-  }
-  return undefined;
-}
-
-function readLegacyJson(key: string): unknown {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function clearLegacyKeys(): void {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
-  try {
-    localStorage.removeItem(LEGACY_FARM_KEY);
-    localStorage.removeItem(LEGACY_JOURNAL_KEY);
-    localStorage.removeItem(LEGACY_MILESTONE_KEY);
-    localStorage.removeItem(LEGACY_PERSONALITY_KEY);
-    localStorage.removeItem(LEGACY_COOKING_KEY);
-    localStorage.removeItem(LEGACY_VISITOR_KEY);
-    localStorage.removeItem(LEGACY_VALLEY_ORDERS_KEY);
-    localStorage.removeItem(LEGACY_SOCIAL_RITUAL_KEY);
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function sanitizeCrystals(raw: unknown): Record<CrystalId, number> {
-  const result: Record<CrystalId, number> = { ...DEFAULT_CRYSTALS };
-  if (!raw || typeof raw !== "object") return result;
-  const source = raw as Record<string, unknown>;
-  for (const c of CRYSTAL_CATALOG) {
-    result[c.id] = Math.round(safeNum(source[c.id], 0, 0, 999_999));
-  }
-  return result;
-}
-
-function sanitizeFoodInventory(raw: unknown): Record<string, number> {
-  const result: Record<string, number> = { ...DEFAULT_FOOD_INVENTORY };
-  if (!raw || typeof raw !== "object") return result;
-  const source = raw as Record<string, unknown>;
-  for (const f of SHOP_FOODS) {
-    const fallback = DEFAULT_FOOD_INVENTORY[f.id] ?? 0;
-    result[f.id] = Math.round(safeNum(source[f.id], fallback, 0, 9999));
-  }
-  return result;
-}
-
-function sanitizePotionInventory(raw: unknown): Record<string, number> {
-  const result: Record<string, number> = { ...DEFAULT_POTION_INVENTORY };
-  if (!raw || typeof raw !== "object") return result;
-  const source = raw as Record<string, unknown>;
-  for (const p of POTION_CATALOG) {
-    const fallback = DEFAULT_POTION_INVENTORY[p.id] ?? 0;
-    result[p.id] = Math.round(safeNum(source[p.id], fallback, 0, 9999));
-  }
-  return result;
-}
-
-function sanitizePantryInventory(raw: unknown): Record<string, number> {
-  const result: Record<string, number> = { ...DEFAULT_PANTRY_INVENTORY };
-  if (!raw || typeof raw !== "object") return result;
-  const source = raw as Record<string, unknown>;
-  for (const item of SHOP_PANTRY_ITEMS) {
-    const fallback = DEFAULT_PANTRY_INVENTORY[item.id] ?? 0;
-    result[item.id] = Math.round(safeNum(source[item.id], fallback, 0, 9999));
-  }
-  return result;
-}
-
-function sanitizeOwnedToys(raw: unknown): string[] {
-  const validIds = new Set(SHOP_TOYS.map((t) => t.id));
-  if (!Array.isArray(raw)) return [...DEFAULT_OWNED_TOYS];
-  const filtered = raw.filter(
-    (id): id is string => typeof id === "string" && validIds.has(id)
-  );
-  return Array.from(new Set([...DEFAULT_OWNED_TOYS, ...filtered]));
-}
-
-function sanitizeUnlockedSkins(raw: unknown): string[] {
-  const validIds = new Set(SKIN_CATALOG.map((s) => s.id));
-  if (!Array.isArray(raw)) return [...DEFAULT_UNLOCKED_SKINS];
-  const filtered = raw.filter(
-    (id): id is string => typeof id === "string" && validIds.has(id)
-  );
-  return Array.from(new Set([...DEFAULT_UNLOCKED_SKINS, ...filtered]));
-}
-
-function sanitizeUnlockedHats(raw: unknown): string[] {
-  const validIds = new Set(HAT_CATALOG.map((h) => h.id));
-  if (!Array.isArray(raw)) return [...DEFAULT_UNLOCKED_HATS];
-  const filtered = raw.filter(
-    (id): id is string => typeof id === "string" && validIds.has(id)
-  );
-  return Array.from(new Set([...DEFAULT_UNLOCKED_HATS, ...filtered]));
-}
-
-export const sanitizeCaughtFish = sanitizeCaughtFishRecord;
+export type { AutoBackupInfo };
+export { sanitizeCaughtFish };
 
 class PersistenceService {
   private saveTimeout: ReturnType<typeof setTimeout> | null = null;
   private cloudSaveTimeout: ReturnType<typeof setTimeout> | null = null;
+  private cloudRetryTimeout: ReturnType<typeof setTimeout> | null = null;
+  private cloudRetryAttempt = 0;
+  private hasPendingCloudPush = false;
   private initPromise: Promise<void> | null = null;
   private isHydrated = false;
   private hydrationFailed = false;
@@ -447,6 +170,10 @@ class PersistenceService {
     if (this.cloudSaveTimeout) {
       clearTimeout(this.cloudSaveTimeout);
       this.cloudSaveTimeout = null;
+    }
+    if (this.cloudRetryTimeout) {
+      clearTimeout(this.cloudRetryTimeout);
+      this.cloudRetryTimeout = null;
     }
     for (const cleanup of this.cleanupListeners) {
       try {
@@ -759,147 +486,10 @@ class PersistenceService {
   }
 
   private buildLocalRecords(incrementRevision: boolean) {
-    const pet = usePetStore.getState();
-    const game = useGameStore.getState();
-    const ui = useUIStore.getState();
-    const farm = useFarmStore.getState();
-    const journal = useJournalStore.getState();
-    const milestones = useMilestoneStore.getState();
-    const personality = usePersonalityStore.getState();
-    const cooking = useCookingStore.getState();
-    const visitor = useVisitorStore.getState();
-    const valley = useValleyOrderStore.getState();
-
     if (incrementRevision && !this.isApplyingCloudSave) {
       this.saveRevision += 1;
     }
-
-    const petRecord: PetSaveRecord = {
-      id: "current",
-      name: pet.name,
-      level: pet.level,
-      xp: pet.xp,
-      xpToNextLevel: pet.xpToNextLevel,
-      hunger: pet.hunger,
-      energy: pet.energy,
-      happiness: pet.happiness,
-      cleanliness: pet.cleanliness,
-      affection: pet.affection,
-      lastPosition: pet.lastPosition,
-      lastDaytimeSleepDate: pet.lastDaytimeSleepDate,
-      lastUpdated: Date.now(),
-    };
-
-    const gameRecord: GameSaveRecord = {
-      id: "current",
-      coins: game.coins,
-      logs: game.logs,
-      unlockedCases: game.unlockedSkins,
-      unlockedSkins: game.unlockedSkins,
-      activeSkin: game.activeSkin,
-      unlockedHats: game.unlockedHats,
-      activeHat: game.activeHat,
-      crystals: game.crystals,
-      caughtFish: game.caughtFish,
-      foodInventory: game.foodInventory,
-      potionInventory: game.potionInventory,
-      pantryInventory: game.pantryInventory,
-      ownedToys: game.ownedToys,
-      warungLevel: game.warungLevel,
-      pangsitLevel: game.pangsitLevel,
-      pickaxeLevel: game.pickaxeLevel,
-      deepestFloor: game.deepestFloor,
-      claimedEvolutionRewards: game.claimedEvolutionRewards,
-      miningStamina: game.miningStamina,
-      miningStaminaUpdatedAt: game.miningStaminaUpdatedAt,
-      mineFloor: game.mineFloor,
-      mineTiles: game.mineTiles,
-      mineResetCooldownUntil: game.mineResetCooldownUntil,
-      memories: getPetMemories(),
-    };
-
-    const prefRecord: PreferencesSaveRecord = {
-      id: "current",
-      theme: ui.theme,
-      soundEnabled: ui.soundEnabled,
-      masterVolume: ui.masterVolume,
-      bgmVolume: ui.bgmVolume,
-      sfxVolume: ui.sfxVolume,
-      actionMenuStyle: ui.actionMenuStyle,
-      hasSeenIntro: ui.hasSeenIntro,
-      hasSeenValleyTour: ui.hasSeenValleyTour,
-      saveRevision: this.saveRevision,
-    };
-
-    const farmRecord: FarmSaveRecord = {
-      id: "current",
-      plots: farm.plots,
-      unlockedPlotCount: farm.unlockedPlotCount,
-      seedInventory: farm.seedInventory,
-      cropInventory: farm.cropInventory,
-      stockWindowId: farm.stockWindowId,
-      purchasedThisWindow: farm.purchasedThisWindow,
-      floraLevel: farm.floraLevel,
-    };
-
-    const journalRecord: JournalSaveRecord = {
-      id: "current",
-      currentDate: journal.currentDate,
-      dailyQuests: journal.dailyQuests,
-      isAllClearClaimed: journal.isAllClearClaimed,
-      careStreakCount: journal.careStreakCount,
-      lastCareDate: journal.lastCareDate,
-    };
-
-    const milestoneRecord: MilestoneSaveRecord = {
-      id: "current",
-      localCounters: milestones.localCounters,
-      partnerCounters: milestones.partnerCounters,
-      claimedTierIds: milestones.claimedTierIds,
-    };
-
-    const personalityRecord: PersonalitySaveRecord = {
-      id: "current",
-      lastButterflyAt: personality.lastButterflyAt,
-      episodicMemory: personality.episodicMemory,
-    };
-
-    const cookingRecord: CookingSaveRecord = {
-      id: "current",
-      cookedInventory: cooking.cookedInventory,
-    };
-
-    const visitorTradesRecord: VisitorTradesSaveRecord = {
-      id: "current",
-      tradedDates: visitor.tradedDates,
-    };
-
-    const valleyOrdersRecord: ValleyOrdersSaveRecord = {
-      id: "current",
-      dateKey: valley.dateKey,
-      orders: valley.orders,
-      valleyPoints: valley.valleyPoints,
-      completedOrdersTotal: valley.completedOrdersTotal,
-    };
-
-    const socialRitualRecord: SocialRitualSaveRecord = {
-      id: "current",
-      ...useSocialRitualStore.getState().getPersistedSnapshot(),
-    };
-
-    return {
-      petRecord,
-      gameRecord,
-      prefRecord,
-      farmRecord,
-      journalRecord,
-      milestoneRecord,
-      personalityRecord,
-      cookingRecord,
-      visitorTradesRecord,
-      valleyOrdersRecord,
-      socialRitualRecord,
-    };
+    return buildLocalSaveRecords(this.saveRevision);
   }
 
   // Save current state to IndexedDB atomically and mirror synchronously
@@ -1101,12 +691,43 @@ class PersistenceService {
     }, 1200);
   }
 
+  private scheduleCloudRetry(): void {
+    if (import.meta.env.MODE === "test" || !isSupabaseConfigured()) return;
+    if (this.cloudRetryAttempt >= 5) return;
+    if (this.cloudRetryTimeout) {
+      clearTimeout(this.cloudRetryTimeout);
+    }
+    const delayMs = 3000 * Math.pow(2, this.cloudRetryAttempt);
+    this.cloudRetryAttempt += 1;
+    this.cloudRetryTimeout = setTimeout(() => {
+      this.cloudRetryTimeout = null;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      void this.pushLocalToCloud(false);
+    }, delayMs);
+  }
+
   private async pushLocalToCloud(forceOverwrite = false): Promise<boolean> {
     if (!this.isHydrated || this.hydrationFailed) return false;
     const userId = await ensureCloudSession();
-    if (!userId) return false;
+    if (!userId) {
+      this.hasPendingCloudPush = true;
+      this.scheduleCloudRetry();
+      return false;
+    }
     const payload = await this.buildCloudPayload();
-    return pushCloudSave(userId, payload, { forceOverwrite });
+    const ok = await pushCloudSave(userId, payload, { forceOverwrite });
+    if (ok) {
+      this.hasPendingCloudPush = false;
+      this.cloudRetryAttempt = 0;
+      if (this.cloudRetryTimeout) {
+        clearTimeout(this.cloudRetryTimeout);
+        this.cloudRetryTimeout = null;
+      }
+    } else {
+      this.hasPendingCloudPush = true;
+      this.scheduleCloudRetry();
+    }
+    return ok;
   }
 
   public async syncCloudNow(): Promise<boolean> {
@@ -1245,6 +866,17 @@ class PersistenceService {
       const flushAll = () => {
         this.flushMirrorSync();
         void this.saveNow({ immediateCloud: true });
+        if (notificationService.isEnabled()) {
+          const pet = usePetStore.getState();
+          void notificationService.scheduleBackgroundAlerts(
+            {
+              hunger: pet.hunger,
+              energy: pet.energy,
+              cleanliness: pet.cleanliness,
+            },
+            pet.name
+          );
+        }
       };
       const onVisibility = () => {
         if (document.visibilityState === "hidden") {
@@ -1260,7 +892,12 @@ class PersistenceService {
       };
       const onOnline = () => {
         if (isSupabaseConfigured() && import.meta.env.MODE !== "test") {
-          void this.syncCloudNow();
+          this.cloudRetryAttempt = 0;
+          if (this.hasPendingCloudPush) {
+            void this.pushLocalToCloud(false);
+          } else {
+            void this.syncCloudNow();
+          }
         }
       };
       window.addEventListener("visibilitychange", onVisibility);
@@ -1274,363 +911,25 @@ class PersistenceService {
     }
   }
 
-  // Export full save file as JSON (v2 includes farm, journal, milestones, personality)
+  // Export full save file as JSON (v3 includes farm, journal, milestones, personality)
   async exportSaveFile(): Promise<string> {
     if (!this.hydrationFailed) {
       this.isHydrated = true;
       await this.saveNow();
     }
-    const [
-      pet,
-      game,
-      preferences,
-      farm,
-      journal,
-      milestones,
-      personality,
-      cookingRec,
-      visitorRec,
-      valleyRec,
-      socialRec,
-    ] = await Promise.all([
-      db.pets.get("current"),
-      db.game.get("current"),
-      db.preferences.get("current"),
-      db.farm.get("current"),
-      db.journal.get("current"),
-      db.milestones.get("current"),
-      db.personality.get("current"),
-      db.cooking.get("current"),
-      db.visitorTrades.get("current"),
-      db.valleyOrders.get("current"),
-      db.socialRitual.get("current"),
-    ]);
-
-    const payload = {
-      version: 3,
-      exportedAt: Date.now(),
-      pet,
-      game,
-      preferences,
-      farm,
-      journal,
-      milestones,
-      personality,
-      cooking: cookingRec?.cookedInventory ?? useCookingStore.getState().cookedInventory,
-      visitorTrades: visitorRec?.tradedDates ?? useVisitorStore.getState().tradedDates,
-      valleyOrders: valleyRec
-        ? {
-            dateKey: valleyRec.dateKey,
-            orders: valleyRec.orders,
-            valleyPoints: valleyRec.valleyPoints,
-            completedOrdersTotal: valleyRec.completedOrdersTotal,
-          }
-        : {
-            dateKey: useValleyOrderStore.getState().dateKey,
-            orders: useValleyOrderStore.getState().orders,
-            valleyPoints: useValleyOrderStore.getState().valleyPoints,
-            completedOrdersTotal: useValleyOrderStore.getState().completedOrdersTotal,
-          },
-      socialRitual: socialRec
-        ? {
-            dateKey: socialRec.dateKey,
-            completedSteps: socialRec.completedSteps,
-            wishCompleted: socialRec.wishCompleted,
-            allStepsBonusGranted: socialRec.allStepsBonusGranted,
-            ritualStreak: socialRec.ritualStreak,
-            lastFullRitualDate: socialRec.lastFullRitualDate,
-            completedNpcRequests: socialRec.completedNpcRequests,
-            visitorAffinity: socialRec.visitorAffinity,
-          }
-        : useSocialRitualStore.getState().getPersistedSnapshot(),
-    };
-
-    return JSON.stringify(payload, null, 2);
+    return buildExportSaveJson();
   }
 
   // Import and restore save file from JSON
   async importSaveFile(jsonString: string): Promise<boolean> {
-    try {
-      this.isHydrated = true;
-      const data = JSON.parse(jsonString);
-      if (!data || !data.pet) return false;
-
-      if (data.pet) {
-        const rawPos = data.pet.lastPosition;
-        const safeLastPos =
-          rawPos &&
-          typeof rawPos === "object" &&
-          typeof rawPos.x === "number" &&
-          Number.isFinite(rawPos.x) &&
-          typeof rawPos.y === "number" &&
-          Number.isFinite(rawPos.y) &&
-          typeof rawPos.z === "number" &&
-          Number.isFinite(rawPos.z)
-            ? { x: rawPos.x, y: rawPos.y, z: rawPos.z }
-            : undefined;
-        const sanitizedPet: PetSaveRecord = {
-          id: "current",
-          name: typeof data.pet.name === "string" && data.pet.name.trim() ? data.pet.name.trim() : "Juro",
-          level: Math.round(safeNum(data.pet.level, 1, 1)),
-          xp: Math.round(safeNum(data.pet.xp, 0, 0)),
-          xpToNextLevel: Math.round(safeNum(data.pet.xpToNextLevel, 100, 10)),
-          hunger: safeNum(data.pet.hunger, 80, 0, 100),
-          energy: safeNum(data.pet.energy, 70, 0, 100),
-          happiness: safeNum(data.pet.happiness, 90, 0, 100),
-          cleanliness: safeNum(data.pet.cleanliness, 85, 0, 100),
-          affection: safeNum(data.pet.affection, 50, 0, 100),
-          lastPosition: safeLastPos,
-          lastDaytimeSleepDate:
-            typeof data.pet.lastDaytimeSleepDate === "string"
-              ? data.pet.lastDaytimeSleepDate
-              : null,
-          lastUpdated: safeNum(data.pet.lastUpdated, Date.now(), 0, Date.now()),
-        };
-        await db.pets.put(sanitizedPet);
-        usePetStore.setState({
-          name: sanitizedPet.name,
-          level: sanitizedPet.level,
-          xp: sanitizedPet.xp,
-          xpToNextLevel: sanitizedPet.xpToNextLevel,
-          hunger: sanitizedPet.hunger,
-          energy: sanitizedPet.energy,
-          happiness: sanitizedPet.happiness,
-          cleanliness: sanitizedPet.cleanliness,
-          affection: sanitizedPet.affection,
-          lastPosition: sanitizedPet.lastPosition,
-          lastDaytimeSleepDate: sanitizedPet.lastDaytimeSleepDate ?? null,
-          lastUpdated: sanitizedPet.lastUpdated,
-        });
-      }
-
-      if (data.game) {
-        const rawSkins = data.game.unlockedSkins ?? data.game.unlockedCases;
-        const unlockedSkins = sanitizeUnlockedSkins(rawSkins);
-        const activeSkin =
-          typeof data.game.activeSkin === "string" && unlockedSkins.includes(data.game.activeSkin)
-            ? data.game.activeSkin
-            : "classic-orange";
-
-        const activeSkinObj = SKIN_CATALOG.find((s) => s.id === activeSkin);
-        const unlockedHats = sanitizeUnlockedHats(data.game.unlockedHats);
-        const activeHat =
-          !activeSkinObj?.hidesHat &&
-          typeof data.game.activeHat === "string" &&
-          unlockedHats.includes(data.game.activeHat)
-            ? data.game.activeHat
-            : "hat-none";
-
-        const deepestFloor = Math.round(safeNum(data.game.deepestFloor, 1, 1));
-        const mineFloor = Math.round(safeNum(data.game.mineFloor, 1, 1, deepestFloor));
-        const mineTiles = isValidMineBoard(data.game.mineTiles)
-          ? data.game.mineTiles
-          : generateMineFloor(mineFloor);
-        const now = Date.now();
-
-        const sanitizedGame: GameSaveRecord = {
-          id: "current",
-          coins: Math.round(safeNum(data.game.coins, 50, 0)),
-          logs: Array.isArray(data.game.logs) ? data.game.logs : [],
-          unlockedCases: unlockedSkins,
-          unlockedSkins,
-          activeSkin,
-          unlockedHats,
-          activeHat,
-          crystals: sanitizeCrystals(data.game.crystals),
-          caughtFish: sanitizeCaughtFish(data.game.caughtFish),
-          foodInventory: sanitizeFoodInventory(data.game.foodInventory),
-          potionInventory: sanitizePotionInventory(data.game.potionInventory),
-          pantryInventory: sanitizePantryInventory(data.game.pantryInventory),
-          ownedToys: sanitizeOwnedToys(data.game.ownedToys),
-          warungLevel: sanitizeWarungLevel(data.game.warungLevel),
-          pangsitLevel: sanitizePangsitLevel(data.game.pangsitLevel),
-          pickaxeLevel: Math.round(safeNum(data.game.pickaxeLevel, 1, 1, 5)),
-          deepestFloor,
-          claimedEvolutionRewards: Array.isArray(data.game.claimedEvolutionRewards)
-            ? Array.from(
-                new Set(
-                  data.game.claimedEvolutionRewards.filter(
-                    (n: unknown): n is number => typeof n === "number" && Number.isFinite(n)
-                  )
-                )
-              )
-            : [],
-          miningStamina: Math.round(
-            safeNum(data.game.miningStamina, MAX_MINING_STAMINA, 0, MAX_MINING_STAMINA)
-          ),
-          miningStaminaUpdatedAt: safeNum(data.game.miningStaminaUpdatedAt, now, 0, now),
-          mineFloor,
-          mineTiles,
-          mineResetCooldownUntil: safeNum(data.game.mineResetCooldownUntil, 0, 0),
-          memories: Array.isArray(data.game.memories) ? data.game.memories : getPetMemories(),
-        };
-
-        await db.game.put(sanitizedGame);
-        if (Array.isArray(data.game.memories)) {
-          setPetMemories(data.game.memories);
-        }
-        useGameStore.setState({
-          coins: sanitizedGame.coins,
-          logs: sanitizedGame.logs,
-          crystals: sanitizedGame.crystals!,
-          caughtFish: sanitizedGame.caughtFish!,
-          foodInventory: sanitizedGame.foodInventory!,
-          potionInventory: sanitizedGame.potionInventory!,
-          pantryInventory: sanitizedGame.pantryInventory!,
-          ownedToys: sanitizedGame.ownedToys!,
-          warungLevel: sanitizeWarungLevel(sanitizedGame.warungLevel),
-          pangsitLevel: sanitizePangsitLevel(sanitizedGame.pangsitLevel),
-          unlockedSkins,
-          activeSkin,
-          unlockedHats,
-          activeHat,
-          pickaxeLevel: sanitizedGame.pickaxeLevel!,
-          deepestFloor: sanitizedGame.deepestFloor!,
-          claimedEvolutionRewards: sanitizedGame.claimedEvolutionRewards!,
-          miningStamina: sanitizedGame.miningStamina!,
-          miningStaminaUpdatedAt: sanitizedGame.miningStaminaUpdatedAt!,
-          mineFloor: sanitizedGame.mineFloor!,
-          mineTiles: sanitizedGame.mineTiles!,
-          mineResetCooldownUntil: sanitizedGame.mineResetCooldownUntil!,
-        });
-      }
-
-      if (data.preferences && typeof data.preferences === "object") {
-        const importedRev = extractSaveRevision(data.preferences);
-        if (importedRev > this.saveRevision) {
-          this.saveRevision = importedRev;
-        }
-        const sanitizedPrefs: PreferencesSaveRecord = {
-          id: "current",
-          theme: "light",
-          soundEnabled:
-            typeof data.preferences.soundEnabled === "boolean"
-              ? data.preferences.soundEnabled
-              : true,
-          masterVolume:
-            typeof data.preferences.masterVolume === "number"
-              ? data.preferences.masterVolume
-              : undefined,
-          bgmVolume:
-            typeof data.preferences.bgmVolume === "number"
-              ? data.preferences.bgmVolume
-              : undefined,
-          sfxVolume:
-            typeof data.preferences.sfxVolume === "number"
-              ? data.preferences.sfxVolume
-              : undefined,
-          actionMenuStyle:
-            data.preferences.actionMenuStyle === "floating" ||
-            data.preferences.actionMenuStyle === "dock"
-              ? data.preferences.actionMenuStyle
-              : undefined,
-          hasSeenIntro:
-            typeof data.preferences.hasSeenIntro === "boolean"
-              ? data.preferences.hasSeenIntro
-              : undefined,
-          hasSeenValleyTour:
-            typeof data.preferences.hasSeenValleyTour === "boolean"
-              ? data.preferences.hasSeenValleyTour
-              : undefined,
-          saveRevision: this.saveRevision,
-        };
-
-        await db.preferences.put(sanitizedPrefs);
-        applyPreferencesToUIStore(sanitizedPrefs);
-      }
-
-      if (data.farm && typeof data.farm === "object") {
-        const cleanFarm = sanitizeFarmSnapshot(data.farm);
-        await db.farm.put({ id: "current", ...cleanFarm });
-        useFarmStore.setState(cleanFarm);
-      }
-
-      if (data.journal && typeof data.journal === "object") {
-        const cleanJournal = sanitizeJournalRecord(data.journal);
-        await db.journal.put(cleanJournal);
-        useJournalStore.setState({
-          currentDate: cleanJournal.currentDate,
-          dailyQuests: cleanJournal.dailyQuests,
-          isAllClearClaimed: cleanJournal.isAllClearClaimed,
-          careStreakCount: cleanJournal.careStreakCount ?? 0,
-          lastCareDate: cleanJournal.lastCareDate ?? null,
-          completedQuestIds: cleanJournal.dailyQuests.filter((q) => q.isClaimed).map((q) => q.id),
-        });
-      }
-
-      if (data.milestones && typeof data.milestones === "object") {
-        const cleanMilestones = sanitizeMilestoneRecord(data.milestones);
-        await db.milestones.put(cleanMilestones);
-        useMilestoneStore.setState({
-          localCounters: cleanMilestones.localCounters,
-          partnerCounters: cleanMilestones.partnerCounters,
-          claimedTierIds: cleanMilestones.claimedTierIds,
-        });
-      }
-
-      if (data.personality && typeof data.personality === "object") {
-        const cleanPersonality = sanitizePersonalityRecord(data.personality);
-        await db.personality.put(cleanPersonality);
-        usePersonalityStore.setState({
-          lastButterflyAt: cleanPersonality.lastButterflyAt,
-          episodicMemory: cleanPersonality.episodicMemory,
-        });
-      }
-
-      if (data.cooking !== undefined) {
-        useCookingStore.getState().hydrateCooking(data.cooking);
-        await db.cooking.put({
-          id: "current",
-          cookedInventory: useCookingStore.getState().cookedInventory,
-        });
-      }
-
-      if (data.visitorTrades !== undefined) {
-        useVisitorStore.getState().hydrateVisitorTrades(data.visitorTrades);
-        await db.visitorTrades.put({
-          id: "current",
-          tradedDates: useVisitorStore.getState().tradedDates,
-        });
-      }
-
-      if (data.valleyOrders && typeof data.valleyOrders === "object") {
-        useValleyOrderStore.getState().hydrateOrders(data.valleyOrders);
-        const cur = useValleyOrderStore.getState();
-        await db.valleyOrders.put({
-          id: "current",
-          dateKey: cur.dateKey,
-          orders: cur.orders,
-          valleyPoints: cur.valleyPoints,
-          completedOrdersTotal: cur.completedOrdersTotal,
-        });
-      }
-
-      if (data.socialRitual && typeof data.socialRitual === "object") {
-        useSocialRitualStore.getState().hydrateSocialRitual(data.socialRitual);
-        await db.socialRitual.put({
-          id: "current",
-          ...useSocialRitualStore.getState().getPersistedSnapshot(),
-        });
-      }
-
-      return true;
-    } catch {
-      return false;
-    }
+    this.isHydrated = true;
+    const result = await importSaveJson(jsonString, this.saveRevision);
+    this.saveRevision = result.saveRevision;
+    return result.ok;
   }
 
   public getAutoBackupInfo(): AutoBackupInfo | null {
-    const backup = readRollingBackup();
-    if (!backup) return null;
-    return {
-      savedAt: safeNum(backup.savedAt, Date.now(), 0),
-      petName:
-        typeof backup.pet?.name === "string" && backup.pet.name.trim()
-          ? backup.pet.name.trim()
-          : "Juro",
-      level: Math.round(safeNum(backup.pet?.level, 1, 1)),
-      coins: Math.round(safeNum(backup.game?.coins, 50, 0)),
-    };
+    return getAutoBackupInfoFromStorage();
   }
 
   public async restoreFromAutoBackup(): Promise<boolean> {
@@ -1653,80 +952,7 @@ class PersistenceService {
 
   // Reset all local database records
   async resetAll(): Promise<void> {
-    await Promise.all([
-      db.pets.clear(),
-      db.game.clear(),
-      db.preferences.clear(),
-      db.farm.clear(),
-      db.journal.clear(),
-      db.milestones.clear(),
-      db.personality.clear(),
-      db.cooking.clear(),
-      db.visitorTrades.clear(),
-      db.valleyOrders.clear(),
-      db.socialRitual.clear(),
-    ]);
-    usePetStore.setState({
-      name: "Juro",
-      level: 1,
-      xp: 0,
-      xpToNextLevel: 100,
-      hunger: 80,
-      energy: 70,
-      happiness: 90,
-      cleanliness: 85,
-      affection: 50,
-      currentState: "idle",
-      currentFoodBeingEaten: null,
-      currentToyBeingPlayed: null,
-      lastPosition: undefined,
-      lastDaytimeSleepDate: null,
-      lastUpdated: Date.now(),
-      recentlyLeveledUp: false,
-      pendingEvolutionAlert: null,
-      fullBellyAnimUntil: 0,
-      sugarRushUntil: 0,
-      junkBloatUntil: 0,
-      junkBloatIntensity: 0,
-    });
-    useGameStore.setState({
-      coins: 50,
-      logs: [],
-      crystals: { ...DEFAULT_CRYSTALS },
-      caughtFish: {},
-      foodInventory: { ...DEFAULT_FOOD_INVENTORY },
-      potionInventory: { ...DEFAULT_POTION_INVENTORY },
-      pantryInventory: { ...DEFAULT_PANTRY_INVENTORY },
-      ownedToys: [...DEFAULT_OWNED_TOYS],
-      warungLevel: 1,
-      pangsitLevel: 1,
-      unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],
-      activeSkin: "classic-orange",
-      unlockedHats: [...DEFAULT_UNLOCKED_HATS],
-      activeHat: "hat-none",
-      pickaxeLevel: 1,
-      deepestFloor: 1,
-      claimedEvolutionRewards: [],
-      miningStamina: MAX_MINING_STAMINA,
-      miningStaminaUpdatedAt: Date.now(),
-      mineFloor: 1,
-      mineTiles: generateMineFloor(1),
-      mineResetCooldownUntil: 0,
-    });
-    useFarmStore.getState().resetFarm();
-    useJournalStore.getState().resetJournalProgress();
-    useMilestoneStore.getState().resetMilestones();
-    usePersonalityStore.getState().resetPersonality();
-    useCookingStore.getState().resetCooking();
-    useVisitorStore.getState().resetVisitorTrades();
-    useValleyOrderStore.getState().resetOrders();
-    useSocialRitualStore.getState().resetSocialRitual();
-    clearLegacyKeys();
-    clearRollingBackup();
-    setPetMemories([]);
-    clearChatHistory();
-    useUIStore.getState().resetIntro();
-    useCaregiverStore.getState().resetProfile();
+    await resetAllLocalStores();
     this.highestKnownLevel = 1;
     this.hydrationFailed = false;
     this.isHydrated = true;
