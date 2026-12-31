@@ -43,10 +43,20 @@ export const createInventorySlice: GameSliceCreator<InventorySlice> = (set, get)
 
     const nextLevel = evaluation.nextTier.level;
     const cost = evaluation.nextTier.coinCost;
-    set((s) => ({
-      coins: s.coins - cost,
-      pangsitLevel: nextLevel,
-    }));
+    let applied = false;
+    set((s) => {
+      if (sanitizePangsitLevel(s.pangsitLevel) !== evaluation.currentTier.level || s.coins < cost) {
+        return s;
+      }
+      applied = true;
+      return {
+        coins: Math.max(0, s.coins - cost),
+        pangsitLevel: nextLevel,
+      };
+    });
+    if (!applied) {
+      return { ok: false, reason: "coins" as const };
+    }
     return { ok: true, newLevel: nextLevel, cost };
   },
 

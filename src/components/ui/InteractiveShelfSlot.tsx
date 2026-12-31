@@ -78,6 +78,7 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
   const didHoldRepeatRef = useRef(false);
   const onActionRef = useRef(onAction);
   const disabledRef = useRef(disabled);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     onActionRef.current = onAction;
@@ -94,6 +95,7 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
         clearInterval(holdIntervalRef.current);
         holdIntervalRef.current = null;
       }
+      pointerStartRef.current = null;
     }
   }, [disabled]);
 
@@ -106,6 +108,7 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
       clearInterval(holdIntervalRef.current);
       holdIntervalRef.current = null;
     }
+    pointerStartRef.current = null;
     setIsHolding(false);
   }, []);
 
@@ -124,6 +127,7 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
     if (!enableHoldRepeat) return;
 
     clearHoldTimers();
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
     setIsHolding(true);
     holdDelayRef.current = setTimeout(() => {
       if (disabledRef.current || !onActionRef.current) {
@@ -140,6 +144,14 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
         onActionRef.current();
       }, HOLD_INTERVAL_MS);
     }, HOLD_DELAY_MS);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const start = pointerStartRef.current;
+    if (!start) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) {
+      clearHoldTimers();
+    }
   };
 
   const handleClick = () => {
@@ -174,7 +186,9 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
         disabled={disabled}
         aria-label={ariaLabel}
         title={title ?? label}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
         onPointerUp={clearHoldTimers}
         onPointerLeave={clearHoldTimers}
         onPointerCancel={clearHoldTimers}

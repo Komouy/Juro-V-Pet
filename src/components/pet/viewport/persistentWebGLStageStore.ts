@@ -46,6 +46,20 @@ export function getStageSnapshot(): PersistentStageRegistration | null {
 }
 
 export function registerStageScene(reg: PersistentStageRegistration): void {
+  const prev = stageStore.active;
+  if (
+    prev &&
+    Object.is(prev.sceneId, reg.sceneId) &&
+    Object.is(prev.content, reg.content) &&
+    Object.is(prev.frameloop, reg.frameloop) &&
+    Object.is(prev.dpr, reg.dpr) &&
+    Object.is(prev.shadowsEnabled, reg.shadowsEnabled) &&
+    Object.is(prev.camera, reg.camera) &&
+    Object.is(prev.onSoftwareGlDetected, reg.onSoftwareGlDetected) &&
+    Object.is(prev.onContextRestoredDowngrade, reg.onContextRestoredDowngrade)
+  ) {
+    return;
+  }
   stageStore.active = reg;
   notifyStageListeners();
 }

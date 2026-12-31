@@ -52,18 +52,20 @@ describe("Economy, Mining & Shop System", () => {
     store.addCrystal("emerald", 1); // 1 * 52 = 52
     store.addCrystal("diamond", 6); // premium currency, preserved on sellAllCrystals
 
-    const diamondInfo = CRYSTAL_CATALOG.find((c) => c.id === "diamond");
-    const amethystInfo = CRYSTAL_CATALOG.find((c) => c.id === "amethyst");
-    expect(diamondInfo!.sellPrice).toBeGreaterThan(amethystInfo!.sellPrice * 5);
+    const diamondInfo = CRYSTAL_CATALOG.find((c) => c.id === "diamond")!;
+    const amethystInfo = CRYSTAL_CATALOG.find((c) => c.id === "amethyst")!;
+    const quartzInfo = CRYSTAL_CATALOG.find((c) => c.id === "quartz")!;
+    const emeraldInfo = CRYSTAL_CATALOG.find((c) => c.id === "emerald")!;
+    expect(diamondInfo.sellPrice).toBeGreaterThan(amethystInfo.sellPrice * 5);
 
     const earnedSingle = useGameStore.getState().sellCrystal("quartz", 2);
-    expect(earnedSingle).toBe(20);
-    expect(useGameStore.getState().coins).toBe(70);
+    expect(earnedSingle).toBe(quartzInfo.sellPrice * 2);
+    expect(useGameStore.getState().coins).toBe(50 + quartzInfo.sellPrice * 2);
     expect(useGameStore.getState().crystals.quartz).toBe(1);
 
     const earnedAll = useGameStore.getState().sellAllCrystals();
-    expect(earnedAll).toBe(62); // 10 + 52 (diamond excluded)
-    expect(useGameStore.getState().coins).toBe(132);
+    expect(earnedAll).toBe(quartzInfo.sellPrice + emeraldInfo.sellPrice); // diamond excluded
+    expect(useGameStore.getState().coins).toBe(50 + quartzInfo.sellPrice * 3 + emeraldInfo.sellPrice);
     expect(useGameStore.getState().crystals.quartz).toBe(0);
     expect(useGameStore.getState().crystals.emerald).toBe(0);
     expect(useGameStore.getState().crystals.diamond).toBe(6);

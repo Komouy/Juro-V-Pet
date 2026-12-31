@@ -77,6 +77,7 @@ function getSharedJuroTextures() {
   return _sharedJuroTextures;
 }
 
+const MAX_JURO_BODY_GEO_CACHE = 16;
 const _juroBodyGeoCache = new Map<string, THREE.BufferGeometry>();
 
 function getCachedJuroBodyGeometry(params: {
@@ -98,9 +99,22 @@ function getCachedJuroBodyGeometry(params: {
     params.modelVariant ?? "dumpling",
   ].join("|");
   const cached = _juroBodyGeoCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    // Refresh LRU order
+    _juroBodyGeoCache.delete(key);
+    _juroBodyGeoCache.set(key, cached);
+    return cached;
+  }
   const built = buildJuroBodyGeometry(params);
   _juroBodyGeoCache.set(key, built);
+  if (_juroBodyGeoCache.size > MAX_JURO_BODY_GEO_CACHE) {
+    const oldestKey = _juroBodyGeoCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      const oldestGeo = _juroBodyGeoCache.get(oldestKey);
+      _juroBodyGeoCache.delete(oldestKey);
+      oldestGeo?.dispose();
+    }
+  }
   return built;
 }
 
@@ -783,6 +797,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     updateJuroExpressionsAndParticles({
       t,
       delta,
+      isPartner,
       pointer: state.pointer,
       currentState,
       level,

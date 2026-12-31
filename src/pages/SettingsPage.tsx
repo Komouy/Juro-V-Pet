@@ -24,6 +24,12 @@ import {
   RpgUserIcon,
 } from "../components/ui/JuroRpgIcons";
 import { APK_DOWNLOAD_URL } from "../components/ui/MobileApkInstallPrompt";
+import { isNativeCapacitorApp } from "../utils/deviceInput";
+import {
+  APP_VERSION,
+  checkForAppUpdate,
+  type AppUpdateResult,
+} from "../services/appUpdateService";
 
 export const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -46,6 +52,11 @@ export const SettingsPage: React.FC = () => {
   const [hydrationError, setHydrationError] = useState(() =>
     persistenceService.hasHydrationError()
   );
+  const [isNativeApp] = useState(isNativeCapacitorApp);
+  const [updateCheckState, setUpdateCheckState] = useState<
+    "idle" | "checking" | AppUpdateResult["status"]
+  >("idle");
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateResult | null>(null);
 
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -54,6 +65,30 @@ export const SettingsPage: React.FC = () => {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isNativeApp) return;
+    let active = true;
+    void checkForAppUpdate().then((res) => {
+      if (!active) return;
+      setUpdateInfo(res);
+      setUpdateCheckState(res.status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isNativeApp]);
+
+  const handleManualCheckUpdate = async () => {
+    soundEffects.playClick();
+    setUpdateCheckState("checking");
+    const res = await checkForAppUpdate({ force: true });
+    setUpdateInfo(res);
+    setUpdateCheckState(res.status);
+    if (res.status === "update-available") {
+      soundEffects.playSuccess();
+    }
+  };
 
   const handleToggleMute = () => {
     soundEffects.unlockAudio();
@@ -68,9 +103,25 @@ export const SettingsPage: React.FC = () => {
 
   const RELEASES_PAGE_URL = "https://github.com/Komouy/Juro-V-Pet/releases";
 
+  const openExternalUrl = (url: string) => {
+    if (typeof document !== "undefined" && isNativeApp) {
+      // Pada Android System WebView (supportMultipleWindows=false), klik anchor target=_blank
+      // lebih andal memicu intent browser/downloader eksternal daripada window.open(..., noopener)
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const handleDownloadApk = () => {
     soundEffects.playClick();
-    window.open(APK_DOWNLOAD_URL, "_blank");
+    openExternalUrl(APK_DOWNLOAD_URL);
   };
 
   const handleShareApk = async () => {
@@ -85,13 +136,16 @@ export const SettingsPage: React.FC = () => {
       try {
         await navigator.share(shareData);
         return;
-      } catch {
-        // user cancelled share
+      } catch (err) {
+        // Jika pengguna sengaja membatalkan dialog share native, jangan alihkan ke WhatsApp
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
       }
     }
 
     const waText = encodeURIComponent(`${shareData.text} ${APK_DOWNLOAD_URL}`);
-    window.open(`https://api.whatsapp.com/send?text=${waText}`, "_blank");
+    openExternalUrl(`https://api.whatsapp.com/send?text=${waText}`);
   };
 
   const petNameInput = draftName ?? name;
@@ -434,30 +488,77 @@ export const SettingsPage: React.FC = () => {
           <div className="flex items-center gap-2.5 min-w-0">
             <RpgPhoneIcon size={18} />
             <div className="min-w-0">
-              <div className="font-sans text-xs font-bold uppercase text-charcoal leading-tight">
-                Aplikasi Android
+              <div className="font-sans text-xs font-bold uppercase text-charcoal leading-tight flex items-center gap-2">
+                <span>Aplikasi Android</span>
+                {isNativeApp && updateInfo?.status === "update-available" && (
+                  <span className="px-1.5 py-0.5 rounded-[5px] bg-[#FFF0DC] border border-[#E86A17] text-[#B94D0C] font-mono-hud text-[10px] font-bold normal-case">
+                    v{updateInfo.latestVersion} tersedia
+                  </span>
+                )}
               </div>
               <div className="font-mono-hud text-[11px] text-[#5C3D23] truncate">
-                Juro-Virtual-Pet.apk ·{" "}
-                <a
-                  href={RELEASES_PAGE_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline hover:text-juro-orange"
-                >
-                  Rilis GitHub
-                </a>
+                {isNativeApp ? (
+                  <span>
+                    v{APP_VERSION} ·{" "}
+                    {updateCheckState === "checking"
+                      ? "Memeriksa pembaruan..."
+                      : updateInfo?.status === "update-available"
+                      ? "Pembaruan offline siap diunduh"
+                      : updateInfo?.status === "up-to-date"
+                      ? "Versi terbaru terpasang"
+                      : updateCheckState === "offline"
+                      ? "Mode offline aktif"
+                      : "Mode Offline & Lanskap Otomatis"}
+                  </span>
+                ) : (
+                  <>
+                    Juro-Virtual-Pet.apk · v{APP_VERSION} ·{" "}
+                    <a
+                      href={RELEASES_PAGE_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline hover:text-juro-orange"
+                    >
+                      Rilis GitHub
+                    </a>
+                  </>
+                )}
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Button
-              label="Unduh APK"
-              icon={RpgDownloadIcon}
-              size="sm"
-              variant="primary"
-              onClick={handleDownloadApk}
-            />
+            {isNativeApp ? (
+              updateInfo?.status === "update-available" ? (
+                <Button
+                  label="Unduh Update"
+                  icon={RpgDownloadIcon}
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    soundEffects.playClick();
+                    openExternalUrl(updateInfo.downloadUrl);
+                  }}
+                />
+              ) : (
+                <Button
+                  label={updateCheckState === "checking" ? "Memeriksa..." : "Cek Update"}
+                  size="sm"
+                  variant="secondary"
+                  disabled={updateCheckState === "checking"}
+                  onClick={() => {
+                    void handleManualCheckUpdate();
+                  }}
+                />
+              )
+            ) : (
+              <Button
+                label="Unduh APK"
+                icon={RpgDownloadIcon}
+                size="sm"
+                variant="primary"
+                onClick={handleDownloadApk}
+              />
+            )}
             <Button
               label="Bagikan"
               icon={RpgShareIcon}

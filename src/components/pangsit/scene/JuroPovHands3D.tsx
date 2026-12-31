@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { getSharedSoftClayMaterial } from "../../../engine/world/softDioramaKit";
 import { NOOP_RAYCAST } from "../../pet/environment/worldBuilderTypes";
 import {
+  ChoppedIngredientModel3D,
   CookedPangsitDish3D,
   HeldFillingSpoon3D,
   IngredientModel3D,
@@ -205,7 +206,11 @@ export const JuroPovHands3D: React.FC<{
             <JuroSinglePaw3D side="left" />
             {heldItem?.kind === "ingredient" && (
               <group position={[0.015, 0.02, -0.065]} rotation={[0.05, 0.14, -0.04]}>
-                <IngredientModel3D ingredientKey={heldItem.key} scale={0.72} showShadow={false} />
+                {heldItem.isChopped ? (
+                  <ChoppedIngredientModel3D ingredientKey={heldItem.key} scale={0.84} />
+                ) : (
+                  <IngredientModel3D ingredientKey={heldItem.key} scale={0.72} showShadow={false} />
+                )}
               </group>
             )}
           </group>

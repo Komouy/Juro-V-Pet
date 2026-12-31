@@ -4,6 +4,7 @@ import { act, renderHook } from "@testing-library/react";
 import * as THREE from "three";
 import { useViewportLandmarkMenus } from "../src/components/pet/viewport/useViewportLandmarkMenus";
 import { JURO_SEED_NPC_ENTRY_POS } from "../src/engine/world/mapTerrain";
+import { useGameStore } from "../src/stores/gameStore";
 
 vi.mock("../src/engine/audio/soundEffects", () => ({
   soundEffects: {
@@ -60,6 +61,7 @@ function setupLandmarkMenus(initialX = 0, initialZ = 0) {
 describe("Bibi Flora NPC 1-Tap Direct Interaction Regression", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useGameStore.setState({ logs: [] });
   });
 
   it("walks Juro directly toward JURO_SEED_NPC_ENTRY_POS on 1-tap handleSeedNpcClick without an intermediate popup", () => {
@@ -77,6 +79,9 @@ describe("Bibi Flora NPC 1-Tap Direct Interaction Regression", () => {
         z: JURO_SEED_NPC_ENTRY_POS.z,
       })
     );
+    expect(useGameStore.getState().logs[0]?.message).toBe(
+      "Juro berjalan menuju Kios Bibi Flora."
+    );
   });
 
   it("opens SeedShop immediately on 1-tap handleSeedNpcClick when Juro is already near Bibi Flora entry", () => {
@@ -92,6 +97,9 @@ describe("Bibi Flora NPC 1-Tap Direct Interaction Regression", () => {
     expect(result.current.isSeedNpcMenuOpen).toBe(false);
     expect(onOpenSeedShop).toHaveBeenCalledTimes(1);
     expect(setWalkCommand).not.toHaveBeenCalled();
+    expect(useGameStore.getState().logs[0]?.message).toBe(
+      "Juro menghampiri Kios Bibi Flora."
+    );
   });
 
   it("walks Juro toward JURO_SEED_NPC_ENTRY_POS before opening SeedShop when handleStartSeedShop is called directly", () => {

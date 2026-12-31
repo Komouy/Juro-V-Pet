@@ -126,7 +126,7 @@ describe("Enhanced Fishing Gameplay Physics & Rewards", () => {
         nextStreak: 3,
         treasureCaptured: true,
       },
-      () => 0.1 // triggers diamond chance on rare fish
+      () => 0.01 // triggers very rare diamond chance on epic/rare fish
     );
 
     expect(summary.perfectBonusXp).toBe(10);
@@ -138,6 +138,10 @@ describe("Enhanced Fishing Gameplay Physics & Rewards", () => {
     expect(summary.treasureLoot!.coins).toBeGreaterThan(40);
     expect(summary.treasureLoot!.diamondAwarded).toBe(true);
     expect(summary.treasureLoot!.crystalReward.amount).toBeGreaterThanOrEqual(1);
+
+    // Mid-roll (0.10) should no longer drop diamonds even on epic fish
+    const rareNoDiamond = rollTreasureLoot(rareFish, "deep", () => 0.1);
+    expect(rareNoDiamond.diamondAwarded).toBe(false);
 
     const commonNoDiamond = rollTreasureLoot(FISH_CATALOG[0], "shallow", () => 0.95);
     expect(commonNoDiamond.diamondAwarded).toBe(false);

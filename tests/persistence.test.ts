@@ -10,6 +10,7 @@ import { usePersonalityStore } from "../src/stores/personalityStore";
 import { useCookingStore } from "../src/stores/cookingStore";
 import { useVisitorStore } from "../src/stores/visitorStore";
 import { persistenceService } from "../src/services/persistenceService";
+import { db } from "../src/services/db";
 import { getPetMemories, addPetMemory } from "../src/services/petMemoryService";
 import {
   DEFAULT_UNLOCKED_HATS,
@@ -433,5 +434,36 @@ describe("PersistenceService", () => {
 
     expect(imported).toBe(true);
     expect(usePetStore.getState().lastUpdated).toBe(sixHoursAgo);
+  });
+
+  it("blocks partial-store Vite HMR reset when only gameStore resets while petStore keeps higher level", async () => {
+    usePetStore.setState({ name: "JuroSafe", level: 5, xp: 120 });
+    useGameStore.setState({
+      coins: 1250,
+      warungLevel: 3,
+      pangsitLevel: 2,
+      crystals: { quartz: 4, amber: 2, emerald: 1, amethyst: 0, diamond: 3 },
+    });
+    const saved = await persistenceService.saveNow();
+    expect(saved).toBe(true);
+
+    // Simulate Vite HMR reloading ONLY gameStore (petStore stays at level 5)
+    useGameStore.setState({
+      coins: 50,
+      warungLevel: 1,
+      pangsitLevel: 1,
+      deepestFloor: 1,
+      crystals: { quartz: 0, amber: 0, emerald: 0, amethyst: 0, diamond: 0 },
+    });
+
+    persistenceService.flushMirrorSync();
+    const overwriteAttempt = await persistenceService.saveNow();
+    expect(overwriteAttempt).toBe(false);
+
+    const dbGame = await db.game.get("current");
+    expect(dbGame?.coins).toBe(1250);
+    expect(dbGame?.warungLevel).toBe(3);
+    expect(dbGame?.pangsitLevel).toBe(2);
+    expect(dbGame?.crystals?.diamond).toBe(3);
   });
 });

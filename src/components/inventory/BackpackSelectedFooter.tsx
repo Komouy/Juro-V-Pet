@@ -119,7 +119,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           <Link
             to="/shop?tab=food"
             onClick={onClose}
-            className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold"
+            className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-juro-orange text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold"
           >
             <RpgShopIcon size={15} />
             <span>Warung</span>
@@ -136,7 +136,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           <Link
             to="/mine"
             onClick={onClose}
-            className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold"
+            className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-juro-orange text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold"
           >
             <RpgPickaxeIcon size={15} />
             <span>Tambang</span>
@@ -159,7 +159,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
       return (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-[#7A5230]/50 flex items-center justify-center">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] border border-[#7A5230]/45 flex items-center justify-center">
               <SkinIllustration skin={skin} size={36} />
             </div>
             <div className="min-w-0">
@@ -175,7 +175,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
             type="button"
             disabled={isEquipped}
             onClick={() => onEquipSkin(skin.id, skin.name)}
-            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold ${
+            className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold ${
               isEquipped
                 ? "bg-amber-400 text-charcoal cursor-default"
                 : "bg-juro-orange text-white cursor-pointer"
@@ -193,7 +193,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
     return (
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
             <ItemIllustration id={hat.illustrationId} size={34} />
           </div>
           <span className="text-sm font-bold text-[#2D1A0E] dark:text-white truncate">
@@ -203,7 +203,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
         <button
           type="button"
           onClick={() => onEquipHat(hat.id, hat.name)}
-          className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer ${
+          className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer ${
             isEquipped ? "bg-amber-400 text-charcoal" : "bg-juro-orange text-white"
           }`}
         >
@@ -221,7 +221,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
       return (
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] border-2 border-[#7A5230]/50 flex items-center justify-center">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] border border-[#7A5230]/45 flex items-center justify-center">
               <DishIllustration id={dish.id} size={34} />
             </div>
             <div className="min-w-0">
@@ -238,8 +238,8 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
               title={isFull ? "Perut Juro sudah penuh" : `Berikan ${dish.name}`}
               className={`rpg-slot px-3 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
                 isFull
-                  ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
-                  : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+                  ? "bg-[#EFE9DC] text-[#6E492B] border border-[#8B5A2B]/50"
+                  : "bg-juro-orange text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]"
               }`}
             >
               {isFull ? "Kenyang" : "Beri"}
@@ -247,7 +247,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
             <button
               type="button"
               onClick={() => onSellDish(dish.id)}
-              className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
             >
               <RpgCoinIcon size={14} />
               <span>{dish.sellPrice}</span>
@@ -263,7 +263,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
       return (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
               <PotionIllustration potion={potion} size={32} />
             </div>
             <div className="min-w-0">
@@ -278,7 +278,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           <button
             type="button"
             onClick={() => onUsePotion(potion)}
-            className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-emerald-600 text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
           >
             Pakai
           </button>
@@ -292,7 +292,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
       return (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
               <ItemIllustration id={pantry.illustrationId} size={34} />
             </div>
             <div className="min-w-0">
@@ -307,7 +307,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           <button
             type="button"
             onClick={onNavigatePangsit}
-            className="rpg-slot shrink-0 px-3 py-2 rounded-[6px] bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            className="rpg-slot shrink-0 px-3 py-2 rounded-[6px] bg-juro-orange text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
           >
             Toko Pangsit
           </button>
@@ -320,7 +320,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
     return (
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
             <ItemIllustration id={food.id} size={34} />
           </div>
           <div className="min-w-0">
@@ -338,8 +338,8 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           title={isFull ? "Perut Juro sudah penuh" : `Berikan ${food.name}`}
           className={`rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
             isFull
-              ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
-              : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+              ? "bg-[#EFE9DC] text-[#6E492B] border border-[#8B5A2B]/50"
+              : "bg-juro-orange text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]"
           }`}
         >
           {isFull ? "Kenyang" : "Beri"}
@@ -354,7 +354,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
     return (
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
             <ItemIllustration id={toy.id} size={34} />
           </div>
           <div className="min-w-0">
@@ -372,7 +372,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
             onPlayToy(toy);
             onClose();
           }}
-          className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-rose-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+          className="rpg-slot shrink-0 px-3.5 py-2 rounded-[6px] bg-rose-600 text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
         >
           Main
         </button>
@@ -387,7 +387,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
     return (
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
             <FishIllustration fishId={fish.id} size={34} />
           </div>
           <div className="min-w-0">
@@ -409,8 +409,8 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
             title={isFull ? "Perut Juro sudah penuh" : `Suapi ${fish.name}`}
             className={`rpg-slot px-3 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
               isFull
-                ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
-                : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+                ? "bg-[#EFE9DC] text-[#6E492B] border border-[#8B5A2B]/50"
+                : "bg-juro-orange text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]"
             }`}
           >
             {isFull ? "Kenyang" : "Suapi"}
@@ -418,7 +418,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           <button
             type="button"
             onClick={() => onSellOneFish(fish)}
-            className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
           >
             <RpgCoinIcon size={14} />
             <span>Jual</span>
@@ -427,7 +427,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
             <button
               type="button"
               onClick={onSellAllFish}
-              className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
               title="Jual semua ikan"
             >
               <span>Semua</span>
@@ -448,7 +448,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
       return (
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+            <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
               <CropIllustration seedId={spec.id} variant="seed" size={32} />
             </div>
             <div className="min-w-0">
@@ -470,7 +470,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
     return (
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+          <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
             <CropIllustration
               seedId={spec.id}
               variant="crop"
@@ -495,8 +495,8 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
             title={isFull ? "Perut Juro sudah penuh" : `Berikan ${spec.cropName}`}
             className={`rpg-slot px-2.5 py-2 rounded-[6px] text-xs font-bold cursor-pointer ${
               isFull
-                ? "bg-[#EFE9DC] text-[#6E492B] border-2 border-[#8B5A2B]/60"
-                : "bg-juro-orange text-white border-2 border-charcoal shadow-[0_2px_0_#18181B]"
+                ? "bg-[#EFE9DC] text-[#6E492B] border border-[#8B5A2B]/50"
+                : "bg-juro-orange text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]"
             }`}
           >
             {isFull ? "Kenyang" : "Makan"}
@@ -504,7 +504,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           <button
             type="button"
             onClick={() => onSellCrop(farmItem.cropKey)}
-            className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-emerald-600 text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
           >
             <RpgCoinIcon size={14} />
             <span>Jual</span>
@@ -513,7 +513,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
             <button
               type="button"
               onClick={onSellAllCrops}
-              className="rpg-slot px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+              className="rpg-slot px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
               title="Jual semua panen"
             >
               Semua
@@ -534,7 +534,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#7A5230]/50 dark:border-[#232328] flex items-center justify-center">
+        <div className="w-11 h-11 shrink-0 rounded-[6px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#7A5230]/45 dark:border-[#232328] flex items-center justify-center">
           <ItemIllustration id={crystal.illustrationId} size={34} />
         </div>
         <div className="min-w-0">
@@ -553,7 +553,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
         <button
           type="button"
           onClick={() => onSellOneCrystal(crystal.id, crystal.name)}
-          className="rpg-slot inline-flex items-center gap-1 px-3 py-2 rounded-[6px] bg-emerald-600 text-white border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+          className="rpg-slot inline-flex items-center gap-1 px-3 py-2 rounded-[6px] bg-emerald-600 text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
         >
           <RpgCoinIcon size={14} />
           <span>Jual</span>
@@ -562,7 +562,7 @@ export const BackpackSelectedFooter: React.FC<BackpackSelectedFooterProps> = ({
           <button
             type="button"
             onClick={onSellAllCrystals}
-            className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border-2 border-charcoal shadow-[0_2px_0_#18181B] text-xs font-bold cursor-pointer"
+            className="rpg-slot inline-flex items-center gap-1 px-2.5 py-2 rounded-[6px] bg-amber-400 text-charcoal border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-bold cursor-pointer"
             title="Jual semua kristal"
           >
             <span>Semua</span>

@@ -58,3 +58,21 @@ export const useGameStore = create<GameState>()((set, get, api) => ({
   ...createInventorySlice(set, get, api),
   ...createWardrobeSlice(set, get, api),
 }));
+
+// Preserve live gameStore data across Vite HMR reloads so editing economy/slice files never resets local progress
+if (import.meta.hot) {
+  const hmrData = import.meta.hot.data as { snapshot?: Partial<GameState> };
+  if (hmrData.snapshot) {
+    useGameStore.setState(hmrData.snapshot);
+  }
+  import.meta.hot.dispose((data: { snapshot?: Partial<GameState> }) => {
+    const state = useGameStore.getState();
+    const snapshot: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(state)) {
+      if (typeof value !== "function") {
+        snapshot[key] = value;
+      }
+    }
+    data.snapshot = snapshot as Partial<GameState>;
+  });
+}

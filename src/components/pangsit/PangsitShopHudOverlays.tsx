@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BookOpen } from "lucide-react";
 import type { PetBehaviorState } from "../../types/pet";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { StatBars } from "../pet/viewport/StatBars";
 import { CoinGainBadge, type CoinGainEvent } from "../ui/CoinGainBadge";
 import {
+  RpgBookIcon,
   RpgChevronRightIcon,
   RpgCoinIcon,
   RpgShopIcon,
@@ -13,6 +13,7 @@ import {
 } from "../ui/JuroRpgIcons";
 import { PangsitMethodBadgeIcon } from "./PangsitIllustration";
 import { JuroAnalogJoystick } from "../ui/JuroAnalogJoystick";
+import { isTouchMobileDevice } from "../../utils/deviceInput";
 import type { PangsitCameraPreset, PangsitWalkInput } from "./PangsitShopScene3D";
 
 export interface PangsitShopHudOverlaysProps {
@@ -70,6 +71,7 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
 }) => {
   const [showStatDetails, setShowStatDetails] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobileTouch] = useState(isTouchMobileDevice);
   const sidebarRef = useRef<HTMLDivElement>(null);
 
   const handleAnalogMove = (normX: number, normY: number) => {
@@ -140,9 +142,9 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
             }}
             title="Buku Resep"
             aria-label="Buka Buku Resep"
-            className="md:hidden w-8 h-8 land-short:w-7 land-short:h-7 rounded-[7px] bg-[#FAF3E3] hover:bg-[#FFF7ED] border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.42)] inline-flex items-center justify-center text-[#2D1A0E] cursor-pointer"
+            className={`${isMobileTouch ? "inline-flex" : "md:hidden inline-flex"} w-8 h-8 land-short:w-7 land-short:h-7 rounded-[7px] bg-[#FAF3E3] hover:bg-[#FFF7ED] border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.42)] items-center justify-center text-[#2D1A0E] cursor-pointer`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#9A3412]" />
+            <RpgBookIcon size={14} className="text-[#9A3412]" />
           </button>
         </div>
       </div>

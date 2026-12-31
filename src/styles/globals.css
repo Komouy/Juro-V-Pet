@@ -29,12 +29,16 @@
 
 html {
   scrollbar-gutter: stable;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Skala dasar antarmuka lebih ringkas di ponsel lanskap agar tombol, kartu, dan teks berbasis rem tidak memenuhi layar atau memicu banyak scroll */
 @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
   html {
     font-size: 13.5px;
+    scrollbar-gutter: auto;
   }
 }
 
@@ -46,6 +50,25 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* Display heading utility for console labels, titles & keycaps */
@@ -727,7 +750,7 @@ body {
   }
 
   .juro-dock-offset {
-    bottom: 48px !important;
+    bottom: calc(48px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .juro-expanded-map {
@@ -882,22 +905,22 @@ body {
 /* Dense Cozy-RPG Status Plaques & Disabled Keycaps */
 .ui-plaque-muted {
   background-color: #E3D6BE;
-  border: 2px solid #7C6046;
+  border: 1px solid rgba(124, 96, 70, 0.72);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   color: #5C4028;
 }
 
 .ui-plaque-locked {
   background-color: #DDD0B7;
-  border: 2px solid #5C4028;
+  border: 1px solid rgba(92, 64, 40, 0.72);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   color: #3B2314;
 }
 
 .ui-plaque-done {
   background-color: #EFE0BE;
-  border: 2px solid #265938;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 0 #1B4229;
+  border: 1px solid rgba(38, 89, 56, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1.5px 0 rgba(27, 66, 41, 0.4);
   color: #1E5432;
 }
 

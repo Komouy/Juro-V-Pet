@@ -108,7 +108,6 @@ export const FrogHoodieAccessory: React.FC<{ shadowsEnabled?: boolean }> = React
 
         {/* === WAVY BLACK ":3" FROG SMILE ON HOOD FOREHEAD === */}
         <mesh
-          dispose={null}
           geometry={assets.frogSmileGeo}
           position={[0, 0.72, 0.86]}
           rotation={[-0.18, 0, 0]}

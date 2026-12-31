@@ -51,7 +51,7 @@ export const MusicalNote3D: React.FC<{ progress?: number; offset: number }> = Re
     return (
       <group ref={groupRef}>
         {/* Note Head */}
-        <mesh dispose={null} geometry={noteGeo}>
+        <mesh geometry={noteGeo}>
           <meshBasicMaterial ref={headMatRef} color="#38BDF8" transparent opacity={0.9} />
         </mesh>
         {/* Note Stem */}

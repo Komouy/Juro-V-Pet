@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import {
+  RpgBookIcon,
+  RpgChevronRightIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+  RpgLockIcon,
+} from "../ui/JuroRpgIcons";
 import {
   getPangsitRecipes,
   type RecipeId,
@@ -15,7 +21,6 @@ import { ItemIllustration } from "../items/ItemIllustration";
 import { GameItemSvg } from "../items/GameItemSvg";
 import { PangsitMethodBadgeIcon } from "./PangsitIllustration";
 import { HelpHintPopover } from "../ui/HelpHintPopover";
-import { RpgCloseIcon, RpgCoinIcon } from "../ui/JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 
 export interface PangsitRecipeBookModalProps {
@@ -202,7 +207,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
         {/* Minimal Wood Header */}
         <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <BookOpen className="w-4 h-4 text-[#FEF3C7] shrink-0" />
+            <RpgBookIcon size={16} className="text-[#FEF3C7] shrink-0" />
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
               {pageIndex === 0 ? "Buku Resep" : "Stok Bahan"}
             </h2>
@@ -381,7 +386,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
                             }
                             className="inline-flex items-center gap-1 font-mono-hud text-[10px] font-bold text-[#6B4B32]"
                           >
-                            <Lock className="w-3 h-3" />
+                            <RpgLockIcon size={12} />
                             <span>{isSecretLocked ? "Rahasia" : `Lv.${reqLevel}`}</span>
                           </span>
                         ) : (
@@ -470,7 +475,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
                   : "text-[#5C3D23] hover:bg-[#FAF3E3] cursor-pointer"
               }`}
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <RpgChevronRightIcon size={14} className="rotate-180" />
               <span>Resep</span>
             </button>
 
@@ -499,7 +504,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
               }`}
             >
               <span>Stok</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <RpgChevronRightIcon size={14} />
             </button>
           </div>
         </div>

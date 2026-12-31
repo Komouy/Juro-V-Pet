@@ -235,12 +235,12 @@ export const PirateCaptainAccessory: React.FC<{ shadowsEnabled?: boolean }> = Re
         {/* === GRAND BLACK PIRATE CAPTAIN HAT WITH FLUSH GOLD TRIM & SKULL === */}
         <group position={[0, 0.80, 0.04]} rotation={[0.05, 0, 0]} scale={[0.88, 0.88, 0.88]}>
           {/* Sculpted Black Bicorne Hat Body */}
-          <mesh dispose={null} geometry={assets.hatGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+          <mesh geometry={assets.hatGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
             <meshStandardMaterial color="#18181B" roughness={0.62} metalness={0.06} />
           </mesh>
 
           {/* Golden-Yellow Curved Rim Trim flush along upper arch */}
-          <mesh dispose={null} geometry={assets.goldTrimGeo} raycast={NOOP_RAYCAST}>
+          <mesh geometry={assets.goldTrimGeo} raycast={NOOP_RAYCAST}>
             <meshStandardMaterial color="#EAB308" roughness={0.34} metalness={0.42} />
           </mesh>
 
@@ -257,7 +257,7 @@ export const PirateCaptainAccessory: React.FC<{ shadowsEnabled?: boolean }> = Re
         </group>
 
         {/* === DIAGONAL BLACK EYEPATCH STRAP & PAD (COVERING RIGHT EYE +X) === */}
-        <mesh dispose={null} geometry={assets.strapGeo} raycast={NOOP_RAYCAST}>
+        <mesh geometry={assets.strapGeo} raycast={NOOP_RAYCAST}>
           <meshStandardMaterial color="#18181B" roughness={0.55} />
         </mesh>
         <mesh

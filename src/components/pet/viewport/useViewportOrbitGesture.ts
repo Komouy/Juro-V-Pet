@@ -23,6 +23,7 @@ export function useViewportOrbitGesture({
   const didOrbitMoveRef = useRef(false);
   const orbitStartCamDistRef = useRef(0);
   const pointerGestureRef = useRef<{
+    pointerId: number;
     x: number;
     y: number;
     maxDist: number;
@@ -43,7 +44,13 @@ export function useViewportOrbitGesture({
 
     const onDown = (e: Event) => {
       const pe = e as PointerEvent;
+      const targetEl = pe.target instanceof Element ? pe.target : null;
+      if (targetEl?.closest("[data-juro-analog='true']")) {
+        return;
+      }
+      if (pointerGestureRef.current !== null) return;
       pointerGestureRef.current = {
+        pointerId: pe.pointerId,
         x: pe.clientX,
         y: pe.clientY,
         maxDist: 0,
@@ -55,7 +62,7 @@ export function useViewportOrbitGesture({
 
     const onMove = (e: PointerEvent) => {
       const g = pointerGestureRef.current;
-      if (!g) return;
+      if (!g || e.pointerId !== g.pointerId) return;
       const dist = Math.hypot(e.clientX - g.x, e.clientY - g.y);
       if (dist > g.maxDist) g.maxDist = dist;
       const threshold = g.isTouch ? 22 : 12;
@@ -68,8 +75,10 @@ export function useViewportOrbitGesture({
       }
     };
 
-    const onUp = () => {
-      if (pointerGestureRef.current?.dragged || didOrbitMoveRef.current) {
+    const onUp = (e: PointerEvent) => {
+      const g = pointerGestureRef.current;
+      if (g && e.pointerId !== g.pointerId) return;
+      if (g?.dragged || didOrbitMoveRef.current) {
         cameraDragEndTimeRef.current = Date.now();
       }
       pointerGestureRef.current = null;

@@ -27,8 +27,8 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
   const toneStyle = disabled
     ? "ui-plaque-muted"
     : tone === "orange"
-    ? "bg-[#E86A17] text-white border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.3),0_3px_0_#241409] hover:bg-[#D85E10] active:shadow-none"
-    : "bg-[#3B2314] text-[#FAF3E3] border-[#241409] shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_3px_0_#1A0E06] hover:bg-[#4F311D] active:shadow-none dark:bg-[#EFE8DC] dark:text-[#2D1A0E]";
+    ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.45)] hover:bg-[#D85E10] active:shadow-none"
+    : "bg-[#3B2314] text-[#FAF3E3] border-[#241409]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1.5px_0_rgba(26,14,6,0.5)] hover:bg-[#4F311D] active:shadow-none dark:bg-[#EFE8DC] dark:text-[#2D1A0E]";
 
   return (
     <button
@@ -39,7 +39,7 @@ export const PriceKeycapButton: React.FC<PriceKeycapButtonProps> = ({
         soundEffects.playClick();
         onClick();
       }}
-      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-[7px] border-2 cursor-pointer select-none disabled:cursor-not-allowed disabled:translate-y-0 ${toneStyle} ${className}`}
+      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-[7px] border cursor-pointer select-none disabled:cursor-not-allowed disabled:translate-y-0 ${toneStyle} ${className}`}
     >
       {Icon && <Icon size={13} strokeWidth={2.3} className="shrink-0" />}
       <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
@@ -87,7 +87,7 @@ export const NotchedActionKeycap: React.FC<NotchedActionKeycapProps> = ({
         soundEffects.playClick();
         onClick();
       }}
-      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-[7px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] dark:hover:bg-[#27221E] text-[#2D1A0E] dark:text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0 transition-colors ${className}`}
+      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-[7px] border border-[#3B2314]/70 dark:border-[#4A3628] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] dark:hover:bg-[#27221E] text-[#2D1A0E] dark:text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.38)] cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed disabled:translate-y-0 transition-colors ${className}`}
     >
       {Icon && <Icon size={13} strokeWidth={2.3} className="shrink-0" />}
       <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
@@ -125,7 +125,7 @@ export const EquipTogglePill: React.FC<EquipTogglePillProps> = ({
         soundEffects.playClick();
         onClick();
       }}
-      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-[7px] border-2 border-[#3B2314] dark:border-[#4A3628] bg-[#FAF3E3] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] hover:border-[#E86A17] hover:text-[#B84D0D] cursor-pointer select-none ${className}`}
+      className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-[7px] border border-[#3B2314]/70 dark:border-[#4A3628] bg-[#FAF3E3] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] hover:border-[#E86A17] hover:text-[#B84D0D] cursor-pointer select-none ${className}`}
     >
       <Icon size={13} strokeWidth={2.3} className="shrink-0 text-juro-orange" />
       <span className="font-sans text-[11px] font-bold uppercase leading-none whitespace-nowrap">
@@ -153,7 +153,7 @@ export const ShopStatusStamp: React.FC<ShopStatusStampProps> = ({
 }) => {
   const toneClass =
     tone === "accent"
-      ? "bg-[#FFF3DE] text-[#B84D0D] border-2 border-[#E86A17] shadow-[0_2px_0_#9A3D08] dark:bg-[#2A2018] dark:text-[#F4A26E]"
+      ? "bg-[#FFF3DE] text-[#B84D0D] border border-[#E86A17]/80 shadow-[0_1.5px_0_rgba(154,61,8,0.45)] dark:bg-[#2A2018] dark:text-[#F4A26E]"
       : tone === "good"
       ? "ui-plaque-done"
       : Icon
@@ -162,7 +162,7 @@ export const ShopStatusStamp: React.FC<ShopStatusStampProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-[7px] font-sans text-[11px] font-bold uppercase leading-none select-none whitespace-nowrap ${toneClass} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-[7px] font-sans text-[11px] font-bold uppercase leading-none select-none whitespace-nowrap ${toneClass} ${className}`}
     >
       {Icon && <Icon size={12} strokeWidth={2.2} className="shrink-0" />}
       <span>{label}</span>

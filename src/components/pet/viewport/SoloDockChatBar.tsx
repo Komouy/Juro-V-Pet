@@ -44,7 +44,8 @@ export const SoloDockChatBar: React.FC<SoloDockChatBarProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="animate-tray-enter absolute bottom-[88px] sm:bottom-[96px] left-1/2 -translate-x-1/2 z-30 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_4px_0_#241409] p-2 flex items-center gap-1.5 select-none"
+      data-back-dismissable="true"
+      className="animate-tray-enter absolute bottom-[88px] sm:bottom-[96px] land-short:bottom-[calc(52px+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-30 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-[10px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_4px_0_#241409] p-2 flex items-center gap-1.5 select-none"
     >
       <NotchedSlot className="flex-1 min-w-0" innerClassName="px-2.5 py-1.5 gap-1.5">
         <span className="font-sans text-xs font-bold text-juro-orange shrink-0 leading-none">

@@ -104,12 +104,16 @@ const PersistentCanvasShell: React.FC = () => {
   const [isContextLost, setIsContextLost] = useState(false);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const canvasDomRef = useRef<HTMLCanvasElement | null>(null);
+  const isSoftwareGlRef = useRef(false);
   const lostHandlerRef = useRef<((e: Event) => void) | null>(null);
   const restoredHandlerRef = useRef<(() => void) | null>(null);
   const activeRef = useRef(active);
 
   useEffect(() => {
     activeRef.current = active;
+    if (isSoftwareGlRef.current && active?.onSoftwareGlDetected) {
+      active.onSoftwareGlDetected();
+    }
   }, [active]);
 
   const [isMobileTouch] = useState(() => {
@@ -163,9 +167,13 @@ const PersistentCanvasShell: React.FC = () => {
   const handleCreated = useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
     rendererRef.current = gl;
     if (detectSoftwareWebGL(gl)) {
+      isSoftwareGlRef.current = true;
       activeRef.current?.onSoftwareGlDetected?.();
     }
     const dom = gl.domElement;
+    dom.style.touchAction = "none";
+    dom.style.userSelect = "none";
+    dom.style.webkitUserSelect = "none";
     if (canvasDomRef.current === dom) return;
     if (canvasDomRef.current && lostHandlerRef.current) {
       canvasDomRef.current.removeEventListener("webglcontextlost", lostHandlerRef.current, false);
@@ -203,7 +211,7 @@ const PersistentCanvasShell: React.FC = () => {
 
   return (
     <div
-      className="absolute inset-0 z-0"
+      className="absolute inset-0 z-0 select-none touch-none"
       data-persistent-webgl-stage="true"
       data-active-scene={active?.sceneId ?? "idle"}
     >
@@ -229,6 +237,22 @@ const PersistentCanvasShell: React.FC = () => {
           </Suspense>
         </Canvas>
       </SceneErrorBoundary>
+      {isContextLost && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute inset-0 z-10 flex items-center justify-center bg-[#F4EFE6]/90 dark:bg-[#141210]/90 pointer-events-auto"
+        >
+          <div className="px-4 py-3 rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 shadow-[0_2px_0_rgba(36,20,9,0.4)] text-center space-y-1">
+            <p className="font-sans text-xs font-bold text-[#2D1A0E] dark:text-white">
+              Memulihkan tampilan 3D...
+            </p>
+            <p className="font-sans text-[11px] text-[#6B4F37] dark:text-neutral-400">
+              Mohon tunggu sebentar atau muat ulang jika tidak segera pulih.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

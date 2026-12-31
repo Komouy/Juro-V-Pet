@@ -14,6 +14,7 @@ import { NOOP_RAYCAST } from "../pet/environment/worldBuilderTypes";
 import { SoftClayGltfModel } from "../three/SoftClayGltfModel";
 
 const _ingredientGeoCache = new Map<string, THREE.BufferGeometry>();
+const _choppedIngredientGeoCache = new Map<string, THREE.BufferGeometry>();
 const _pangsitGeoCache = new Map<string, THREE.BufferGeometry>();
 const _dishGeoCache = new Map<PangsitCookMethod, THREE.BufferGeometry>();
 const _wrapStageGeoCache = new Map<string, THREE.BufferGeometry>();
@@ -973,6 +974,258 @@ export const IngredientModel3D: React.FC<{
 });
 IngredientModel3D.displayName = "IngredientModel3D";
 
+function buildMergedChoppedIngredientGeometry(key: string): THREE.BufferGeometry {
+  const parts: DioramaPartSpec[] = [];
+  const tempGeos: THREE.BufferGeometry[] = [];
+  const track = <T extends THREE.BufferGeometry>(g: T): T => {
+    tempGeos.push(g);
+    return g;
+  };
+
+  // Shallow prep saucer holding the freshly chopped pieces
+  const saucer = track(createSoftBoxGeometry(0.24, 0.024, 0.19, 0.01, 2));
+  parts.push({ geometry: saucer, color: "#FAF3E3", position: [0, 0.012, 0], aoStrength: 0.16 });
+
+  switch (key) {
+    case "crop:scallion": {
+      const ring = track(new THREE.TorusGeometry(0.024, 0.009, 6, 12));
+      const slots: Array<[number, number, number, number, string]> = [
+        [-0.055, 0.032, 0.028, 0.2, "#22C55E"],
+        [-0.01, 0.032, 0.036, -0.15, "#16A34A"],
+        [0.042, 0.032, 0.024, 0.35, "#22C55E"],
+        [-0.042, 0.034, -0.028, -0.25, "#ECFDF5"],
+        [0.008, 0.034, -0.032, 0.18, "#4ADE80"],
+        [0.052, 0.032, -0.024, -0.3, "#16A34A"],
+        [-0.02, 0.052, 0.004, 0.4, "#4ADE80"],
+        [0.024, 0.054, -0.004, -0.35, "#22C55E"],
+        [0.0, 0.068, 0.01, 0.12, "#86EFAC"],
+      ];
+      for (const [x, y, z, r, col] of slots) {
+        parts.push({
+          geometry: ring,
+          color: col,
+          position: [x, y, z],
+          rotation: [Math.PI * 0.5 + r * 0.4, r, r * 0.3],
+          aoStrength: 0.14,
+        });
+      }
+      break;
+    }
+
+    case "crop:carrot": {
+      const coin = track(new THREE.CylinderGeometry(0.032, 0.032, 0.018, 12));
+      const core = track(new THREE.CylinderGeometry(0.015, 0.015, 0.02, 10));
+      const slots: Array<[number, number, number, number]> = [
+        [-0.056, 0.034, 0.026, 0.18],
+        [-0.004, 0.034, 0.034, -0.12],
+        [0.048, 0.034, 0.022, 0.25],
+        [-0.036, 0.034, -0.03, -0.22],
+        [0.024, 0.034, -0.032, 0.15],
+        [-0.014, 0.052, 0.002, 0.28],
+        [0.028, 0.052, 0.008, -0.24],
+      ];
+      for (const [x, y, z, tilt] of slots) {
+        parts.push(
+          {
+            geometry: coin,
+            color: "#F97316",
+            position: [x, y, z],
+            rotation: [tilt, tilt * 1.4, tilt * 0.5],
+            aoStrength: 0.16,
+          },
+          {
+            geometry: core,
+            color: "#FDBA74",
+            position: [x, y + 0.001, z],
+            rotation: [tilt, tilt * 1.4, tilt * 0.5],
+            aoStrength: 0.06,
+          }
+        );
+      }
+      break;
+    }
+
+    case "crop:garlic": {
+      const mince = track(createSoftBoxGeometry(0.032, 0.022, 0.028, 0.008, 1));
+      const slice = track(new THREE.CylinderGeometry(0.028, 0.028, 0.012, 10));
+      const slots: Array<[number, number, number, number, string]> = [
+        [-0.056, 0.034, 0.026, 0.3, "#FFFBEB"],
+        [-0.012, 0.034, 0.032, -0.2, "#F5EFE6"],
+        [0.042, 0.034, 0.022, 0.4, "#FEF3C7"],
+        [-0.038, 0.034, -0.028, -0.35, "#FFFBEB"],
+        [0.018, 0.034, -0.03, 0.25, "#F5EFE6"],
+        [-0.018, 0.054, 0.004, 0.5, "#FFFDF7"],
+        [0.024, 0.052, -0.006, -0.4, "#FEF3C7"],
+      ];
+      for (const [x, y, z, r, col] of slots) {
+        parts.push({
+          geometry: Math.abs(r) > 0.32 ? slice : mince,
+          color: col,
+          position: [x, y, z],
+          rotation: [r * 0.3, r * 1.6, r * 0.2],
+          aoStrength: 0.14,
+        });
+      }
+      break;
+    }
+
+    case "crop:cabbage": {
+      const strip = track(createSoftBoxGeometry(0.088, 0.016, 0.028, 0.006, 1));
+      const slots: Array<[number, number, number, number, string]> = [
+        [-0.038, 0.032, 0.03, 0.25, "#86EFAC"],
+        [0.034, 0.032, 0.028, -0.3, "#ECFDF5"],
+        [-0.042, 0.032, -0.026, -0.2, "#BBF7D0"],
+        [0.036, 0.032, -0.028, 0.32, "#4ADE80"],
+        [-0.012, 0.048, 0.006, 0.55, "#DCFCE7"],
+        [0.022, 0.05, -0.004, -0.48, "#86EFAC"],
+        [0.0, 0.064, 0.002, 0.12, "#BBF7D0"],
+      ];
+      for (const [x, y, z, r, col] of slots) {
+        parts.push({
+          geometry: strip,
+          color: col,
+          position: [x, y, z],
+          rotation: [r * 0.15, r, r * 0.2],
+          aoStrength: 0.14,
+        });
+      }
+      break;
+    }
+
+    case "crop:ginger": {
+      const coin = track(new THREE.CylinderGeometry(0.031, 0.033, 0.015, 11));
+      const slots: Array<[number, number, number, number, string]> = [
+        [-0.052, 0.033, 0.024, 0.2, "#FDE68A"],
+        [-0.002, 0.033, 0.032, -0.18, "#E5B869"],
+        [0.05, 0.033, 0.02, 0.26, "#FDE68A"],
+        [-0.032, 0.033, -0.03, -0.22, "#D99B52"],
+        [0.028, 0.033, -0.028, 0.16, "#E5B869"],
+        [-0.008, 0.05, 0.004, 0.32, "#FEF3C7"],
+        [0.026, 0.05, -0.002, -0.28, "#E5B869"],
+      ];
+      for (const [x, y, z, r, col] of slots) {
+        parts.push({
+          geometry: coin,
+          color: col,
+          position: [x, y, z],
+          rotation: [r * 0.35, r * 1.2, r * 0.3],
+          aoStrength: 0.16,
+        });
+      }
+      break;
+    }
+
+    case "crop:chili": {
+      const ring = track(new THREE.TorusGeometry(0.022, 0.0085, 6, 12));
+      const seed = track(new THREE.SphereGeometry(0.006, 5, 4));
+      const slots: Array<[number, number, number, number, string]> = [
+        [-0.054, 0.032, 0.024, 0.22, "#DC2626"],
+        [-0.006, 0.032, 0.032, -0.16, "#EF4444"],
+        [0.046, 0.032, 0.022, 0.3, "#B91C1C"],
+        [-0.036, 0.032, -0.028, -0.28, "#DC2626"],
+        [0.022, 0.032, -0.03, 0.2, "#EF4444"],
+        [-0.012, 0.05, 0.004, 0.36, "#DC2626"],
+        [0.026, 0.05, -0.004, -0.32, "#EF4444"],
+      ];
+      for (const [x, y, z, r, col] of slots) {
+        parts.push(
+          {
+            geometry: ring,
+            color: col,
+            position: [x, y, z],
+            rotation: [Math.PI * 0.5 + r * 0.35, r, r * 0.2],
+            aoStrength: 0.15,
+          },
+          {
+            geometry: seed,
+            color: "#FEF08A",
+            position: [x, y + 0.004, z],
+            aoStrength: 0.04,
+          }
+        );
+      }
+      break;
+    }
+
+    case "fish:any": {
+      const filletCube = track(createSoftBoxGeometry(0.056, 0.032, 0.042, 0.012, 2));
+      const skinStrip = track(createSoftBoxGeometry(0.054, 0.008, 0.04, 0.004, 1));
+      const slots: Array<[number, number, number, number, string]> = [
+        [-0.054, 0.038, 0.026, 0.2, "#FDE8E8"],
+        [0.004, 0.038, 0.03, -0.15, "#FCE7F3"],
+        [0.054, 0.038, 0.022, 0.28, "#FDE8E8"],
+        [-0.034, 0.038, -0.03, -0.25, "#FFF1F2"],
+        [0.028, 0.038, -0.028, 0.18, "#FDE8E8"],
+        [-0.01, 0.064, 0.002, 0.35, "#FFF1F2"],
+        [0.024, 0.062, -0.004, -0.28, "#FDE8E8"],
+      ];
+      for (const [x, y, z, r, col] of slots) {
+        parts.push(
+          {
+            geometry: filletCube,
+            color: col,
+            position: [x, y, z],
+            rotation: [0, r, 0],
+            aoStrength: 0.15,
+          },
+          {
+            geometry: skinStrip,
+            color: "#38BDF8",
+            position: [x, y - 0.016, z],
+            rotation: [0, r, 0],
+            aoStrength: 0.12,
+          }
+        );
+      }
+      break;
+    }
+
+    default: {
+      const cube = track(createSoftBoxGeometry(0.04, 0.028, 0.04, 0.01, 1));
+      for (const [x, y, z] of [
+        [-0.04, 0.036, 0.02],
+        [0.03, 0.036, 0.02],
+        [0, 0.036, -0.03],
+        [0, 0.058, 0],
+      ] as const) {
+        parts.push({ geometry: cube, color: "#E2E8F0", position: [x, y, z], aoStrength: 0.16 });
+      }
+      break;
+    }
+  }
+
+  const merged = mergeDioramaParts(parts);
+  tempGeos.forEach((g) => g.dispose());
+  return merged;
+}
+
+function getCachedChoppedIngredientGeometry(key: string): THREE.BufferGeometry {
+  const hit = _choppedIngredientGeoCache.get(key);
+  if (hit) return hit;
+  const built = buildMergedChoppedIngredientGeometry(key);
+  _choppedIngredientGeoCache.set(key, built);
+  return built;
+}
+
+/**
+ * Merged 1-draw-call soft-clay 3D model representing freshly chopped ingredient pieces
+ * (slices, rings, dice, or fish fillets) held by Juro after chopping on the board.
+ */
+export const ChoppedIngredientModel3D: React.FC<{
+  ingredientKey: string;
+  scale?: number;
+}> = React.memo(({ ingredientKey, scale = 1 }) => {
+  const geo = getCachedChoppedIngredientGeometry(ingredientKey);
+  const mat = getSharedSoftClayMaterial("matte");
+
+  return (
+    <group scale={scale}>
+      <mesh geometry={geo} material={mat} dispose={null} raycast={NOOP_RAYCAST} />
+    </group>
+  );
+});
+ChoppedIngredientModel3D.displayName = "ChoppedIngredientModel3D";
+
 /**
  * Plump crescent soft-clay 3D Pangsit dumpling model (1 single draw call).
  */
@@ -987,13 +1240,29 @@ export const PleatedPangsit3D: React.FC<{
     materialRef ? "#F5EFE6" : crestColor
   );
   const sharedMat = getSharedSoftClayMaterial("matte");
+  const fryMat = React.useMemo(
+    () =>
+      materialRef
+        ? new THREE.MeshStandardMaterial({ vertexColors: true, color, roughness: 0.55 })
+        : null,
+    [materialRef, color]
+  );
 
-  if (materialRef) {
+  React.useEffect(() => {
+    if (!materialRef || !fryMat) return;
+    materialRef.current = fryMat;
+    return () => {
+      if (materialRef.current === fryMat) {
+        materialRef.current = null;
+      }
+      fryMat.dispose();
+    };
+  }, [materialRef, fryMat]);
+
+  if (materialRef && fryMat) {
     return (
       <group scale={scale}>
-        <mesh geometry={geo} dispose={null} raycast={NOOP_RAYCAST}>
-          <meshStandardMaterial ref={materialRef} vertexColors color={color} roughness={0.55} />
-        </mesh>
+        <mesh geometry={geo} material={fryMat} dispose={null} raycast={NOOP_RAYCAST} />
       </group>
     );
   }

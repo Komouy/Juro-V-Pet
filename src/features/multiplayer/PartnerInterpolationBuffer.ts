@@ -41,7 +41,7 @@ export class PartnerInterpolationBuffer {
     snapDistance?: number;
     adaptiveJitter?: boolean;
   }) {
-    this.interpolationDelayMs = options?.interpolationDelayMs ?? 300;
+    this.interpolationDelayMs = options?.interpolationDelayMs ?? 200;
     this.maxExtrapolateMs = options?.maxExtrapolateMs ?? 120;
     this.snapDistance = options?.snapDistance ?? 4.5;
     this.adaptiveJitter = options?.adaptiveJitter ?? options?.interpolationDelayMs === undefined;
@@ -86,7 +86,7 @@ export class PartnerInterpolationBuffer {
     }
 
     const effectiveDelayMs = this.adaptiveJitter
-      ? Math.min(620, Math.max(this.interpolationDelayMs, this.smoothedIntervalMs * 0.85))
+      ? Math.min(480, Math.max(this.interpolationDelayMs, this.smoothedIntervalMs * 0.85))
       : this.interpolationDelayMs;
     const renderTime = nowMs - effectiveDelayMs;
     const first = this.samples[0];

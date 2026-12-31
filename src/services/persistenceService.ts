@@ -29,12 +29,14 @@ import {
 } from "../engine/mining/mineGenerator";
 import { syncAndMergeMemories } from "./petMemoryService";
 import {
+  didLastCloudPullFail,
   ensureCloudSession,
   extractSaveRevision,
   pullCloudSave,
   pushCloudSave,
   shouldCloudOverrideLocal,
   subscribeCloudAccount,
+  wasLastCloudPushRejectedStale,
   type CloudSavePayload,
 } from "./supabase/cloudSaveService";
 import { isSupabaseConfigured } from "./supabase/supabaseClient";
@@ -77,6 +79,8 @@ class PersistenceService {
   private cloudRetryTimeout: ReturnType<typeof setTimeout> | null = null;
   private cloudRetryAttempt = 0;
   private hasPendingCloudPush = false;
+  private pendingForceCloudOverwrite = false;
+  private initialCloudRecoveryPending = false;
   private initPromise: Promise<void> | null = null;
   private isHydrated = false;
   private hydrationFailed = false;
@@ -114,25 +118,46 @@ class PersistenceService {
     }
   }
 
+  private countTotalCrystals(crystals?: Partial<Record<string, number>>): number {
+    if (!crystals) return 0;
+    let total = 0;
+    for (const qty of Object.values(crystals)) {
+      if (typeof qty === "number" && Number.isFinite(qty) && qty > 0) {
+        total += qty;
+      }
+    }
+    return total;
+  }
+
   public flushMirrorSync(): void {
     if (!this.isHydrated || this.hydrationFailed || this.isExplicitReset) return;
     const records = this.buildLocalRecords(false);
-    const looksLikeDefault =
-      records.petRecord.level === 1 &&
-      records.petRecord.xp <= 35 &&
+    const existingMirror = readRollingBackup();
+
+    const petLooksDefault = records.petRecord.level === 1 && records.petRecord.xp <= 35;
+    const mirrorPetHasProgress = Boolean(
+      existingMirror &&
+        ((existingMirror.pet?.level ?? 1) >= 2 || (existingMirror.pet?.xp ?? 0) > 35)
+    );
+
+    const gameLooksDefault =
       records.gameRecord.coins === 50 &&
       (records.gameRecord.warungLevel ?? 1) === 1 &&
-      (records.gameRecord.pangsitLevel ?? 1) === 1;
-    const existingMirror = readRollingBackup();
-    const mirrorHasProgress = Boolean(
+      (records.gameRecord.pangsitLevel ?? 1) === 1 &&
+      (records.gameRecord.deepestFloor ?? 1) === 1 &&
+      this.countTotalCrystals(records.gameRecord.crystals) === 0;
+    const mirrorGameHasProgress = Boolean(
       existingMirror &&
-        ((existingMirror.pet?.level ?? 1) >= 2 ||
-          (existingMirror.pet?.xp ?? 0) > 35 ||
-          (existingMirror.game?.coins ?? 50) !== 50 ||
+        ((existingMirror.game?.coins ?? 50) !== 50 ||
           (existingMirror.game?.warungLevel ?? 1) > 1 ||
-          (existingMirror.game?.pangsitLevel ?? 1) > 1)
+          (existingMirror.game?.pangsitLevel ?? 1) > 1 ||
+          (existingMirror.game?.deepestFloor ?? 1) > 1 ||
+          this.countTotalCrystals(existingMirror.game?.crystals) > 0)
     );
-    if (looksLikeDefault && mirrorHasProgress) return;
+
+    if ((petLooksDefault && mirrorPetHasProgress) || (gameLooksDefault && mirrorGameHasProgress)) {
+      return;
+    }
     writeRollingBackup({
       savedAt: records.petRecord.lastUpdated,
       saveRevision: this.saveRevision,
@@ -463,11 +488,17 @@ class PersistenceService {
       // Setup Auto-save watchers
       this.attachAutoSaveListeners();
 
-      // Cloud sync: if local storage was empty, wait briefly for cloud recovery before rendering
+      // Cloud sync: if local storage was empty, hold cloud pushes until initial recovery finishes
       if (isSupabaseConfigured() && import.meta.env.MODE !== "test") {
         if (!hasLocalSave) {
+          this.initialCloudRecoveryPending = true;
+          const recoveryPromise = this.syncCloudNow()
+            .catch(() => false)
+            .finally(() => {
+              this.initialCloudRecoveryPending = false;
+            });
           await Promise.race([
-            this.syncCloudNow().catch(() => false),
+            recoveryPromise,
             new Promise<void>((resolve) => setTimeout(resolve, 2800)),
           ]);
         } else {
@@ -503,36 +534,46 @@ class PersistenceService {
       const pet = usePetStore.getState();
       const game = useGameStore.getState();
 
-      // Anti-reset guard: reject accidental HMR/default overwrite when DB or mirror holds higher progress
+      // Anti-reset guard: reject accidental full OR partial-store HMR/default overwrite
       if (!this.isExplicitReset) {
         const [existingPet, existingGame] = await Promise.all([
           db.pets.get("current"),
           db.game.get("current"),
         ]);
         const mirror = readRollingBackup();
-        const looksLikeDefaultReset =
-          pet.level === 1 &&
-          pet.xp <= 35 &&
+
+        const petLooksLikeDefaultReset = pet.level === 1 && pet.xp <= 35;
+        const dbPetHasProgress = Boolean(
+          this.highestKnownLevel >= 2 ||
+            (existingPet && (existingPet.level >= 2 || existingPet.xp > 35)) ||
+            (mirror && ((mirror.pet?.level ?? 1) >= 2 || (mirror.pet?.xp ?? 0) > 35))
+        );
+
+        const gameLooksLikeDefaultReset =
           game.coins === 50 &&
           (game.warungLevel ?? 1) === 1 &&
-          (game.pangsitLevel ?? 1) === 1;
-        const dbHasRealProgress =
-          (existingPet && (existingPet.level >= 2 || existingPet.xp > 35)) ||
+          (game.pangsitLevel ?? 1) === 1 &&
+          (game.deepestFloor ?? 1) === 1 &&
+          this.countTotalCrystals(game.crystals) === 0;
+        const dbGameHasProgress = Boolean(
           (existingGame &&
             (existingGame.coins !== 50 ||
               (existingGame.warungLevel ?? 1) > 1 ||
               (existingGame.pangsitLevel ?? 1) > 1 ||
-              (existingGame.deepestFloor ?? 1) > 1)) ||
-          Boolean(
-            mirror &&
-              ((mirror.pet?.level ?? 1) >= 2 ||
-                (mirror.pet?.xp ?? 0) > 35 ||
-                (mirror.game?.coins ?? 50) !== 50 ||
+              (existingGame.deepestFloor ?? 1) > 1 ||
+              this.countTotalCrystals(existingGame.crystals) > 0)) ||
+            (mirror &&
+              ((mirror.game?.coins ?? 50) !== 50 ||
                 (mirror.game?.warungLevel ?? 1) > 1 ||
-                (mirror.game?.pangsitLevel ?? 1) > 1)
-          );
+                (mirror.game?.pangsitLevel ?? 1) > 1 ||
+                (mirror.game?.deepestFloor ?? 1) > 1 ||
+                this.countTotalCrystals(mirror.game?.crystals) > 0))
+        );
 
-        if (looksLikeDefaultReset && dbHasRealProgress) {
+        if (
+          (petLooksLikeDefaultReset && dbPetHasProgress) ||
+          (gameLooksLikeDefaultReset && dbGameHasProgress)
+        ) {
           console.warn(
             "Menahan penyimpanan otomatis karena state menyerupai default reset sementara database menyimpan progres lebih tinggi."
           );
@@ -702,32 +743,53 @@ class PersistenceService {
     this.cloudRetryTimeout = setTimeout(() => {
       this.cloudRetryTimeout = null;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-      void this.pushLocalToCloud(false);
+      void this.pushLocalToCloud(this.pendingForceCloudOverwrite);
     }, delayMs);
   }
 
   private async pushLocalToCloud(forceOverwrite = false): Promise<boolean> {
     if (!this.isHydrated || this.hydrationFailed) return false;
+    const effectiveForce = forceOverwrite || this.pendingForceCloudOverwrite;
+    if (this.initialCloudRecoveryPending && !effectiveForce) {
+      // Tahan push default Level 1 saat pemulihan cloud awal masih berjalan agar save lama tidak tertimpa
+      return false;
+    }
     const userId = await ensureCloudSession();
     if (!userId) {
       this.hasPendingCloudPush = true;
+      if (effectiveForce) this.pendingForceCloudOverwrite = true;
       this.scheduleCloudRetry();
       return false;
     }
     const payload = await this.buildCloudPayload();
-    const ok = await pushCloudSave(userId, payload, { forceOverwrite });
+    const ok = await pushCloudSave(userId, payload, {
+      forceOverwrite: effectiveForce,
+    });
     if (ok) {
+      this.hasPendingCloudPush = false;
+      this.pendingForceCloudOverwrite = false;
+      this.cloudRetryAttempt = 0;
+      if (this.cloudRetryTimeout) {
+        clearTimeout(this.cloudRetryTimeout);
+        this.cloudRetryTimeout = null;
+      }
+      return true;
+    }
+    if (wasLastCloudPushRejectedStale()) {
+      // Cloud memiliki revisi/progres lebih tinggi: jangan retry payload basi, tarik cloud terbaru
       this.hasPendingCloudPush = false;
       this.cloudRetryAttempt = 0;
       if (this.cloudRetryTimeout) {
         clearTimeout(this.cloudRetryTimeout);
         this.cloudRetryTimeout = null;
       }
-    } else {
-      this.hasPendingCloudPush = true;
-      this.scheduleCloudRetry();
+      void this.syncCloudNow();
+      return false;
     }
-    return ok;
+    this.hasPendingCloudPush = true;
+    if (effectiveForce) this.pendingForceCloudOverwrite = true;
+    this.scheduleCloudRetry();
+    return false;
   }
 
   public async syncCloudNow(): Promise<boolean> {
@@ -744,26 +806,39 @@ class PersistenceService {
       pullCloudSave(userId),
     ]);
 
+    // Jika pull gagal (jaringan/error server), JANGAN anggap akun kosong dan jangan timpa cloud
+    if (!cloudSave && didLastCloudPullFail()) {
+      return false;
+    }
+
     if (!cloudSave) {
       const payload = await this.buildCloudPayload();
-      return pushCloudSave(userId, payload);
+      return pushCloudSave(userId, payload, {
+        forceOverwrite: this.pendingForceCloudOverwrite,
+      });
     }
 
     const localUpdatedMs = safeNum(localPet?.lastUpdated, 0, 0);
     const localRev = Math.max(this.saveRevision, extractSaveRevision(localPrefs));
     const cloudRev = extractSaveRevision(cloudSave.preferences);
 
-    // If local state mutated while pullCloudSave was in flight, never overwrite it with cloud data
+    // Jika pengguna sudah melakukan mutasi lokal saat pull berjalan, lindungi progres cloud
+    // apabila lokal sebelumnya hanya start Level 1 (revAtStart === 0) dan cloud punya progres nyata
     if (this.saveRevision > revAtStart) {
-      const bumpedRev = Math.max(this.saveRevision, cloudRev + 1);
-      this.saveRevision = bumpedRev;
-      const latestPrefs = await db.preferences.get("current");
-      if (latestPrefs) {
-        await db.preferences.put({ ...latestPrefs, saveRevision: bumpedRev });
+      const cloudBeatsFreshLocal =
+        revAtStart === 0 &&
+        shouldCloudOverrideLocal(localPet, localGame, localUpdatedMs, cloudSave, 0);
+      if (!cloudBeatsFreshLocal) {
+        const bumpedRev = Math.max(this.saveRevision, cloudRev + 1);
+        this.saveRevision = bumpedRev;
+        const latestPrefs = await db.preferences.get("current");
+        if (latestPrefs) {
+          await db.preferences.put({ ...latestPrefs, saveRevision: bumpedRev });
+        }
+        this.flushMirrorSync();
+        const payload = await this.buildCloudPayload();
+        return pushCloudSave(userId, payload);
       }
-      this.flushMirrorSync();
-      const payload = await this.buildCloudPayload();
-      return pushCloudSave(userId, payload);
     }
 
     if (shouldCloudOverrideLocal(localPet, localGame, localUpdatedMs, cloudSave, localRev)) {
@@ -893,8 +968,8 @@ class PersistenceService {
       const onOnline = () => {
         if (isSupabaseConfigured() && import.meta.env.MODE !== "test") {
           this.cloudRetryAttempt = 0;
-          if (this.hasPendingCloudPush) {
-            void this.pushLocalToCloud(false);
+          if (this.hasPendingCloudPush || this.pendingForceCloudOverwrite) {
+            void this.pushLocalToCloud(this.pendingForceCloudOverwrite);
           } else {
             void this.syncCloudNow();
           }
@@ -957,10 +1032,13 @@ class PersistenceService {
     this.hydrationFailed = false;
     this.isHydrated = true;
     this.isExplicitReset = true;
+    this.pendingForceCloudOverwrite = true;
     try {
       await this.saveNow();
       if (isSupabaseConfigured() && import.meta.env.MODE !== "test") {
         await this.pushLocalToCloud(true);
+      } else {
+        this.pendingForceCloudOverwrite = false;
       }
     } finally {
       this.isExplicitReset = false;

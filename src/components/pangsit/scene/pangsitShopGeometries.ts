@@ -563,7 +563,7 @@ export function getCachedShopInteriorGeo(pangsitLevel: PangsitShopLevel): THREE.
     { geometry: track(createSoftBoxGeometry(7.6, 1.04, 0.84, 0.06, 2)), color: counterWood, position: [0, 0.52, -0.45], aoStrength: 0.24 },
     { geometry: track(createSoftBoxGeometry(7.82, 0.11, 1.0, 0.045, 2)), color: "#EAD0A8", position: [0, 1.06, -0.45], aoStrength: 0.14, topHighlight: 0.08 },
     { geometry: track(createSoftBoxGeometry(5.2, 1.0, 1.25, 0.06, 2)), color: counterWood, position: [0, 0.5, 1.48], aoStrength: 0.24 },
-    { geometry: track(createSoftBoxGeometry(1.56, 0.026, 0.98, 0.012, 2)), color: "#7E4C28", position: [-1.46, 1.032, 1.53], aoStrength: 0.18 }
+    { geometry: track(createSoftBoxGeometry(1.34, 0.026, 0.88, 0.012, 2)), color: "#7E4C28", position: [-1.58, 1.032, 1.5], aoStrength: 0.18 }
   );
 
   const merged = mergeDioramaParts(parts);

@@ -215,7 +215,7 @@ export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
         ))}
 
         {/* === CURVED ORANGE-BROWN ANTENNAE WITH BULBOUS TIPS === */}
-        <mesh dispose={null} geometry={assets.leftAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+        <mesh geometry={assets.leftAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
           <meshStandardMaterial color="#C2410C" roughness={0.44} metalness={0.04} />
         </mesh>
         <mesh
@@ -228,7 +228,7 @@ export const HoneyBeeAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
           <meshStandardMaterial color="#EA580C" roughness={0.34} metalness={0.05} />
         </mesh>
 
-        <mesh dispose={null} geometry={assets.rightAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
+        <mesh geometry={assets.rightAntennaGeo} castShadow={shadowsEnabled} raycast={NOOP_RAYCAST}>
           <meshStandardMaterial color="#C2410C" roughness={0.44} metalness={0.04} />
         </mesh>
         <mesh

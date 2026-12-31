@@ -13,10 +13,10 @@ export interface ShopPantryTabProps {
 }
 
 const PANTRY_SHORT_ROLE: Record<string, string> = {
-  "pantry-chicken": "Isian pangsit",
-  "pantry-egg": "Pengikat adonan",
-  "pantry-flour": "Kulit kenyal",
-  "pantry-sauce": "Saus gurih",
+  chicken: "Isian pangsit",
+  egg: "Pengikat adonan",
+  tapioca: "Kulit kenyal",
+  seasoning: "Saus gurih",
 };
 
 /**

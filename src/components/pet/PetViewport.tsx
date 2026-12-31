@@ -849,6 +849,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onOpenTray={handleMenuAction}
           isScenePaused={isScenePaused}
           isFishingOpen={landmarks.isFishingOpen}
+          isActionTrayOpen={activeTray !== "none"}
           onAnalogEngage={handleAnalogEngage}
           juroWorldPosRef={juroWorldPosRef}
           juroYawRef={juroYawRef}

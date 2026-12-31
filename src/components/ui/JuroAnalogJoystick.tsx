@@ -1,26 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { isTouchMobileDevice } from "../../utils/deviceInput";
 
 export interface JuroAnalogJoystickProps {
   onMove: (x: number, y: number) => void;
   ariaLabel?: string;
   /** Default true (hanya perangkat mobile/touch). Set false untuk tampil di desktop juga. */
   mobileOnly?: boolean;
+  /** Opsional: kelas posisi kustom untuk menggantikan posisi kiri-bawah bawaan. */
+  positionClassName?: string;
   className?: string;
 }
 
-function isTouchMobileDevice(): boolean {
-  if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return false;
-  }
-  const ua = navigator.userAgent || "";
-  if (/Android|iPhone|iPad|iPod|Mobile|Silk|Opera Mini|IEMobile/i.test(ua)) {
-    return true;
-  }
-  if (typeof window.matchMedia === "function") {
-    if (window.matchMedia("(pointer: coarse)").matches) return true;
-  }
-  return false;
-}
+const DEFAULT_POSITION_CLASS =
+  "left-[max(2.25rem,calc(env(safe-area-inset-left)+1.75rem))] bottom-[max(2rem,calc(env(safe-area-inset-bottom)+1.65rem))] land-short:bottom-[max(1.85rem,calc(env(safe-area-inset-bottom)+1.5rem))]";
 
 /**
  * Shared warm translucent circular analog joystick with Juro's dumpling thumbstick emblem.
@@ -30,6 +22,7 @@ export const JuroAnalogJoystick: React.FC<JuroAnalogJoystickProps> = ({
   onMove,
   ariaLabel = "Analog Jalan Juro",
   mobileOnly = true,
+  positionClassName = DEFAULT_POSITION_CLASS,
   className = "",
 }) => {
   const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 });
@@ -101,6 +94,7 @@ export const JuroAnalogJoystick: React.FC<JuroAnalogJoystickProps> = ({
   return (
     <div
       ref={analogBaseRef}
+      data-juro-analog="true"
       role="application"
       aria-label={ariaLabel}
       onPointerDown={(e) => {
@@ -130,7 +124,7 @@ export const JuroAnalogJoystick: React.FC<JuroAnalogJoystickProps> = ({
           resetAnalog();
         }
       }}
-      className={`absolute left-[max(1.5rem,calc(env(safe-area-inset-left)+0.85rem))] bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] z-30 pointer-events-auto w-24 h-24 land-short:w-20 land-short:h-20 rounded-full bg-[#FAF3E3]/38 backdrop-blur-[2px] border border-[#3B2314]/55 shadow-[inset_0_2px_6px_rgba(36,20,9,0.18)] flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing ${className}`}
+      className={`absolute ${positionClassName} z-20 pointer-events-auto w-24 h-24 land-short:w-20 land-short:h-20 rounded-full bg-[#FAF3E3]/38 backdrop-blur-[2px] border border-[#3B2314]/55 shadow-[inset_0_2px_6px_rgba(36,20,9,0.18)] flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing ${className}`}
     >
       <div className="w-16 h-16 land-short:w-14 land-short:h-14 rounded-full border border-dashed border-[#3B2314]/25 pointer-events-none" />
       <div

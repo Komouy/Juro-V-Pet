@@ -1,5 +1,11 @@
+import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import { defineConfig, loadEnv } from 'vite'
+
+const pkgJson = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
+  version?: string;
+};
+const resolvedAppVersion = pkgJson.version?.trim() || '1.0.0';
 import react from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
@@ -66,6 +72,9 @@ export default defineConfig(({ command }) => {
     (command === 'build' || process.env.VITE_ENABLE_REACT_COMPILER_DEV === 'true');
 
   return {
+    define: {
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(resolvedAppVersion),
+    },
     plugins: [
       react(),
       ...(enableReactCompiler ? [babel({ presets: [reactCompilerLocalPreset] })] : []),

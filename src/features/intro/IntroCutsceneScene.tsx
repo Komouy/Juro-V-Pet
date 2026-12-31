@@ -344,7 +344,6 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
       {/* Pond emergence ripples */}
       {[0, 1, 2].map((idx) => (
         <mesh
-          dispose={null}
           key={idx}
           ref={(el) => {
             ripplesRef.current[idx] = el;
@@ -396,7 +395,7 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
 
       {/* Coalescing Juro dumpling core */}
       <group ref={coreGroupRef} visible={false}>
-        <mesh dispose={null} geometry={juroBodyGeo} castShadow={shadowsEnabled} receiveShadow={shadowsEnabled}>
+        <mesh geometry={juroBodyGeo} castShadow={shadowsEnabled} receiveShadow={shadowsEnabled}>
           {usePhysicalMaterial ? (
             <meshPhysicalMaterial
               vertexColors={true}

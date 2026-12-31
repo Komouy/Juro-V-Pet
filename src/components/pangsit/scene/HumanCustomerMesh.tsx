@@ -752,7 +752,7 @@ export const HumanCustomerMesh: React.FC<{
                 </div>
                 <div className="w-16 h-1.5 rounded-[3px] bg-[#E5D7BF] border border-[#3B2314] overflow-hidden">
                   <div
-                    className={`h-full transition-all ${isReadyToServe ? "bg-[#FEF08A]" : barColor}`}
+                    className={`h-full transition-all duration-700 ease-linear ${isReadyToServe ? "bg-[#FEF08A]" : barColor}`}
                     style={{ width: `${Math.round(remainingRatio * 100)}%` }}
                   />
                 </div>

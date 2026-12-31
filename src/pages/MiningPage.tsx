@@ -351,11 +351,11 @@ export const MiningPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 pb-5 space-y-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+      <div className="px-4 sm:px-6 land-short:px-3 pb-5 land-short:pb-3 space-y-4 land-short:space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-12 land-short:grid-cols-12 gap-3.5 land-short:gap-2.5 items-start">
           {/* Left: Floor Stamina HUD + 5x5 Dig Grid */}
-          <div className="lg:col-span-7 space-y-3.5">
-            <Card shadowOffset="sm" className="p-4">
+          <div className="md:col-span-7 land-short:col-span-7 space-y-3.5 land-short:space-y-2">
+            <Card shadowOffset="sm" className="p-4 land-short:p-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                 <span className="font-sans text-xs sm:text-sm font-bold uppercase text-juro-orange">
                   Lantai {mineFloor}
@@ -370,7 +370,7 @@ export const MiningPage: React.FC = () => {
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                       <span>·</span>
                       <RpgClockIcon size={12} />
-                      <span>+1 ({formatCountdownSeconds(nextStaminaMs)})</span>
+                      <span>+1 · {formatCountdownSeconds(nextStaminaMs)}</span>
                     </span>
                   )}
                 </div>

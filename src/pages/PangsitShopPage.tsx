@@ -83,6 +83,7 @@ export const PangsitShopPage: React.FC = () => {
   const dateKey = useMemo(() => getLocalDateKey(), []);
   const waveOffsetRef = useRef(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const lastNowUiTickRef = useRef(nowMs);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [isRecipeBookOpen, setIsRecipeBookOpen] = useState(false);
   const [isPantryShopOpen, setIsPantryShopOpen] = useState(false);
@@ -329,7 +330,6 @@ export const PangsitShopPage: React.FC = () => {
   useEffect(() => {
     const tick = window.setInterval(() => {
       const currentNow = Date.now();
-      setNowMs(currentNow);
 
       const prevTickets = ticketsRef.current;
       const prevLeaving = leavingTicketsRef.current;
@@ -358,6 +358,13 @@ export const PangsitShopPage: React.FC = () => {
       if (leavingChanged) {
         leavingTicketsRef.current = nextLeaving;
         setLeavingTickets(nextLeaving);
+      }
+
+      // Throttle full-page + persistent Canvas shell UI clock ticks to 1s while keeping
+      // expiry warnings and angry-leave cleanup responsive at 300ms.
+      if (leavingChanged || finishedIds.size > 0 || currentNow - lastNowUiTickRef.current >= 1000) {
+        lastNowUiTickRef.current = currentNow;
+        setNowMs(currentNow);
       }
 
       if (finishedIds.size === 0) return;

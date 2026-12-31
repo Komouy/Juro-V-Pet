@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { soundEffects } from "../../../engine/audio/soundEffects";
+import { isTouchMobileDevice } from "../../../utils/deviceInput";
 import { RpgSlot } from "../../ui/RpgSlot";
 import {
   RpgBackpackIcon,
@@ -45,6 +46,7 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   totalFoodStock: _totalFoodStock,
 }) => {
   const isSleeping = currentState === "sleep";
+  const [hasTouchAnalog] = useState(isTouchMobileDevice);
 
   const handleTrayClick = (tray: "food" | "toy" | "bath") => {
     soundEffects.playPop();
@@ -54,7 +56,11 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   return (
     <nav
       aria-label="Aksi Perawatan Juro"
-      className="ui-wood-shell pointer-events-auto absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-3.5 land-short:bottom-[max(0.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 land-short:gap-1 px-2 py-1.5 land-short:px-1.5 land-short:py-1 rounded-[12px] land-short:rounded-[10px] max-w-[calc(100vw-1.25rem)] overflow-x-auto select-none"
+      className={`ui-wood-shell pointer-events-auto absolute bottom-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.4rem))] sm:bottom-3.5 land-short:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)+0.25rem))] left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-1.5 sm:gap-2 land-short:gap-1 px-2 py-1.5 land-short:px-1.5 land-short:py-1 rounded-[12px] land-short:rounded-[10px] max-w-[calc(100vw-1.25rem)] overflow-x-auto select-none ${
+        hasTouchAnalog
+          ? "landscape:left-auto landscape:translate-x-0 landscape:right-[max(1rem,calc(env(safe-area-inset-right)+0.5rem))] landscape:max-w-[calc(100vw-10.5rem-env(safe-area-inset-left)-env(safe-area-inset-right))]"
+          : ""
+      }`}
     >
       <RpgSlot
         active={activeTray === "food"}

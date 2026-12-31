@@ -179,58 +179,148 @@ async function refreshProfileAndWallet(userId: string): Promise<void> {
   }
 }
 
+let inFlightSessionPromise: Promise<string | null> | null = null;
+let lastCloudPullFailed = false;
+let lastCloudPushRejectedStale = false;
+
+export function didLastCloudPullFail(): boolean {
+  return lastCloudPullFailed;
+}
+
+export function wasLastCloudPushRejectedStale(): boolean {
+  return lastCloudPushRejectedStale;
+}
+
 /**
  * Ensures the player has an active Supabase session without forcing registration.
- * Uses Anonymous Sign-In automatically on first boot.
+ * Uses Anonymous Sign-In automatically on first boot (deduplicated across concurrent callers).
  */
 export async function ensureCloudSession(): Promise<string | null> {
+  if (inFlightSessionPromise) return inFlightSessionPromise;
+  inFlightSessionPromise = (async () => {
+    const client = await getSupabaseClient();
+    if (!client) {
+      updateSnapshot({ configured: false, status: "unconfigured", errorMessage: null });
+      return null;
+    }
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      updateSnapshot({ status: "offline", errorMessage: "Perangkat sedang offline." });
+      return null;
+    }
+
+    try {
+      const { data: sessionData, error: sessionErr } = await client.auth.getSession();
+      if (sessionErr) throw sessionErr;
+
+      let user = sessionData.session?.user ?? null;
+
+      if (!user) {
+        const { data: anonData, error: anonErr } = await client.auth.signInAnonymously();
+        if (anonErr) {
+          const msg =
+            anonErr.message.toLowerCase().includes("anonymous")
+              ? "Aktifkan Anonymous Sign-Ins di Supabase Authentication."
+              : anonErr.message;
+          updateSnapshot({ status: "error", errorMessage: msg });
+          return null;
+        }
+        user = anonData.user ?? null;
+      }
+
+      if (!user) return null;
+
+      updateSnapshot({
+        configured: true,
+        userId: user.id,
+        isAnonymous: Boolean(user.is_anonymous ?? !user.email),
+        email: user.email ?? null,
+        errorMessage: null,
+      });
+
+      await refreshProfileAndWallet(user.id);
+      return user.id;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Gagal terhubung ke Supabase.";
+      updateSnapshot({ status: "offline", errorMessage: msg });
+      return null;
+    }
+  })().finally(() => {
+    inFlightSessionPromise = null;
+  });
+
+  return inFlightSessionPromise;
+}
+
+export type PullCloudSaveOutcome =
+  | { ok: true; payload: CloudSavePayload | null }
+  | { ok: false; error: string };
+
+/**
+ * Pulls the player's latest cloud save while clearly distinguishing
+ * network/server errors from an empty cloud account.
+ */
+export async function pullCloudSaveWithStatus(userId: string): Promise<PullCloudSaveOutcome> {
+  lastCloudPullFailed = false;
   const client = await getSupabaseClient();
   if (!client) {
-    updateSnapshot({ configured: false, status: "unconfigured", errorMessage: null });
-    return null;
+    lastCloudPullFailed = true;
+    return { ok: false, error: "Supabase belum terkonfigurasi." };
   }
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    lastCloudPullFailed = true;
     updateSnapshot({ status: "offline", errorMessage: "Perangkat sedang offline." });
-    return null;
+    return { ok: false, error: "Perangkat sedang offline." };
   }
 
   try {
-    const { data: sessionData, error: sessionErr } = await client.auth.getSession();
-    if (sessionErr) throw sessionErr;
+    updateSnapshot({ status: "syncing", errorMessage: null });
+    const { data, error } = await client
+      .from("player_saves")
+      .select(
+        "schema_version, pet, game, preferences, farm, journal, milestones, personality, cooking, visitor_trades, valley_orders, social_ritual, client_updated_at"
+      )
+      .eq("user_id", userId)
+      .maybeSingle();
 
-    let user = sessionData.session?.user ?? null;
-
-    if (!user) {
-      const { data: anonData, error: anonErr } = await client.auth.signInAnonymously();
-      if (anonErr) {
-        // Most common setup issue: Anonymous Sign-In toggle not yet enabled
-        const msg =
-          anonErr.message.toLowerCase().includes("anonymous")
-            ? "Aktifkan Anonymous Sign-Ins di Supabase Authentication."
-            : anonErr.message;
-        updateSnapshot({ status: "error", errorMessage: msg });
-        return null;
-      }
-      user = anonData.user ?? null;
+    if (error) {
+      lastCloudPullFailed = true;
+      updateSnapshot({ status: "error", errorMessage: error.message });
+      return { ok: false, error: error.message };
     }
 
-    if (!user) return null;
+    if (!data) {
+      return { ok: true, payload: null };
+    }
 
-    updateSnapshot({
-      configured: true,
-      userId: user.id,
-      isAnonymous: Boolean(user.is_anonymous ?? !user.email),
-      email: user.email ?? null,
-      errorMessage: null,
-    });
-
-    await refreshProfileAndWallet(user.id);
-    return user.id;
+    updateSnapshot({ status: "synced", lastSyncedAt: Date.now(), errorMessage: null });
+    return {
+      ok: true,
+      payload: {
+        schema_version: typeof data.schema_version === "number" ? data.schema_version : 3,
+        pet: (data.pet ?? {}) as Record<string, unknown>,
+        game: (data.game ?? {}) as Record<string, unknown>,
+        preferences: (data.preferences ?? {}) as Record<string, unknown>,
+        farm: (data.farm ?? {}) as Record<string, unknown>,
+        journal: (data.journal ?? {}) as Record<string, unknown>,
+        milestones: (data.milestones ?? {}) as Record<string, unknown>,
+        personality: (data.personality ?? {}) as Record<string, unknown>,
+        cooking: (data.cooking ?? {}) as Record<string, unknown>,
+        visitor_trades: Array.isArray(data.visitor_trades) ? data.visitor_trades : [],
+        valley_orders: (data.valley_orders ?? {}) as Record<string, unknown>,
+        social_ritual: (data.social_ritual ?? {}) as Record<string, unknown>,
+        client_updated_at:
+          typeof data.client_updated_at === "string"
+            ? data.client_updated_at
+            : new Date().toISOString(),
+      },
+    };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Gagal terhubung ke Supabase.";
+    lastCloudPullFailed = true;
+    const msg = err instanceof Error ? err.message : "Gagal mengambil data cloud.";
     updateSnapshot({ status: "offline", errorMessage: msg });
-    return null;
+    return { ok: false, error: msg };
   }
 }
 
@@ -238,61 +328,27 @@ export async function ensureCloudSession(): Promise<string | null> {
  * Pulls the player's latest cloud save (if present).
  */
 export async function pullCloudSave(userId: string): Promise<CloudSavePayload | null> {
-  const client = await getSupabaseClient();
-  if (!client) return null;
-
-  updateSnapshot({ status: "syncing", errorMessage: null });
-  const { data, error } = await client
-    .from("player_saves")
-    .select(
-      "schema_version, pet, game, preferences, farm, journal, milestones, personality, cooking, visitor_trades, valley_orders, social_ritual, client_updated_at"
-    )
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error) {
-    updateSnapshot({ status: "error", errorMessage: error.message });
-    return null;
-  }
-
-  if (!data) {
-    return null;
-  }
-
-  return {
-    schema_version: typeof data.schema_version === "number" ? data.schema_version : 3,
-    pet: (data.pet ?? {}) as Record<string, unknown>,
-    game: (data.game ?? {}) as Record<string, unknown>,
-    preferences: (data.preferences ?? {}) as Record<string, unknown>,
-    farm: (data.farm ?? {}) as Record<string, unknown>,
-    journal: (data.journal ?? {}) as Record<string, unknown>,
-    milestones: (data.milestones ?? {}) as Record<string, unknown>,
-    personality: (data.personality ?? {}) as Record<string, unknown>,
-    cooking: (data.cooking ?? {}) as Record<string, unknown>,
-    visitor_trades: Array.isArray(data.visitor_trades) ? data.visitor_trades : [],
-    valley_orders: (data.valley_orders ?? {}) as Record<string, unknown>,
-    social_ritual: (data.social_ritual ?? {}) as Record<string, unknown>,
-    client_updated_at:
-      typeof data.client_updated_at === "string"
-        ? data.client_updated_at
-        : new Date().toISOString(),
-  };
+  const outcome = await pullCloudSaveWithStatus(userId);
+  return outcome.ok ? outcome.payload : null;
 }
 
+export type PushCloudSaveOutcome = "pushed" | "rejected-stale" | "failed";
+
 /**
- * Pushes the local snapshot to Supabase while preventing accidental default-state overwrite.
+ * Pushes the local snapshot to Supabase while preventing accidental default-state or stale overwrite.
  */
-export async function pushCloudSave(
+export async function pushCloudSaveWithOutcome(
   userId: string,
   payload: CloudSavePayload,
   options?: { forceOverwrite?: boolean }
-): Promise<boolean> {
+): Promise<PushCloudSaveOutcome> {
+  lastCloudPushRejectedStale = false;
   const client = await getSupabaseClient();
-  if (!client) return false;
+  if (!client) return "failed";
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     updateSnapshot({ status: "offline", errorMessage: "Perangkat sedang offline." });
-    return false;
+    return "failed";
   }
 
   try {
@@ -306,19 +362,26 @@ export async function pushCloudSave(
         .eq("user_id", userId)
         .maybeSingle();
 
+      if (existing.error) {
+        updateSnapshot({ status: "error", errorMessage: existing.error.message });
+        return "failed";
+      }
+
       if (existing.data) {
         const cloudRev = extractSaveRevision(existing.data.preferences);
-        if (incomingRev > 0 && cloudRev > incomingRev) {
+        if (cloudRev > incomingRev) {
+          lastCloudPushRejectedStale = true;
           updateSnapshot({ status: "synced", lastSyncedAt: Date.now(), errorMessage: null });
-          return false;
+          return "rejected-stale";
         }
         if (
           isLikelyDefaultSave(payload.pet, payload.game) &&
           getSaveProgressScore(existing.data.pet, existing.data.game) >
             getSaveProgressScore(payload.pet, payload.game)
         ) {
+          lastCloudPushRejectedStale = true;
           updateSnapshot({ status: "synced", lastSyncedAt: Date.now(), errorMessage: null });
-          return false;
+          return "rejected-stale";
         }
       }
     }
@@ -345,16 +408,28 @@ export async function pushCloudSave(
 
     if (error) {
       updateSnapshot({ status: "error", errorMessage: error.message });
-      return false;
+      return "failed";
     }
 
     updateSnapshot({ status: "synced", lastSyncedAt: Date.now(), errorMessage: null });
-    return true;
+    return "pushed";
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Gagal menyinkronkan ke cloud.";
     updateSnapshot({ status: "offline", errorMessage: msg });
-    return false;
+    return "failed";
   }
+}
+
+/**
+ * Pushes the local snapshot to Supabase while preventing accidental default-state overwrite.
+ */
+export async function pushCloudSave(
+  userId: string,
+  payload: CloudSavePayload,
+  options?: { forceOverwrite?: boolean }
+): Promise<boolean> {
+  const outcome = await pushCloudSaveWithOutcome(userId, payload, options);
+  return outcome === "pushed";
 }
 
 export function shouldCloudOverrideLocal(
@@ -411,9 +486,13 @@ export async function checkDisplayNameAvailable(
     return { available: false, message: validation.message ?? "Nama tidak valid." };
   }
 
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return { available: false, message: "Perangkat sedang offline. Coba lagi saat online." };
+  }
+
   const client = await getSupabaseClient();
   if (!client) {
-    return { available: false, message: "Supabase belum terhubung." };
+    return { available: false, message: "Layanan cloud belum terhubung." };
   }
 
   const userId = currentSnapshot.userId ?? (await ensureCloudSession());
@@ -421,20 +500,24 @@ export async function checkDisplayNameAvailable(
     return { available: false, message: "Tidak dapat terhubung ke server." };
   }
 
-  const { data, error } = await client.rpc("is_display_name_available", {
-    check_name: validation.normalized,
-  });
+  try {
+    const { data, error } = await client.rpc("is_display_name_available", {
+      check_name: validation.normalized,
+    });
 
-  if (error) {
-    return {
-      available: false,
-      message: "Jalankan SQL nama unik (unique_display_name.sql) di Supabase terlebih dahulu.",
-    };
+    if (error) {
+      return {
+        available: false,
+        message: "Gagal memeriksa ketersediaan nama saat ini. Coba lagi nanti.",
+      };
+    }
+
+    return data === true
+      ? { available: true, message: "Nama tersedia." }
+      : { available: false, message: "Nama sudah dipakai pemain lain." };
+  } catch {
+    return { available: false, message: "Koneksi terputus saat memeriksa nama." };
   }
-
-  return data === true
-    ? { available: true, message: "Nama tersedia." }
-    : { available: false, message: "Nama sudah dipakai pemain lain." };
 }
 
 /**
@@ -448,9 +531,13 @@ export async function claimUniqueDisplayName(
     return { ok: false, message: validation.message ?? "Nama tidak valid." };
   }
 
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return { ok: false, message: "Perangkat sedang offline. Nama lokal tetap tersimpan." };
+  }
+
   const client = await getSupabaseClient();
   if (!client) {
-    return { ok: false, message: "Supabase belum terhubung." };
+    return { ok: false, message: "Layanan cloud belum terhubung." };
   }
 
   const userId = currentSnapshot.userId ?? (await ensureCloudSession());
@@ -458,43 +545,47 @@ export async function claimUniqueDisplayName(
     return { ok: false, message: "Tidak dapat terhubung ke server." };
   }
 
-  const { data, error } = await client.rpc("claim_display_name", {
-    new_name: validation.normalized,
-  });
+  try {
+    const { data, error } = await client.rpc("claim_display_name", {
+      new_name: validation.normalized,
+    });
 
-  if (error) {
-    if (error.code === "23505") {
-      return { ok: false, message: "Nama sudah dipakai pemain lain." };
-    }
-    return {
-      ok: false,
-      message: "Jalankan SQL nama unik (unique_display_name.sql) di Supabase terlebih dahulu.",
-    };
-  }
-
-  const res = (data ?? {}) as { ok?: boolean; code?: string; display_name?: string };
-  if (!res.ok) {
-    if (res.code === "name_taken") {
-      return { ok: false, message: "Nama sudah dipakai pemain lain." };
-    }
-    if (res.code === "reserved_name") {
-      return { ok: false, message: "Nama tersebut tidak dapat dipakai." };
-    }
-    if (res.code === "invalid_length") {
-      return { ok: false, message: "Nama harus 3 sampai 20 karakter." };
-    }
-    if (res.code === "invalid_chars") {
+    if (error) {
+      if (error.code === "23505") {
+        return { ok: false, message: "Nama sudah dipakai pemain lain." };
+      }
       return {
         ok: false,
-        message: "Hanya huruf, angka, spasi, titik, garis bawah, atau tanda hubung.",
+        message: "Gagal menyimpan nama ke cloud saat ini. Coba lagi nanti.",
       };
     }
-    return { ok: false, message: "Gagal menyimpan nama pemain." };
-  }
 
-  const savedName = res.display_name ?? validation.normalized;
-  updateSnapshot({ displayName: savedName, displayNameClaimed: true, errorMessage: null });
-  return { ok: true, displayName: savedName, message: "Nama pemain berhasil disimpan." };
+    const res = (data ?? {}) as { ok?: boolean; code?: string; display_name?: string };
+    if (!res.ok) {
+      if (res.code === "name_taken") {
+        return { ok: false, message: "Nama sudah dipakai pemain lain." };
+      }
+      if (res.code === "reserved_name") {
+        return { ok: false, message: "Nama tersebut tidak dapat dipakai." };
+      }
+      if (res.code === "invalid_length") {
+        return { ok: false, message: "Nama harus 3 sampai 20 karakter." };
+      }
+      if (res.code === "invalid_chars") {
+        return {
+          ok: false,
+          message: "Hanya huruf, angka, spasi, titik, garis bawah, atau tanda hubung.",
+        };
+      }
+      return { ok: false, message: "Gagal menyimpan nama pemain." };
+    }
+
+    const savedName = res.display_name ?? validation.normalized;
+    updateSnapshot({ displayName: savedName, displayNameClaimed: true, errorMessage: null });
+    return { ok: true, displayName: savedName, message: "Nama pemain berhasil disimpan." };
+  } catch {
+    return { ok: false, message: "Koneksi terputus saat menyimpan nama ke cloud." };
+  }
 }
 
 /**

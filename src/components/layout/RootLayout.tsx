@@ -63,6 +63,50 @@ export const RootLayout: React.FC<RootLayoutProps> = ({ HomeComponent }) => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOverlayOpen, isHubModalOpen, isJournalOpen, navigate]);
 
+  // Handle native Android Back button gracefully: close active modals/routes before minimizing app
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const win = window as unknown as { __juroHandleAndroidBack?: () => boolean };
+    win.__juroHandleAndroidBack = () => {
+      if (isHubModalOpen) {
+        soundEffects.playDismiss();
+        closeHubModal();
+        return true;
+      }
+      if (isJournalOpen) {
+        soundEffects.playDismiss();
+        closeJournal();
+        return true;
+      }
+      // Prioritaskan menutup modal/overlay di dalam halaman aktif (mis. modal Toko Pangsit,
+      // Ransel, Memancing, Chat, Onboarding) sebelum keluar dari rute saat ini
+      if (
+        typeof document !== "undefined" &&
+        document.querySelector('[data-back-dismissable="true"], [role="dialog"]:not([data-route-overlay="true"])')
+      ) {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        return true;
+      }
+      if (isOverlayOpen || isStandaloneScene) {
+        soundEffects.playDismiss();
+        navigate("/");
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete win.__juroHandleAndroidBack;
+    };
+  }, [
+    isHubModalOpen,
+    isJournalOpen,
+    isOverlayOpen,
+    isStandaloneScene,
+    closeHubModal,
+    closeJournal,
+    navigate,
+  ]);
+
   return (
     <div className="h-dvh pt-[env(safe-area-inset-top)] overflow-hidden flex flex-col bg-[#F4EFE6] text-charcoal dark:bg-[#09090B] dark:text-[#F4F4F5] transition-colors duration-150">
       <PixelToast />
@@ -97,15 +141,16 @@ export const RootLayout: React.FC<RootLayoutProps> = ({ HomeComponent }) => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="absolute inset-0 z-40 flex items-center justify-center p-2.5 sm:p-5 md:p-6 bg-charcoal/55 animate-fade-in"
+            className="absolute inset-0 z-40 flex items-center justify-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 bg-charcoal/55 animate-fade-in"
             role="dialog"
             aria-modal="true"
+            data-route-overlay="true"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl max-h-full flex flex-col rounded-[12px] bg-[#8B5A2B] dark:bg-[#231914] p-[3px] border-[3px] border-[#3E2411] dark:border-[#4A3728] shadow-[0_8px_0_#241409] dark:shadow-[0_8px_0_#000000] overflow-hidden animate-scale-up"
+              className="relative w-full max-w-4xl max-h-[calc(100dvh-1rem)] flex flex-col rounded-[12px] bg-[#8B5A2B] dark:bg-[#231914] p-[3px] border-[1.5px] border-[#3E2411]/85 dark:border-[#4A3728] shadow-[0_3px_0_rgba(36,20,9,0.45)] dark:shadow-[0_3px_0_rgba(0,0,0,0.6)] overflow-hidden animate-scale-up"
             >
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-[8px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-[#3E2411]/30 dark:border-[#232328] shadow-[inset_0_2px_0_rgba(255,255,255,0.6)]">
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[9px] bg-[#F5EFE2] dark:bg-[#121216] border border-[#3E2411]/25 dark:border-[#232328] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
                 <div key={location.pathname} className="animate-page-enter">
                   <Outlet />
                 </div>

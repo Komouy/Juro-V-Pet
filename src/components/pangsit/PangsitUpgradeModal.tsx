@@ -8,8 +8,12 @@ import { useGameStore } from "../../stores/gameStore";
 import { usePersonalityStore } from "../../stores/personalityStore";
 import { recordUnifiedCareAction } from "../../application/useCases/careUseCases";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { RpgCloseIcon, RpgCoinIcon } from "../ui/JuroRpgIcons";
-import { ArrowBigUp, Check } from "lucide-react";
+import {
+  RpgArrowUpIcon,
+  RpgCheckIcon,
+  RpgCloseIcon,
+  RpgCoinIcon,
+} from "../ui/JuroRpgIcons";
 
 export interface PangsitUpgradeModalProps {
   isOpen: boolean;
@@ -80,7 +84,7 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
       >
         <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <ArrowBigUp className="w-4 h-4 text-[#FACC15] shrink-0" />
+            <RpgArrowUpIcon size={16} className="text-[#FACC15] shrink-0" />
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
               Upgrade Kedai
             </h2>
@@ -137,7 +141,7 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
                   </div>
 
                   {unlocked ? (
-                    <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={3} />
+                    <RpgCheckIcon size={16} className="text-[#16A34A] shrink-0" />
                   ) : (
                     <span className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-[#6B4423] shrink-0">
                       <RpgCoinIcon size={11} />

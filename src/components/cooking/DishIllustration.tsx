@@ -475,11 +475,9 @@ export const CampfireSkilletScene: React.FC<CampfireSkilletSceneProps> = ({
     <div className="relative w-44 h-36 flex items-end justify-center select-none">
       {/* Steam / Smoke wisps */}
       <svg
-        width="176"
-        height="144"
         viewBox="0 0 88 72"
         shapeRendering="crispEdges"
-        className="absolute inset-0 pointer-events-none"
+        className="absolute inset-0 w-full h-full pointer-events-none"
         aria-hidden="true"
       >
         {/* Subtle animated pixel ember specks around the hearth */}

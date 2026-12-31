@@ -370,7 +370,9 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     return { x: crawlScaleX, y: crawlScaleY, z: crawlScaleZ };
   }
 
-  const step = Math.min(dist, hopSpeed * delta * forwardImpulse * motionScale * alignFactor);
+  // Gunakan jarak lead referensi 60Hz agar kecepatan gerak berbasis spring tetap konsisten di layar HP 90Hz/120Hz
+  const springLeadRefDt = 1 / 60;
+  const step = Math.min(dist, hopSpeed * springLeadRefDt * forwardImpulse * motionScale * alignFactor);
   const scaledRadius = JURO_COLLISION_RADIUS * currentPetScale;
   const resolvedStep = resolveHorizontalCollisions(
     spring.position.x + dirX * step,
@@ -723,7 +725,7 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
           const cycle = t * 7.5;
           const wave = Math.sin(cycle);
           const stepSpeed = wave >= 0 ? 2.4 : 3.4;
-          const step = Math.min(dist, stepSpeed * delta * motionScale * alignFactor);
+          const step = Math.min(dist, stepSpeed * (1 / 60) * motionScale * alignFactor);
           const resolved = resolveHorizontalCollisions(
             spring.position.x + dirX * step,
             spring.position.z + dirZ * step,

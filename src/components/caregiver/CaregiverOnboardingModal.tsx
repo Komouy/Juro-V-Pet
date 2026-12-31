@@ -54,22 +54,28 @@ export const CaregiverOnboardingModal: React.FC<CaregiverOnboardingModalProps> =
   if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-[#1A1008]/60 select-none animate-fade-in">
-      <div className="ui-wood-shell relative w-full max-w-sm rounded-[12px] overflow-hidden animate-scale-up">
-        <div className="ui-wood-header px-5 py-3 flex items-center justify-center gap-2">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Lembah Juro"
+      data-back-dismissable="true"
+      className="fixed inset-0 z-100 flex items-center justify-center p-2.5 sm:p-4 bg-[#1A1008]/60 select-none animate-fade-in"
+    >
+      <div className="ui-wood-shell relative w-full max-w-sm max-h-[calc(100dvh-1.25rem)] overflow-y-auto overflow-x-hidden rounded-[12px] animate-scale-up">
+        <div className="ui-wood-header px-5 py-2.5 land-short:py-2 flex items-center justify-center gap-2">
           <h2 className="font-sans text-sm sm:text-base font-bold uppercase tracking-wide text-[#FFFBEB]">
             Lembah Juro
           </h2>
         </div>
 
-        <div className="ui-parchment-well m-1.5 rounded-[8px] p-5">
-          <div className="text-center mb-4">
-            <div className="inline-flex items-center justify-center w-12 h-12 bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#3A3530] rounded-[8px] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409]">
-              <RpgUserIcon size={26} />
+        <div className="ui-parchment-well m-1.5 rounded-[8px] p-4 sm:p-5 land-short:p-3">
+          <div className="text-center mb-3 land-short:mb-2">
+            <div className="inline-flex items-center justify-center w-11 h-11 land-short:w-9 land-short:h-9 bg-[#FFF9ED] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#3A3530] rounded-[8px] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409]">
+              <RpgUserIcon size={24} />
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3 land-short:gap-2">
           <PixelInput
             id="caregiver-name"
             label="Namamu"

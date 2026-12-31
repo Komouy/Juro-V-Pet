@@ -16,6 +16,10 @@ const _worldUp = new THREE.Vector3(0, 1, 0);
 const _centerNdc = new THREE.Vector2(0, 0);
 const _fpEuler = new THREE.Euler(0, 0, 0, "YXZ");
 
+// Flag zero-re-render untuk menunda raycast crosshair berat saat pengguna aktif menggeser kamera di HP
+let _isTouchCameraLooking = false;
+let _lastLookMoveAt = 0;
+
 function findPangsitInteract(obj: THREE.Object3D | null): PangsitCrosshairAction | null {
   let cur: THREE.Object3D | null = obj;
   while (cur) {
@@ -108,7 +112,11 @@ export const CrosshairRaycaster: React.FC<{
 
   useFrame((_, delta) => {
     accumRef.current += Math.min(delta, 0.05);
-    if (accumRef.current < 0.05) return;
+    // Saat sedang menggeser kamera di HP, tunda raycast full-scene agar frame rate tetap mulus tanpa patah-patah
+    if (_isTouchCameraLooking || performance.now() - _lastLookMoveAt < 120) {
+      return;
+    }
+    if (accumRef.current < 0.085) return;
     accumRef.current = 0;
 
     const found = performRaycast();
@@ -163,7 +171,14 @@ export const PangsitCameraRig: React.FC<{
   const prevBobYRef = useRef(0);
   const targetAnglesRef = useRef({ yaw: 0, pitch: -0.22 });
   const currentAnglesRef = useRef({ yaw: 0, pitch: -0.22 });
-  const lookDragRef = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null);
+  const lookDragRef = useRef<{
+    pointerId: number;
+    lastX: number;
+    lastY: number;
+    isTouch: boolean;
+    moved: boolean;
+    totalDist: number;
+  } | null>(null);
   const initializedPosRef = useRef(false);
 
   useEffect(() => {
@@ -195,23 +210,48 @@ export const PangsitCameraRig: React.FC<{
     const onPointerDown = (e: PointerEvent) => {
       if (document.pointerLockElement) return;
       const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest?.('[data-juro-analog="true"]')) return;
       if (targetEl?.tagName !== "CANVAS") return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (lookDragRef.current !== null) return;
-      lookDragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY };
+      lookDragRef.current = {
+        pointerId: e.pointerId,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        isTouch: e.pointerType === "touch",
+        moved: false,
+        totalDist: 0,
+      };
     };
 
     const onPointerMove = (e: PointerEvent) => {
       const drag = lookDragRef.current;
       if (!drag || drag.pointerId !== e.pointerId || document.pointerLockElement) return;
-      const dx = e.clientX - drag.lastX;
-      const dy = e.clientY - drag.lastY;
+      const rawDx = e.clientX - drag.lastX;
+      const rawDy = e.clientY - drag.lastY;
       drag.lastX = e.clientX;
       drag.lastY = e.clientY;
-      const sensitivity = e.pointerType === "touch" ? 0.0046 : 0.0032;
-      targetAnglesRef.current.yaw -= dx * sensitivity;
+      const stepDist = Math.hypot(rawDx, rawDy);
+      drag.totalDist += stepDist;
+
+      // Abaikan lonjakan touch sintetis ekstrem akibat edge gesture / multi-touch reset Android
+      if (stepDist > 180) return;
+
+      // Deadzone kecil agar ketukan jari tidak terasa goyang / memicu ghost look
+      if (drag.isTouch && !drag.moved) {
+        if (drag.totalDist < 4) return;
+        drag.moved = true;
+      }
+
+      if (drag.isTouch) {
+        _isTouchCameraLooking = true;
+        _lastLookMoveAt = performance.now();
+      }
+
+      const sensitivity = drag.isTouch ? 0.007 : 0.0032;
+      targetAnglesRef.current.yaw -= rawDx * sensitivity;
       targetAnglesRef.current.pitch = THREE.MathUtils.clamp(
-        targetAnglesRef.current.pitch - dy * sensitivity,
+        targetAnglesRef.current.pitch - rawDy * sensitivity,
         -0.76,
         0.92
       );
@@ -220,6 +260,7 @@ export const PangsitCameraRig: React.FC<{
     const onPointerUpOrCancel = (e: PointerEvent) => {
       if (lookDragRef.current?.pointerId === e.pointerId) {
         lookDragRef.current = null;
+        _isTouchCameraLooking = false;
       }
     };
 
@@ -228,13 +269,16 @@ export const PangsitCameraRig: React.FC<{
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUpOrCancel, { passive: true });
     window.addEventListener("pointercancel", onPointerUpOrCancel, { passive: true });
+    window.addEventListener("lostpointercapture", onPointerUpOrCancel, { passive: true });
     return () => {
       document.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUpOrCancel);
       window.removeEventListener("pointercancel", onPointerUpOrCancel);
+      window.removeEventListener("lostpointercapture", onPointerUpOrCancel);
       lookDragRef.current = null;
+      _isTouchCameraLooking = false;
     };
   }, [isModalOpen, isPointerLocked]);
 
@@ -262,7 +306,7 @@ export const PangsitCameraRig: React.FC<{
       }
     }
 
-    const lookDamp = 1 - Math.exp(-dt * 22);
+    const lookDamp = 1 - Math.exp(-dt * 30);
     currentAnglesRef.current.yaw +=
       (targetAnglesRef.current.yaw - currentAnglesRef.current.yaw) * lookDamp;
     currentAnglesRef.current.pitch +=

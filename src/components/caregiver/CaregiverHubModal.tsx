@@ -195,10 +195,19 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
 
   const handleCopyCode = () => {
     if (!activeRoomCode) return;
-    navigator.clipboard.writeText(activeRoomCode);
-    setCopiedCode(true);
-    soundEffects.playPop();
-    setTimeout(() => setCopiedCode(false), 2000);
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      return;
+    }
+    void navigator.clipboard
+      .writeText(activeRoomCode)
+      .then(() => {
+        setCopiedCode(true);
+        soundEffects.playPop();
+        setTimeout(() => setCopiedCode(false), 2000);
+      })
+      .catch(() => {
+        // Clipboard tidak tersedia pada konteks WebView terbatas
+      });
   };
 
   const handleStartCreateRoom = async () => {
@@ -575,7 +584,7 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                   <span
                     className={`font-sans text-[11px] font-bold uppercase truncate ${connectionMeta.textClass}`}
                   >
-                    Kamar Pairing ({connectionMeta.label})
+                    Kamar Pairing · {connectionMeta.label}
                   </span>
                 </div>
                 <button
@@ -713,8 +722,13 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="font-semibold text-xs text-charcoal dark:text-white truncate">
-                        {log.caregiverName} {isMe && "(Kamu)"}
+                      <span className="font-semibold text-xs text-charcoal dark:text-white truncate inline-flex items-center gap-1.5">
+                        <span className="truncate">{log.caregiverName}</span>
+                        {isMe && (
+                          <span className="px-1 py-0.2 rounded-[4px] bg-[#FFF0DC] border border-[#E86A17]/60 text-[9px] font-bold uppercase text-[#B94D0C] shrink-0">
+                            Kamu
+                          </span>
+                        )}
                       </span>
                       <span className="font-mono-hud text-[11px] text-neutral-500 shrink-0">
                         {formatTimeAgo(log.timestamp)}
@@ -735,11 +749,26 @@ export const CaregiverHubPanel: React.FC<{ onClose?: () => void }> = ({ onClose 
 };
 
 export const CaregiverHubModal: React.FC<CaregiverHubModalProps> = ({ isOpen, onClose }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        soundEffects.playDismiss();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
   if (typeof document === "undefined") return null;
 
   return createPortal(
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Profil dan Pairing Pengasuh"
       onClick={onClose}
       className="fixed inset-0 z-100 flex items-center justify-center p-3 sm:p-4 bg-[#1A1008]/60 select-none animate-fade-in"
     >

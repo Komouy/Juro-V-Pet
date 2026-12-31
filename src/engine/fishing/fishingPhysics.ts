@@ -189,14 +189,14 @@ export function rollTreasureLoot(
   const variance = Math.round(clamp(rng(), 0, 1) * 18);
   const diamondChance =
     rarityTier >= 4
-      ? 0.75
+      ? 0.08
       : rarityTier >= 2
-      ? 0.55
+      ? 0.04
       : rarityTier === 1
-      ? 0.32
+      ? 0.02
       : castZone === "deep"
-      ? 0.25
-      : 0.15;
+      ? 0.015
+      : 0.008;
   const diamondAwarded = rng() < diamondChance;
 
   const crystalRoll = rng();

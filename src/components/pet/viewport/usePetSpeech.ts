@@ -580,12 +580,19 @@ export function usePetSpeech({
     [getLiveChatContext, onDismissBenchMenu, onWakePet]
   );
 
-  // Dismiss speech bubble when tapping outside
+  // Dismiss speech bubble when tapping outside UI (keep alive while walking/orbiting on canvas or using mobile analog)
   useEffect(() => {
     if (!speechBubble.visible || speechBubble.isLoading) return;
     const onWindowPointer = (e: Event) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest?.('[data-speech-bubble="true"]')) return;
+      if (
+        target?.tagName === "CANVAS" ||
+        target?.closest?.("canvas") ||
+        target?.closest?.('[data-speech-bubble="true"]') ||
+        target?.closest?.('[data-juro-analog="true"]')
+      ) {
+        return;
+      }
       hideSpeechBubble();
     };
     const timer = setTimeout(() => {

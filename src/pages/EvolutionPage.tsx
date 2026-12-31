@@ -24,7 +24,7 @@ const StageEmblem: React.FC<{ stage: 1 | 2 | 3; unlocked: boolean }> = ({
   const fillLight = unlocked ? "#FDBA74" : "#D1D5DB";
 
   return (
-    <div className="w-12 h-12 rounded-[8px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.65),0_2px_0_#241409] flex items-center justify-center shrink-0">
+    <div className="w-11 h-11 rounded-[8px] bg-[#EFE4CE] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.38)] flex items-center justify-center shrink-0">
       <svg
         width="28"
         height="28"
@@ -180,7 +180,7 @@ export const EvolutionPage: React.FC = () => {
       {/* Wooden Header */}
       <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
         <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
-          <span className="w-8 h-8 rounded-[7px] bg-[#5C3A21] border-2 border-[#2A180B] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-[7px] bg-[#5C3A21] border border-[#2A180B]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center shrink-0">
             <RpgEvolutionIcon size={18} />
           </span>
           <span>Evolusi</span>
@@ -192,7 +192,7 @@ export const EvolutionPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
+            className="rpg-slot w-8 h-8 rounded-[7px] border border-[#3B2314]/75 bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali"
           >
@@ -227,14 +227,14 @@ export const EvolutionPage: React.FC = () => {
       </Card>
 
       {/* Section: Wujud Fisik */}
-      <div className="space-y-3.5">
-        <div className="flex items-center justify-between border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] pb-2.5">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between border-b border-[#8B5A2B]/25 dark:border-[#232328] pb-2">
           <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-[#2D1A0E] dark:text-white">
             Wujud Fisik
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {physicalStages.map((stage) => {
             const isUnlocked = stage.completed || stage.current;
             return (

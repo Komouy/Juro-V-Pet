@@ -31,10 +31,21 @@ export function upgradeWarungPakKoko(): WarungUpgradeResult {
   }
 
   const nextTier = evaluation.nextTier;
-  useGameStore.setState((s) => ({
-    coins: Math.max(0, s.coins - nextTier.coinCost),
-    warungLevel: nextTier.level,
-  }));
+  let applied = false;
+  useGameStore.setState((s) => {
+    if (s.warungLevel !== evaluation.currentTier.level || s.coins < nextTier.coinCost) {
+      return s;
+    }
+    applied = true;
+    return {
+      coins: Math.max(0, s.coins - nextTier.coinCost),
+      warungLevel: nextTier.level,
+    };
+  });
+  if (!applied) {
+    soundEffects.playError();
+    return { ok: false, reason: "insufficient-coins" };
+  }
 
   usePetStore.getState().addXP(30);
   soundEffects.playLevelUp();

@@ -59,19 +59,28 @@ export const soundEffects = {
   ...uiSfx,
 };
 
-// Global user-gesture interaction unlocker for all browsers (Chrome, Edge, Safari, Mobile)
+// Global user-gesture interaction unlocker & Android/mobile focus recovery
 if (typeof window !== "undefined") {
-  const unlockEvents = ["pointerdown", "keydown", "touchstart", "click"];
-  const handleFirstInteraction = () => {
-    soundEffects.unlockAudio();
-    if (core.isEnabled()) {
-      soundEffects.startBgm();
+  let hasUnlockedOnce = false;
+  const handleUserGesture = () => {
+    if (typeof document !== "undefined" && document.hidden) return;
+    if (!hasUnlockedOnce) {
+      hasUnlockedOnce = true;
+      soundEffects.unlockAudio();
+      if (core.isEnabled()) {
+        soundEffects.startBgm();
+      }
+      return;
     }
-    unlockEvents.forEach((ev) => window.removeEventListener(ev, handleFirstInteraction, true));
+    // Pulihkan AudioContext jika sempat tersuspensi/terinterupsi oleh OS setelah background atau telepon
+    if (core.isEnabled() && !core.isContextRunning()) {
+      soundEffects.unlockAudio();
+      ambient.handleAppForeground();
+    }
   };
-  unlockEvents.forEach((ev) =>
-    window.addEventListener(ev, handleFirstInteraction, { capture: true, once: true })
-  );
+
+  window.addEventListener("pointerdown", handleUserGesture, { capture: true, passive: true });
+  window.addEventListener("keydown", handleUserGesture, { capture: true, passive: true });
 
   // Pause & suspend AudioContext immediately when app goes to background on Android/mobile/browser
   if (typeof document !== "undefined") {
@@ -88,4 +97,17 @@ if (typeof window !== "undefined") {
   }
   window.addEventListener("pagehide", () => ambient.handleAppBackground());
   window.addEventListener("pageshow", () => ambient.handleAppForeground());
+  window.addEventListener("blur", () => {
+    if (typeof document !== "undefined" && document.hidden) {
+      ambient.handleAppBackground();
+    }
+  });
+  window.addEventListener("focus", () => ambient.handleAppForeground());
+  window.addEventListener("juroPipModeChanged", ((e: CustomEvent<{ isPip?: boolean }>) => {
+    if (e.detail?.isPip) {
+      ambient.handleAppBackground();
+    } else {
+      ambient.handleAppForeground();
+    }
+  }) as EventListener);
 }

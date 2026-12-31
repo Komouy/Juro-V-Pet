@@ -182,11 +182,24 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
     expect(juroNoop).toBeGreaterThanOrEqual(juroMeshes - 10);
   });
 
-  it("does not block inline geometry/material disposal via group-level or parent dispose={null} in valley actors", () => {
+  it("does not block inline geometry/material disposal via group-level or parent dispose={null} in valley actors, pangsit kitchen, character costumes, and intro", () => {
     const files = [
       "src/components/pet/environment/BibiFloraNPC.tsx",
       "src/components/pet/environment/Farm3DGroup.tsx",
       "src/components/pet/environment/ValleyVisitor3D.tsx",
+      "src/components/pangsit/scene/InteractiveKitchenCounter3D.tsx",
+      "src/components/pangsit/PangsitShopScene3D.tsx",
+      "src/components/pangsit/PangsitProps3D.tsx",
+      "src/features/character/CatCreamCakeAccessory.tsx",
+      "src/features/character/costumes/FrogHoodieAccessory.tsx",
+      "src/features/character/costumes/HoneyBeeAccessory.tsx",
+      "src/features/character/costumes/NinjaBaoAccessory.tsx",
+      "src/features/character/costumes/PirateCaptainAccessory.tsx",
+      "src/features/character/costumes/SwimDuckAccessory.tsx",
+      "src/features/character/FoodProp3D.tsx",
+      "src/features/character/JuroCharacterMeshes.tsx",
+      "src/features/character/ToyProp3D.tsx",
+      "src/features/intro/IntroCutsceneScene.tsx",
     ];
     for (const file of files) {
       const src = readFileSync(resolve(file), "utf8");
@@ -236,9 +249,18 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
     const bibiSrc = readFileSync(resolve(files[0]), "utf8");
     const farmSrc = readFileSync(resolve(files[1]), "utf8");
     const visitorSrc = readFileSync(resolve(files[2]), "utf8");
+    const counterSrc = readFileSync(resolve(files[3]), "utf8");
+    const shopSceneSrc = readFileSync(resolve(files[4]), "utf8");
+    const propsSrc = readFileSync(resolve(files[5]), "utf8");
+    const honeyBeeSrc = readFileSync(resolve(files[8]), "utf8");
     expect(bibiSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*stallBulbGeo[^>]*\/>/s);
     expect(farmSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*readyGemGeo[^>]*\/>/s);
     expect(visitorSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*va\.pawGeo[^>]*\/>/s);
+    expect(counterSrc).toMatch(/<mesh\b[^>]*geometry=\{bookGeo\}[^>]*dispose=\{null\}[^>]*\/>/s);
+    expect(shopSceneSrc).toMatch(/<mesh\b[^>]*geometry=\{shopInteriorGeo\}[^>]*dispose=\{null\}[^>]*\/>/s);
+    expect(propsSrc).toMatch(/<mesh\b[^>]*geometry=\{geo\}[^>]*material=\{sharedMat\}[^>]*dispose=\{null\}[^>]*\/>/s);
+    expect(honeyBeeSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*geometry=\{assets\.glazeGeo\}[^>]*material=\{assets\.honeyGlazeMat\}[^>]*\/>/s);
+    expect(honeyBeeSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*geometry=\{assets\.dripBeadGeo\}[^>]*material=\{assets\.honeyGlazeMat\}[^>]*\/>/s);
   });
 
   it("delivers crisp sharp DPR and hardware MSAA on mobile profiles without blurry low-res caps", () => {

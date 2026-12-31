@@ -160,7 +160,6 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
       <group raycast={NOOP_RAYCAST}>
         {/* === BLACK NINJA FOREHEAD HEADBAND === */}
         <mesh
-          dispose={null}
           geometry={assets.headbandGeo}
           position={[0, 0.28, 0]}
           scale={[1.095, 1.0, 1.04]}
@@ -189,7 +188,6 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
         {/* Side Flying Black Headband Ribbon Tails (Right Side +X) */}
         <group position={[1.05, 0.29, -0.02]}>
           <mesh
-            dispose={null}
             geometry={assets.tailGeo}
             rotation={[0.06, -0.25, 0.44]}
             castShadow={shadowsEnabled}
@@ -198,7 +196,6 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
             <meshStandardMaterial color="#18181B" roughness={0.76} />
           </mesh>
           <mesh
-            dispose={null}
             geometry={assets.tailGeo}
             position={[0.02, -0.04, -0.04]}
             rotation={[-0.08, -0.18, -0.14]}
@@ -239,7 +236,6 @@ export const NinjaBaoAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
 
         {/* === METALLIC 4-POINT SHURIKEN TUCKED ON LEFT HIP === */}
         <mesh
-          dispose={null}
           geometry={assets.shurikenGeo}
           position={[-0.96, -0.34, 0.52]}
           rotation={[0.25, -0.78, 0.35]}

@@ -197,6 +197,7 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         clearTimeout(sharedSyncDebounceTimer);
         sharedSyncDebounceTimer = null;
       }
+      pendingCareActions.length = 0;
       localLandmarkActivity = {
         isFishing: false,
         isSittingOnBench: false,
@@ -313,7 +314,11 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
       }
 
       set({ pairingStatus: "loading", errorMessage: null });
-      const result = await activeSyncPort.joinPairingRoom(normalizedCode, myProfile);
+      const result = await activeSyncPort.joinPairingRoom(
+        normalizedCode,
+        myProfile,
+        buildLocalPartnerPetState(myProfile, localLandmarkActivity)
+      );
 
       if (result.ok && result.roomData) {
         const room = result.roomData;
@@ -443,6 +448,9 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
             if (roomJuro.claimedMilestoneTiers) {
               useMilestoneStore.getState().mergeClaimedTiers(roomJuro.claimedMilestoneTiers);
             }
+            if (roomJuro.socialRitual) {
+              useSocialRitualStore.getState().mergeRemoteSocialRitual(roomJuro.socialRitual);
+            }
             if (roomJuro.memories && Array.isArray(roomJuro.memories)) {
               syncAndMergeMemories(roomJuro.memories);
             }
@@ -482,6 +490,7 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         clearTimeout(sharedSyncDebounceTimer);
         sharedSyncDebounceTimer = null;
       }
+      pendingCareActions.length = 0;
       localLandmarkActivity = {
         isFishing: false,
         isSittingOnBench: false,
@@ -544,32 +553,42 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
       if (activeRoomCode) {
         const pet = usePetStore.getState();
         const game = useGameStore.getState();
+        const actionPayload = {
+          actionType,
+          description: cleanDescription,
+          statChanges,
+          ...(safeItemUsedName ? { itemUsedName: safeItemUsedName } : {}),
+        };
+        const juroPayload = {
+          name: pet.name,
+          hunger: pet.hunger,
+          energy: pet.energy,
+          cleanliness: pet.cleanliness,
+          happiness: pet.happiness,
+          affection: pet.affection,
+          level: pet.level,
+          xp: pet.xp,
+          xpToNextLevel: pet.xpToNextLevel,
+          currentState: pet.currentState,
+          activeSkin: game.activeSkin,
+          activeHat: game.activeHat,
+          memories: getPetMemories(),
+        };
 
-        await activeSyncPort.pushCareAction(
+        const ok = await activeSyncPort.pushCareAction(
           activeRoomCode,
           myProfile,
-          {
-            actionType,
-            description: cleanDescription,
-            statChanges,
-            ...(safeItemUsedName ? { itemUsedName: safeItemUsedName } : {}),
-          },
-          {
-            name: pet.name,
-            hunger: pet.hunger,
-            energy: pet.energy,
-            cleanliness: pet.cleanliness,
-            happiness: pet.happiness,
-            affection: pet.affection,
-            level: pet.level,
-            xp: pet.xp,
-            xpToNextLevel: pet.xpToNextLevel,
-            currentState: pet.currentState,
-            activeSkin: game.activeSkin,
-            activeHat: game.activeHat,
-            memories: getPetMemories(),
-          }
+          actionPayload,
+          juroPayload
         );
+        if (!ok) {
+          enqueuePendingCareAction({
+            roomCode: activeRoomCode,
+            caregiver: myProfile,
+            action: actionPayload,
+            juro: juroPayload,
+          });
+        }
       }
     },
 
@@ -614,6 +633,14 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
 
     initRealtimeSubscription: () => {
       ensureStoreSyncSubscriptions();
+      if (syncDebounceTimer) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = null;
+      }
+      if (sharedSyncDebounceTimer) {
+        clearTimeout(sharedSyncDebounceTimer);
+        sharedSyncDebounceTimer = null;
+      }
       const { activeRoomCode, myProfile } = get();
       if (!activeRoomCode || !myProfile) return;
 
@@ -653,12 +680,23 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         onConnectionStateChange: (connectionState) => {
           const prevConn = get().connectionState;
           set({ connectionState });
-          // Begitu sinyal pulih dari reconnecting/connecting -> langsung kirim snapshot terbaru
+          // Begitu sinyal pulih dari reconnecting/connecting atau tab kembali aktif -> kirim snapshot & antrean aksi offline
           if (
             connectionState === "connected" &&
-            (prevConn === "reconnecting" || prevConn === "connecting")
+            (prevConn === "reconnecting" || prevConn === "connecting" || pendingCareActions.length > 0)
           ) {
+            void flushPendingCareActions();
             void get().syncMyPetToCloud();
+            get().syncCurrentState();
+            const roomCode = get().activeRoomCode;
+            const myId = get().myProfile?.id;
+            if (roomCode && myId) {
+              const farmState = useFarmStore.getState();
+              void firebaseFarmSyncAdapter.pushPlots(roomCode, myId, {
+                plots: farmState.plots,
+                unlockedPlotCount: farmState.unlockedPlotCount,
+              });
+            }
           }
         },
 
@@ -721,6 +759,54 @@ onPetMemoriesChanged(() => {
 
 let syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let sharedSyncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+interface QueuedCareAction {
+  roomCode: string;
+  caregiver: CaregiverProfile;
+  action: Omit<
+    CaregiverActionLog,
+    "id" | "timestamp" | "caregiverId" | "caregiverName" | "caregiverRoleTitle"
+  >;
+  juro: Partial<SharedJuroState>;
+}
+
+const MAX_PENDING_CARE_ACTIONS = 15;
+const pendingCareActions: QueuedCareAction[] = [];
+let isFlushingPendingActions = false;
+
+function enqueuePendingCareAction(item: QueuedCareAction): void {
+  pendingCareActions.push(item);
+  if (pendingCareActions.length > MAX_PENDING_CARE_ACTIONS) {
+    pendingCareActions.shift();
+  }
+}
+
+async function flushPendingCareActions(): Promise<void> {
+  if (isFlushingPendingActions || pendingCareActions.length === 0) return;
+  isFlushingPendingActions = true;
+  try {
+    while (pendingCareActions.length > 0) {
+      const next = pendingCareActions[0];
+      const activeRoom = useCaregiverStore.getState().activeRoomCode;
+      if (!activeRoom || activeRoom !== next.roomCode) {
+        pendingCareActions.shift();
+        continue;
+      }
+      const ok = await activeSyncPort.pushCareAction(
+        next.roomCode,
+        next.caregiver,
+        next.action,
+        next.juro
+      );
+      if (!ok) {
+        break;
+      }
+      pendingCareActions.shift();
+    }
+  } finally {
+    isFlushingPendingActions = false;
+  }
+}
 
 export function triggerDebouncedPetSync(): void {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;

@@ -15,9 +15,12 @@ export interface VisitorSpec {
   location: VisitorLocation;
   position: { x: number; z: number };
   rotationY: number;
-  requestKind: "epic_or_legendary_fish" | "any_dish";
+  requestKind: "legendary_fish" | "any_dish";
   requestLabel: string;
   rewardDiamonds: number;
+  rewardCrystalId?: "quartz" | "amber" | "emerald" | "amethyst";
+  rewardCrystalQty?: number;
+  rewardCrystalLabel?: string;
 }
 
 /**
@@ -37,8 +40,8 @@ export const VISITOR_CATALOG: VisitorSpec[] = [
       JURO_FISHING_PIER_POS.x - JURO_VISITOR_FOX_POS.x,
       JURO_FISHING_PIER_POS.z - JURO_VISITOR_FOX_POS.z
     ),
-    requestKind: "epic_or_legendary_fish",
-    requestLabel: "Ikan Epik / Legendaris",
+    requestKind: "legendary_fish",
+    requestLabel: "Ikan Legendaris",
     rewardDiamonds: 3,
   },
   {
@@ -55,7 +58,10 @@ export const VISITOR_CATALOG: VisitorSpec[] = [
     ),
     requestKind: "any_dish",
     requestLabel: "Hidangan Apapun",
-    rewardDiamonds: 2,
+    rewardDiamonds: 0,
+    rewardCrystalId: "emerald",
+    rewardCrystalQty: 2,
+    rewardCrystalLabel: "Zamrud",
   },
 ];
 

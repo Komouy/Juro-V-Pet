@@ -29,6 +29,7 @@ class NotificationService {
   private lastCriticalTimes: Record<string, number> = {};
   private isChannelInitialized = false;
   private swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;
+  private scheduleQueue: Promise<unknown> = Promise.resolve();
 
   constructor() {
     this.loadLastCriticalTimes();
@@ -79,7 +80,11 @@ class NotificationService {
             return reg;
           }
         })
-        .catch(() => null);
+        .catch(() => {
+          // Reset agar bisa mencoba registrasi ulang saat kembali online
+          this.swRegistrationPromise = null;
+          return null;
+        });
     }
     return this.swRegistrationPromise;
   }
@@ -319,6 +324,19 @@ class NotificationService {
   }
 
   async scheduleBackgroundAlerts(
+    needs: CriticalNeeds,
+    petName = "Juro"
+  ): Promise<boolean> {
+    if (!this.isEnabled()) return false;
+
+    const task = this.scheduleQueue
+      .catch(() => undefined)
+      .then(() => this.runScheduleBackgroundAlerts(needs, petName));
+    this.scheduleQueue = task;
+    return task;
+  }
+
+  private async runScheduleBackgroundAlerts(
     needs: CriticalNeeds,
     petName = "Juro"
   ): Promise<boolean> {

@@ -35,7 +35,7 @@ export const HeartPop3D: React.FC = React.memo(() => {
   const heartGeo = getSharedHeartGeo();
 
   return (
-    <mesh dispose={null} geometry={heartGeo}>
+    <mesh geometry={heartGeo}>
       <meshStandardMaterial
         color="#F43F5E"
         roughness={0.14}

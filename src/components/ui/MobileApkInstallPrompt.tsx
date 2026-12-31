@@ -3,7 +3,7 @@ import { RpgCloseIcon, RpgDownloadIcon } from "./JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
 
 export const APK_DOWNLOAD_URL =
-  "https://github.com/Komouy/Juro-V-Pet/releases/download/latest/Juro-Virtual-Pet.apk";
+  "https://github.com/Komouy/Juro-V-Pet/releases/latest/download/Juro-Virtual-Pet.apk";
 
 const DISMISS_KEY = "juro_apk_prompt_dismissed_v1";
 
@@ -77,10 +77,7 @@ export const MobileApkInstallPrompt: React.FC = () => {
 
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-[90] w-fit max-w-[calc(100vw-1.5rem)] pointer-events-none"
-      style={{
-        top: "max(0.5rem, env(safe-area-inset-top))",
-      }}
+      className="fixed left-1/2 -translate-x-1/2 top-[max(0.5rem,env(safe-area-inset-top))] land-short:top-auto land-short:left-auto land-short:translate-x-0 land-short:right-[max(0.75rem,env(safe-area-inset-right))] land-short:bottom-[max(3.5rem,calc(env(safe-area-inset-bottom)+3rem))] z-[90] w-fit max-w-[calc(100vw-1.5rem)] pointer-events-none"
     >
       <div
         role="region"

@@ -11,6 +11,7 @@ import { ViewportHUD } from "../src/components/pet/viewport/ViewportHUD";
 import { BackpackModal } from "../src/components/inventory/BackpackModal";
 import { TopUpPage } from "../src/pages/TopUpPage";
 import { ShopPage } from "../src/pages/ShopPage";
+import { soundEffects } from "../src/engine/audio/soundEffects";
 
 describe("Tahap 2 Foundation & Architecture", () => {
   afterEach(() => {
@@ -235,6 +236,30 @@ describe("Tahap 2 Foundation & Architecture", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Tutup dan kembali ke Home" }));
     expect(screen.getByLabelText("Saldo: 320 Koin dan 5 Berlian")).toBeTruthy();
+  });
+
+  it("converts diamonds to coins on TopUpPage and plays cash sound without throwing", () => {
+    useGameStore.setState((s) => ({
+      coins: 100,
+      crystals: { ...s.crystals, diamond: 5 },
+    }));
+    const playCashSpy = vi.spyOn(soundEffects, "playCash").mockImplementation(() => {});
+
+    render(
+      <MemoryRouter initialEntries={["/topup"]}>
+        <Routes>
+          <Route path="/topup" element={<TopUpPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const convertButtons = screen.getAllByRole("button", { name: "Tukar" });
+    fireEvent.click(convertButtons[0]);
+
+    expect(playCashSpy).toHaveBeenCalledTimes(1);
+    expect(useGameStore.getState().crystals.diamond).toBe(4);
+    expect(useGameStore.getState().coins).toBe(900);
+    playCashSpy.mockRestore();
   });
 
   it("navigates to TopUpPage when clicking the combined Coin & Diamond wallet button in BackpackModal and ShopPage", () => {

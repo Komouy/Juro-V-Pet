@@ -6,7 +6,7 @@ import {
 import { CropIllustration } from "../farm/CropIllustration";
 import { PangsitPantryIcon } from "./PangsitIllustration";
 import { soundEffects } from "../../engine/audio/soundEffects";
-import { Fish } from "lucide-react";
+import { RpgFishIcon } from "../ui/JuroRpgIcons";
 
 export interface MixingStageProps {
   recipe: CookingRecipe;
@@ -150,7 +150,7 @@ export const MixingStage: React.FC<MixingStageProps> = ({
                   <CropIllustration seedId={token.seedId} size={24} variant="crop" />
                 )}
                 {token.kind === "fish" && (
-                  <Fish className="w-5 h-5 text-[#0284C7]" strokeWidth={2.4} />
+                  <RpgFishIcon size={20} className="text-[#0284C7]" />
                 )}
                 <span className="text-[10px] font-extrabold text-[#2D1A0E] leading-none truncate max-w-full">
                   {token.label}

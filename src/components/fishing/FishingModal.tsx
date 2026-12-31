@@ -39,7 +39,7 @@ export const FishingModal: React.FC<FishingModalProps> = ({
 
 const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean }> = ({
   onClose,
-  isDockMode,
+  isDockMode: _isDockMode,
 }) => {
   const {
     stage,
@@ -82,27 +82,24 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
   const isCastOver = stage === "charging" && isCastOvercast(castPower);
   const castPowerPct = stage === "charging" ? Math.round(castPower * 100) : 0;
 
-  const bottomAnchorClass = isDockMode
-    ? "bottom-[86px] sm:bottom-[104px] juro-dock-offset"
-    : "bottom-5 sm:bottom-7";
-
   return (
     <div
       className="absolute inset-0 z-40 pointer-events-none select-none"
       data-testid="fishing-overlay"
+      data-back-dismissable="true"
       data-fishing-stage={stage}
     >
-      {/* STAGE: READY & CHARGING — Direct Interactive Bobber & Cast Gauge Stage */}
+      {/* STAGE: READY & CHARGING — Centered Floating Bobber & Cast Gauge (Borderless) */}
       {(stage === "ready" || stage === "charging") && (
         <div
-          className={`pointer-events-auto absolute ${bottomAnchorClass} left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[228px]`}
+          className="pointer-events-auto absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-[208px]"
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div className="relative rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/75 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2.5px_0_rgba(36,20,9,0.42)] p-2.5 flex flex-col gap-2">
+          <div className="relative flex flex-col items-center gap-2.5">
             <button
               type="button"
               onClick={handleClose}
-              className="absolute top-2 right-2 z-20 w-6 h-6 rounded-[6px] border border-[#3B2314]/45 hover:border-[#3B2314] bg-[#EFE4CE] text-[#3B2314] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="absolute -top-1 right-0 z-20 w-6 h-6 rounded-full border border-[#3B2314]/75 bg-[#FAF3E3]/90 hover:bg-[#FFF9ED] text-[#3B2314] shadow-[0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center cursor-pointer transition-colors"
               aria-label="Tutup dermaga"
               title="Tutup"
             >
@@ -143,24 +140,20 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                   launchCast(DEFAULT_QUICK_CAST_POWER);
                 }
               }}
-              className={`console-btn-bevel touch-none select-none w-full pt-2 pb-2.5 px-3 rounded-[8px] border flex flex-col items-center gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange ${
-                stage === "charging"
-                  ? isCastSweet
-                    ? "bg-[#EAF7EF] dark:bg-[#132219] border-[#267347]"
-                    : isCastOver
-                    ? "bg-[#FDECEC] dark:bg-[#261415] border-[#C83E43]"
-                    : "bg-[#FFF3DE] dark:bg-[#241B12] border-[#D85E10]"
-                  : "bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] border-[#3B2314]/65"
-              }`}
+              className="touch-none select-none w-full bg-transparent border-0 p-0 flex flex-col items-center gap-2.5 cursor-pointer focus-visible:outline-none"
             >
               <div
-                className={`w-11 h-11 rounded-full border flex items-center justify-center transition-transform ${
+                className={`w-12 h-12 rounded-full border flex items-center justify-center transition-transform ${
                   stage === "charging"
-                    ? "scale-105 bg-[#2473A8] text-white border-[#3B2314]/80"
-                    : "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)]"
+                    ? isCastSweet
+                      ? "scale-105 bg-[#2F855A] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
+                      : isCastOver
+                      ? "scale-105 bg-[#C84B50] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
+                      : "scale-105 bg-[#2473A8] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
+                    : "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_rgba(36,20,9,0.45)]"
                 }`}
               >
-                <RpgFishIcon size={20} />
+                <RpgFishIcon size={22} />
               </div>
 
               {/* Cast Depth Power Meter */}
@@ -173,7 +166,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 data-testid="fishing-cast-meter"
                 data-cast-zone={stage === "charging" ? castZonePreview : "idle"}
                 data-cast-sweet={isCastSweet ? "true" : "false"}
-                className="relative h-3.5 w-full rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border border-[#3B2314]/75 overflow-hidden"
+                className="relative h-3.5 w-full rounded-[5px] bg-[#E2D4B8]/95 dark:bg-[#141210]/95 border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] overflow-hidden"
               >
                 <div
                   aria-hidden="true"

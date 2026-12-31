@@ -11,7 +11,7 @@ import {
   sanitizeWarungLevel,
 } from "../src/domain/economy/warungUpgrades";
 import { upgradeWarungPakKoko } from "../src/application/useCases/warungUseCases";
-import { DEFAULT_CRYSTALS, POTION_CATALOG, SHOP_FOODS } from "../src/data/economyCatalog";
+import { DEFAULT_CRYSTALS, POTION_CATALOG, SHOP_FOODS, getCrystalById } from "../src/data/economyCatalog";
 import { WARUNG_UPGRADE_TIERS } from "../src/data/warungUpgradeCatalog";
 import { useGameStore } from "../src/stores/gameStore";
 import { useValleyOrderStore } from "../src/stores/valleyOrderStore";
@@ -107,7 +107,8 @@ describe("Fase 3: Upgrade Warung Pak Koko (Tanpa Dekorasi Lembah)", () => {
     expect(useGameStore.getState().buyFood(biscuit.id, 1)).toBe(true);
     expect(useGameStore.getState().coins).toBe(200 - discountedBiscuit);
 
-    const boostedAmethyst = getEffectiveCrystalSellPrice("amethyst", 110, 4);
+    const amethystBase = getCrystalById("amethyst").sellPrice;
+    const boostedAmethyst = getEffectiveCrystalSellPrice("amethyst", amethystBase, 4);
     expect(useGameStore.getState().sellCrystal("amethyst", 1)).toBe(boostedAmethyst);
   });
 
@@ -201,5 +202,40 @@ describe("Fase 3: Upgrade Warung Pak Koko (Tanpa Dekorasi Lembah)", () => {
     const imported = await persistenceService.importSaveFile(exported);
     expect(imported).toBe(true);
     expect(useGameStore.getState().warungLevel).toBe(2);
+  });
+
+  it("prevents overspending or skipping levels on Warung and Toko Pangsit upgrades", () => {
+    // Insufficient points / coins guard on Warung
+    useGameStore.setState({ coins: 5000, warungLevel: 1 });
+    useValleyOrderStore.setState({ valleyPoints: 10 });
+    expect(upgradeWarungPakKoko()).toEqual({ ok: false, reason: "insufficient-points" });
+    expect(useGameStore.getState().warungLevel).toBe(1);
+    expect(useGameStore.getState().coins).toBe(5000);
+
+    // Upgrade to max level (4) and ensure further calls fail cleanly without deducting coins (total cost = 750 + 2000 + 4500 = 7250)
+    useGameStore.setState({ coins: 10000, warungLevel: 1 });
+    useValleyOrderStore.setState({ valleyPoints: 1000 });
+    for (let target = 2; target <= 4; target++) {
+      const res = upgradeWarungPakKoko();
+      expect(res.ok).toBe(true);
+      expect(useGameStore.getState().warungLevel).toBe(target);
+    }
+    const coinsAtMax = useGameStore.getState().coins;
+    expect(upgradeWarungPakKoko()).toEqual({ ok: false, reason: "max-level" });
+    expect(useGameStore.getState().coins).toBe(coinsAtMax);
+
+    // Toko Pangsit upgrade guards
+    useGameStore.setState({ coins: 100, pangsitLevel: 1 });
+    expect(useGameStore.getState().upgradePangsitShop()).toEqual({ ok: false, reason: "coins" });
+    expect(useGameStore.getState().coins).toBe(100);
+
+    useGameStore.setState({ coins: 5000, pangsitLevel: 1 });
+    expect(useGameStore.getState().upgradePangsitShop().ok).toBe(true);
+    expect(useGameStore.getState().pangsitLevel).toBe(2);
+    expect(useGameStore.getState().upgradePangsitShop().ok).toBe(true);
+    expect(useGameStore.getState().pangsitLevel).toBe(3);
+    expect(useGameStore.getState().upgradePangsitShop().ok).toBe(true);
+    expect(useGameStore.getState().pangsitLevel).toBe(4);
+    expect(useGameStore.getState().upgradePangsitShop()).toEqual({ ok: false, reason: "max" });
   });
 });

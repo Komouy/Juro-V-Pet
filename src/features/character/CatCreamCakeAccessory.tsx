@@ -349,7 +349,6 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
 
           {/* Sculpted Smooth Rounded Cat Ears (Left & Right) */}
           <mesh
-            dispose={null}
             geometry={assets.earGeo}
             position={[-0.64, 0.44, 0.04]}
             rotation={[0.06, 0.12, 0.32]}
@@ -359,7 +358,6 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             <meshStandardMaterial map={assets.bunTex} roughness={0.70} />
           </mesh>
           <mesh
-            dispose={null}
             geometry={assets.earGeo}
             position={[0.64, 0.44, 0.04]}
             rotation={[0.06, -0.12, -0.32]}
@@ -382,7 +380,7 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             </mesh>
 
             {/* Smooth Rounded "w" Smile */}
-            <mesh dispose={null} geometry={assets.catMouthGeo} position={[0, 0.0, 0.04]} raycast={NOOP_RAYCAST}>
+            <mesh geometry={assets.catMouthGeo} position={[0, 0.0, 0.04]} raycast={NOOP_RAYCAST}>
               <meshBasicMaterial color="#4A2B18" />
             </mesh>
 
@@ -421,7 +419,6 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
 
           {/* 3-Tier Stacked Ruffled Whipped Cream Swirl */}
           <mesh
-            dispose={null}
             geometry={assets.creamTier1}
             position={[0, 0.56, 0.0]}
             castShadow={shadowsEnabled}
@@ -430,7 +427,6 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             <meshStandardMaterial color="#FFF6E8" roughness={0.62} metalness={0.0} />
           </mesh>
           <mesh
-            dispose={null}
             geometry={assets.creamTier2}
             position={[0, 0.72, 0.0]}
             castShadow={shadowsEnabled}
@@ -439,7 +435,6 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
             <meshStandardMaterial color="#FFF9F0" roughness={0.60} metalness={0.0} />
           </mesh>
           <mesh
-            dispose={null}
             geometry={assets.creamTier3}
             position={[0, 0.87, 0.0]}
             raycast={NOOP_RAYCAST}
@@ -449,7 +444,6 @@ export const CatCreamCakeAccessory: React.FC<{ shadowsEnabled?: boolean }> = Rea
 
           {/* Glossy Whole Red Strawberry with Seed Texture perched on top */}
           <mesh
-            dispose={null}
             geometry={assets.topBerryGeo}
             position={[0, 1.07, 0.0]}
             rotation={[0.04, 0.3, -0.05]}

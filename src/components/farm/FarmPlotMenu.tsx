@@ -117,7 +117,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         data-farm-plot-menu="true"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="animate-tray-enter pointer-events-auto select-none inline-flex items-center gap-1.5 p-1.5 rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_4px_0_#241409]"
+        className="animate-tray-enter pointer-events-auto select-none inline-flex items-center gap-1.5 p-1.5 rounded-[10px] max-w-[calc(100vw-1.5rem)] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/80 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2.5px_0_rgba(36,20,9,0.45)]"
       >
         {!isUnlocked ? (
           <button
@@ -128,9 +128,9 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
             }}
             aria-label="Buka petak kebun"
             title="Buka petak kebun"
-            className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-[8px] font-mono-hud text-xs font-extrabold ${
+            className={`console-btn-bevel inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[7px] font-mono-hud text-xs font-extrabold ${
               coins >= EXTRA_PLOT_UNLOCK_COST
-                ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
+                ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.45)] cursor-pointer"
                 : "ui-plaque-muted cursor-not-allowed"
             }`}
           >
@@ -148,7 +148,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
               }}
               aria-label="Ke Bibi Flora"
               title="Ke Bibi Flora"
-              className="console-btn-bevel relative w-11 h-11 rounded-[8px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
+              className="console-btn-bevel relative w-10 h-10 rounded-[8px] bg-[#267347] hover:bg-[#1E5C38] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center cursor-pointer"
             >
               <RpgFloraNpcIcon size={20} />
             </button>

@@ -39,6 +39,10 @@ export async function requestGeminiReply(
   contents: GeminiContentMessage[],
   timeoutMs = 15000
 ): Promise<{ ok: true; text: string } | { ok: false; status?: number; errorText?: string }> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return { ok: false, errorText: "offline" };
+  }
+
   const controller = new AbortController();
   let timedOut = false;
   const timeoutId = setTimeout(() => {

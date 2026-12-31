@@ -90,8 +90,12 @@ export function useViewportWorldLifecycle({
     };
   }, []);
 
-  const effectiveGraphicsSetting =
-    graphicsQuality === "auto" ? adaptiveTierCap ?? "auto" : graphicsQuality;
+  const effectiveGraphicsSetting = useMemo<GraphicsQualitySetting>(() => {
+    if (!adaptiveTierCap) return graphicsQuality;
+    if (graphicsQuality === "auto") return adaptiveTierCap;
+    const rank: Record<GraphicsTier, number> = { low: 0, balanced: 1, high: 2 };
+    return rank[adaptiveTierCap] < rank[graphicsQuality] ? adaptiveTierCap : graphicsQuality;
+  }, [graphicsQuality, adaptiveTierCap]);
 
   const graphicsProfile = useMemo(
     () =>

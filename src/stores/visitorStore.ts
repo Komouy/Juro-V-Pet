@@ -39,16 +39,16 @@ function saveTradedDates(dates: string[]): void {
   }
 }
 
-function isEpicOrLegendaryFish(fishId: string): boolean {
+function isLegendaryFish(fishId: string): boolean {
   const fish = getFishById(fishId);
-  return fish?.rarity === "Epik" || fish?.rarity === "Legendaris";
+  return fish?.rarity === "Legendaris";
 }
 
 export function countVisitorOfferItems(visitor: VisitorSpec): number {
-  if (visitor.requestKind === "epic_or_legendary_fish") {
+  if (visitor.requestKind === "legendary_fish") {
     const fish = useGameStore.getState().caughtFish;
     return Object.entries(fish).reduce(
-      (sum, [id, entry]) => sum + (isEpicOrLegendaryFish(id) ? entry.count : 0),
+      (sum, [id, entry]) => sum + (isLegendaryFish(id) ? entry.count : 0),
       0
     );
   }
@@ -56,31 +56,28 @@ export function countVisitorOfferItems(visitor: VisitorSpec): number {
   return Object.values(cooked).reduce((sum, qty) => sum + qty, 0);
 }
 
-function pickNextEpicOrLegendaryFishId(): string | null {
+function pickNextLegendaryFishId(): string | null {
   const fish = useGameStore.getState().caughtFish;
   const candidates = Object.entries(fish)
-    .filter(([id, e]) => e.count > 0 && isEpicOrLegendaryFish(id))
+    .filter(([id, e]) => e.count > 0 && isLegendaryFish(id))
     .sort(([idA], [idB]) => {
       const fA = getFishById(idA);
       const fB = getFishById(idB);
-      const tierA = fA?.rarity === "Epik" ? 0 : 1;
-      const tierB = fB?.rarity === "Epik" ? 0 : 1;
-      if (tierA !== tierB) return tierA - tierB;
       return (fA?.sellPrice ?? 0) - (fB?.sellPrice ?? 0);
     });
   return candidates[0]?.[0] ?? null;
 }
 
 export function peekVisitorOfferItemName(visitor: VisitorSpec): string | null {
-  if (visitor.requestKind === "epic_or_legendary_fish") {
-    const id = pickNextEpicOrLegendaryFishId();
+  if (visitor.requestKind === "legendary_fish") {
+    const id = pickNextLegendaryFishId();
     return id ? getFishById(id)?.name ?? null : null;
   }
   return useCookingStore.getState().peekLowestValueOwnedDish()?.name ?? null;
 }
 
-function consumeOneEpicOrLegendaryFish(): boolean {
-  const id = pickNextEpicOrLegendaryFishId();
+function consumeOneLegendaryFish(): boolean {
+  const id = pickNextLegendaryFishId();
   if (!id) return false;
   return useGameStore.getState().consumeFish(id);
 }
@@ -113,15 +110,27 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
     if (countVisitorOfferItems(visitor) < 1) return false;
 
     const consumed =
-      visitor.requestKind === "epic_or_legendary_fish"
-        ? consumeOneEpicOrLegendaryFish()
+      visitor.requestKind === "legendary_fish"
+        ? consumeOneLegendaryFish()
         : consumeOneDish();
     if (!consumed) return false;
 
     const currentAffinity = useSocialRitualStore.getState().getVisitorAffinityCount(visitor.id);
     const affinityTier = resolveVisitorAffinityTier(currentAffinity);
 
-    useGameStore.getState().addCrystal("diamond", visitor.rewardDiamonds);
+    const isCrystalReward = Boolean(visitor.rewardCrystalId && (visitor.rewardCrystalQty ?? 0) > 0);
+    const rewardQty = isCrystalReward
+      ? (visitor.rewardCrystalQty ?? 0)
+      : visitor.rewardDiamonds;
+    const rewardLabel = isCrystalReward
+      ? (visitor.rewardCrystalLabel ?? "Kristal")
+      : "Berlian";
+
+    if (isCrystalReward && visitor.rewardCrystalId) {
+      useGameStore.getState().addCrystal(visitor.rewardCrystalId, rewardQty);
+    } else if (visitor.rewardDiamonds > 0) {
+      useGameStore.getState().addCrystal("diamond", visitor.rewardDiamonds);
+    }
     if (affinityTier.bonusCoins > 0) {
       useGameStore.getState().addCoins(affinityTier.bonusCoins);
     }
@@ -129,7 +138,9 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
       useValleyOrderStore.getState().addValleyPoints(affinityTier.bonusValleyPoints);
     }
     useSocialRitualStore.getState().incrementVisitorAffinity(visitor.id);
-    recordActivityProgress("crystal", visitor.rewardDiamonds);
+    if (rewardQty > 0) {
+      recordActivityProgress("crystal", rewardQty);
+    }
 
     const nextDates = [...get().tradedDates, tradeKey].slice(-60);
     saveTradedDates(nextDates);
@@ -139,10 +150,12 @@ export const useVisitorStore = create<VisitorState>((set, get) => ({
     emitFeedback({
       text:
         affinityTier.bonusCoins > 0
-          ? `+${visitor.rewardDiamonds} Berlian · +${affinityTier.bonusCoins} Koin`
-          : `+${visitor.rewardDiamonds} Berlian`,
+          ? `+${rewardQty} ${rewardLabel} · +${affinityTier.bonusCoins} Koin`
+          : `+${rewardQty} ${rewardLabel}`,
       type: "crystal",
-      colorClass: "bg-[#ECFEFF] text-cyan-700",
+      colorClass: isCrystalReward
+        ? "bg-[#ECFDF5] text-emerald-700"
+        : "bg-[#ECFEFF] text-cyan-700",
       iconType: "crystal",
     });
     recordUnifiedCareAction({

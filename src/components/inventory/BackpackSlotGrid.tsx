@@ -97,7 +97,7 @@ export const BackpackSlotGrid: React.FC<BackpackSlotGridProps> = ({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-3">
+    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2.5 sm:p-3">
       {activeTab === "hats" && (
         <div className="grid grid-cols-2 gap-1.5 mb-2.5">
           <button
@@ -106,10 +106,10 @@ export const BackpackSlotGrid: React.FC<BackpackSlotGridProps> = ({
               soundEffects.playClick();
               onChangeStyleSubTab("skins");
             }}
-            className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${
+            className={`py-1.5 rounded-[7px] border text-xs font-bold cursor-pointer transition-colors ${
               styleSubTab === "skins"
-                ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]"
-                : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
+                ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]/85 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]"
+                : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35 hover:border-[#8B5A2B]"
             }`}
           >
             Skin
@@ -120,17 +120,17 @@ export const BackpackSlotGrid: React.FC<BackpackSlotGridProps> = ({
               soundEffects.playClick();
               onChangeStyleSubTab("hats");
             }}
-            className={`py-1.5 rounded-[6px] border-2 text-xs font-bold cursor-pointer ${
+            className={`py-1.5 rounded-[7px] border text-xs font-bold cursor-pointer transition-colors ${
               styleSubTab === "hats"
-                ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]"
-                : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35"
+                ? "bg-[#8B5A2B] text-[#FFFBEB] border-[#3E2411]/85 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]"
+                : "bg-[#FDFBF7] text-[#5C3D23] border-[#8B5A2B]/35 hover:border-[#8B5A2B]"
             }`}
           >
             Topi
           </button>
         </div>
       )}
-      <div className="grid grid-cols-4 sm:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-4 land-short:grid-cols-6 gap-2 sm:gap-2.5">
         {slotItems.map((item) => {
           const isSelected = selectedId === item.id;
           return (
@@ -143,10 +143,10 @@ export const BackpackSlotGrid: React.FC<BackpackSlotGridProps> = ({
               }}
               title={item.name}
               aria-label={item.name}
-              className={`rpg-slot relative aspect-square rounded-[10px] border-2 flex items-center justify-center p-1.5 cursor-pointer ${
+              className={`rpg-slot relative aspect-square rounded-[9px] border flex items-center justify-center p-1.5 cursor-pointer ${
                 isSelected
-                  ? "bg-[#FFF6EB] dark:bg-[#261C15] border-juro-orange shadow-[0_3px_0_#C2410C]"
-                  : "bg-[#FDFBF7] dark:bg-[#09090B] border-[#C7B293] dark:border-[#232328] shadow-[inset_0_2px_0_rgba(139,90,43,0.12)] hover:border-[#8B5A2B]"
+                  ? "bg-[#FFF6EB] dark:bg-[#261C15] border-juro-orange ring-1 ring-juro-orange/45 shadow-[0_1.5px_0_rgba(194,65,12,0.5)]"
+                  : "bg-[#FDFBF7] dark:bg-[#09090B] border-[#C7B293] dark:border-[#232328] shadow-[inset_0_1px_0_rgba(139,90,43,0.1)] hover:border-[#8B5A2B]"
               }`}
             >
               <span className="rpg-slot-icon inline-flex items-center justify-center">
@@ -174,7 +174,7 @@ export const BackpackSlotGrid: React.FC<BackpackSlotGridProps> = ({
           <div
             key={`empty-${idx}`}
             aria-hidden="true"
-            className="aspect-square rounded-[10px] border-2 border-dashed border-[#C7B293]/70 dark:border-[#232328] bg-[#ECE3D1]/60 dark:bg-[#09090B]/40"
+            className="aspect-square rounded-[9px] border border-dashed border-[#C7B293]/75 dark:border-[#232328] bg-[#ECE3D1]/60 dark:bg-[#09090B]/40"
           />
         ))}
       </div>

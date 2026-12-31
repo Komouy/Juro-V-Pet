@@ -94,4 +94,61 @@ describe("usePetSpeech regression guards", () => {
     expect(result.current.speechBubble.text).toBe("Bermain bola seru sekali!");
     expect(result.current.speechBubble.visible).toBe(true);
   });
+
+  it("keeps speech bubble visible when walking on canvas or moving mobile analog joystick", () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => {
+        const isDizzyRef = useRef(false);
+        const bathStateRef = useRef<BathLiveState>({
+          isScrubbing: false,
+          isRinsing: false,
+          soapLevel: 0,
+        });
+        return usePetSpeech({
+          weather: "sunny",
+          isDraggingPet: false,
+          isSittingOnBench: false,
+          isBouncingOnTrampoline: false,
+          isDizzyRef,
+          bathStateRef,
+          isChatOpen: false,
+          isMenuOpen: false,
+          isFishingOpen: false,
+          onCloseChatAndMenu: vi.fn(),
+          onDismissBenchMenu: vi.fn(),
+        });
+      });
+
+      act(() => {
+        result.current.showDirectSpeech("Ayo jalan-jalan ke lembah!", 6000);
+        vi.advanceTimersByTime(150);
+      });
+      expect(result.current.speechBubble.visible).toBe(true);
+
+      // Simulate desktop click/drag on 3D canvas
+      const canvas = document.createElement("canvas");
+      document.body.appendChild(canvas);
+      act(() => {
+        canvas.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      });
+      expect(result.current.speechBubble.visible).toBe(true);
+
+      // Simulate mobile analog joystick touch
+      const analog = document.createElement("div");
+      analog.setAttribute("data-juro-analog", "true");
+      const knob = document.createElement("div");
+      analog.appendChild(knob);
+      document.body.appendChild(analog);
+      act(() => {
+        knob.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      });
+      expect(result.current.speechBubble.visible).toBe(true);
+
+      canvas.remove();
+      analog.remove();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

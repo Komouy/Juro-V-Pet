@@ -314,7 +314,7 @@ export const ShopPage: React.FC = () => {
       ok: true,
       sound: "cash",
       pulse: true,
-      logText: `Menjual seluruh kristal ${earned}`,
+      logText: `Menjual seluruh kristal senilai ${earned} koin.`,
       careAction: "shop",
       coinDelta: earned,
     });

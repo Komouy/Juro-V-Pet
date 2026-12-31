@@ -115,6 +115,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     myPresencePath: string;
   } | null = null;
   private lifecycleCleanup: (() => void) | null = null;
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private onConnectionStateChangeCb: ((state: "disconnected") => void) | null = null;
   private logDeduplicator = new ActivityLogDeduplicator(250);
   private subscribeToken = 0;
@@ -209,7 +210,8 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
 
   public async joinPairingRoom(
     roomCodeInput: string,
-    caregiver: CaregiverProfile
+    caregiver: CaregiverProfile,
+    initialPet?: Partial<PartnerPetState>
   ): Promise<{ ok: boolean; roomData?: JuroPairingRoomData; error?: string }> {
     if (isDeviceOffline()) {
       return { ok: false, error: "Perangkat sedang offline. Sambungkan internet untuk bergabung." };
@@ -260,28 +262,30 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
           ownerCaregiverId: caregiver.id,
           ownerName: caregiver.name,
           ownerRoleTitle: caregiver.roleTitle,
-          name: room.juro?.name || "Juro",
-          level: room.juro?.level || 1,
-          hunger: room.juro?.hunger || 80,
-          energy: room.juro?.energy || 80,
-          cleanliness: room.juro?.cleanliness || 80,
-          happiness: room.juro?.happiness || 80,
-          affection: room.juro?.affection || 50,
-          currentState: "idle",
-          activeSkin: "classic-orange",
-          activeHat: "hat-none",
+          name: initialPet?.name || room.juro?.name || "Juro",
+          level: initialPet?.level ?? room.juro?.level ?? 1,
+          hunger: initialPet?.hunger ?? room.juro?.hunger ?? 80,
+          energy: initialPet?.energy ?? room.juro?.energy ?? 80,
+          cleanliness: initialPet?.cleanliness ?? room.juro?.cleanliness ?? 80,
+          happiness: initialPet?.happiness ?? room.juro?.happiness ?? 80,
+          affection: initialPet?.affection ?? room.juro?.affection ?? 50,
+          currentState: initialPet?.currentState || "idle",
+          activeSkin: initialPet?.activeSkin || "classic-orange",
+          activeHat: initialPet?.activeHat || "hat-none",
           isOnline: true,
           lastUpdated: Date.now(),
         };
 
-        await rtdb.update(
-          rtdb.ref(db, `rooms/${cleanCode}`),
-          sanitizeForFirebase({
-            "caregivers/caregiver2": caregiver,
-            [`pets/${caregiver.id}`]: myInitialPet,
-            lastUpdatedAt: rtdb.serverTimestamp(),
-            [`activityLogs/${joinLog.id}`]: joinLog,
-          })
+        await withNetworkTimeout(
+          rtdb.update(
+            rtdb.ref(db, `rooms/${cleanCode}`),
+            sanitizeForFirebase({
+              "caregivers/caregiver2": caregiver,
+              [`pets/${caregiver.id}`]: myInitialPet,
+              lastUpdatedAt: rtdb.serverTimestamp(),
+              [`activityLogs/${joinLog.id}`]: joinLog,
+            })
+          )
         );
 
         room.caregivers.caregiver2 = caregiver;
@@ -314,18 +318,45 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     callbacks.onConnectionStateChange?.("connecting");
 
     void loadFirebaseRtdb().then((loaded) => {
-      if (!loaded || myToken !== this.subscribeToken) return;
+      if (myToken !== this.subscribeToken) return;
+      if (!loaded) {
+        callbacks.onConnectionStateChange?.("reconnecting");
+        if (typeof window !== "undefined") {
+          const retryOnOnline = () => {
+            if (myToken !== this.subscribeToken) return;
+            window.removeEventListener("online", retryOnOnline);
+            this.subscribeToRoom(cleanCode, myCaregiverId, callbacks);
+          };
+          window.addEventListener("online", retryOnOnline, { once: true });
+          this.lifecycleCleanup = () => {
+            window.removeEventListener("online", retryOnOnline);
+          };
+        }
+        return;
+      }
       const { db, rtdb } = loaded;
 
       const presencePath = `rooms/${cleanCode}/pets/${myCaregiverId}/isOnline`;
       const presenceRef = rtdb.ref(db, presencePath);
+      const myPetPrefix = `rooms/${cleanCode}/pets/${myCaregiverId}`;
 
       const markPresenceOnline = () => {
         try {
           rtdb.onDisconnect(presenceRef).set(false).catch(() => {});
-          rtdb.set(presenceRef, true).catch(() => {});
+          rtdb.update(rtdb.ref(db), {
+            [presencePath]: true,
+            [`${myPetPrefix}/lastUpdated`]: rtdb.serverTimestamp(),
+          }).catch(() => {});
         } catch {
           // Ignored in offline fallback
+        }
+      };
+
+      const markPresenceOffline = () => {
+        try {
+          rtdb.set(presenceRef, false).catch(() => {});
+        } catch {
+          // Ignored
         }
       };
 
@@ -352,17 +383,40 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         // Offline / mock fallback
       }
 
+      if (this.heartbeatTimer) {
+        clearInterval(this.heartbeatTimer);
+      }
+      this.heartbeatTimer = setInterval(() => {
+        if (
+          myToken !== this.subscribeToken ||
+          !this.isRtdbConnected ||
+          isDeviceOffline() ||
+          (typeof document !== "undefined" && document.visibilityState !== "visible")
+        ) {
+          return;
+        }
+        markPresenceOnline();
+      }, 25_000);
+
       if (typeof window !== "undefined" && typeof document !== "undefined") {
         const onVisibilityOrOnline = () => {
           if (document.visibilityState === "visible" && navigator.onLine !== false) {
             markPresenceOnline();
+            if (this.isRtdbConnected) {
+              callbacks.onConnectionStateChange?.("connected");
+            }
           }
+        };
+        const onPageHide = () => {
+          markPresenceOffline();
         };
         document.addEventListener("visibilitychange", onVisibilityOrOnline);
         window.addEventListener("online", onVisibilityOrOnline);
+        window.addEventListener("pagehide", onPageHide);
         this.lifecycleCleanup = () => {
           document.removeEventListener("visibilitychange", onVisibilityOrOnline);
           window.removeEventListener("online", onVisibilityOrOnline);
+          window.removeEventListener("pagehide", onPageHide);
         };
       }
 
@@ -720,6 +774,11 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
   public unsubscribe(): void {
     this.subscribeToken += 1;
     const loaded = getCachedFirebaseRtdb();
+
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
 
     if (this.lifecycleCleanup) {
       this.lifecycleCleanup();

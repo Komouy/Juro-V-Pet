@@ -323,6 +323,7 @@ export function useLandmarkInteractions({
 
   const handleSitOnBench = useCallback(() => {
     onCancelCustomWalk?.();
+    cancelPovTransition();
     soundEffects.playClick();
     setIsBenchMenuOpen(false);
     setIsTrampolineMenuOpen(false);
@@ -343,6 +344,7 @@ export function useLandmarkInteractions({
     addLog("interaction", "Juro berjalan menuju kursi taman untuk duduk santai.");
   }, [
     onCancelCustomWalk,
+    cancelPovTransition,
     addLog,
     wakeUp,
     isHeadingToBenchRef,
@@ -387,6 +389,8 @@ export function useLandmarkInteractions({
   ]);
 
   const handleTrampolineArrival = useCallback(() => {
+    if (!isHeadingToTrampolineRef.current) return;
+    isHeadingToTrampolineRef.current = false;
     const target = getTrampolineTarget(activeTrampolineKindRef.current);
     setIsBouncingOnTrampoline(true);
     soundEffects.playBoing();
@@ -403,7 +407,7 @@ export function useLandmarkInteractions({
       { happiness: 15, affection: 6 },
       target.label
     );
-  }, [addLog]);
+  }, [addLog, isHeadingToTrampolineRef]);
 
   const handleStartBounce = useCallback(
     (kind: TrampolineKind = activeTrampolineKindRef.current) => {
@@ -412,6 +416,7 @@ export function useLandmarkInteractions({
       setActiveTrampolineKind(kind);
 
       onCancelCustomWalk?.();
+      cancelPovTransition();
       soundEffects.playClick();
       setIsTrampolineMenuOpen(false);
       setIsBenchMenuOpen(false);
@@ -433,6 +438,7 @@ export function useLandmarkInteractions({
     },
     [
       onCancelCustomWalk,
+      cancelPovTransition,
       addLog,
       isSittingOnBench,
       wakeUp,
@@ -498,6 +504,7 @@ export function useLandmarkInteractions({
 
   const handleStartFishing = useCallback(() => {
     onCancelCustomWalk?.();
+    cancelPovTransition();
     soundEffects.playClick();
     setIsPierMenuOpen(false);
     setIsBenchMenuOpen(false);
@@ -546,6 +553,7 @@ export function useLandmarkInteractions({
     addLog("interaction", "Juro berjalan menuju Dermaga Sungai untuk memancing.");
   }, [
     onCancelCustomWalk,
+    cancelPovTransition,
     addLog,
     isSittingOnBench,
     isBouncingOnTrampoline,

@@ -362,39 +362,85 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     }
     _analogRight.crossVectors(_analogForward, _analogUp).normalize();
 
+    const dt = Math.min(delta, 0.05);
     const len = Math.hypot(juroAnalogInput.x, juroAnalogInput.y);
     const scaleNorm = len > 1 ? 1 / len : 1;
     const ax = juroAnalogInput.x * scaleNorm;
     const ay = juroAnalogInput.y * scaleNorm;
     const vx = _analogForward.x * ay + _analogRight.x * ax;
     const vz = _analogForward.z * ay + _analogRight.z * ax;
-    const moveSpeed = 7.4;
-    const stepX = spring.position.x + vx * moveSpeed * delta;
-    const stepZ = spring.position.z + vz * moveSpeed * delta;
+    const inWaterAnalog = isWaterAt(spring.position.x, spring.position.z);
+    const speedFactor = Math.max(0.88, Math.min(1.22, motionProfile.hopSpeedFactor));
+    const moveSpeed = (inWaterAnalog ? 4.8 : 6.8) * speedFactor * Math.max(0.6, motionScale);
+    const stepX = spring.position.x + vx * moveSpeed * dt;
+    const stepZ = spring.position.z + vz * moveSpeed * dt;
+    const scaledRadius = JURO_COLLISION_RADIUS * currentPetScale;
     const resolved = resolveHorizontalCollisions(
       stepX,
       stepZ,
       spring.position.y - currentBottomOffset,
-      JURO_COLLISION_RADIUS * currentPetScale,
+      scaledRadius,
       true
     );
-    const targetGroundY = getWalkableSurfaceY(resolved.x, resolved.z);
-    const hopWave = Math.sin(t * 18.5);
-    const hopArc = Math.max(0, hopWave) * (0.72 * currentPetScale) * Math.min(1, len);
-    const boing = Math.max(-0.18, hopWave * 0.24) * motionScale;
+    let finalX = resolved.x;
+    let finalZ = resolved.z;
+    if (resolved.hitObstacle) {
+      const slideLen = Math.hypot(vx, vz);
+      if (slideLen > 0.01) {
+        const dirX = vx / slideLen;
+        const dirZ = vz / slideLen;
+        const slideDist = moveSpeed * dt * 0.72;
+        const rightSlide = resolveHorizontalCollisions(
+          finalX - dirZ * slideDist,
+          finalZ + dirX * slideDist,
+          spring.position.y - currentBottomOffset,
+          scaledRadius,
+          true
+        );
+        const leftSlide = resolveHorizontalCollisions(
+          finalX + dirZ * slideDist,
+          finalZ - dirX * slideDist,
+          spring.position.y - currentBottomOffset,
+          scaledRadius,
+          true
+        );
+        const rightProg = (rightSlide.x - spring.position.x) * dirX + (rightSlide.z - spring.position.z) * dirZ;
+        const leftProg = (leftSlide.x - spring.position.x) * dirX + (leftSlide.z - spring.position.z) * dirZ;
+        if (!rightSlide.hitObstacle && rightProg > 0.001 && (leftSlide.hitObstacle || rightProg >= leftProg)) {
+          finalX = rightSlide.x;
+          finalZ = rightSlide.z;
+        } else if (!leftSlide.hitObstacle && leftProg > 0.001) {
+          finalX = leftSlide.x;
+          finalZ = leftSlide.z;
+        }
+      }
+    }
+    const targetGroundY = getWalkableSurfaceY(finalX, finalZ);
+    const hopWave = inWaterAnalog ? Math.sin(t * 8.2) : Math.sin(t * 17.5);
+    const hopArc = inWaterAnalog
+      ? Math.max(0, hopWave) * (0.24 * currentPetScale) * Math.min(1, len)
+      : Math.max(0, hopWave) * (0.72 * currentPetScale) * Math.min(1, len);
+    const boing = Math.max(-0.18, hopWave * (inWaterAnalog ? 0.08 : 0.22)) * motionScale;
     crawlScale = {
       x: 1.0 - boing * 0.45,
       y: 1.0 + boing,
       z: 1.0 - boing * 0.45,
     };
-    spring.target.set(resolved.x, targetGroundY + currentBottomOffset + hopArc, resolved.z);
+    // Gerak horizontal langsung & independen terhadap refresh rate (60Hz/90Hz/120Hz) agar tidak melambat di HP,
+    // sementara sumbu Y tetap memakai SpringOscillator3D untuk efek lompatan membal alami.
+    spring.position.x = finalX;
+    spring.position.z = finalZ;
+    spring.velocity.x = 0;
+    spring.velocity.z = 0;
+    spring.target.set(finalX, targetGroundY + currentBottomOffset + hopArc, finalZ);
+    fsm.wanderTarget.set(finalX, targetGroundY, finalZ);
 
     if (groupRef.current && Math.hypot(vx, vz) > 0.01) {
       const targetYaw = Math.atan2(vx, vz);
       groupRef.current.rotation.y = dampAngleExp(
         groupRef.current.rotation.y,
         targetYaw,
-        14.0,
+        16.0,
         delta
       );
       groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0.04, 8.0, delta);
@@ -526,6 +572,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     if (
       !isPartner &&
       currentState === "wander" &&
+      !isJuroAnalogActive() &&
       !isSittingOnBench &&
       !isBouncingOnTrampoline &&
       !isFishingOnPier
@@ -664,7 +711,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
           scale.x *= 1 + rumbleWave * 0.11;
           scale.y *= 1 - rumbleWave * 0.075;
           scale.z *= 1 + rumbleWave * 0.11;
-          if (rumbleElapsed < delta * 1.5) soundEffects.playSquish();
+          if (rumbleElapsed < delta * 1.5 && !isPartner) soundEffects.playSquish();
         } else {
           tummyRumbleTimer.current.timer = 0;
           tummyRumbleTimer.current.nextRumble = 10 + Math.random() * 5;
@@ -681,7 +728,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
           scale.y *= 1 + yawnPhase * 0.2;
           scale.x *= 1 - yawnPhase * 0.09;
           scale.z *= 1 - yawnPhase * 0.09;
-          if (yawnElapsed < delta * 1.5) soundEffects.playTired();
+          if (yawnElapsed < delta * 1.5 && !isPartner) soundEffects.playTired();
         } else {
           sleepyYawnTimer.current.timer = 0;
           sleepyYawnTimer.current.nextYawn = 13 + Math.random() * 7;
@@ -753,7 +800,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       groupRef.current.scale.z *= 1 - buzz * 0.45;
     }
 
-    if (currentState === "sleep") {
+    if (currentState === "sleep" && !isPartner) {
       snoreTimerRef.current += delta;
       if (snoreTimerRef.current >= 4.2) {
         snoreTimerRef.current = 0;

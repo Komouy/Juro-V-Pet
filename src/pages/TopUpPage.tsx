@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { recordUnifiedCareAction } from "../application/useCases/careUseCases";
 import { Card } from "../components/ui/Card";
+import { CoinGainBadge, type CoinGainEvent } from "../components/ui/CoinGainBadge";
 import { HelpHintPopover } from "../components/ui/HelpHintPopover";
 import {
   RpgCloseIcon,
@@ -10,6 +12,19 @@ import {
 } from "../components/ui/JuroRpgIcons";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { useGameStore } from "../stores/gameStore";
+
+interface DiamondConvertPackage {
+  id: string;
+  diamonds: number;
+  coins: number;
+  bonusLabel?: string;
+}
+
+const DIAMOND_CONVERT_PACKAGES: readonly DiamondConvertPackage[] = [
+  { id: "conv-1", diamonds: 1, coins: 800 },
+  { id: "conv-5", diamonds: 5, coins: 4200, bonusLabel: "+200 Koin" },
+  { id: "conv-15", diamonds: 15, coins: 13000, bonusLabel: "+1.000 Koin" },
+];
 
 interface TopUpBundlePreview {
   id: string;
@@ -147,13 +162,31 @@ export const TopUpPage: React.FC = () => {
   const navigate = useNavigate();
   const coins = useGameStore((s) => s.coins);
   const diamonds = useGameStore((s) => s.crystals.diamond ?? 0);
+  const convertDiamondsToCoins = useGameStore((s) => s.convertDiamondsToCoins);
+  const [coinGainPop, setCoinGainPop] = useState<CoinGainEvent | null>(null);
+
+  const handleConvert = (pkg: DiamondConvertPackage) => {
+    const ok = convertDiamondsToCoins(pkg.diamonds, pkg.coins);
+    if (!ok) {
+      soundEffects.playError();
+      return;
+    }
+    soundEffects.playCash();
+    setCoinGainPop((prev) => ({ amount: pkg.coins, id: (prev?.id ?? 0) + 1 }));
+    recordUnifiedCareAction({
+      actionType: "shop",
+      fallbackLogType: "interaction",
+      description: `Menukar ${pkg.diamonds} Berlian menjadi ${pkg.coins} Koin Juro.`,
+      statChanges: { coins: pkg.coins },
+    });
+  };
 
   return (
     <section className="w-full space-y-4">
       {/* Wooden Header matching other valley expansion overlays */}
       <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-[7px] bg-[#0F2942] border-2 border-[#38BDF8] flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-[7px] bg-[#0F2942] border border-[#38BDF8]/80 flex items-center justify-center shrink-0">
             <RpgDiamondIcon size={18} />
           </span>
           <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide truncate">
@@ -162,12 +195,13 @@ export const TopUpPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <div className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-[8px] bg-[#3B2314] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs sm:text-sm font-bold text-[#FEF3C7]">
+          <div className="relative inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-[8px] bg-[#3B2314] border border-[#D97706]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] font-mono-hud text-xs sm:text-sm font-bold text-[#FEF3C7]">
+            <CoinGainBadge event={coinGainPop} />
             <span className="inline-flex items-center gap-1" title="Koin">
               <RpgCoinIcon size={14} />
               <span>{coins}</span>
             </span>
-            <span className="w-0.5 h-3.5 bg-[#D97706]/50" aria-hidden="true" />
+            <span className="w-px h-3.5 bg-[#D97706]/50" aria-hidden="true" />
             <span className="inline-flex items-center gap-1 text-sky-300" title="Berlian">
               <RpgDiamondIcon size={14} />
               <span>{diamonds}</span>
@@ -180,7 +214,7 @@ export const TopUpPage: React.FC = () => {
               soundEffects.playDismiss();
               navigate("/");
             }}
-            className="rpg-slot w-8 h-8 rounded-[7px] border-2 border-[#3B2314] bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_#241409] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
+            className="rpg-slot w-8 h-8 rounded-[7px] border border-[#3B2314]/75 bg-[#FFF9ED] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center text-[#2B190E] hover:bg-[#FFF0D8] hover:text-[#C85310] cursor-pointer"
             aria-label="Tutup dan kembali ke Home"
             title="Kembali ke Home"
           >
@@ -190,6 +224,76 @@ export const TopUpPage: React.FC = () => {
       </div>
 
       <div className="px-4 sm:px-6 pb-5 space-y-4">
+        {/* Tukar Berlian ke Koin */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#3B2314]/20 pb-2">
+            <div className="flex items-center gap-2">
+              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-[#2B190E]">
+                Tukar Berlian ke Koin
+              </h2>
+              <HelpHintPopover
+                label="Info Tukar Berlian"
+                text="Ubah Berlian yang Anda miliki menjadi Koin Juro secara langsung untuk kebutuhan belanja, kebun, atau renovasi."
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {DIAMOND_CONVERT_PACKAGES.map((pkg) => {
+              const affordable = diamonds >= pkg.diamonds;
+              return (
+                <Card
+                  key={pkg.id}
+                  shadowOffset="sm"
+                  className="ui-shelf-card p-3.5 flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono-hud text-sm font-bold text-sky-700">
+                      <RpgDiamondIcon size={15} />
+                      <span>{pkg.diamonds}</span>
+                    </span>
+                    <span className="font-sans text-xs font-bold text-[#7C5A3C]" aria-hidden="true">
+                      →
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-mono-hud text-sm font-bold text-[#B45309]">
+                      <RpgCoinIcon size={15} />
+                      <span>{pkg.coins.toLocaleString("id-ID")}</span>
+                    </span>
+                  </div>
+
+                  {pkg.bonusLabel ? (
+                    <span className="self-start px-2 py-0.5 rounded-[6px] bg-[#FEF3C7] border border-[#D97706]/50 font-sans text-[10px] font-bold text-[#92400E]">
+                      {pkg.bonusLabel}
+                    </span>
+                  ) : (
+                    <span className="h-[18px]" aria-hidden="true" />
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={!affordable}
+                    onClick={() => handleConvert(pkg)}
+                    className={`w-full min-h-[34px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[7px] font-sans text-xs font-bold uppercase transition-colors ${
+                      affordable
+                        ? "bg-[#E86A17] hover:bg-[#D85E10] text-[#FFFBEB] border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] cursor-pointer active:translate-y-[1px]"
+                        : "bg-[#EFE6D4] text-[#8A7562] border border-[#3B2314]/30 cursor-not-allowed"
+                    }`}
+                  >
+                    {affordable ? (
+                      <>
+                        <RpgDiamondIcon size={12} />
+                        <span>Tukar</span>
+                      </>
+                    ) : (
+                      <span>-</span>
+                    )}
+                  </button>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Coming Soon Banner */}
         <Card variant="warm" shadowOffset="sm" className="p-4">
           <div className="flex items-center gap-3.5">

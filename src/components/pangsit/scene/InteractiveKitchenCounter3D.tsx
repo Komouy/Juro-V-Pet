@@ -8,8 +8,10 @@ import {
   getSharedSoftClayMaterial,
 } from "../../../engine/world/softDioramaKit";
 import { WorldOverlay } from "../../pet/viewport/WorldOverlay";
+import { RpgCloseIcon } from "../../ui/JuroRpgIcons";
 import { PangsitMethodBadgeIcon } from "../PangsitIllustration";
 import {
+  ChoppedIngredientModel3D,
   IngredientModel3D,
   PleatedPangsit3D,
   WrappingDoughStage3D,
@@ -24,9 +26,9 @@ import {
   getCachedStoveBodyGeo,
   getCachedTrashBinGeo,
   getCachedWokGeo,
-  getSharedCustomerClayMaterial,
   getSharedInvisibleHitboxMaterial,
 } from "./pangsitShopGeometries";
+import { FishAquarium3D, VegetableBasketRack3D } from "./PangsitProduceStations3D";
 import type {
   CookZoneThresholds,
   CounterIngredientToken,
@@ -139,7 +141,6 @@ const LiftableIngredientSlot3D: React.FC<{
           <mesh
             position={[0, 0.16, 0]}
             material={getSharedInvisibleHitboxMaterial()}
-            dispose={null}
             userData={{
               pangsitInteract: !token.isUsed
                 ? {
@@ -155,11 +156,11 @@ const LiftableIngredientSlot3D: React.FC<{
           </mesh>
 
           {token.isUsed || isHeld || !token.hasStock ? (
-            <mesh position={[0, 0.014, 0]} raycast={NOOP_RAYCAST}>
-              <cylinderGeometry args={[0.13, 0.115, 0.022, 14]} />
+            <mesh position={[0, 0.008, 0]} raycast={NOOP_RAYCAST}>
+              <cylinderGeometry args={[0.14, 0.135, 0.014, 16]} />
               <meshStandardMaterial
-                color={!token.hasStock ? "#7F5F4A" : "#B8A892"}
-                roughness={0.86}
+                color={!token.hasStock ? "#A88B6C" : "#C9AE8B"}
+                roughness={0.82}
               />
             </mesh>
           ) : (
@@ -214,7 +215,6 @@ export const RecipeBook3D: React.FC<{
         <mesh
           position={[0, 0.24, 0]}
           material={getSharedInvisibleHitboxMaterial()}
-          dispose={null}
           userData={{
             pangsitInteract: {
               label: "Buku Resep",
@@ -419,22 +419,18 @@ export const InteractiveKitchenCounter3D: React.FC<{
     const stoveWaitingForRaw =
       phase === "cooking" && !liveCookingState.isCooking && heldItem?.kind === "raw_pangsit";
 
-    // 11 slot permanen (4 bahan dasar + 7 sayuran/ikan) agar tidak pernah berpindah atau menghilang
-    const ingredientSlots: Array<[number, number]> = [
-      // Baris depan: 4 Bahan Dasar Wajib
-      [-2.22, 0.36],
-      [-1.78, 0.36],
-      [-1.34, 0.36],
-      [-0.9, 0.36],
-      // Baris tengah: Bawang Putih, Daun Bawang, Wortel, Ikan
-      [-2.22, -0.02],
-      [-1.78, -0.02],
-      [-1.34, -0.02],
-      [-0.9, -0.02],
-      // Baris belakang: Sawi Putih, Jahe, Cabai
-      [-2.0, -0.4],
-      [-1.56, -0.4],
-      [-1.12, -0.4],
+    // Meja persiapan hanya menampung 4 bahan dasar utama dalam grid 2x2 yang lega;
+    // ikan berada di Akuarium 3D di meja depan kanan, dan 6 sayuran di Rak Keranjang Sayur kiri.
+    const pantryTokens = counterIngredients.filter((t) => t.key.startsWith("pantry:"));
+    const fishToken = counterIngredients.find((t) => t.key === "fish:any") ?? null;
+    const vegetableTokens = counterIngredients.filter((t) => t.key.startsWith("crop:"));
+    const heldIngredientKey = heldItem?.kind === "ingredient" ? heldItem.key : null;
+
+    const pantrySlots: Array<[number, number]> = [
+      [-1.92, 0.24],
+      [-1.24, 0.24],
+      [-1.92, -0.22],
+      [-1.24, -0.22],
     ];
 
     const isHoldingChopTarget =
@@ -468,9 +464,9 @@ export const InteractiveKitchenCounter3D: React.FC<{
     return (
       <>
         <group position={[0, 1.048, 1.48]}>
-          {counterIngredients.slice(0, 11).map((token, idx) => {
-            const slot = ingredientSlots[idx] ?? [-1.5, 0];
-            const isHeld = heldItem?.kind === "ingredient" && heldItem.key === token.key;
+          {pantryTokens.slice(0, 4).map((token, idx) => {
+            const slot = pantrySlots[idx] ?? [-1.58, 0];
+            const isHeld = heldIngredientKey === token.key;
             return (
               <LiftableIngredientSlot3D
                 key={token.key}
@@ -501,7 +497,6 @@ export const InteractiveKitchenCounter3D: React.FC<{
             <mesh
               position={[0, 0.18, 0]}
               material={getSharedInvisibleHitboxMaterial()}
-              dispose={null}
               userData={{
                 pangsitInteract: {
                   label: bowlLabel,
@@ -571,7 +566,6 @@ export const InteractiveKitchenCounter3D: React.FC<{
             <mesh
               position={[0, 0.13, 0]}
               material={getSharedInvisibleHitboxMaterial()}
-              dispose={null}
               userData={{
                 pangsitInteract: {
                   label: boardLabel,
@@ -597,22 +591,11 @@ export const InteractiveKitchenCounter3D: React.FC<{
                     <IngredientModel3D ingredientKey={chopState.key} showShadow={false} />
                   </group>
                 ) : (
-                  <group position={[0.06, 0.095, 0.05]} raycast={NOOP_RAYCAST}>
-                    {Array.from({ length: chopState.chops + 2 }).map((_, sIdx) => {
-                      const spread = (sIdx - (chopState.chops + 1) * 0.5) * 0.052;
-                      return (
-                        <mesh
-                          key={sIdx}
-                          position={[spread, 0, Math.sin(sIdx * 1.9) * 0.024]}
-                          rotation={[0, sIdx * 0.45, Math.PI * 0.5]}
-                          material={getSharedCustomerClayMaterial(chopState.color)}
-                          dispose={null}
-                          raycast={NOOP_RAYCAST}
-                        >
-                          <cylinderGeometry args={[0.044, 0.044, 0.022, 10]} />
-                        </mesh>
-                      );
-                    })}
+                  <group position={[0.06, 0.072, 0.05]} raycast={NOOP_RAYCAST}>
+                    <ChoppedIngredientModel3D
+                      ingredientKey={chopState.key}
+                      scale={0.78 + Math.min(chopState.chops, chopState.maxChops) * 0.12}
+                    />
                   </group>
                 )}
 
@@ -686,7 +669,6 @@ export const InteractiveKitchenCounter3D: React.FC<{
             <mesh
               position={[0, 0.18, 0]}
               material={getSharedInvisibleHitboxMaterial()}
-              dispose={null}
               userData={{
                 pangsitInteract: {
                   label: "Panci Rebus",
@@ -739,7 +721,6 @@ export const InteractiveKitchenCounter3D: React.FC<{
             <mesh
               position={[0, 0.16, 0]}
               material={getSharedInvisibleHitboxMaterial()}
-              dispose={null}
               userData={{
                 pangsitInteract: {
                   label: "Wajan Goreng",
@@ -775,26 +756,44 @@ export const InteractiveKitchenCounter3D: React.FC<{
           </group>
         </group>
 
-        {phase === "mixing" && canStirBowl && (
-          <WorldOverlay id="cue-bowl" position={[-0.38, 1.54, 1.56]} zIndex={25}>
-            <button
-              type="button"
-              aria-label="Aduk adonan"
-              onClick={(e) => {
-                e.stopPropagation();
-                onClickMixingBowl();
-              }}
-              className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#E86A17] hover:bg-[#D85E10] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] active:scale-95 transition-transform"
-            >
-              {[0, 1, 2].map((d) => (
-                <span
-                  key={d}
-                  className={`w-2 h-2 rounded-full border border-[#3B2314] ${
-                    mixingStirCount > d ? "bg-[#FEF08A]" : "bg-[#FAF3E3]/40"
-                  }`}
-                />
-              ))}
-            </button>
+        {phase === "mixing" && (canStirBowl || (mixingFilledCount > 0 && onResetWorkstation)) && (
+          <WorldOverlay id="cue-bowl" position={[-0.38, 1.56, 1.56]} zIndex={26}>
+            <div className="inline-flex items-center gap-1.5">
+              {canStirBowl && (
+                <button
+                  type="button"
+                  aria-label="Aduk adonan"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClickMixingBowl();
+                  }}
+                  className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#E86A17] hover:bg-[#D85E10] border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] active:scale-95 transition-transform"
+                >
+                  {[0, 1, 2].map((d) => (
+                    <span
+                      key={d}
+                      className={`w-2 h-2 rounded-full border border-[#3B2314]/80 ${
+                        mixingStirCount > d ? "bg-[#FEF08A]" : "bg-[#FAF3E3]/40"
+                      }`}
+                    />
+                  ))}
+                </button>
+              )}
+              {mixingFilledCount > 0 && onResetWorkstation && (
+                <button
+                  type="button"
+                  aria-label="Buang isi mangkuk"
+                  title="Buang isi mangkuk"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onResetWorkstation();
+                  }}
+                  className="pointer-events-auto cursor-pointer w-6 h-6 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-[#FFFBEB] border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center active:scale-95 transition-transform"
+                >
+                  <RpgCloseIcon size={12} />
+                </button>
+              )}
+            </div>
           </WorldOverlay>
         )}
 
@@ -890,9 +889,28 @@ export const InteractiveKitchenCounter3D: React.FC<{
           </WorldOverlay>
         )}
 
-        {/* Tong Sampah 3D soft-clay di sisi kiri dapur (menggantikan tombol X melayang) */}
+        {/* Akuarium Ikan 3D di sisi kanan meja depan dengan ikan berenang */}
+        {fishToken && (
+          <FishAquarium3D
+            token={fishToken}
+            position={[2.72, 1.115, -0.42]}
+            isHeld={heldIngredientKey === fishToken.key}
+            onPickup={() => onClickIngredient(fishToken)}
+          />
+        )}
+
+        {/* Rak Keranjang Sayur 2 tingkat di sisi kiri dapur (menempel rapi di pojok kiri tengah) */}
+        <VegetableBasketRack3D
+          tokens={vegetableTokens}
+          position={[-3.62, 0, 2.95]}
+          heldIngredientKey={heldIngredientKey}
+          highlightedIngredientKeys={highlightedIngredientKeys}
+          onClickIngredient={onClickIngredient}
+        />
+
+        {/* Tong Sampah 3D soft-clay di sisi kanan dapur dekat kompor (bebas benturan dengan rak sayur kiri) */}
         {onResetWorkstation && (
-          <group position={[-2.95, 0, 1.95]}>
+          <group position={[3.22, 0, 1.82]}>
             <mesh
               position={[0, 0.012, 0]}
               scale={[0.38, 1, 0.38]}
@@ -904,7 +922,6 @@ export const InteractiveKitchenCounter3D: React.FC<{
             <mesh
               position={[0, 0.45, 0]}
               material={getSharedInvisibleHitboxMaterial()}
-              dispose={null}
               userData={{
                 pangsitInteract: {
                   label: hasWorkInProgress ? "Buang Racikan" : "Tong Sampah",

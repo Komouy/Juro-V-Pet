@@ -39,7 +39,8 @@ export interface IRoomSyncPort {
   ): Promise<{ ok: boolean; roomCode?: string; error?: string }>;
   joinPairingRoom(
     roomCodeInput: string,
-    caregiver: CaregiverProfile
+    caregiver: CaregiverProfile,
+    initialPet?: Partial<PartnerPetState>
   ): Promise<{ ok: boolean; roomData?: JuroPairingRoomData; error?: string }>;
   subscribeToRoom(
     roomCode: string,

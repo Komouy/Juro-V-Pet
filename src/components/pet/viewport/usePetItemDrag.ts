@@ -63,6 +63,7 @@ export function usePetItemDrag({
   const [dragBubbles, setDragBubbles] = useState<DragBubbleItem[]>([]);
 
   const dragMetaRef = useRef<{
+    pointerId: number;
     payload: DragPayload;
     startX: number;
     startY: number;
@@ -75,6 +76,7 @@ export function usePetItemDrag({
   const hadMeaningfulSoapRef = useRef(false);
   const lastBathSoundRef = useRef(0);
   const rinseIntervalRef = useRef<number | null>(null);
+  const bubbleTimeoutsRef = useRef<Set<number>>(new Set());
   const lastBubbleSpawnRef = useRef<number>(0);
   const lastBubbleSoundRef = useRef<number>(0);
 
@@ -83,9 +85,11 @@ export function usePetItemDrag({
     setDragBubbles((prev) =>
       prev.map((b) => (b.id === bubbleId ? { ...b, popped: true } : b))
     );
-    window.setTimeout(() => {
+    const tid = window.setTimeout(() => {
+      bubbleTimeoutsRef.current.delete(tid);
       setDragBubbles((prev) => prev.filter((b) => b.id !== bubbleId));
     }, 180);
+    bubbleTimeoutsRef.current.add(tid);
   }, []);
 
   const triggerFeed = useCallback(
@@ -302,10 +306,19 @@ export function usePetItemDrag({
   }, [bathStateRef, finishBathRinse]);
 
   useEffect(() => {
+    const bubbleTimers = bubbleTimeoutsRef.current;
+    const bathState = bathStateRef.current;
+    const controls = controlsRef.current;
     return () => {
       stopRinseLoop();
+      bathState.isScrubbing = false;
+      if (controls) {
+        controls.enabled = true;
+      }
+      bubbleTimers.forEach((id) => window.clearTimeout(id));
+      bubbleTimers.clear();
     };
-  }, [stopRinseLoop]);
+  }, [stopRinseLoop, bathStateRef, controlsRef]);
 
   const checkOverJuro = useCallback(
     (relX: number, relY: number, kind: DragPayload["kind"]) => {
@@ -329,6 +342,8 @@ export function usePetItemDrag({
 
   const handleStartItemDrag = useCallback(
     (payload: DragPayload, e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (dragMetaRef.current !== null) return;
       e.preventDefault();
       e.stopPropagation();
 
@@ -344,6 +359,7 @@ export function usePetItemDrag({
       soundEffects.playPickup();
 
       dragMetaRef.current = {
+        pointerId: e.pointerId,
         payload,
         startX: relX,
         startY: relY,
@@ -373,7 +389,7 @@ export function usePetItemDrag({
 
     const handlePointerMove = (e: PointerEvent) => {
       const meta = dragMetaRef.current;
-      if (!meta) return;
+      if (!meta || e.pointerId !== meta.pointerId) return;
 
       const relX = e.clientX - meta.rect.left;
       const relY = e.clientY - meta.rect.top;
@@ -457,14 +473,16 @@ export function usePetItemDrag({
             soundEffects.playBubble();
           }
 
-          window.setTimeout(() => {
+          const bubbleTid = window.setTimeout(() => {
+            bubbleTimeoutsRef.current.delete(bubbleTid);
             setDragBubbles((prev) => prev.filter((b) => b.id !== bubbleId));
           }, 1900);
+          bubbleTimeoutsRef.current.add(bubbleTid);
         }
       }
     };
 
-    const handlePointerUp = () => {
+    const finishDrag = (cancelled: boolean) => {
       const finalMeta = dragMetaRef.current;
 
       if (controlsRef.current) {
@@ -478,7 +496,7 @@ export function usePetItemDrag({
       dragMetaRef.current = null;
       setDragVisual(null);
 
-      if (!finalMeta) return;
+      if (!finalMeta || cancelled) return;
 
       const totalDist = Math.hypot(finalMeta.x - finalMeta.startX, finalMeta.y - finalMeta.startY);
       const isTap = totalDist < 28 || !finalMeta.moved;
@@ -495,16 +513,61 @@ export function usePetItemDrag({
         if (finalMeta.overJuro || isTap || finalMeta.moved) {
           triggerPlay(finalMeta.payload.toy);
         }
+      } else if (finalMeta.payload.kind === "soap" && isTap) {
+        if (usePetStore.getState().currentState === "sleep") {
+          wakeUp();
+        }
+        bathStateRef.current.soapLevel = Math.min(1, bathStateRef.current.soapLevel + 0.35);
+        hadMeaningfulSoapRef.current = true;
+        setSoapBadgePercent(Math.round(bathStateRef.current.soapLevel * 100));
+        soundEffects.playBubble();
+        triggerInteractionSpeech("bath_scrub");
+      } else if (finalMeta.payload.kind === "bucket" && isTap) {
+        if (usePetStore.getState().currentState === "sleep") {
+          wakeUp();
+        }
+        if (bathStateRef.current.soapLevel > 0 || hadMeaningfulSoapRef.current) {
+          finishBathRinse();
+        } else {
+          soundEffects.playSplash();
+        }
       }
     };
 
+    const handlePointerUp = (e: PointerEvent) => {
+      const meta = dragMetaRef.current;
+      if (!meta || e.pointerId !== meta.pointerId) return;
+      finishDrag(false);
+    };
+
+    const handlePointerCancel = (e: PointerEvent) => {
+      const meta = dragMetaRef.current;
+      if (!meta || e.pointerId !== meta.pointerId) return;
+      finishDrag(true);
+    };
+
+    const handleWindowBlur = () => {
+      if (dragMetaRef.current) {
+        finishDrag(true);
+      }
+    };
+
+    const bathState = bathStateRef.current;
+    const controls = controlsRef.current;
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerup", handlePointerUp);
-    window.addEventListener("pointercancel", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+    window.addEventListener("blur", handleWindowBlur);
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
-      window.removeEventListener("pointercancel", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
+      window.removeEventListener("blur", handleWindowBlur);
+      bathState.isScrubbing = false;
+      stopRinseLoop();
+      if (controls) {
+        controls.enabled = true;
+      }
     };
   }, [
     isDraggingTool,
@@ -513,6 +576,7 @@ export function usePetItemDrag({
     stopRinseLoop,
     triggerFeed,
     triggerPlay,
+    finishBathRinse,
     triggerInteractionSpeech,
     wakeUp,
     bathStateRef,
@@ -532,6 +596,7 @@ export function usePetItemDrag({
         }
         bathStateRef.current.soapLevel = Math.min(1, bathStateRef.current.soapLevel + 0.35);
         hadMeaningfulSoapRef.current = true;
+        setSoapBadgePercent(Math.round(bathStateRef.current.soapLevel * 100));
         soundEffects.playBubble();
         triggerInteractionSpeech("bath_scrub");
       } else if (payload.kind === "bucket") {

@@ -308,6 +308,10 @@ export const JuroChatModal: React.FC<JuroChatModalProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Chat ${activeRoomCode}`}
+      data-back-dismissable="true"
       className={`animate-tray-enter pointer-events-auto absolute ${
         isDockMode ? "bottom-[82px] sm:bottom-[90px] juro-dock-offset" : "bottom-4 sm:bottom-6"
       } left-1/2 -translate-x-1/2 z-30 w-88 sm:w-[400px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5.25rem)] flex flex-col rounded-[11px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/75 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2.5px_0_rgba(36,20,9,0.42)] dark:shadow-[0_3px_0_#000000] p-3 select-none`}

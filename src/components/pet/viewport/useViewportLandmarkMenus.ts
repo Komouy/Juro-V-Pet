@@ -66,7 +66,6 @@ export function useViewportLandmarkMenus({
   const [openVisitorMenuId, setOpenVisitorMenuId] = useState<VisitorId | null>(null);
   const [selectedFarmPlotId, setSelectedFarmPlotId] = useState<number | null>(null);
   const farmArrivalTimerRef = useRef<number | null>(null);
-  const lastOutsideDismissedMenuRef = useRef<{ id: string; at: number } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -100,8 +99,8 @@ export function useViewportLandmarkMenus({
       intent: ControlIntent,
       arriveRadius: number,
       onArrive: () => void
-    ) => {
-      if (isFishingOpenRef.current) return;
+    ): boolean => {
+      if (isFishingOpenRef.current) return false;
       prepareForCustomWalkRef.current();
       setActiveTray("none");
       setIsChatOpen(false);
@@ -134,7 +133,7 @@ export function useViewportLandmarkMenus({
       if (Math.hypot(curNow.x - target.x, curNow.z - target.z) <= arriveRadius) {
         onArrive();
         soundEffects.playPop();
-        return;
+        return false;
       }
 
       emitGroundTarget(target.x, target.z);
@@ -168,6 +167,7 @@ export function useViewportLandmarkMenus({
           soundEffects.playPop();
         }
       }, 60);
+      return true;
     },
     [
       isFishingOpenRef,
@@ -228,12 +228,19 @@ export function useViewportLandmarkMenus({
     setShowStatDetails(false);
     setIsSeedNpcMenuOpen(false);
     closeBuiltInLandmarkMenus();
-    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Kios Bibi Flora.");
-    walkJuroThenOpenUi(
+    const startedWalking = walkJuroThenOpenUi(
       { type: "interact_landmark", landmarkId: "seed_npc", immediateMenu: false },
       2.3,
       () => onOpenSeedShop()
     );
+    useGameStore
+      .getState()
+      .addLog(
+        "interaction",
+        startedWalking
+          ? "Juro berjalan menuju Kios Bibi Flora."
+          : "Juro menghampiri Kios Bibi Flora."
+      );
   }, [
     isFishingOpenRef,
     cancelPendingFarmWalk,
@@ -249,12 +256,19 @@ export function useViewportLandmarkMenus({
     setShowStatDetails(false);
     setIsCampfireMenuOpen(false);
     closeBuiltInLandmarkMenus();
-    useGameStore.getState().addLog("interaction", "Juro berjalan menuju Api Unggun untuk memasak.");
-    walkJuroThenOpenUi(
+    const startedWalking = walkJuroThenOpenUi(
       { type: "interact_landmark", landmarkId: "campfire", immediateMenu: false },
       2.2,
       () => onOpenCampfire()
     );
+    useGameStore
+      .getState()
+      .addLog(
+        "interaction",
+        startedWalking
+          ? "Juro berjalan menuju Api Unggun untuk memasak."
+          : "Juro bersiap memasak di Api Unggun."
+      );
   }, [
     isFishingOpenRef,
     cancelPendingFarmWalk,
@@ -269,16 +283,21 @@ export function useViewportLandmarkMenus({
     cancelPendingFarmWalk();
     setShowStatDetails(false);
     closeBuiltInLandmarkMenus();
-    useGameStore
-      .getState()
-      .addLog("interaction", "Juro berjalan memeriksa Papan Pengumuman Lembah.");
-    walkJuroThenOpenUi(
+    const startedWalking = walkJuroThenOpenUi(
       { type: "interact_landmark", landmarkId: "notice_board", immediateMenu: false },
       1.85,
       () => {
         useJournalStore.getState().openJournal("orders", true);
       }
     );
+    useGameStore
+      .getState()
+      .addLog(
+        "interaction",
+        startedWalking
+          ? "Juro berjalan memeriksa Papan Pengumuman Lembah."
+          : "Juro memeriksa Papan Pengumuman Lembah."
+      );
   }, [
     isFishingOpenRef,
     cancelPendingFarmWalk,
@@ -293,16 +312,21 @@ export function useViewportLandmarkMenus({
     setShowStatDetails(false);
     setIsPangsitPortalMenuOpen(false);
     closeBuiltInLandmarkMenus();
-    useGameStore
-      .getState()
-      .addLog("interaction", "Juro berjalan menuju Portal Toko Pangsit.");
-    walkJuroThenOpenUi(
+    const startedWalking = walkJuroThenOpenUi(
       { type: "interact_landmark", landmarkId: "pangsit_portal", immediateMenu: false },
       2.1,
       () => {
         onEnterPangsitShop?.();
       }
     );
+    useGameStore
+      .getState()
+      .addLog(
+        "interaction",
+        startedWalking
+          ? "Juro berjalan menuju Portal Toko Pangsit."
+          : "Juro memasuki Portal Toko Pangsit."
+      );
   }, [
     isFishingOpenRef,
     cancelPendingFarmWalk,
@@ -319,14 +343,21 @@ export function useViewportLandmarkMenus({
       setShowStatDetails(false);
       setOpenVisitorMenuId(null);
       closeBuiltInLandmarkMenus();
-      useGameStore.getState().addLog("interaction", `Juro berjalan menemui ${visitor.name}.`);
       const standX = visitor.position.x + Math.sin(visitor.rotationY) * 1.65;
       const standZ = visitor.position.z + Math.cos(visitor.rotationY) * 1.65;
-      walkJuroThenOpenUi(
+      const startedWalking = walkJuroThenOpenUi(
         { type: "interact_visitor", visitorId: visitor.id, x: standX, z: standZ },
         2.1,
         () => onOpenVisitor(visitor)
       );
+      useGameStore
+        .getState()
+        .addLog(
+          "interaction",
+          startedWalking
+            ? `Juro berjalan menemui ${visitor.name}.`
+            : `Juro menyapa ${visitor.name}.`
+        );
     },
     [
       isFishingOpenRef,
@@ -392,7 +423,6 @@ export function useViewportLandmarkMenus({
     const onWindowPointer = (e: Event) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest?.("[data-landmark-menu]")) return;
-      lastOutsideDismissedMenuRef.current = { id: activeMenuId, at: Date.now() };
       closeAllNpcAndCampfireMenus();
     };
     const timer = setTimeout(() => {

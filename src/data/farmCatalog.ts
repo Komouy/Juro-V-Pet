@@ -135,7 +135,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     rarity: "Umum",
     requiredFloraLevel: 1,
     seedPrice: 12,
-    sellPrice: 28,
+    sellPrice: 22,
     directBuyPrice: 32,
     growDurationMs: 25_000, // 25 detik
     maxStockPerCycle: 6,
@@ -155,7 +155,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     rarity: "Umum",
     requiredFloraLevel: 1,
     seedPrice: 14,
-    sellPrice: 32,
+    sellPrice: 26,
     directBuyPrice: 36,
     growDurationMs: 30_000, // 30 detik
     maxStockPerCycle: 6,
@@ -175,7 +175,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     rarity: "Umum",
     requiredFloraLevel: 1,
     seedPrice: 18,
-    sellPrice: 40,
+    sellPrice: 32,
     directBuyPrice: 46,
     growDurationMs: 45_000, // 45 detik
     maxStockPerCycle: 5,
@@ -195,7 +195,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     rarity: "Langka",
     requiredFloraLevel: 2,
     seedPrice: 34,
-    sellPrice: 78,
+    sellPrice: 62,
     directBuyPrice: 86,
     growDurationMs: 85_000, // 1m 25d
     maxStockPerCycle: 4,
@@ -215,7 +215,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     rarity: "Langka",
     requiredFloraLevel: 3,
     seedPrice: 48,
-    sellPrice: 112,
+    sellPrice: 90,
     directBuyPrice: 124,
     growDurationMs: 115_000, // 1m 55d
     maxStockPerCycle: 3,
@@ -235,7 +235,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     rarity: "Epik",
     requiredFloraLevel: 3,
     seedPrice: 85,
-    sellPrice: 200,
+    sellPrice: 160,
     directBuyPrice: 220,
     growDurationMs: 210_000, // 3m 30d
     maxStockPerCycle: 2,
@@ -255,7 +255,7 @@ export const SEED_CATALOG: SeedSpec[] = [
     rarity: "Epik",
     requiredFloraLevel: 4,
     seedPrice: 115,
-    sellPrice: 280,
+    sellPrice: 225,
     directBuyPrice: 300,
     growDurationMs: 270_000, // 4m 30d
     maxStockPerCycle: 2,

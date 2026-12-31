@@ -215,13 +215,13 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
     unmount();
 
     useGameStore.setState({
-      caughtFish: { "koi-mistis": { count: 1, bestWeight: 3.2 } },
+      caughtFish: { "iwak-tempe": { count: 1, bestWeight: 3.2 } },
     });
 
     const ok = useVisitorStore.getState().tradeWithVisitor(fox, today);
     expect(ok).toBe(true);
     expect(useGameStore.getState().crystals.diamond).toBe(fox.rewardDiamonds);
-    expect(useGameStore.getState().coins).toBe(125); // 100 base + 25 Kenalan Lembah bonus
+    expect(useGameStore.getState().coins).toBe(120); // 100 base + 20 Kenalan Lembah bonus
     expect(useValleyOrderStore.getState().valleyPoints).toBe(15);
     expect(useSocialRitualStore.getState().getVisitorAffinityCount("lantern-fox")).toBe(2);
   });

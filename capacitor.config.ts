@@ -1,9 +1,9 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// Secara default APK memuat URL produksi Vercel agar selalu mengikuti pembaruan website tanpa instal ulang.
-// Set VITE_CAPACITOR_LOCAL=1 untuk memuat bundel offline `dist/` lokal, atau VITE_CAPACITOR_LIVE_URL untuk URL debug.
-const useLocalBundle = process.env.VITE_CAPACITOR_LOCAL === '1';
-const liveUrl = process.env.VITE_CAPACITOR_LIVE_URL || 'https://jurovpet.vercel.app';
+// Secara default APK memuat bundel offline `dist/` lokal agar bisa dimainkan 100% offline,
+// startup instan, dan terkunci lanskap otomatis penuh lewat MainActivity.java.
+// Set VITE_CAPACITOR_LIVE_URL hanya jika ingin mode debug memuat URL live tertentu.
+const liveUrl = process.env.VITE_CAPACITOR_LIVE_URL?.trim();
 
 const config: CapacitorConfig = {
   appId: 'com.jurovpet.app',
@@ -15,16 +15,16 @@ const config: CapacitorConfig = {
       insetsHandling: 'disable',
     },
   },
-  server: useLocalBundle
+  server: liveUrl
     ? {
-        androidScheme: 'https',
-        cleartext: false,
-      }
-    : {
         androidScheme: 'https',
         url: liveUrl,
         cleartext: false,
         errorPath: 'offline.html',
+      }
+    : {
+        androidScheme: 'https',
+        cleartext: false,
       },
 };
 

@@ -57,6 +57,28 @@ export const createMiningSlice: GameSliceCreator<MiningSlice> = (set, get) => ({
     return true;
   },
 
+  convertDiamondsToCoins: (diamondCost, coinAmount) => {
+    const cost = parseStrictPositiveInt(diamondCost);
+    const reward = parseStrictPositiveInt(coinAmount);
+    if (cost === null || reward === null) return false;
+    let applied = false;
+    set((s) => {
+      const ownedDiamonds = s.crystals.diamond ?? 0;
+      if (ownedDiamonds < cost) return s;
+      applied = true;
+      return {
+        coins: s.coins + reward,
+        crystals: {
+          ...s.crystals,
+          diamond: Math.max(0, ownedDiamonds - cost),
+        },
+      };
+    });
+    if (!applied) return false;
+    emitCoinEarned(reward);
+    return true;
+  },
+
   sellCrystal: (id, amount = 1) => {
     const requested = toPositiveInt(amount);
     if (requested <= 0) return 0;

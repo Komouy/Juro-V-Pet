@@ -77,9 +77,21 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // Jangan hancurkan activity saat tombol back ditekan di halaman utama,
-        // melainkan minimalkan aplikasi ke latar belakang (background) agar tetap hidup.
+        // Beri kesempatan UI web menutup modal/halaman (Pengaturan, Warung, Tambang, Toko Pangsit)
+        // sebelum meminimalkan aplikasi ke latar belakang saat sudah di Lembah utama.
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                "(function(){ return typeof window.__juroHandleAndroidBack === 'function' ? Boolean(window.__juroHandleAndroidBack()) : false; })()",
+                value -> {
+                    if (!"true".equals(value)) {
+                        runOnUiThread(() -> moveTaskToBack(true));
+                    }
+                }
+            );
+            return;
+        }
         moveTaskToBack(true);
     }
 

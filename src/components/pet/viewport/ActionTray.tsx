@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { RpgCloseIcon, RpgShopIcon } from "../../ui/JuroRpgIcons";
 import { ItemIllustration } from "../../items/ItemIllustration";
 import { SHOP_FOODS, SHOP_TOYS } from "../../../data/economyCatalog";
 import { soundEffects } from "../../../engine/audio/soundEffects";
 import { isPetFull, usePetStore } from "../../../stores/petStore";
+import { isTouchMobileDevice } from "../../../utils/deviceInput";
 import type { FoodItem, ToyItem } from "../../../types/pet";
 
 export type DragPayload =
@@ -37,6 +38,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
   onDirectUse,
 }) => {
   const hunger = usePetStore((s) => s.hunger);
+  const [hasTouchAnalog] = useState(isTouchMobileDevice);
   const isFull = isPetFull(hunger);
   if (activeTray === "none") return null;
 
@@ -47,11 +49,15 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
     <div
       className={`absolute ${
         isDockMode ? "bottom-18 sm:bottom-20 juro-dock-offset" : "bottom-3 sm:bottom-5"
-      } left-1/2 -translate-x-1/2 z-20 flex items-center justify-center w-max max-w-[calc(100%-1.5rem)] transition-opacity duration-150 ${
+      } left-1/2 -translate-x-1/2 z-30 flex items-center justify-center w-max max-w-[calc(100%-1.5rem)] transition-opacity duration-150 ${
+        hasTouchAnalog
+          ? "landscape:left-auto landscape:translate-x-0 landscape:right-[max(1rem,calc(env(safe-area-inset-right)+0.5rem))] landscape:max-w-[calc(100vw-10.5rem-env(safe-area-inset-left)-env(safe-area-inset-right))]"
+          : ""
+      } ${
         dragVisualMoved ? "opacity-30 pointer-events-none" : "opacity-100 pointer-events-auto"
       }`}
     >
-      <div className="animate-tray-enter inline-flex items-center gap-2.5 land-short:gap-1.5 px-3 py-2 land-short:px-2 land-short:py-1.5 rounded-[12px] land-short:rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.4)]">
+      <div className="animate-tray-enter inline-flex items-center max-w-full gap-2.5 land-short:gap-1.5 px-3 py-2 land-short:px-2 land-short:py-1.5 rounded-[12px] land-short:rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.4)]">
         <div className="hidden sm:flex land-short:hidden flex-col items-start pr-2 border-r border-[#3B2314]/15 shrink-0">
           <span className="font-sans text-[11px] font-extrabold text-[#2D1A0E] dark:text-amber-100 leading-tight">
             {trayLabel}
@@ -73,7 +79,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               <RpgShopIcon size={22} />
             </Link>
           ) : (
-            <div className="flex items-center gap-2 overflow-x-auto max-w-[76vw] py-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto min-w-0 max-w-[76vw] py-0.5">
               {availableFoods.map((food) => {
                 const stock = foodInventory[food.id] ?? 0;
                 return (
@@ -81,7 +87,9 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                     key={food.id}
                     type="button"
                     onPointerDown={(e) => onStartItemDrag({ kind: "food", food }, e)}
-                    onClick={() => onDirectUse?.({ kind: "food", food })}
+                    onClick={(e) => {
+                      if (e.detail === 0) onDirectUse?.({ kind: "food", food });
+                    }}
                     aria-label={`Berikan ${food.name}`}
                     title={isFull ? "Perut Juro sudah penuh" : food.name}
                     className={`console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center touch-none ${
@@ -105,13 +113,15 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
         {activeTray === "toy" && (() => {
           const myToys = SHOP_TOYS.filter((t) => ownedToys.includes(t.id));
           return (
-            <div className="flex items-center gap-2 overflow-x-auto max-w-[76vw] py-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto min-w-0 max-w-[76vw] py-0.5">
               {myToys.map((toy) => (
                 <button
                   key={toy.id}
                   type="button"
                   onPointerDown={(e) => onStartItemDrag({ kind: "toy", toy }, e)}
-                  onClick={() => onDirectUse?.({ kind: "toy", toy })}
+                  onClick={(e) => {
+                    if (e.detail === 0) onDirectUse?.({ kind: "toy", toy });
+                  }}
                   aria-label={`Mainkan ${toy.name}`}
                   title={toy.name}
                   className="console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none"
@@ -139,7 +149,9 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
             <button
               type="button"
               onPointerDown={(e) => onStartItemDrag({ kind: "soap" }, e)}
-              onClick={() => onDirectUse?.({ kind: "soap" })}
+              onClick={(e) => {
+                if (e.detail === 0) onDirectUse?.({ kind: "soap" });
+              }}
               aria-label="Sabun Busa"
               title="Sabun Busa"
               className="console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-sky-600 hover:bg-sky-50 cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
@@ -150,7 +162,9 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
             <button
               type="button"
               onPointerDown={(e) => onStartItemDrag({ kind: "bucket" }, e)}
-              onClick={() => onDirectUse?.({ kind: "bucket" })}
+              onClick={(e) => {
+                if (e.detail === 0) onDirectUse?.({ kind: "bucket" });
+              }}
               aria-label="Shower"
               title="Shower"
               className={`console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${

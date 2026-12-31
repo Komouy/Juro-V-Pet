@@ -143,7 +143,6 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
         {/* Main Sculpted Dumpling (Bao) Body */}
         <mesh
           ref={refs.bodyMeshRef}
-          dispose={null}
           geometry={outerBodyGeometry}
           castShadow={shadowsEnabled}
           receiveShadow={false}

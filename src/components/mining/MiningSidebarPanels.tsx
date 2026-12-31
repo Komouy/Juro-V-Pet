@@ -32,9 +32,9 @@ export const MiningSidebarPanels: React.FC<MiningSidebarPanelsProps> = ({
   estimatedValue,
   activePickaxe,
 }) => (
-  <div className="lg:col-span-5 space-y-3.5">
+  <div className="md:col-span-5 land-short:col-span-5 space-y-3.5 land-short:space-y-2.5">
     {/* Crystal Pouch Card */}
-    <Card shadowOffset="sm" className="p-4 space-y-3">
+    <Card shadowOffset="sm" className="p-4 land-short:p-2.5 space-y-3 land-short:space-y-2">
       <div className="flex items-center justify-between pb-2.5 border-b-2 border-[#8B5A2B]/20 dark:border-[#3F424E]">
         <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-[#2D1A0E] dark:text-white flex items-center gap-2">
           <RpgGemIcon size={16} />

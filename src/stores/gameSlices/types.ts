@@ -74,6 +74,7 @@ export interface MiningSlice {
   mineResetCooldownUntil: number;
   addCrystal: (id: CrystalId, amount?: number) => void;
   consumeCrystal: (id: CrystalId, amount?: number) => boolean;
+  convertDiamondsToCoins: (diamondCost: number, coinAmount: number) => boolean;
   sellCrystal: (id: CrystalId, amount?: number) => number;
   sellAllCrystals: () => number;
   recordFloorReached: (floor: number) => void;

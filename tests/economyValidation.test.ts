@@ -97,4 +97,22 @@ describe("Economy validators & store guards", () => {
       bestWeight: 1.4,
     });
   });
+
+  it("converts diamonds to coins atomically and rejects invalid or insufficient amounts", () => {
+    useGameStore.setState({
+      coins: 100,
+      crystals: { quartz: 0, amber: 0, emerald: 0, amethyst: 0, diamond: 5 },
+    });
+
+    const store = useGameStore.getState();
+    expect(store.convertDiamondsToCoins(0, 800)).toBe(false);
+    expect(store.convertDiamondsToCoins(1.5, 800)).toBe(false);
+    expect(store.convertDiamondsToCoins(10, 8000)).toBe(false);
+    expect(useGameStore.getState().coins).toBe(100);
+    expect(useGameStore.getState().crystals.diamond).toBe(5);
+
+    expect(store.convertDiamondsToCoins(5, 4200)).toBe(true);
+    expect(useGameStore.getState().coins).toBe(4300);
+    expect(useGameStore.getState().crystals.diamond).toBe(0);
+  });
 });

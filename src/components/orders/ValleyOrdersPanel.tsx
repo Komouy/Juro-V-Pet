@@ -68,9 +68,9 @@ export const ValleyOrdersPanel: React.FC<ValleyOrdersPanelProps> = ({
   return (
     <div className="space-y-2.5">
       {/* Compact Valley Prosperity Strip */}
-      <div className="p-2.5 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_rgba(255,255,255,0.55)]">
+      <div className="p-2.5 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/75 dark:border-[#4A3628] shadow-[inset_0_2px_0_rgba(255,255,255,0.55)]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-[7px] bg-[#E86A17] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] flex flex-col items-center justify-center shrink-0 select-none">
+          <div className="w-9 h-9 rounded-[7px] bg-[#E86A17] text-white border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] flex flex-col items-center justify-center shrink-0 select-none">
             <span className="font-mono-hud text-[8px] font-bold uppercase leading-none">
               LV
             </span>
@@ -93,7 +93,7 @@ export const ValleyOrdersPanel: React.FC<ValleyOrdersPanelProps> = ({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={rank.progressPct}
-              className="relative mt-1.5 w-full h-2.5 rounded-[4px] bg-[#FAF3E3] dark:bg-[#1C1917] border-2 border-[#3B2314] overflow-hidden"
+              className="relative mt-1.5 w-full h-2.5 rounded-[4px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/75 overflow-hidden"
             >
               <div
                 className="h-full bg-[#E86A17] transition-all duration-300"
@@ -115,7 +115,7 @@ export const ValleyOrdersPanel: React.FC<ValleyOrdersPanelProps> = ({
             <div
               key={order.id}
               data-testid={`valley-order-${order.id}`}
-              className={`ui-shelf-card p-2.5 rounded-[8px] border-2 transition-colors ${
+              className={`ui-shelf-card p-2.5 rounded-[8px] border transition-colors ${
                 isJustDone ? "animate-quest-pop" : ""
               } ${
                 order.completed
@@ -162,7 +162,7 @@ export const ValleyOrdersPanel: React.FC<ValleyOrdersPanelProps> = ({
                     className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 rounded-[6px] bg-[#EFE4CE] dark:bg-[#141210] border-2 border-[#3B2314]/70 flex items-center justify-center shrink-0">
+                      <div className="w-7 h-7 rounded-[6px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/75/70 flex items-center justify-center shrink-0">
                         <GameItemSvg
                           kind={requirement.kind}
                           itemId={requirement.itemId}
@@ -197,7 +197,7 @@ export const ValleyOrdersPanel: React.FC<ValleyOrdersPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleFulfill(order.id)}
-                      className="rpg-slot inline-flex items-center justify-center min-h-[34px] px-4 py-1 rounded-[7px] font-sans text-[11px] font-bold uppercase bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_2px_0_#241409] cursor-pointer"
+                      className="rpg-slot inline-flex items-center justify-center min-h-[34px] px-4 py-1 rounded-[7px] font-sans text-[11px] font-bold uppercase bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
                     >
                       Kirim
                     </button>

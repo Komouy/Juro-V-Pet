@@ -33,6 +33,7 @@ import {
   RpgCoinIcon,
   RpgDiamondIcon,
   RpgFishIcon,
+  RpgGemIcon,
   RpgMealBowlIcon,
   RpgPotionIcon,
 } from "../ui/JuroRpgIcons";
@@ -334,7 +335,7 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
               <div className="w-full flex items-center justify-center gap-2.5">
                 <div className="flex-1 min-w-0 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] px-2.5 py-2 flex items-center gap-2">
                   <div className="shrink-0 flex items-center justify-center">
-                    {visitor.requestKind === "epic_or_legendary_fish" ? (
+                    {visitor.requestKind === "legendary_fish" ? (
                       <RpgFishIcon size={18} />
                     ) : (
                       <RpgMealBowlIcon size={18} />
@@ -347,8 +348,8 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
                       }`}
                     >
                       {offerItemName ??
-                        (visitor.requestKind === "epic_or_legendary_fish"
-                          ? "Ikan Epik/Legend"
+                        (visitor.requestKind === "legendary_fish"
+                          ? "Ikan Legendaris"
                           : "Hidangan")}
                     </div>
                     {available >= 1 && (
@@ -384,10 +385,21 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
 
                 <div className="shrink-0 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] px-3 py-2 flex flex-col items-center justify-center gap-0.5">
                   <div className="flex items-center gap-1.5">
-                    <RpgDiamondIcon size={14} />
-                    <span className="font-mono-hud text-xs font-bold text-[#2D1A0E]">
-                      {visitor.rewardDiamonds}
-                    </span>
+                    {visitor.rewardCrystalId && visitor.rewardCrystalQty ? (
+                      <>
+                        <RpgGemIcon size={14} className="text-emerald-600" />
+                        <span className="font-mono-hud text-xs font-bold text-[#2D1A0E]">
+                          {visitor.rewardCrystalQty} {visitor.rewardCrystalLabel ?? "Kristal"}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <RpgDiamondIcon size={14} />
+                        <span className="font-mono-hud text-xs font-bold text-[#2D1A0E]">
+                          {visitor.rewardDiamonds}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5 font-mono-hud text-[9px] font-bold text-[#5C3D23]">
                     {affinityTier.bonusCoins > 0 && (

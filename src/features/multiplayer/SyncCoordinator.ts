@@ -32,9 +32,9 @@ export class MovementSyncCoordinator {
   private consecutiveFailures = 0;
 
   constructor(options: SyncCoordinatorOptions) {
-    this.baseCheckpointIntervalMs = options.checkpointIntervalMs ?? 500;
-    this.maxBackoffIntervalMs = options.maxBackoffIntervalMs ?? 1800;
-    this.minMoveDistance = options.minMoveDistance ?? 0.14;
+    this.baseCheckpointIntervalMs = options.checkpointIntervalMs ?? 280;
+    this.maxBackoffIntervalMs = options.maxBackoffIntervalMs ?? 1600;
+    this.minMoveDistance = options.minMoveDistance ?? 0.1;
     this.onDispatchMovement = options.onDispatchMovement;
     this.adaptiveIntervalMs = this.baseCheckpointIntervalMs;
   }

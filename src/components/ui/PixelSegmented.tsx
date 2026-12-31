@@ -122,7 +122,7 @@ export function PixelSegmented<T extends string = string>({
               if (soundEnabled) soundEffects.playClick();
               setDropdownOpen((prev) => !prev);
             }}
-            className="console-btn-bevel w-full min-h-[44px] px-3 py-2 rounded-[5px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] shadow-[0_2px_0_#18181B] dark:shadow-[0_2px_0_#000000] flex items-center justify-between gap-2 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
+            className="console-btn-bevel w-full min-h-[38px] px-3 py-1.5 rounded-[7px] bg-[#EFE9DC] dark:bg-[#09090B] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.35)] dark:shadow-[0_1.5px_0_rgba(0,0,0,0.5)] flex items-center justify-between gap-2 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
           >
             <span className="flex items-center gap-2 min-w-0">
               {ActiveIcon && (
@@ -154,7 +154,7 @@ export function PixelSegmented<T extends string = string>({
             <div
               role="listbox"
               aria-label="Pilih kategori Warung"
-              className="absolute left-0 right-0 top-full mt-2 bg-[#FDFBF7] dark:bg-[#121216] border-2 border-charcoal dark:border-[#232328] rounded-[6px] shadow-[4px_4px_0_#18181B] dark:shadow-[4px_4px_0_#000000] p-1.5 z-40 flex flex-col gap-0.5 animate-tray-enter select-none"
+              className="absolute left-0 right-0 top-full mt-1.5 bg-[#FDFBF7] dark:bg-[#121216] border border-[#3B2314]/75 dark:border-[#4A3628] rounded-[8px] shadow-[0_3px_0_rgba(36,20,9,0.38)] dark:shadow-[0_3px_0_rgba(0,0,0,0.55)] p-1.5 z-40 flex flex-col gap-1 animate-tray-enter select-none"
             >
               {options.map((opt) => {
                 const isSelected = opt.value === value;
@@ -201,7 +201,7 @@ export function PixelSegmented<T extends string = string>({
 
       {/* Segmented Tab Strip (Desktop / Default) */}
       <div
-        className={`rounded-[8px] bg-[#E5D7BC] dark:bg-[#141210] p-1 border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(59,35,20,0.08)] ${mobileDropdown ? "hidden sm:grid sm:grid-flow-col sm:auto-cols-fr gap-1.5 w-full" : ""
+        className={`rounded-[8px] bg-[#E5D7BC] dark:bg-[#141210] p-1 border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(59,35,20,0.08)] ${mobileDropdown ? "hidden sm:flex sm:flex-nowrap sm:items-center lg:grid lg:grid-flow-col lg:auto-cols-fr gap-1.5 w-full overflow-x-auto" : ""
           } ${!mobileDropdown && fullWidth
             ? "grid grid-flow-col auto-cols-fr gap-1.5 w-full overflow-x-auto"
             : !mobileDropdown && fullWidthOnMobile
@@ -220,7 +220,7 @@ export function PixelSegmented<T extends string = string>({
               onClick={() => handleSelect(opt.value)}
               className={`
                 rounded-[6px] font-sans font-bold uppercase tracking-wide transition-all duration-120 select-none
-                inline-flex items-center justify-center whitespace-nowrap cursor-pointer min-w-0
+                inline-flex items-center justify-center whitespace-nowrap cursor-pointer min-w-0 shrink-0 lg:shrink
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange
                 ${sizeClasses[size]}
                 ${isSelected

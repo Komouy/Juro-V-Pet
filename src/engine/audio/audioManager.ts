@@ -69,7 +69,7 @@ export class AudioCore {
         this.ctx = new AudioCtx();
       }
     }
-    if (resume && this.ctx && this.ctx.state === "suspended") {
+    if (resume && this.ctx && this.ctx.state !== "running") {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -79,11 +79,15 @@ export class AudioCore {
     return Boolean(this.getSettings().soundEnabled);
   }
 
+  public isContextRunning(): boolean {
+    return Boolean(this.ctx && this.ctx.state === "running");
+  }
+
   public unlockAudio(): void {
     if (typeof window === "undefined") return;
     if (typeof document !== "undefined" && document.hidden) return;
-    const ctx = this.initCtx(true);
-    if (ctx && ctx.state === "suspended") {
+    const ctx = this.initCtx(false);
+    if (ctx && ctx.state !== "running") {
       ctx.resume().catch(() => {});
     }
   }
@@ -97,7 +101,7 @@ export class AudioCore {
   public resumeFromBackground(): void {
     if (!this.isEnabled()) return;
     if (typeof document !== "undefined" && document.hidden) return;
-    if (this.ctx && this.ctx.state === "suspended") {
+    if (this.ctx && this.ctx.state !== "running") {
       this.ctx.resume().catch(() => {});
     }
   }

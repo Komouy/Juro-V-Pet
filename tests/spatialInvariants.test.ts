@@ -22,6 +22,10 @@ import {
   JURO_PANGSIT_PORTAL_ENTRY_POS,
   JURO_VISITOR_FOX_POS,
   JURO_VISITOR_TRAVELER_POS,
+  JURO_NOTICE_BOARD_POS,
+  JURO_NOTICE_BOARD_ENTRY_POS,
+  FARM_PLOT_OFFSETS,
+  getFarmPlotWorldPos,
   generateWorldProps,
   isInsideObstacle,
   isWaterAt,
@@ -451,6 +455,34 @@ describe("Spatial Invariants & Architectural Port Verification", () => {
       useCaregiverStore.getState().disconnectRoom();
       useValleyOrderStore.getState().resetOrders();
       useMilestoneStore.getState().resetMilestones();
+    });
+  });
+
+  describe("World Juro Landmark Spacing & Farm Plot Clearance", () => {
+    it("keeps all farm plots, Notice Board, Bibi Flora, Warung, and Pangsit Portal cleanly spaced and obstacle-free", () => {
+      // Farm plots must not be inside water or solid obstacles (fences only surround perimeter)
+      for (let i = 0; i < FARM_PLOT_OFFSETS.length; i++) {
+        const wp = getFarmPlotWorldPos(i);
+        expect(isWaterAt(wp.x, wp.z)).toBe(false);
+        expect(isInsideObstacle(wp.x, wp.z, 0.25)).toBe(false);
+      }
+
+      // Notice Board entry point must be clear and separated from Bibi Flora kiosk
+      expect(isInsideObstacle(JURO_NOTICE_BOARD_ENTRY_POS.x, JURO_NOTICE_BOARD_ENTRY_POS.z, 0.35)).toBe(false);
+      expect(
+        Math.hypot(
+          JURO_SEED_NPC_POS.x - JURO_NOTICE_BOARD_POS.x,
+          JURO_SEED_NPC_POS.z - JURO_NOTICE_BOARD_POS.z
+        )
+      ).toBeGreaterThanOrEqual(2.5);
+
+      // Warung entry point and Pangsit Portal entry point must be well separated
+      expect(
+        Math.hypot(
+          JURO_SHOP_POS.x - JURO_PANGSIT_PORTAL_POS.x,
+          JURO_SHOP_POS.z - JURO_PANGSIT_PORTAL_POS.z
+        )
+      ).toBeGreaterThanOrEqual(10);
     });
   });
 });

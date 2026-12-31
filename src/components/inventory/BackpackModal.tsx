@@ -465,18 +465,18 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Tas Inventori Juro"
-        className="relative w-full max-w-[540px] max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[18px] bg-[#8B5A2B] dark:bg-[#231914] border-[3px] border-[#3E2411] dark:border-[#4A3728] shadow-[0_10px_0_#241409] overflow-hidden"
+        className="relative w-full max-w-[540px] max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[16px] bg-[#8B5A2B] dark:bg-[#231914] border-[1.5px] border-[#3E2411]/90 dark:border-[#4A3728] shadow-[0_4px_0_rgba(36,20,9,0.45)] overflow-hidden"
       >
         {/* Top Leather Flap Header with Brass Clasps */}
-        <div className="relative px-4 pt-3 pb-3.5 bg-gradient-to-b from-[#A06935] to-[#7D4F24] dark:from-[#2F2118] dark:to-[#1F1510] border-b-[3px] border-[#3E2411] dark:border-[#4A3728] shrink-0">
+        <div className="relative px-3.5 sm:px-4 pt-2.5 pb-3 bg-gradient-to-b from-[#A06935] to-[#7D4F24] dark:from-[#2F2118] dark:to-[#1F1510] border-b border-[#3E2411]/80 dark:border-[#4A3728] shrink-0">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-3 bottom-1.5 border-b-2 border-dashed border-[#FDE68A]/35"
+            className="pointer-events-none absolute inset-x-3 bottom-1.5 border-b border-dashed border-[#FDE68A]/35"
           />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-[8px] bg-[#5B3618] dark:bg-[#121216] border-2 border-[#3E2411] shadow-inner flex items-center justify-center">
-                <RpgBackpackIcon size={26} />
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] bg-[#5B3618] dark:bg-[#121216] border border-[#3E2411]/80 shadow-inner flex items-center justify-center">
+                <RpgBackpackIcon size={24} />
               </div>
             </div>
 
@@ -490,7 +490,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                 }}
                 title="Top Up Berlian"
                 aria-label={`Saldo: ${coins} Koin dan ${crystals.diamond ?? 0} Berlian`}
-                className={`console-btn-bevel relative inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border-2 border-[#D97706] shadow-[0_2px_0_#241409] font-mono-hud text-xs font-bold text-[#FEF3C7] hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
+                className={`console-btn-bevel relative inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#3E2411] dark:bg-[#09090B] border border-[#D97706]/85 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] font-mono-hud text-xs font-bold text-[#FEF3C7] hover:border-[#FDE047] hover:-translate-y-[1px] cursor-pointer transition-all whitespace-nowrap ${
                   walletPulse ? "animate-wallet-pop text-[#FDE047]" : ""
                 }`}
               >
@@ -498,7 +498,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                   <RpgCoinIcon size={15} />
                   <span>{coins}</span>
                 </span>
-                <span className="w-0.5 h-3.5 bg-[#D97706]/50" aria-hidden="true" />
+                <span className="w-px h-3.5 bg-[#D97706]/50" aria-hidden="true" />
                 <span
                   className="inline-flex items-center gap-1.5 text-sky-300"
                   aria-label={`${crystals.diamond ?? 0} Berlian`}
@@ -514,7 +514,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                   soundEffects.playDismiss();
                   onClose();
                 }}
-                className="rpg-slot w-8 h-8 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border-2 border-[#3E2411] dark:border-[#4A3728] shadow-[0_2px_0_#3E2411] inline-flex items-center justify-center text-[#3E2411] dark:text-neutral-200 cursor-pointer"
+                className="rpg-slot w-8 h-8 rounded-[8px] bg-[#FDFBF7] dark:bg-[#121216] border border-[#3E2411]/80 dark:border-[#4A3728] shadow-[0_1.5px_0_rgba(62,36,17,0.45)] inline-flex items-center justify-center text-[#3E2411] dark:text-neutral-200 cursor-pointer"
                 aria-label="Tutup tas"
               >
                 <RpgCloseIcon size={15} />
@@ -533,9 +533,9 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         </div>
 
         {/* Inner Stitched Cloth Compartment */}
-        <div className="flex-1 min-h-0 flex flex-col m-2.5 rounded-[12px] bg-[#F5EFE2] dark:bg-[#121216] border-2 border-dashed border-[#8B5A2B]/55 dark:border-[#3A2B20] overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col m-2 sm:m-2.5 rounded-[11px] bg-[#F5EFE2] dark:bg-[#121216] border border-dashed border-[#8B5A2B]/55 dark:border-[#3A2B20] overflow-hidden">
           {/* Equal-width Stitched Pocket Tabs */}
-          <div className="grid grid-cols-6 gap-1 px-2 pt-2.5 pb-2 border-b-2 border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
+          <div className="grid grid-cols-6 gap-1.5 px-2 pt-2 pb-2 border-b border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
             {pockets.map((pocket) => {
               const active = activeTab === pocket.id;
               return (
@@ -548,10 +548,10 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
                   }}
                   title={pocket.label}
                   aria-label={pocket.label}
-                  className={`rpg-slot w-full min-w-0 inline-flex items-center justify-center gap-1 px-1 py-1.5 rounded-[8px] border-2 text-[11px] font-bold cursor-pointer ${
+                  className={`rpg-slot w-full min-w-0 inline-flex items-center justify-center gap-1 px-1 py-1.5 rounded-[7px] border text-[11px] font-bold cursor-pointer ${
                     active
-                      ? "bg-[#8B5A2B] dark:bg-juro-orange text-[#FFFBEB] border-[#3E2411] dark:border-charcoal shadow-[0_2px_0_#3E2411]"
-                      : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/40 dark:border-[#232328] hover:border-[#8B5A2B]"
+                      ? "bg-[#8B5A2B] dark:bg-juro-orange text-[#FFFBEB] border-[#3E2411]/85 dark:border-charcoal shadow-[0_1.5px_0_rgba(62,36,17,0.45)]"
+                      : "bg-[#FDFBF7] dark:bg-[#09090B] text-[#5C3D23] dark:text-neutral-300 border-[#8B5A2B]/35 dark:border-[#232328] hover:border-[#8B5A2B]"
                   }`}
                 >
                   <span className="inline-flex items-center justify-center shrink-0">
@@ -580,7 +580,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
           />
 
           {/* Docked Selected-Item Action Tray */}
-          <div className="px-3 py-2.5 bg-[#EAE0CC] dark:bg-[#09090B] border-t-2 border-[#8B5A2B]/30 dark:border-[#232328] shrink-0">
+          <div className="px-3 py-2 bg-[#EAE0CC] dark:bg-[#09090B] border-t border-[#8B5A2B]/30 dark:border-[#232328] shrink-0">
             <BackpackSelectedFooter
               activeTab={activeTab}
               styleSubTab={styleSubTab}

@@ -146,7 +146,7 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
       const camOffsetY = isPortrait ? 12.8 : 11.2;
       const camOffsetZ = isPortrait ? 10.5 : 9.5;
 
-      const lerpFactor = Math.min(1, delta * 6.0);
+      const lerpFactor = 1 - Math.exp(-Math.min(delta, 0.05) * 6.5);
       controls.target.x = THREE.MathUtils.lerp(controls.target.x, desiredTargetX, lerpFactor);
       controls.target.y = THREE.MathUtils.lerp(controls.target.y, desiredTargetY, lerpFactor);
       controls.target.z = THREE.MathUtils.lerp(controls.target.z, desiredTargetZ, lerpFactor);
@@ -179,7 +179,7 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
     const desiredY = targetPos.y + 0.45;
     const desiredZ = targetPos.z;
 
-    const lerpFactor = Math.min(1, delta * 6.0);
+    const lerpFactor = 1 - Math.exp(-Math.min(delta, 0.05) * 6.5);
     const nextX = THREE.MathUtils.lerp(curTarget.x, desiredX, lerpFactor);
     const nextY = THREE.MathUtils.lerp(curTarget.y, desiredY, lerpFactor);
     const nextZ = THREE.MathUtils.lerp(curTarget.z, desiredZ, lerpFactor);

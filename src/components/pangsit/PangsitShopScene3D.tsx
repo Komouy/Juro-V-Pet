@@ -63,6 +63,14 @@ function getSharedPrepTopGeo(): THREE.BufferGeometry {
   return _sharedPrepTopGeo;
 }
 
+let _sharedPrepTopMat: THREE.MeshStandardMaterial | null = null;
+function getSharedPrepTopMat(): THREE.MeshStandardMaterial {
+  if (!_sharedPrepTopMat) {
+    _sharedPrepTopMat = new THREE.MeshStandardMaterial({ color: "#EAD0AA", roughness: 0.72 });
+  }
+  return _sharedPrepTopMat;
+}
+
 const PangsitWorldContent: React.FC<
   PangsitShopScene3DProps & {
     tier: GraphicsTier;
@@ -148,6 +156,7 @@ const PangsitWorldContent: React.FC<
   );
   const matteMat = useMemo(() => getSharedSoftClayMaterial("matte"), []);
   const prepTopGeo = getSharedPrepTopGeo();
+  const prepTopMat = getSharedPrepTopMat();
 
   const visibleCustomers = useMemo(() => {
     const slots: Array<[number, number, number]> = [
@@ -230,7 +239,6 @@ const PangsitWorldContent: React.FC<
           <mesh
             position={[0, 0, -0.04]}
             material={getSharedInvisibleHitboxMaterial()}
-            dispose={null}
             userData={{
               pangsitInteract: {
                 label: "Ke Lembah Juro",
@@ -250,13 +258,12 @@ const PangsitWorldContent: React.FC<
 
       {/* Meja persiapan soft-clay (tanpa onClick pelepas bahan agar tidak bentrok dengan crosshair pointerup) */}
       <mesh
-        dispose={null}
         position={[0, 1.01, 1.48]}
         geometry={prepTopGeo}
+        material={prepTopMat}
+        dispose={null}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#EAD0AA" roughness={0.72} />
-      </mesh>
+      />
 
       <RecipeBook3D
         position={[-2.35, 1.105, -0.22]}
@@ -480,7 +487,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
     const onMove = (e: PointerEvent) => {
       if (activePointerIdRef.current !== e.pointerId || !pointerDownPosRef.current) return;
       if (document.pointerLockElement) return;
-      const threshold = e.pointerType === "touch" ? 28 : 12;
+      const threshold = e.pointerType === "touch" ? 14 : 12;
       const dist = Math.hypot(
         e.clientX - pointerDownPosRef.current.x,
         e.clientY - pointerDownPosRef.current.y
@@ -523,7 +530,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
   const isDragClick = useMemo(
     () => (e?: ThreeEvent<MouseEvent>) => {
       if (pointerMovedRef.current) return true;
-      if (e && typeof e.delta === "number" && e.delta > 28) return true;
+      if (e && typeof e.delta === "number" && e.delta > 14) return true;
       return false;
     },
     []

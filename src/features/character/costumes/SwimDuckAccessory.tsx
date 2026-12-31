@@ -165,7 +165,6 @@ export const SwimDuckAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
 
         {/* === YELLOW WEBBED DUCK FLIPPER WINGS (REPLACING DEFAULT ARMS) === */}
         <mesh
-          dispose={null}
           geometry={assets.flipperGeo}
           position={[-1.24, -0.05, 0.06]}
           rotation={[0.06, 0.16, -0.18]}
@@ -176,7 +175,6 @@ export const SwimDuckAccessory: React.FC<{ shadowsEnabled?: boolean }> = React.m
           <meshStandardMaterial color="#FACC15" roughness={0.55} />
         </mesh>
         <mesh
-          dispose={null}
           geometry={assets.flipperGeo}
           position={[1.24, -0.05, 0.06]}
           rotation={[0.06, -0.16, 0.18]}

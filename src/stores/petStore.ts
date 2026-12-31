@@ -406,3 +406,21 @@ export const usePetStore = create<PetState>((set, get) => ({
     });
   },
 }));
+
+// Preserve live petStore data across Vite HMR reloads so editing pet modules never resets local progress
+if (import.meta.hot) {
+  const hmrData = import.meta.hot.data as { snapshot?: Record<string, unknown> };
+  if (hmrData.snapshot) {
+    usePetStore.setState(hmrData.snapshot);
+  }
+  import.meta.hot.dispose((data: { snapshot?: Record<string, unknown> }) => {
+    const state = usePetStore.getState();
+    const snapshot: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(state)) {
+      if (typeof value !== "function") {
+        snapshot[key] = value;
+      }
+    }
+    data.snapshot = snapshot;
+  });
+}

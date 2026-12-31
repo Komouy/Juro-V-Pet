@@ -75,7 +75,7 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
   <Card
     shadowOffset="md"
     variant="stone"
-    className="p-4 border-charcoal dark:border-[#4A4E5E] overflow-visible"
+    className="p-4 land-short:p-2.5 border-charcoal dark:border-[#4A4E5E] overflow-visible"
   >
     <div
       className={
@@ -86,29 +86,29 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
           : ""
       }
     >
-      <div
-        key={`floor-${floorTransitionKey}`}
-        className="animate-mine-floor grid grid-cols-5 gap-2 sm:gap-2.5 max-w-[440px] mx-auto"
-      >
-        {mineTiles.map((tile) => {
-          const hpRatio = tile.maxHp > 0 ? tile.hp / tile.maxHp : 0;
-          const isLightCracked = !tile.dug && tile.hp < tile.maxHp;
-          const isHeavyCracked = !tile.dug && hpRatio <= 0.45 && tile.maxHp >= 2;
-          const isShaking = shakingTileId === tile.id;
-          const isFlashing = flashTileId === tile.id;
-          const tileBursts = bursts.filter((b) => b.tileId === tile.id);
+    <div
+      key={`floor-${floorTransitionKey}`}
+      className="animate-mine-floor grid grid-cols-5 gap-2 sm:gap-2.5 land-short:gap-1.5 max-w-[420px] land-short:max-w-[244px] mx-auto"
+    >
+      {mineTiles.map((tile) => {
+        const hpRatio = tile.maxHp > 0 ? tile.hp / tile.maxHp : 0;
+        const isLightCracked = !tile.dug && tile.hp < tile.maxHp;
+        const isHeavyCracked = !tile.dug && hpRatio <= 0.45 && tile.maxHp >= 2;
+        const isShaking = shakingTileId === tile.id;
+        const isFlashing = flashTileId === tile.id;
+        const tileBursts = bursts.filter((b) => b.tileId === tile.id);
 
-          return (
-            <div key={tile.id} className="relative aspect-square">
-              <button
-                type="button"
-                onClick={() => onDigTile(tile.id)}
-                className={`
-                  relative w-full h-full rounded-[4px] border-2 transition-colors duration-75 select-none
-                  flex flex-col items-center justify-center overflow-hidden
-                  ${getTileStyle(tile)}
-                  ${isShaking ? "animate-mine-tile-shake" : "active:scale-95"}
-                `}
+        return (
+          <div key={tile.id} className="relative aspect-square">
+            <button
+              type="button"
+              onClick={() => onDigTile(tile.id)}
+              className={`
+                relative w-full h-full rounded-[5px] border transition-colors duration-75 select-none
+                flex flex-col items-center justify-center overflow-hidden
+                ${getTileStyle(tile)}
+                ${isShaking ? "animate-mine-tile-shake" : "active:scale-95"}
+              `}
                 aria-label={
                   tile.dug
                     ? tile.reward.kind === "ladder"
@@ -275,14 +275,14 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
       </div>
     </div>
 
-    <div className="mt-4 pt-3.5 border-t border-neutral-800 flex flex-wrap items-center justify-between gap-2.5">
+    <div className="mt-4 land-short:mt-2.5 pt-3.5 land-short:pt-2 border-t border-neutral-800 flex flex-wrap items-center justify-between gap-2.5">
       <div className="flex flex-wrap items-center gap-2">
         {deepestFloor > mineFloor && (
           <Button
             label={
               resetCooldownSecs > 0
-                ? `Ke Lt.${deepestFloor} (${resetCooldownSecs}d)`
-                : `Ke Lt.${deepestFloor} (-${MINE_RESET_COST})`
+                ? `Ke Lt.${deepestFloor} · ${resetCooldownSecs}d`
+                : `Ke Lt.${deepestFloor} · -${MINE_RESET_COST}`
             }
             icon={RpgLayersIcon}
             size="sm"
@@ -303,8 +303,8 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
         <Button
           label={
             resetCooldownSecs > 0
-              ? `Reset Lt.1 (${resetCooldownSecs}d)`
-              : `Reset Lt.1 (-${MINE_RESET_COST})`
+              ? `Reset Lt.1 · ${resetCooldownSecs}d`
+              : `Reset Lt.1 · -${MINE_RESET_COST}`
           }
           icon={RpgResetIcon}
           size="sm"

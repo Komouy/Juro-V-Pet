@@ -37,6 +37,7 @@ export interface ViewportHUDProps {
   onOpenTray: (action: "food" | "toy" | "sleep" | "bath" | "backpack") => void;
   isScenePaused: boolean;
   isFishingOpen?: boolean;
+  isActionTrayOpen?: boolean;
   onAnalogEngage?: () => void;
   juroWorldPosRef: React.RefObject<THREE.Vector3>;
   juroYawRef: React.RefObject<number>;
@@ -70,6 +71,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   onOpenTray,
   isScenePaused,
   isFishingOpen = false,
+  isActionTrayOpen = false,
   onAnalogEngage,
   juroWorldPosRef,
   juroYawRef,
@@ -85,10 +87,13 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   const navigate = useNavigate();
   const coins = useGameStore((s) => s.coins);
   const diamonds = useGameStore((s) => s.crystals.diamond ?? 0);
+  const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
+  const isDockMode = actionMenuStyle === "dock";
   const connectionState = useCaregiverStore((s) => s.connectionState);
   const [sidebarOpen, setSidebarOpen] = useState(forceSidebarOpenNonce > 0);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const lastForceOpenNonceRef = useRef(forceSidebarOpenNonce);
+  const analogEngagedRef = useRef(false);
   const [notifEnabled, setNotifEnabled] = useState(() =>
     notificationService.isEnabled()
   );
@@ -365,9 +370,21 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
       {!isScenePaused && !isFishingOpen && (
         <JuroAnalogJoystick
           ariaLabel="Analog Jalan Juro"
+          positionClassName={
+            isDockMode
+              ? "left-[max(2.25rem,calc(env(safe-area-inset-left)+1.75rem))] bottom-[max(5.5rem,calc(env(safe-area-inset-bottom)+5rem))] landscape:bottom-[max(1.85rem,calc(env(safe-area-inset-bottom)+1.5rem))]"
+              : undefined
+          }
+          className={isActionTrayOpen ? "portrait:hidden" : ""}
           onMove={(x, y) => {
-            if (Math.hypot(x, y) > 0.08) {
-              onAnalogEngage?.();
+            const isEngaged = Math.hypot(x, y) > 0.08;
+            if (isEngaged) {
+              if (!analogEngagedRef.current) {
+                analogEngagedRef.current = true;
+                onAnalogEngage?.();
+              }
+            } else {
+              analogEngagedRef.current = false;
             }
             setJuroAnalogInput(x, y);
           }}

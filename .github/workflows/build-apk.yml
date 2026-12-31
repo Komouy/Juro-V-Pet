@@ -52,22 +52,45 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
 
+      - name: Read App Version
+        id: app_meta
+        run: |
+          APP_VER=$(node -p "require('./package.json').version")
+          echo "version=$APP_VER" >> "$GITHUB_OUTPUT"
+
       - name: Sync Capacitor Android Project
         run: npx cap sync android
 
       - name: Grant Execute Permission for Gradle Wrapper
         run: chmod +x android/gradlew
 
-      - name: Build Debug APK with Gradle
+      - name: Build Android APK (Signed Release if Keystore Secret Present, Else Debug)
+        id: apk_build
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          JURO_KEYSTORE_PASSWORD: ${{ secrets.JURO_KEYSTORE_PASSWORD }}
+          JURO_KEY_ALIAS: ${{ secrets.JURO_KEY_ALIAS }}
+          JURO_KEY_PASSWORD: ${{ secrets.JURO_KEY_PASSWORD }}
         run: |
-          cd android
-          ./gradlew assembleDebug --stacktrace
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$JURO_KEYSTORE_PASSWORD" ] && [ -n "$JURO_KEY_ALIAS" ] && [ -n "$JURO_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/juro-release.jks
+            export JURO_KEYSTORE_PATH="juro-release.jks"
+            cd android
+            ./gradlew assembleRelease --stacktrace
+            echo "apk_path=android/app/build/outputs/apk/release/Juro-Virtual-Pet.apk" >> "$GITHUB_OUTPUT"
+            echo "build_kind=Release (Signed)" >> "$GITHUB_OUTPUT"
+          else
+            cd android
+            ./gradlew assembleDebug --stacktrace
+            echo "apk_path=android/app/build/outputs/apk/debug/Juro-Virtual-Pet.apk" >> "$GITHUB_OUTPUT"
+            echo "build_kind=Debug" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Juro-Virtual-Pet-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.apk_build.outputs.apk_path }}
           if-no-files-found: error
 
       - name: Create or Update GitHub Release
@@ -75,14 +98,16 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest
-          name: "JURO Si Pangsit Android APK"
+          name: "JURO Si Pangsit v${{ steps.app_meta.outputs.version }} Android APK"
           body: |
-            Unduh file `Juro-Virtual-Pet.apk` di bawah ini untuk menginstal JURO Si Pangsit di perangkat Android Anda.
+            Unduh file `Juro-Virtual-Pet.apk` di bawah ini untuk menginstal **JURO Si Pangsit v${{ steps.app_meta.outputs.version }}** di perangkat Android Anda.
             
             - **Nama Aplikasi:** JURO Si Pangsit
-            - **Sumber Konten:** Sinkron otomatis dengan versi web terbaru di Vercel
-            - **Fitur:** Co-parenting 2 Player realtime, Notifikasi HP, Toko Pangsit, dan AI Gemini Memory.
-          files: android/app/build/outputs/apk/debug/*.apk
+            - **Versi:** v${{ steps.app_meta.outputs.version }}
+            - **Jenis Build:** ${{ steps.apk_build.outputs.build_kind }}
+            - **Mode Bundel:** Offline penuh dengan lanskap otomatis native Android
+            - **Fitur:** Dapat dimainkan tanpa internet, ditambah Co-parenting 2 Player realtime, Cloud Save, Notifikasi HP, Toko Pangsit, dan AI Gemini Memory saat daring.
+          files: ${{ steps.apk_build.outputs.apk_path }}
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

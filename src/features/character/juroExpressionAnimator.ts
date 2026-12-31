@@ -38,6 +38,7 @@ export interface BlinkRuntimeState {
 interface ExpressionParams {
   t: number;
   delta: number;
+  isPartner?: boolean;
   pointer: { x: number; y: number };
   currentState: PetBehaviorState;
   level: number;
@@ -74,6 +75,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   const {
     t,
     delta,
+    isPartner = false,
     pointer,
     currentState,
     level: _level,
@@ -762,7 +764,9 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       if (dirtyShakeTimer.current.timer > dirtyShakeTimer.current.nextShake + 0.35) {
         dirtyShakeTimer.current.timer = 0;
         dirtyShakeTimer.current.nextShake = 5 + Math.random() * 5;
-        soundEffects.playPlop();
+        if (!isPartner) {
+          soundEffects.playPlop();
+        }
       }
     }
   }

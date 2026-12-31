@@ -9,9 +9,17 @@ import {
   createSoftBoxGeometry,
   mergeDioramaParts,
 } from "../src/engine/world/softDioramaKit";
-import { IngredientModel3D } from "../src/components/pangsit/PangsitProps3D";
+import {
+  ChoppedIngredientModel3D,
+  IngredientModel3D,
+} from "../src/components/pangsit/PangsitProps3D";
 import { InteractiveShelfSlot } from "../src/components/ui/InteractiveShelfSlot";
 import { useViewportLandmarkMenus } from "../src/components/pet/viewport/useViewportLandmarkMenus";
+import {
+  registerStageScene,
+  subscribeStage,
+  unregisterStageScene,
+} from "../src/components/pet/viewport/persistentWebGLStageStore";
 import { resolveFarmPlotEntryPoint } from "../src/core/controls/controlIntents";
 import {
   FLORA_KIOSK_TIERS,
@@ -962,5 +970,76 @@ describe("Toko Pangsit — Data, Logic, Persistence & Integrasi Sistem", () => {
     onMove.mockClear();
     unmount();
     expect(onMove).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("menghindari notifikasi ulang registerStageScene pada PersistentWebGLStage saat registrasi identik", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeStage(listener);
+    const cam = { position: [0, 2, 4] as [number, number, number], fov: 46, near: 0.1, far: 72 };
+    const sharedContent = React.createElement("group");
+    const reg = {
+      sceneId: "pangsit-shop",
+      content: sharedContent,
+      frameloop: "always" as const,
+      dpr: 1.5,
+      shadowsEnabled: false,
+      camera: cam,
+    };
+
+    try {
+      registerStageScene(reg);
+      expect(listener).toHaveBeenCalledTimes(1);
+
+      // Registrasi ulang identik tidak boleh memicu re-render shell Canvas persisten
+      registerStageScene({ ...reg });
+      expect(listener).toHaveBeenCalledTimes(1);
+
+      // Perubahan prop nyata tetap meneruskan notifikasi ke listener
+      registerStageScene({ ...reg, dpr: 1.25 });
+      expect(listener).toHaveBeenCalledTimes(2);
+
+      unregisterStageScene("pangsit-shop");
+      expect(listener).toHaveBeenCalledTimes(3);
+    } finally {
+      unregisterStageScene("pangsit-shop");
+      unsubscribe();
+    }
+  });
+
+  it("menyediakan model 3D potongan bahan untuk semua sayuran dan ikan serta memisahkan 4 bahan dasar, 6 sayuran, dan 1 ikan", () => {
+    const choppableKeys = [
+      "crop:garlic",
+      "crop:scallion",
+      "crop:carrot",
+      "crop:cabbage",
+      "crop:ginger",
+      "crop:chili",
+      "fish:any",
+    ];
+
+    for (const key of choppableKeys) {
+      const { container, unmount } = render(<ChoppedIngredientModel3D ingredientKey={key} />);
+      expect(container.querySelector("mesh")).not.toBeNull();
+      unmount();
+    }
+
+    const { result } = renderHook(() =>
+      usePangsitCounterTokens({
+        tickets: [],
+        mixingAddedKeys: [],
+        activeChopKey: null,
+        pantryInventory: { chicken: 3, egg: 3, tapioca: 3, seasoning: 3 },
+        cropInventory: {},
+        caughtFish: {},
+      })
+    );
+
+    const pantry = result.current.filter((t) => t.key.startsWith("pantry:"));
+    const veggies = result.current.filter((t) => t.key.startsWith("crop:"));
+    const fish = result.current.filter((t) => t.key === "fish:any");
+
+    expect(pantry).toHaveLength(4);
+    expect(veggies).toHaveLength(6);
+    expect(fish).toHaveLength(1);
   });
 });
