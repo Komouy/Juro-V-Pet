@@ -6,10 +6,18 @@ const safeMaxWorkers = Math.max(1, Math.min(3, Math.floor(os.cpus().length / 2))
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    conditions: ["import", "module", "browser", "default"],
+  },
   test: {
-    pool: "vmThreads",
+    pool: "threads",
     maxWorkers: safeMaxWorkers,
     css: false,
+    server: {
+      deps: {
+        inline: [/^three(?:\/|$)/, /^@react-three\//, /^three-stdlib(?:\/|$)/],
+      },
+    },
     exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**"],
   },
 });
