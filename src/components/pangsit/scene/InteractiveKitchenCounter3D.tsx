@@ -245,6 +245,7 @@ export const InteractiveKitchenCounter3D: React.FC<{
   mixingTotalCount: number;
   mixingStirCount: number;
   canStirBowl: boolean;
+  hasInvalidMix?: boolean;
   chopState?: PangsitChopState | null;
   wrapHasFilling: boolean;
   wrapFoldStep: number;
@@ -275,6 +276,7 @@ export const InteractiveKitchenCounter3D: React.FC<{
     mixingTotalCount,
     mixingStirCount,
     canStirBowl,
+    hasInvalidMix = false,
     chopState = null,
     wrapHasFilling,
     wrapFoldStep,
@@ -440,6 +442,18 @@ export const InteractiveKitchenCounter3D: React.FC<{
       !heldItem.key.startsWith("pantry:") &&
       !heldItem.isChopped;
 
+    const bowlLabel = isHoldingChopTarget
+      ? "Potong dulu di papan"
+      : phase === "mixing" && chopState
+      ? "Selesaikan potongan di papan"
+      : phase === "mixing" && hasInvalidMix
+      ? "Campuran Tidak Sesuai"
+      : phase === "mixing" && canStirBowl
+      ? "Aduk Adonan"
+      : phase === "wrapping" && !wrapHasFilling && heldItem?.kind !== "filling"
+      ? "Ambil Isian Adonan"
+      : "Mangkuk Adonan";
+
     const boardLabel = chopState
       ? `Potong ${chopState.label}`
       : isHoldingChopTarget
@@ -490,7 +504,7 @@ export const InteractiveKitchenCounter3D: React.FC<{
               dispose={null}
               userData={{
                 pangsitInteract: {
-                  label: isHoldingChopTarget ? "Potong dulu di papan" : "Mangkuk Adonan",
+                  label: bowlLabel,
                   onInteract: onClickMixingBowl,
                 },
               }}

@@ -404,6 +404,7 @@ export const PangsitShopPage: React.FC = () => {
   const counterIngredients = usePangsitCounterTokens({
     tickets,
     mixingAddedKeys,
+    activeChopKey: chopState?.key ?? null,
     pantryInventory,
     cropInventory,
     caughtFish,
@@ -419,8 +420,18 @@ export const PangsitShopPage: React.FC = () => {
     [mixingAddedKeys]
   );
 
+  const hasInvalidMix =
+    phase === "mixing" &&
+    hasAllPantryBases &&
+    mixingAddedKeys.length > PANGSIT_PANTRY_INGREDIENTS.length &&
+    matchedMixRecipe === null;
+
   const canStirBowl =
-    phase === "mixing" && matchedMixRecipe !== null && canCook(matchedMixRecipe.id);
+    phase === "mixing" &&
+    chopState === null &&
+    heldItem === null &&
+    matchedMixRecipe !== null &&
+    canCook(matchedMixRecipe.id);
 
   const activePreferredMethod = useMemo<PangsitCookMethod | undefined>(() => {
     if (!craftedRecipeId) return undefined;
@@ -655,6 +666,12 @@ export const PangsitShopPage: React.FC = () => {
     (token: CounterIngredientToken) => {
       if (phase !== "mixing" || token.isUsed || mixingStirCount > 0) return;
 
+      // Selesaikan pemotongan bahan yang sedang berada di Papan Lipat terlebih dahulu
+      if (chopState !== null) {
+        soundEffects.playWarning();
+        return;
+      }
+
       if (!token.hasStock) {
         soundEffects.playError();
         flashIngredientHighlights([token.key]);
@@ -677,7 +694,7 @@ export const PangsitShopPage: React.FC = () => {
         color: token.color,
       });
     },
-    [flashIngredientHighlights, heldItem, mixingStirCount, phase, pulseHand]
+    [chopState, flashIngredientHighlights, heldItem, mixingStirCount, phase, pulseHand]
   );
 
   const handleClickMixingBowl = useCallback(() => {
@@ -701,6 +718,12 @@ export const PangsitShopPage: React.FC = () => {
           prev.includes(heldItem.key) ? prev : [...prev, heldItem.key]
         );
         setHeldItem(null);
+        return;
+      }
+
+      // Cegah mengaduk adonan saat masih ada bahan yang sedang dipotong di papan
+      if (chopState !== null) {
+        soundEffects.playWarning();
         return;
       }
 
@@ -734,13 +757,14 @@ export const PangsitShopPage: React.FC = () => {
       return;
     }
 
-    if (phase === "wrapping" && !wrapHasFilling) {
+    if (phase === "wrapping" && !wrapHasFilling && heldItem?.kind !== "filling") {
       pulseHand();
       soundEffects.playPickup();
       setHeldItem({ kind: "filling", label: "Isian Adonan" });
     }
   }, [
     canCook,
+    chopState,
     counterIngredients,
     flashIngredientHighlights,
     hasAllPantryBases,
@@ -890,6 +914,7 @@ export const PangsitShopPage: React.FC = () => {
 
   const hasWorkInProgress =
     phase !== "mixing" ||
+    liveCookingState.isCooking ||
     mixingAddedKeys.length > 0 ||
     heldItem !== null ||
     chopState !== null;
@@ -933,6 +958,7 @@ export const PangsitShopPage: React.FC = () => {
         mixingTotalCount={Math.max(4, counterIngredients.length)}
         mixingStirCount={mixingStirCount}
         canStirBowl={canStirBowl}
+        hasInvalidMix={hasInvalidMix}
         chopState={chopState}
         wrapHasFilling={wrapHasFilling}
         wrapFoldStep={wrapFoldStep}
@@ -956,6 +982,7 @@ export const PangsitShopPage: React.FC = () => {
         }}
         hasWorkInProgress={hasWorkInProgress}
         onResetWorkstation={() => {
+          if (!hasWorkInProgress) return;
           soundEffects.playDismiss();
           // Buang adonan/pangsit ke tong sampah akan menghapus bahan yang sudah terpakai (tanpa daur ulang)
           const usedKeys: string[] = [...mixingAddedKeys];

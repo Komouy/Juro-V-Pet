@@ -112,8 +112,8 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
         const targetEl =
           targetButtonRef?.current ??
           document.querySelector<HTMLButtonElement>('[data-sidebar-guide-btn="true"]');
-        // Use settled horizontal center (padding 8px + half w-9 18px = 26px) so mid-slide transform never offsets X
-        const targetX = 26;
+        // Use settled horizontal center (padding 10px + half w-11 22px = 32px) so mid-slide transform never offsets X
+        const targetX = 32;
         const targetY = targetEl
           ? targetEl.getBoundingClientRect().top + targetEl.getBoundingClientRect().height * 0.5
           : viewportH * 0.5 + 22;

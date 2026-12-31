@@ -307,8 +307,14 @@ export const useUIStore = create<UIState>((set, get) => ({
   resetIntro: () => {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.removeItem(INTRO_SEEN_STORAGE_KEY);
+      window.localStorage.removeItem(VALLEY_TOUR_SEEN_STORAGE_KEY);
     }
-    set({ hasSeenIntro: false });
+    set({
+      hasSeenIntro: false,
+      hasSeenValleyTour: false,
+      isValleyTourActive: false,
+      valleyTourStep: 0,
+    });
   },
   startValleyTour: () => {
     set({ isValleyTourActive: true, valleyTourStep: 0 });

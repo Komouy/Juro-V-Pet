@@ -45,6 +45,12 @@ import { WrappingStage } from "../src/components/pangsit/WrappingStage";
 import { CookingStage } from "../src/components/pangsit/CookingStage";
 import { PangsitRecipeBookModal } from "../src/components/pangsit/PangsitRecipeBookModal";
 import { PangsitShopHudOverlays } from "../src/components/pangsit/PangsitShopHudOverlays";
+import { usePangsitCounterTokens } from "../src/components/pangsit/usePangsitCounterTokens";
+import { JuroAnalogJoystick } from "../src/components/ui/JuroAnalogJoystick";
+import {
+  consumePangsitIngredientKeys,
+  useCookingStore,
+} from "../src/stores/cookingStore";
 import {
   PANGSIT_UPGRADE_TIERS,
   sanitizePangsitLevel,
@@ -56,7 +62,6 @@ import {
 } from "../src/data/pangsitCustomerCatalog";
 import { useFarmStore } from "../src/stores/farmStore";
 import { useGameStore } from "../src/stores/gameStore";
-import { useCookingStore } from "../src/stores/cookingStore";
 import { useMilestoneStore } from "../src/stores/milestoneStore";
 import { usePersonalityStore } from "../src/stores/personalityStore";
 import { useSocialRitualStore } from "../src/stores/socialRitualStore";
@@ -895,5 +900,67 @@ describe("Toko Pangsit — Data, Logic, Persistence & Integrasi Sistem", () => {
     rerender(<PangsitShopHudOverlays {...baseProps} isPointerLocked={false} />);
     const unlockedHint = getByText("Shift Untuk Mengunci Kamera");
     expect(unlockedHint.className).toContain("border-transparent");
+  });
+
+  it("menandai bahan yang sedang dipotong di Papan Lipat sebagai isUsed agar tidak mengganda di konter dan menghapus stok saat dibuang ke Tong Sampah", () => {
+    useFarmStore.setState({
+      cropInventory: {
+        "carrot::normal": { key: "carrot::normal", seedId: "carrot", mutation: "normal", count: 1 },
+      },
+    });
+    useGameStore.setState({
+      pantryInventory: { chicken: 2, egg: 2, tapioca: 2, seasoning: 2 },
+      caughtFish: {
+        "ikan-mas": { count: 1, bestWeight: 1.2 },
+      },
+    });
+
+    const { result, rerender } = renderHook(
+      ({ chopKey }: { chopKey: string | null }) =>
+        usePangsitCounterTokens({
+          tickets: [],
+          mixingAddedKeys: ["pantry:chicken"],
+          activeChopKey: chopKey,
+          pantryInventory: useGameStore.getState().pantryInventory,
+          cropInventory: useFarmStore.getState().cropInventory,
+          caughtFish: useGameStore.getState().caughtFish,
+        }),
+      { initialProps: { chopKey: "crop:carrot" as string | null } }
+    );
+
+    const carrotWhileChopping = result.current.find((t) => t.key === "crop:carrot");
+    const chickenInBowl = result.current.find((t) => t.key === "pantry:chicken");
+    expect(carrotWhileChopping?.isUsed).toBe(true);
+    expect(chickenInBowl?.isUsed).toBe(true);
+
+    rerender({ chopKey: null });
+    expect(result.current.find((t) => t.key === "crop:carrot")?.isUsed).toBe(false);
+
+    // Membuang ke Tong Sampah menghapus bahan yang sudah dipakai tanpa daur ulang
+    consumePangsitIngredientKeys([
+      "pantry:chicken",
+      "pantry:chicken",
+      "crop:carrot",
+      "fish:any",
+    ]);
+    expect(useGameStore.getState().pantryInventory.chicken).toBe(1);
+    expect(useFarmStore.getState().cropInventory["carrot::normal"]).toBeUndefined();
+    expect(useGameStore.getState().caughtFish["ikan-mas"]?.count ?? 0).toBe(0);
+  });
+
+  it("mereset vektor JuroAnalogJoystick ke (0, 0) saat unmount atau window blur agar Juro tidak bergerak sendiri", () => {
+    const onMove = vi.fn();
+    const { unmount } = render(
+      <JuroAnalogJoystick mobileOnly={false} onMove={onMove} />
+    );
+
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(onMove).toHaveBeenLastCalledWith(0, 0);
+
+    onMove.mockClear();
+    unmount();
+    expect(onMove).toHaveBeenCalledWith(0, 0);
   });
 });

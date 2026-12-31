@@ -18,6 +18,7 @@ import {
   getCachedCustomerCarryBowlGeo,
   getCachedTipCoinStackGeo,
   getSharedCustomerClayMaterial,
+  getSharedInvisibleHitboxMaterial,
 } from "./pangsitShopGeometries";
 import type { SharedHumanAssets } from "./pangsitSceneTypes";
 
@@ -489,31 +490,40 @@ export const HumanCustomerMesh: React.FC<{
           raycast={NOOP_RAYCAST}
         />
 
-        <group
-          ref={groupRef}
-          position={initialSpawnPos}
-          userData={{
-            pangsitInteract: {
-              label: customer.name,
-              onInteract: onClick,
-            },
-          }}
-        >
+        <group ref={groupRef} position={initialSpawnPos}>
+          <mesh
+            position={[0, 0.92, 0]}
+            material={getSharedInvisibleHitboxMaterial()}
+            dispose={null}
+            userData={{
+              pangsitInteract:
+                !isLeaving && !isCelebrating
+                  ? {
+                      label: customer.name,
+                      onInteract: onClick,
+                    }
+                  : null,
+            }}
+          >
+            <cylinderGeometry args={[0.42, 0.38, 1.88, 10]} />
+          </mesh>
+
           <group ref={leftLegRef} position={[-0.1, 0.56, 0]}>
-            <mesh position={[0, -0.28, 0]} geometry={assets.legGeo} material={pantsMat} dispose={null} />
+            <mesh position={[0, -0.28, 0]} geometry={assets.legGeo} material={pantsMat} dispose={null} raycast={NOOP_RAYCAST} />
           </group>
           <group ref={rightLegRef} position={[0.1, 0.56, 0]}>
-            <mesh position={[0, -0.28, 0]} geometry={assets.legGeo} material={pantsMat} dispose={null} />
+            <mesh position={[0, -0.28, 0]} geometry={assets.legGeo} material={pantsMat} dispose={null} raycast={NOOP_RAYCAST} />
           </group>
 
           <group ref={upperBodyRef} position={[0, 0.56, 0]}>
-            <mesh position={[0, 0.33, 0]} geometry={assets.torsoGeo} material={outfitMat} dispose={null} />
+            <mesh position={[0, 0.33, 0]} geometry={assets.torsoGeo} material={outfitMat} dispose={null} raycast={NOOP_RAYCAST} />
             <mesh
               position={[0, 0.63, 0]}
               rotation={[Math.PI / 2, 0, 0]}
               geometry={assets.collarGeo}
               material={accentMat}
               dispose={null}
+              raycast={NOOP_RAYCAST}
             />
 
             {/* Mangkuk pangsit 1 draw call yang diterima dan dibawa pelanggan saat pulang */}
@@ -528,38 +538,39 @@ export const HumanCustomerMesh: React.FC<{
             )}
 
             <group ref={leftArmRef} position={[-0.205, 0.56, 0.01]}>
-              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} material={outfitMat} dispose={null} />
-              <mesh position={[0.01, -0.245, 0.075]} rotation={[-0.45, 0, -0.06]} geometry={assets.forearmGeo} material={outfitMat} dispose={null} />
-              <mesh position={[0.016, -0.325, 0.125]} geometry={assets.handGeo} material={skinMat} dispose={null} />
+              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} material={outfitMat} dispose={null} raycast={NOOP_RAYCAST} />
+              <mesh position={[0.01, -0.245, 0.075]} rotation={[-0.45, 0, -0.06]} geometry={assets.forearmGeo} material={outfitMat} dispose={null} raycast={NOOP_RAYCAST} />
+              <mesh position={[0.016, -0.325, 0.125]} geometry={assets.handGeo} material={skinMat} dispose={null} raycast={NOOP_RAYCAST} />
             </group>
 
             <group ref={rightArmRef} position={[0.205, 0.56, 0.01]}>
-              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} material={outfitMat} dispose={null} />
-              <mesh position={[-0.01, -0.245, 0.075]} rotation={[-0.45, 0, 0.06]} geometry={assets.forearmGeo} material={outfitMat} dispose={null} />
-              <mesh position={[-0.016, -0.325, 0.125]} geometry={assets.handGeo} material={skinMat} dispose={null} />
+              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} material={outfitMat} dispose={null} raycast={NOOP_RAYCAST} />
+              <mesh position={[-0.01, -0.245, 0.075]} rotation={[-0.45, 0, 0.06]} geometry={assets.forearmGeo} material={outfitMat} dispose={null} raycast={NOOP_RAYCAST} />
+              <mesh position={[-0.016, -0.325, 0.125]} geometry={assets.handGeo} material={skinMat} dispose={null} raycast={NOOP_RAYCAST} />
             </group>
 
             <group ref={headRef} position={[0, 0.9, 0]}>
-              <mesh position={[0, 0, 0]} geometry={assets.headGeo} material={skinMat} dispose={null} />
-              <mesh position={[0, 0.06, -0.04]} rotation={[-0.28, 0, 0]} geometry={assets.hairCrownGeo} material={hairMat} dispose={null} />
-              <mesh position={[0, 0.16, 0.175]} rotation={[0.22, 0, 0]} geometry={assets.hairBangGeo} material={hairMat} dispose={null} />
+              <mesh position={[0, 0, 0]} geometry={assets.headGeo} material={skinMat} dispose={null} raycast={NOOP_RAYCAST} />
+              <mesh position={[0, 0.06, -0.04]} rotation={[-0.28, 0, 0]} geometry={assets.hairCrownGeo} material={hairMat} dispose={null} raycast={NOOP_RAYCAST} />
+              <mesh position={[0, 0.16, 0.175]} rotation={[0.22, 0, 0]} geometry={assets.hairBangGeo} material={hairMat} dispose={null} raycast={NOOP_RAYCAST} />
 
               {gender === "female" && (
                 <>
-                  <mesh position={[0, -0.1, -0.15]} geometry={assets.hairBackGeo} material={hairMat} dispose={null} />
-                  <mesh position={[0, 0.21, -0.18]} geometry={assets.hairBunGeo} material={hairMat} dispose={null} />
+                  <mesh position={[0, -0.1, -0.15]} geometry={assets.hairBackGeo} material={hairMat} dispose={null} raycast={NOOP_RAYCAST} />
+                  <mesh position={[0, 0.21, -0.18]} geometry={assets.hairBunGeo} material={hairMat} dispose={null} raycast={NOOP_RAYCAST} />
                 </>
               )}
 
               {isChef && (
                 <group position={[0, 0.26, -0.02]} raycast={NOOP_RAYCAST}>
-                  <mesh geometry={assets.chefToqueRimGeo} material={assets.toqueMat} dispose={null} />
+                  <mesh geometry={assets.chefToqueRimGeo} material={assets.toqueMat} dispose={null} raycast={NOOP_RAYCAST} />
                   <mesh
                     position={[0, 0.13, 0]}
                     scale={[1.05, 0.78, 1.05]}
                     geometry={assets.chefToquePuffGeo}
                     material={assets.toqueMat}
                     dispose={null}
+                    raycast={NOOP_RAYCAST}
                   />
                 </group>
               )}
@@ -570,6 +581,7 @@ export const HumanCustomerMesh: React.FC<{
                 geometry={assets.browGeo}
                 material={assets.browMat}
                 dispose={null}
+                raycast={NOOP_RAYCAST}
               />
               <mesh
                 ref={rightBrowRef}
@@ -577,6 +589,7 @@ export const HumanCustomerMesh: React.FC<{
                 geometry={assets.browGeo}
                 material={assets.browMat}
                 dispose={null}
+                raycast={NOOP_RAYCAST}
               />
 
               {isCelebrating ? (
@@ -586,32 +599,36 @@ export const HumanCustomerMesh: React.FC<{
                     geometry={assets.happyEyeGeo}
                     material={assets.eyeMat}
                     dispose={null}
+                    raycast={NOOP_RAYCAST}
                   />
                   <mesh
                     position={[0.082, -0.005, 0.228]}
                     geometry={assets.happyEyeGeo}
                     material={assets.eyeMat}
                     dispose={null}
+                    raycast={NOOP_RAYCAST}
                   />
                 </>
               ) : (
                 <>
                   <group ref={leftEyeRef} position={[-0.082, 0, 0.22]}>
-                    <mesh geometry={assets.eyeGeo} material={assets.eyeMat} dispose={null} />
+                    <mesh geometry={assets.eyeGeo} material={assets.eyeMat} dispose={null} raycast={NOOP_RAYCAST} />
                     <mesh
                       position={[0.009, 0.012, 0.023]}
                       geometry={assets.eyeHighlightGeo}
                       material={assets.whiteMat}
                       dispose={null}
+                      raycast={NOOP_RAYCAST}
                     />
                   </group>
                   <group ref={rightEyeRef} position={[0.082, 0, 0.22]}>
-                    <mesh geometry={assets.eyeGeo} material={assets.eyeMat} dispose={null} />
+                    <mesh geometry={assets.eyeGeo} material={assets.eyeMat} dispose={null} raycast={NOOP_RAYCAST} />
                     <mesh
                       position={[0.009, 0.012, 0.023]}
                       geometry={assets.eyeHighlightGeo}
                       material={assets.whiteMat}
                       dispose={null}
+                      raycast={NOOP_RAYCAST}
                     />
                   </group>
                 </>
@@ -623,6 +640,7 @@ export const HumanCustomerMesh: React.FC<{
                   geometry={assets.frownMouthGeo}
                   material={assets.mouthMat}
                   dispose={null}
+                  raycast={NOOP_RAYCAST}
                 />
               ) : isImpatient ? (
                 <mesh
@@ -630,6 +648,7 @@ export const HumanCustomerMesh: React.FC<{
                   geometry={assets.flatMouthGeo}
                   material={assets.mouthMat}
                   dispose={null}
+                  raycast={NOOP_RAYCAST}
                 />
               ) : (
                 <mesh
@@ -639,6 +658,7 @@ export const HumanCustomerMesh: React.FC<{
                   geometry={assets.smileMouthGeo}
                   material={assets.mouthMat}
                   dispose={null}
+                  raycast={NOOP_RAYCAST}
                 />
               )}
 
@@ -648,6 +668,7 @@ export const HumanCustomerMesh: React.FC<{
                 geometry={assets.blushGeo}
                 material={isLeaving ? assets.angryBlushMat : assets.blushMat}
                 dispose={null}
+                raycast={NOOP_RAYCAST}
               />
               <mesh
                 position={[0.132, -0.05, 0.2]}
@@ -655,6 +676,7 @@ export const HumanCustomerMesh: React.FC<{
                 geometry={assets.blushGeo}
                 material={isLeaving ? assets.angryBlushMat : assets.blushMat}
                 dispose={null}
+                raycast={NOOP_RAYCAST}
               />
             </group>
           </group>
@@ -712,12 +734,6 @@ export const HumanCustomerMesh: React.FC<{
                 onClick={(e) => {
                   e.stopPropagation();
                   onClick();
-                }}
-                onPointerUp={(e) => {
-                  if (isReadyToServe) {
-                    e.stopPropagation();
-                    onClick();
-                  }
                 }}
                 className={`pointer-events-auto cursor-pointer flex flex-col items-center gap-1 px-2 py-1.5 rounded-[9px] border-2 transition-transform hover:-translate-y-0.5 active:scale-95 select-none ${
                   isReadyToServe

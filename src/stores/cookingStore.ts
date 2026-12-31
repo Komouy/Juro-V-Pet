@@ -269,7 +269,7 @@ export const useCookingStore = create<CookingState>((set, get) => ({
       recipeId,
       grade: options?.qualityLabel ?? "normal",
     });
-    const qualitySuffix = options?.qualityLabel ? ` (${options.qualityLabel})` : "";
+    const qualitySuffix = options?.qualityLabel ? ` kualitas ${options.qualityLabel}` : "";
     const extraSuffix = extraPortions > 0 ? ` +${extraPortions} porsi ekstra` : "";
     recordUnifiedCareAction({
       actionType: "interaction",
@@ -436,7 +436,7 @@ export const useCookingStore = create<CookingState>((set, get) => ({
       );
     } else if (affinityOutcome.stat.servedCount === 1 || quality === "perfect") {
       personality.recordMoment(
-        `Berhasil menyajikan ${recipe.name} (${qualityText}) untuk ${customerName} di Toko Pangsit.`,
+        `Berhasil menyajikan ${recipe.name} kualitas ${qualityText} untuk ${customerName} di Toko Pangsit.`,
         "pangsit"
       );
     }

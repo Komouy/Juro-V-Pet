@@ -60,6 +60,7 @@ export interface IntroCutsceneSceneProps {
   sphereSegments: [number, number];
   usePhysicalMaterial: boolean;
   shadowsEnabled: boolean;
+  isPaused?: boolean;
   onComplete?: () => void;
 }
 
@@ -112,6 +113,7 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
   sphereSegments,
   usePhysicalMaterial,
   shadowsEnabled,
+  isPaused = false,
   onComplete,
 }) => {
   const { camera, size } = useThree();
@@ -157,6 +159,7 @@ export const IntroCutsceneScene: React.FC<IntroCutsceneSceneProps> = ({
   };
 
   useFrame((state, delta) => {
+    if (isPaused) return;
     const duration = prefersReducedMotionRef.current
       ? INTRO_REDUCED_DURATION_SEC
       : INTRO_DURATION_SEC;

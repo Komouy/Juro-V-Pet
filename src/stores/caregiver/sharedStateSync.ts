@@ -10,6 +10,7 @@ import { useMilestoneStore } from "../milestoneStore";
 import { useValleyOrderStore } from "../valleyOrderStore";
 import { useSocialRitualStore } from "../socialRitualStore";
 import { sanitizeWarungLevel } from "../../domain/economy/warungUpgrades";
+import { sanitizePangsitLevel } from "../../data/pangsitUpgradeCatalog";
 import { sanitizeFloraLevel } from "../../domain/farm/floraUpgrades";
 import { getPetMemories, syncAndMergeMemories } from "../../services/petMemoryService";
 
@@ -40,6 +41,7 @@ export function buildSharedJuroSnapshot(): Partial<SharedJuroState> {
     caughtFish: game.caughtFish,
     foodInventory: game.foodInventory,
     potionInventory: game.potionInventory,
+    pantryInventory: game.pantryInventory,
     ownedToys: game.ownedToys,
     activeSkin: game.activeSkin,
     unlockedSkins: game.unlockedSkins,
@@ -48,6 +50,7 @@ export function buildSharedJuroSnapshot(): Partial<SharedJuroState> {
     deepestFloor: game.deepestFloor,
     pickaxeLevel: game.pickaxeLevel,
     warungLevel: game.warungLevel,
+    pangsitLevel: game.pangsitLevel,
     floraLevel: useFarmStore.getState().floraLevel,
     valleyOrders: {
       dateKey: ordersState.dateKey,
@@ -113,6 +116,9 @@ export function applyRemoteSharedJuroState(
       pickaxeLevel: Math.max(prev.pickaxeLevel ?? 1, incoming.pickaxeLevel ?? 1),
       warungLevel: sanitizeWarungLevel(
         Math.max(prev.warungLevel ?? 1, incoming.warungLevel ?? 1)
+      ),
+      pangsitLevel: sanitizePangsitLevel(
+        Math.max(prev.pangsitLevel ?? 1, incoming.pangsitLevel ?? 1)
       ),
     }));
 

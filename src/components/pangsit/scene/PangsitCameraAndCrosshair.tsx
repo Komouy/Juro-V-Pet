@@ -60,7 +60,11 @@ export const CrosshairRaycaster: React.FC<{
   onLabelChange?: (label: string | null) => void;
 }> = ({ targetRef, pickNowRef, onLabelChange }) => {
   const { camera, scene } = useThree();
-  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const raycaster = useMemo(() => {
+    const r = new THREE.Raycaster();
+    r.far = 9.5;
+    return r;
+  }, []);
   const accumRef = useRef(0);
   const lastLabelRef = useRef<string | null>(null);
 

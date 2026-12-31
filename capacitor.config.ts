@@ -9,6 +9,12 @@ const config: CapacitorConfig = {
   appId: 'com.jurovpet.app',
   appName: 'JURO Si Pangsit',
   webDir: 'dist',
+  plugins: {
+    SystemBars: {
+      hidden: true,
+      insetsHandling: 'disable',
+    },
+  },
   server: useLocalBundle
     ? {
         androidScheme: 'https',

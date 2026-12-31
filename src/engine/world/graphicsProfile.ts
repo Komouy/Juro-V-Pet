@@ -106,13 +106,13 @@ export function resolveGraphicsTier(
 
   const isMobile = env.isTouchDevice || env.viewportWidth < 768;
   if (isMobile) {
-    if (typeof env.deviceMemoryGb === "number" && env.deviceMemoryGb <= 4) {
+    if (typeof env.deviceMemoryGb === "number" && env.deviceMemoryGb <= 3) {
       return "low";
     }
     if (
       env.deviceMemoryGb == null &&
       typeof env.hardwareConcurrency === "number" &&
-      env.hardwareConcurrency <= 6
+      env.hardwareConcurrency <= 4
     ) {
       return "low";
     }
@@ -149,36 +149,37 @@ export function resolveGraphicsProfile(
   if (env.isSoftwareRenderer) {
     dpr = roundDpr(Math.min(safeNative, 1.25));
   } else if (isMobileTouch && setting === "auto") {
-    // Preset hemat daya mobile: cukup tajam (<= 1.25) namun memangkas beban fill-rate GPU ~35-50%
-    dpr = roundDpr(Math.min(safeNative, tier === "low" ? 1.15 : 1.25));
+    // Preset Tajam Seimbang mobile: DPR 1.5–1.8 + MSAA tile GPU agar tampilan jernih dan bebas burik di layar DPR 2.5–3.0
+    dpr = roundDpr(Math.min(safeNative, tier === "low" ? 1.5 : 1.8));
   } else if (safeNative >= 1.5) {
     if (tier === "low") {
-      dpr = roundDpr(Math.min(safeNative, 1.25));
-    } else if (tier === "balanced") {
       dpr = roundDpr(Math.min(safeNative, 1.5));
+    } else if (tier === "balanced") {
+      dpr = roundDpr(Math.min(safeNative, 1.8));
     } else {
-      dpr = roundDpr(Math.min(safeNative, 1.75));
+      dpr = roundDpr(Math.min(safeNative, 2.0));
     }
   } else {
     dpr = roundDpr(safeNative);
   }
 
   const shadowsEnabled = !env.isSoftwareRenderer && !isMobileTouch && tier !== "low";
+  const mobileAntialias = !env.isSoftwareRenderer;
 
   if (tier === "low") {
     return {
       setting,
       tier,
       dpr,
-      terrainSegments: 52,
-      juroSphereSegs: [24, 16],
+      terrainSegments: 64,
+      juroSphereSegs: [32, 24],
       cloudSegments: [8, 6],
       shadowsEnabled: false,
       shadowMapSize: 0,
       maxPointLights: 1,
-      rainCount: 45,
+      rainCount: 48,
       anisotropy: 2,
-      antialias: false,
+      antialias: mobileAntialias,
       usePhysicalJuroBody: false,
     };
   }
@@ -188,15 +189,15 @@ export function resolveGraphicsProfile(
       setting,
       tier,
       dpr,
-      terrainSegments: isMobileTouch ? 56 : 80,
-      juroSphereSegs: isMobileTouch ? [26, 18] : [36, 26],
-      cloudSegments: [8, 6],
+      terrainSegments: isMobileTouch ? 76 : 84,
+      juroSphereSegs: isMobileTouch ? [38, 28] : [40, 30],
+      cloudSegments: [10, 8],
       shadowsEnabled,
       shadowMapSize: shadowsEnabled ? 512 : 0,
       maxPointLights: isMobileTouch ? 1 : 2,
-      rainCount: isMobileTouch ? 45 : 110,
-      anisotropy: isMobileTouch ? 2 : 4,
-      antialias: !isMobileTouch,
+      rainCount: isMobileTouch ? 55 : 110,
+      anisotropy: 4,
+      antialias: mobileAntialias,
       usePhysicalJuroBody: false,
     };
   }
@@ -213,7 +214,7 @@ export function resolveGraphicsProfile(
     maxPointLights: 3,
     rainCount: 160,
     anisotropy: 4,
-    antialias: true,
+    antialias: mobileAntialias,
     usePhysicalJuroBody: false,
   };
 }

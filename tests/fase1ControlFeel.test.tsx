@@ -12,6 +12,7 @@ import {
   subscribeGroundTarget,
 } from "../src/application/services/interactionDispatcher";
 import { MiniMap } from "../src/components/pet/viewport/MiniMap";
+import { MobileLandscapeGuard } from "../src/components/ui/MobileLandscapeGuard";
 import { useViewportLandmarkMenus } from "../src/components/pet/viewport/useViewportLandmarkMenus";
 import { useLandmarkInteractions } from "../src/components/pet/viewport/useLandmarkInteractions";
 import { useCaregiverStore } from "../src/stores/caregiverStore";
@@ -371,5 +372,11 @@ describe("Fase 1: Control Intents, Expandable Map, and Instant Landmark UX", () 
       usePetStore.setState({ currentState: initialState });
       useGameStore.setState({ logs: initialLogs });
     }
+  });
+
+  it("renders MobileLandscapeGuard without any blocking portrait rotation dialog (Opsi A)", () => {
+    const { container } = render(<MobileLandscapeGuard />);
+    expect(container.firstChild).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /Mode Lanskap/i })).toBeNull();
   });
 });

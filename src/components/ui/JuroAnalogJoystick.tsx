@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 export interface JuroAnalogJoystickProps {
   onMove: (x: number, y: number) => void;
@@ -38,12 +38,49 @@ export const JuroAnalogJoystick: React.FC<JuroAnalogJoystickProps> = ({
   const analogBaseRef = useRef<HTMLDivElement>(null);
   const analogPointerIdRef = useRef<number | null>(null);
 
+  const onMoveRef = useRef(onMove);
+  useEffect(() => {
+    onMoveRef.current = onMove;
+  }, [onMove]);
+
+  const resetAnalog = useCallback(() => {
+    analogPointerIdRef.current = null;
+    setIsAnalogActive(false);
+    setKnobOffset({ x: 0, y: 0 });
+    onMoveRef.current(0, 0);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleBlurOrHide = () => {
+      if (analogPointerIdRef.current !== null) {
+        resetAnalog();
+      } else {
+        onMoveRef.current(0, 0);
+      }
+    };
+    const handleVisibility = () => {
+      if (typeof document !== "undefined" && document.hidden) {
+        handleBlurOrHide();
+      }
+    };
+    window.addEventListener("blur", handleBlurOrHide);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("blur", handleBlurOrHide);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      analogPointerIdRef.current = null;
+      onMoveRef.current(0, 0);
+    };
+  }, [resetAnalog]);
+
   if (mobileOnly && !isMobileTouch) return null;
 
   const emitFromClient = (clientX: number, clientY: number) => {
     const base = analogBaseRef.current;
     if (!base) return;
     const rect = base.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.5;
     const maxRadius = rect.width * 0.34;
@@ -59,13 +96,6 @@ export const JuroAnalogJoystick: React.FC<JuroAnalogJoystickProps> = ({
 
     setKnobOffset({ x: ox, y: oy });
     onMove(normX, normY);
-  };
-
-  const resetAnalog = () => {
-    analogPointerIdRef.current = null;
-    setIsAnalogActive(false);
-    setKnobOffset({ x: 0, y: 0 });
-    onMove(0, 0);
   };
 
   return (

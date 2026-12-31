@@ -30,6 +30,8 @@ export const SettingsPage: React.FC = () => {
   const name = usePetStore((s) => s.name);
   const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
   const setActionMenuStyle = useUIStore((s) => s.setActionMenuStyle);
+  const graphicsQuality = useUIStore((s) => s.graphicsQuality);
+  const setGraphicsQuality = useUIStore((s) => s.setGraphicsQuality);
   const soundEnabled = useUIStore((s) => s.soundEnabled);
   const masterVolume = useUIStore((s) => s.masterVolume);
   const bgmVolume = useUIStore((s) => s.bgmVolume);
@@ -123,6 +125,13 @@ export const SettingsPage: React.FC = () => {
   const handleReplayIntro = () => {
     soundEffects.playClick();
     useUIStore.getState().resetIntro();
+    navigate("/");
+  };
+
+  const handleOpenValleyGuide = () => {
+    soundEffects.playClick();
+    useUIStore.getState().markIntroSeen();
+    useUIStore.getState().startValleyTour();
     navigate("/");
   };
 
@@ -230,6 +239,38 @@ export const SettingsPage: React.FC = () => {
                 </span>
               </button>
             </div>
+
+            <div className="pt-2.5 border-t border-[#3B2314]/15 space-y-2">
+              <h3 className="font-sans text-[11px] font-bold uppercase text-[#5C3D23]">
+                Kualitas Grafis 3D
+              </h3>
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    { id: "auto", label: "Otomatis" },
+                    { id: "low", label: "Ringan" },
+                    { id: "balanced", label: "Seimbang" },
+                    { id: "high", label: "Tinggi" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setGraphicsQuality(opt.id);
+                      soundEffects.playPop();
+                    }}
+                    className={`console-btn-bevel px-1.5 py-1.5 min-h-[32px] rounded-[7px] border cursor-pointer font-sans text-[10px] font-bold uppercase whitespace-nowrap ${
+                      graphicsQuality === opt.id
+                        ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(154,61,8,0.45)]"
+                        : "bg-[#EFE4CE] border-[#3B2314]/60 text-[#2B190E] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_0_rgba(36,20,9,0.32)] hover:bg-[#E7D8BD] hover:border-[#3B2314]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </Card>
 
           {/* Audio & Volume Sliders */}
@@ -330,16 +371,26 @@ export const SettingsPage: React.FC = () => {
             <div className="space-y-2.5">
               <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
                 <RpgPlayIcon size={14} />
-                <span>Intro Pembuka</span>
+                <span>Intro & Panduan</span>
               </h2>
-              <Button
-                label="Ulangi Intro"
-                icon={RpgPlayIcon}
-                size="sm"
-                variant="secondary"
-                className="w-full"
-                onClick={handleReplayIntro}
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  label="Ulangi Intro"
+                  icon={RpgPlayIcon}
+                  size="sm"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={handleReplayIntro}
+                />
+                <Button
+                  label="Panduan Lembah"
+                  icon={RpgPlayIcon}
+                  size="sm"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={handleOpenValleyGuide}
+                />
+              </div>
             </div>
 
             <div className="pt-3 border-t border-[#3B2314]/15 flex items-center justify-between gap-2.5">

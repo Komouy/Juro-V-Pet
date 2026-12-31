@@ -122,9 +122,9 @@ const PersistentCanvasShell: React.FC = () => {
   });
 
   const [glConfig] = useState(() => ({
-    antialias: !isMobileTouch,
+    antialias: true,
     alpha: false,
-    powerPreference: (isMobileTouch ? "low-power" : "default") as WebGLPowerPreference,
+    powerPreference: "high-performance" as WebGLPowerPreference,
     toneMapping: THREE.ACESFilmicToneMapping,
     toneMappingExposure: 0.96,
     stencil: false,
@@ -132,7 +132,7 @@ const PersistentCanvasShell: React.FC = () => {
     failIfMajorPerformanceCaveat: false,
   }));
 
-  const effectiveDpr = active?.dpr ?? (isMobileTouch ? 1.25 : 1.5);
+  const effectiveDpr = active?.dpr ?? (isMobileTouch ? 1.75 : 1.75);
   const effectiveShadows = (active?.shadowsEnabled ?? false) && !isMobileTouch;
 
   useEffect(() => {
@@ -183,8 +183,8 @@ const PersistentCanvasShell: React.FC = () => {
     };
     const handleRestored = () => {
       setIsContextLost(false);
-      const curDpr = activeRef.current?.dpr ?? 1.25;
-      gl.setPixelRatio(Math.min(1.25, curDpr));
+      const curDpr = activeRef.current?.dpr ?? 1.5;
+      gl.setPixelRatio(Math.min(1.5, curDpr));
       if (gl.shadowMap) {
         gl.shadowMap.enabled = false;
       }

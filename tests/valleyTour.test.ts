@@ -119,4 +119,18 @@ describe("Valley Guided Tour", () => {
       unmount();
     }
   });
+
+  it("resets both Intro and Valley Guided Tour when resetIntro() is called so replay covers both", () => {
+    useUIStore.getState().markIntroSeen();
+    useUIStore.getState().finishValleyTour();
+    expect(useUIStore.getState().hasSeenIntro).toBe(true);
+    expect(useUIStore.getState().hasSeenValleyTour).toBe(true);
+
+    useUIStore.getState().resetIntro();
+    expect(useUIStore.getState().hasSeenIntro).toBe(false);
+    expect(useUIStore.getState().hasSeenValleyTour).toBe(false);
+    expect(useUIStore.getState().isValleyTourActive).toBe(false);
+    expect(localStorage.getItem("juro_has_seen_intro")).toBeNull();
+    expect(localStorage.getItem("juro_valley_tour_seen_v1")).toBeNull();
+  });
 });

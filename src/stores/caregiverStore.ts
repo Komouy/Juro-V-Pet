@@ -21,6 +21,7 @@ import { useValleyOrderStore } from "./valleyOrderStore";
 import { useSocialRitualStore } from "./socialRitualStore";
 import { registerCaregiverBridge } from "../core/bridges/caregiverBridge";
 import { sanitizeWarungLevel } from "../domain/economy/warungUpgrades";
+import { sanitizePangsitLevel } from "../data/pangsitUpgradeCatalog";
 import { soundEffects } from "../engine/audio/soundEffects";
 import { sanitizeCaughtFishRecord } from "../engine/fishing/fishCatalog";
 import {
@@ -257,9 +258,11 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         caughtFish: game.caughtFish,
         pickaxeLevel: game.pickaxeLevel,
         warungLevel: game.warungLevel,
+        pangsitLevel: game.pangsitLevel,
         floraLevel: useFarmStore.getState().floraLevel,
         foodInventory: game.foodInventory,
         potionInventory: game.potionInventory,
+        pantryInventory: game.pantryInventory,
         ownedToys: game.ownedToys,
         valleyOrders: {
           dateKey: ordersState.dateKey,
@@ -407,6 +410,9 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
             potionInventory: roomJuro.potionInventory
               ? mergeQtyRecord(prev.potionInventory, roomJuro.potionInventory)
               : prev.potionInventory,
+            pantryInventory: roomJuro.pantryInventory
+              ? mergeQtyRecord(prev.pantryInventory, roomJuro.pantryInventory)
+              : prev.pantryInventory,
             ownedToys: Array.from(
               new Set([...(prev.ownedToys || []), ...(roomJuro.ownedToys || [])])
             ),
@@ -416,6 +422,9 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
             ),
             warungLevel: sanitizeWarungLevel(
               Math.max(prev.warungLevel ?? 1, roomJuro.warungLevel ?? 1)
+            ),
+            pangsitLevel: sanitizePangsitLevel(
+              Math.max(prev.pangsitLevel ?? 1, roomJuro.pangsitLevel ?? 1)
             ),
           }));
 
@@ -768,7 +777,18 @@ function ensureStoreSyncSubscriptions(): void {
         state.ownedToys !== prevState.ownedToys ||
         state.deepestFloor !== prevState.deepestFloor ||
         state.pickaxeLevel !== prevState.pickaxeLevel ||
-        state.warungLevel !== prevState.warungLevel)
+        state.warungLevel !== prevState.warungLevel ||
+        state.pangsitLevel !== prevState.pangsitLevel)
+    ) {
+      triggerDebouncedSharedStateSync();
+    }
+  });
+
+  useFarmStore.subscribe((state, prevState) => {
+    if (
+      !isSyncingFromRemote &&
+      useCaregiverStore.getState().activeRoomCode &&
+      state.floraLevel !== prevState.floraLevel
     ) {
       triggerDebouncedSharedStateSync();
     }
@@ -806,7 +826,8 @@ function ensureStoreSyncSubscriptions(): void {
         state.wishCompleted !== prevState.wishCompleted ||
         state.ritualStreak !== prevState.ritualStreak ||
         state.completedNpcRequests !== prevState.completedNpcRequests ||
-        state.visitorAffinity !== prevState.visitorAffinity)
+        state.visitorAffinity !== prevState.visitorAffinity ||
+        state.pangsitCustomerStats !== prevState.pangsitCustomerStats)
     ) {
       triggerDebouncedSharedStateSync();
     }

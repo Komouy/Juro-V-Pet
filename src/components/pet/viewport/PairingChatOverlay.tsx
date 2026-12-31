@@ -65,7 +65,7 @@ export const PairingChatOverlay: React.FC<PairingChatOverlayProps> = ({
   return (
     <div
       data-pairing-chat-overlay="true"
-      className={`pointer-events-none select-none absolute left-[max(2.25rem,env(safe-area-inset-left))] sm:left-10 z-20 flex flex-col items-start gap-1.5 land-short:gap-1 w-[min(250px,calc(100vw-4rem))] sm:w-[290px] land-short:w-[min(205px,36vw)] ${
+      className={`pointer-events-none select-none absolute left-[max(2.25rem,env(safe-area-inset-left))] sm:left-10 z-20 flex flex-col items-start gap-1.5 land-short:gap-1 w-[min(250px,calc(100vw-4rem))] sm:w-[290px] land-short:w-[min(205px,36vw)] [@media(pointer:coarse)]:bottom-[7.5rem] land-short:[@media(pointer:coarse)]:bottom-[6.25rem] ${
         isDockMode ? "bottom-[74px] sm:bottom-18 juro-dock-offset" : "bottom-12 sm:bottom-16"
       }`}
       aria-live="polite"

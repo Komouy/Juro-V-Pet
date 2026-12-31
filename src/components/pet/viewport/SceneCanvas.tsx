@@ -245,11 +245,13 @@ const PerformanceWatchdog: React.FC<{
   const accumTimeRef = useRef(0);
   const frameCountRef = useRef(0);
   const cooldownRef = useRef(0);
+  const slowStreakRef = useRef(0);
 
   useEffect(() => {
     accumTimeRef.current = 0;
     frameCountRef.current = 0;
-    cooldownRef.current = 3.0;
+    cooldownRef.current = 6.0;
+    slowStreakRef.current = 0;
   }, [tier, enabled]);
 
   useFrame((_, delta) => {
@@ -262,11 +264,17 @@ const PerformanceWatchdog: React.FC<{
     accumTimeRef.current += clampedDelta;
     frameCountRef.current += 1;
 
-    if (accumTimeRef.current >= 2.6) {
+    if (accumTimeRef.current >= 2.8) {
       const avgDelta = accumTimeRef.current / Math.max(1, frameCountRef.current);
-      if (avgDelta > 0.044) {
-        cooldownRef.current = 3.5;
-        onDowngrade();
+      if (avgDelta > 0.05) {
+        slowStreakRef.current += 1;
+        if (slowStreakRef.current >= 2) {
+          slowStreakRef.current = 0;
+          cooldownRef.current = 5.0;
+          onDowngrade();
+        }
+      } else {
+        slowStreakRef.current = 0;
       }
       accumTimeRef.current = 0;
       frameCountRef.current = 0;
@@ -414,11 +422,9 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
     return coarse || touchPoints > 0 || Math.min(window.innerWidth, window.innerHeight) < 768;
   }, []);
 
-  // Avoid heavy shadow-map passes & MSAA framebuffer pressure on mobile GPUs (especially during 2-Juro Pairing)
+  // Keep shadow maps off on mobile GPUs while preserving sharp DPR + tile MSAA from graphicsProfile
   const effectiveShadowsEnabled = graphicsProfile.shadowsEnabled && !isMobileTouch;
-  const effectiveDpr = isMobileTouch
-    ? Math.min(graphicsProfile.dpr, 1.25)
-    : graphicsProfile.dpr;
+  const effectiveDpr = graphicsProfile.dpr;
 
   const shadowMapSize = React.useMemo<[number, number]>(
     () => [graphicsProfile.shadowMapSize || 512, graphicsProfile.shadowMapSize || 512],
@@ -426,11 +432,9 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   );
 
   const [glConfig] = React.useState(() => ({
-    antialias: isMobileTouch ? false : graphicsProfile.antialias,
+    antialias: graphicsProfile.antialias,
     alpha: false,
-    powerPreference: (
-      !isMobileTouch && graphicsProfile.tier === "high" ? "default" : "low-power"
-    ) as WebGLPowerPreference,
+    powerPreference: "high-performance" as WebGLPowerPreference,
     toneMapping: THREE.ACESFilmicToneMapping,
     toneMappingExposure: 0.96,
     stencil: false,
@@ -507,7 +511,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
       };
       const handleContextRestored = () => {
         setIsContextLost(false);
-        gl.setPixelRatio(Math.min(1.25, effectiveDpr));
+        gl.setPixelRatio(Math.min(1.5, effectiveDpr));
         if (gl.shadowMap) {
           gl.shadowMap.enabled = false;
         }
@@ -716,6 +720,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             sphereSegments={graphicsProfile.juroSphereSegs}
             usePhysicalMaterial={graphicsProfile.usePhysicalJuroBody}
             shadowsEnabled={effectiveShadowsEnabled}
+            isPaused={isPaused}
             onComplete={onIntroComplete}
           />
         ) : (

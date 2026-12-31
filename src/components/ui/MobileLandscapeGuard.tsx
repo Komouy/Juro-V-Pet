@@ -1,9 +1,16 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { soundEffects } from "../../engine/audio/soundEffects";
+import React, { useEffect } from "react";
 
 type LockableScreenOrientation = ScreenOrientation & {
   lock?: (orientation: "landscape" | "landscape-primary") => Promise<void>;
 };
+
+function isCapacitorNative(): boolean {
+  if (typeof window === "undefined") return false;
+  const cap = (window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean };
+  }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
 
 function isTouchMobileDevice(): boolean {
   if (typeof window === "undefined") return false;
@@ -16,11 +23,6 @@ function isTouchMobileDevice(): boolean {
     window.matchMedia("(pointer: coarse)").matches;
   const touchPoints = typeof navigator !== "undefined" ? navigator.maxTouchPoints ?? 0 : 0;
   return (coarse || touchPoints > 0) && shortSide < 768;
-}
-
-function isMobilePortraitViewport(): boolean {
-  if (!isTouchMobileDevice()) return false;
-  return window.innerHeight > window.innerWidth * 1.05;
 }
 
 async function requestImmersiveFullscreen(): Promise<void> {
@@ -56,135 +58,47 @@ async function tryLockLandscape(requestFullscreen = false): Promise<boolean> {
       }
     }
   } catch {
-    // Beberapa perangkat mengharuskan rotasi perangkat secara fisik saat kunci rotasi aktif
+    // Browser yang tidak mendukung orientation.lock (misalnya iOS Safari atau saat kunci rotasi OS aktif)
+    // tetap dapat bermain langsung tanpa penghalang modal.
   }
   return false;
 }
 
 /**
- * Mengunci sesi mobile ke orientasi lanskap dan mode layar penuh (immersive fullscreen)
- * serta menampilkan petunjuk ringkas bila perangkat dipegang tegak.
+ * Mengaktifkan mode layar penuh dan kunci lanskap secara senyap pada perangkat mobile (Opsi A):
+ * - Di APK Android native: orientasi sensorLandscape & fullscreen ditangani langsung oleh MainActivity.java.
+ * - Di browser web mobile (Vercel): meminta fullscreen + orientation.lock('landscape') pada ketukan pertama
+ *   tanpa menampilkan modal penghalang rotasi yang menutupi intro maupun permainan.
  */
 export const MobileLandscapeGuard: React.FC = () => {
-  const [needsLandscape, setNeedsLandscape] = useState(() => isMobilePortraitViewport());
-  const [rotationLockHint, setRotationLockHint] = useState(false);
-
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    const update = () => {
-      const portrait = isMobilePortraitViewport();
-      setNeedsLandscape(portrait);
-      if (!portrait) {
-        setRotationLockHint(false);
-      }
-    };
+    if (isCapacitorNative()) return;
 
     const handleFirstGesture = () => {
       if (!isTouchMobileDevice()) return;
-      void requestImmersiveFullscreen();
-      if (isMobilePortraitViewport()) {
-        void tryLockLandscape(true);
-      } else {
+      void tryLockLandscape(true);
+    };
+
+    const handleOrientationChange = () => {
+      if (!isTouchMobileDevice()) return;
+      if (typeof document !== "undefined" && document.fullscreenElement) {
         void tryLockLandscape(false);
       }
     };
 
-    window.addEventListener("resize", update, { passive: true });
-    window.addEventListener("orientationchange", update, { passive: true });
     window.addEventListener("pointerdown", handleFirstGesture, { passive: true, once: true });
+    window.addEventListener("orientationchange", handleOrientationChange, { passive: true });
 
-    if (isMobilePortraitViewport()) {
+    if (isTouchMobileDevice()) {
       void tryLockLandscape(false);
     }
 
     return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
       window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("orientationchange", handleOrientationChange);
     };
   }, []);
 
-  const handleActivateLandscape = useCallback(async () => {
-    soundEffects.playClick();
-    await tryLockLandscape(true);
-    window.setTimeout(() => {
-      const stillPortrait = isMobilePortraitViewport();
-      setNeedsLandscape(stillPortrait);
-      if (stillPortrait) {
-        setRotationLockHint(true);
-      }
-    }, 320);
-  }, []);
-
-  if (!needsLandscape) return null;
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Mode Lanskap Diperlukan"
-      className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-[#241409]/92 select-none"
-    >
-      <div className="w-full max-w-[290px] rounded-[12px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_#FFFFFF,0_3px_0_#1A0E06] p-5 flex flex-col items-center text-center gap-3.5">
-        <div className="w-14 h-14 rounded-[10px] bg-[#EFE4CE] border border-[#3B2314]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] flex items-center justify-center">
-          <svg
-            viewBox="0 0 48 48"
-            width={38}
-            height={38}
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect
-              x="7"
-              y="15"
-              width="34"
-              height="20"
-              rx="4"
-              fill="#FFF9ED"
-              stroke="#3B2314"
-              strokeWidth="2.4"
-            />
-            <rect x="12" y="19" width="22" height="12" rx="1.5" fill="#FDBA74" stroke="#3B2314" strokeWidth="1.5" />
-            <circle cx="37.2" cy="25" r="1.4" fill="#3B2314" />
-            <path
-              d="M15 10 C19 6, 29 6, 33 10"
-              stroke="#E86A17"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-            />
-            <path
-              d="M30 6.5 L33.8 10.4 L29.2 11.4"
-              stroke="#E86A17"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-
-        <div className="space-y-1">
-          <h2 className="font-sans text-sm font-extrabold uppercase tracking-wide text-[#2D1A0E]">
-            Mode Lanskap
-          </h2>
-          <p className="font-sans text-xs font-medium text-[#5C3D23] leading-relaxed">
-            Putar ponsel secara mendatar agar seluruh lembah dan meja Toko Pangsit terlihat utuh.
-          </p>
-          {rotationLockHint && (
-            <p className="font-sans text-[11px] font-semibold text-[#B84D0D] pt-1 leading-snug">
-              Matikan kunci rotasi di panel atas ponsel lalu putar mendatar.
-            </p>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={handleActivateLandscape}
-          className="console-btn-bevel w-full py-2 px-4 rounded-[8px] bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-xs font-bold uppercase tracking-wide cursor-pointer"
-        >
-          Putar ke Lanskap
-        </button>
-      </div>
-    </div>
-  );
+  return null;
 };

@@ -154,7 +154,7 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
         className="absolute left-[env(safe-area-inset-left,0px)] top-1/2 -translate-y-1/2 z-30 pointer-events-auto flex items-center select-none"
       >
         {sidebarOpen && (
-          <div className="animate-tray-enter flex flex-col gap-2 land-short:gap-1.5 p-2 land-short:p-1.5 rounded-r-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
+          <div className="animate-tray-enter flex flex-col gap-2.5 land-short:gap-2 p-2.5 land-short:p-2 rounded-r-[11px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
             <button
               type="button"
               onClick={() => {
@@ -164,14 +164,14 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
               }}
               title="Warung Bahan Dasar"
               aria-label="Warung Bahan Dasar"
-              className={`rpg-slot w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] cursor-pointer ${
+              className={`rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] cursor-pointer ${
                 isAnyBasePantryEmpty
                   ? "bg-[#FFF3DE] border-[#E86A17] text-[#2D1A0E]"
                   : "bg-[#EFE4CE] hover:bg-[#FFF3DE] border-[#3B2314]/65 text-[#2D1A0E]"
               }`}
             >
               <span className="rpg-slot-icon inline-flex items-center justify-center">
-                <RpgShopIcon size={16} />
+                <RpgShopIcon size={20} />
               </span>
             </button>
 
@@ -184,12 +184,12 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
               }}
               title="Upgrade Kedai"
               aria-label="Upgrade Kedai"
-              className="rpg-slot relative w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot relative w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
             >
               <span className="rpg-slot-icon inline-flex items-center justify-center">
-                <RpgShopUpgradeIcon size={19} />
+                <RpgShopUpgradeIcon size={22} />
               </span>
-              <span className="absolute -bottom-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-[4px] bg-[#3B2314] text-[#FEF3C7] border border-[#D98B2B] font-mono-hud text-[9px] leading-none font-bold inline-flex items-center justify-center">
+              <span className="absolute -bottom-1 -right-1 min-w-[16px] h-[16px] px-0.5 rounded-[4px] bg-[#3B2314] text-[#FEF3C7] border border-[#D98B2B] font-mono-hud text-[9px] leading-none font-bold inline-flex items-center justify-center">
                 {tierLevel}
               </span>
             </button>
@@ -203,10 +203,10 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
               }}
               title="Kembali ke Lembah Juro"
               aria-label="Kembali ke Lembah"
-              className="rpg-slot w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] bg-[#E86A17] hover:bg-[#D85E10] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,245,220,0.45),0_1.5px_0_rgba(36,20,9,0.45)] text-white cursor-pointer"
+              className="rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#E86A17] hover:bg-[#D85E10] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,245,220,0.45),0_1.5px_0_rgba(36,20,9,0.45)] text-white cursor-pointer"
             >
               <span className="rpg-slot-icon inline-flex items-center justify-center">
-                <RpgValleyReturnIcon size={20} />
+                <RpgValleyReturnIcon size={22} />
               </span>
             </button>
           </div>
@@ -221,12 +221,12 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
           aria-expanded={sidebarOpen}
           aria-label={sidebarOpen ? "Tutup menu samping" : "Buka menu samping"}
           title={sidebarOpen ? "Tutup menu" : "Menu kedai"}
-          className={`console-btn-bevel relative w-5 h-11 land-short:w-4.5 land-short:h-9 rounded-r-[8px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
+          className={`console-btn-bevel relative w-7 h-14 land-short:w-7 land-short:h-12 rounded-r-[9px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
             sidebarOpen ? "-ml-[1px]" : ""
           }`}
         >
           <RpgChevronRightIcon
-            size={13}
+            size={16}
             className={`transition-transform duration-150 ${sidebarOpen ? "rotate-180" : ""}`}
           />
         </button>

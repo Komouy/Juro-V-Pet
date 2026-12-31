@@ -447,6 +447,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     [cancelPendingFarmWalk, closeAllNpcAndCampfireMenus, landmarks]
   );
 
+  const handleAnalogEngage = useCallback(() => {
+    cancelPendingFarmWalk();
+    closeAllNpcAndCampfireMenus();
+    closeJuroMenu();
+    setShowStatDetails(false);
+    landmarks.prepareForCustomWalk();
+  }, [cancelPendingFarmWalk, closeAllNpcAndCampfireMenus, closeJuroMenu, landmarks]);
+
   const handleActivateLandmarkPin = useCallback(
     (pinId: string, target: { x: number; z: number }) => {
       cancelPendingFarmWalk();
@@ -840,6 +848,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onToggleStatDetails={handleToggleStatDetails}
           onOpenTray={handleMenuAction}
           isScenePaused={isScenePaused}
+          isFishingOpen={landmarks.isFishingOpen}
+          onAnalogEngage={handleAnalogEngage}
           juroWorldPosRef={juroWorldPosRef}
           juroYawRef={juroYawRef}
           onNavigateToPoint={handleNavigateFromMap}

@@ -371,7 +371,13 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     const moveSpeed = 7.4;
     const stepX = spring.position.x + vx * moveSpeed * delta;
     const stepZ = spring.position.z + vz * moveSpeed * delta;
-    const resolved = resolveHorizontalCollisions(stepX, stepZ, JURO_COLLISION_RADIUS);
+    const resolved = resolveHorizontalCollisions(
+      stepX,
+      stepZ,
+      spring.position.y - currentBottomOffset,
+      JURO_COLLISION_RADIUS * currentPetScale,
+      true
+    );
     const targetGroundY = getWalkableSurfaceY(resolved.x, resolved.z);
     const hopWave = Math.sin(t * 18.5);
     const hopArc = Math.max(0, hopWave) * (0.72 * currentPetScale) * Math.min(1, len);

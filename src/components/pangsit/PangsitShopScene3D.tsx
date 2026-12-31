@@ -89,6 +89,7 @@ const PangsitWorldContent: React.FC<
   mixingTotalCount,
   mixingStirCount,
   canStirBowl,
+  hasInvalidMix = false,
   chopState = null,
   wrapHasFilling,
   wrapFoldStep,
@@ -275,6 +276,7 @@ const PangsitWorldContent: React.FC<
         mixingTotalCount={mixingTotalCount}
         mixingStirCount={mixingStirCount}
         canStirBowl={canStirBowl}
+        hasInvalidMix={hasInvalidMix}
         chopState={chopState}
         wrapHasFilling={wrapHasFilling}
         wrapFoldStep={wrapFoldStep}
@@ -461,6 +463,8 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
       if (props.isModalOpen) return;
       const targetEl = e.target as HTMLElement | null;
       const isCanvasTap = targetEl?.tagName === "CANVAS";
+      // Abaikan sentuhan/klik pada joystick analog atau tombol HUD agar multi-touch jalan + ketuk dapur tetap responsif
+      if (!isCanvasTap && !document.pointerLockElement) return;
       // Browser mewajibkan requestPointerLock dipanggil langsung di pointerdown/click
       if (e.pointerType === "mouse" && e.button === 0 && isCanvasTap && !document.pointerLockElement) {
         requestDesktopPointerLock(targetEl);
@@ -545,7 +549,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
     />
   );
 
-  const pangsitDpr = Math.min(graphicsProfile.dpr, 1.25);
+  const pangsitDpr = graphicsProfile.dpr;
 
   if (hasPersistentStage) {
     return (
@@ -612,10 +616,10 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
         shadows={false}
         camera={PANGSIT_CAMERA_CONFIG}
         gl={{
-          antialias: graphicsProfile.tier === "high" ? graphicsProfile.antialias : false,
+          antialias: graphicsProfile.antialias,
           alpha: false,
           stencil: false,
-          powerPreference: graphicsProfile.tier === "high" ? "default" : "low-power",
+          powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
           failIfMajorPerformanceCaveat: false,

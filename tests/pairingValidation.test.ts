@@ -7,8 +7,19 @@ import {
   toActivityLogType,
   toValidBehaviorState,
 } from "../src/domain/validators/pairingValidators";
-import { sanitizeIncomingPartnerPet } from "../src/stores/caregiver/sharedStateSync";
-import type { PartnerPetState } from "../src/types/caregiver";
+import {
+  applyRemoteSharedJuroState,
+  buildSharedJuroSnapshot,
+  sanitizeIncomingPartnerPet,
+} from "../src/stores/caregiver/sharedStateSync";
+import { useGameStore } from "../src/stores/gameStore";
+import {
+  isJuroAnalogActive,
+  juroAnalogInput,
+  resetJuroAnalogInput,
+  setJuroAnalogInput,
+} from "../src/features/character/analogInput";
+import type { PartnerPetState, SharedJuroState } from "../src/types/caregiver";
 
 describe("Pairing validators", () => {
   it("clamps pet stats and integer bounds safely", () => {
@@ -59,5 +70,57 @@ describe("Pairing validators", () => {
     expect(sanitized!.ownerName).toBe("Perawat");
     expect(sanitized!.position).toBeUndefined();
     expect(sanitized!.isOnline).toBe(true);
+  });
+
+  it("synchronizes and clamps pangsitLevel monotonically across paired caregivers", () => {
+    useGameStore.setState({
+      pangsitLevel: 2,
+      warungLevel: 1,
+      pantryInventory: { chicken: 4, egg: 3, tapioca: 5, seasoning: 2 },
+    });
+
+    const snap = buildSharedJuroSnapshot();
+    expect(snap.pangsitLevel).toBe(2);
+    expect(snap.pantryInventory?.chicken).toBe(4);
+
+    applyRemoteSharedJuroState(
+      {
+        ...(snap as SharedJuroState),
+        pangsitLevel: 99,
+        warungLevel: 3,
+        updatedByCaregiverId: "partner_cg",
+      },
+      "my_cg"
+    );
+    expect(useGameStore.getState().pangsitLevel).toBe(4);
+    expect(useGameStore.getState().warungLevel).toBe(3);
+
+    // Lower remote pangsitLevel must never downgrade local progress
+    applyRemoteSharedJuroState(
+      {
+        ...(snap as SharedJuroState),
+        pangsitLevel: 1,
+        updatedByCaregiverId: "partner_cg",
+      },
+      "my_cg"
+    );
+    expect(useGameStore.getState().pangsitLevel).toBe(4);
+  });
+
+  it("clamps non-finite and out-of-bounds analog joystick inputs safely", () => {
+    setJuroAnalogInput(Number.NaN, Number.POSITIVE_INFINITY);
+    expect(juroAnalogInput.x).toBe(0);
+    expect(juroAnalogInput.y).toBe(0);
+    expect(isJuroAnalogActive()).toBe(false);
+
+    setJuroAnalogInput(4.5, -3.2);
+    expect(juroAnalogInput.x).toBe(1);
+    expect(juroAnalogInput.y).toBe(-1);
+    expect(isJuroAnalogActive()).toBe(true);
+
+    resetJuroAnalogInput();
+    expect(juroAnalogInput.x).toBe(0);
+    expect(juroAnalogInput.y).toBe(0);
+    expect(isJuroAnalogActive()).toBe(false);
   });
 });

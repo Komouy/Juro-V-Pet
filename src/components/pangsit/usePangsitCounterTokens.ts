@@ -28,6 +28,7 @@ const FIXED_EXTRA_INGREDIENTS: ReadonlyArray<
 interface UsePangsitCounterTokensParams {
   tickets: PangsitOrderTicket[];
   mixingAddedKeys: string[];
+  activeChopKey?: string | null;
   pantryInventory: Record<string, number> | undefined;
   cropInventory: Record<string, unknown>;
   caughtFish: Record<string, unknown>;
@@ -39,6 +40,7 @@ interface UsePangsitCounterTokensParams {
  */
 export function usePangsitCounterTokens({
   mixingAddedKeys,
+  activeChopKey = null,
   pantryInventory,
   cropInventory,
   caughtFish,
@@ -53,7 +55,7 @@ export function usePangsitCounterTokens({
         key,
         label: spec.shortLabel,
         color: spec.color,
-        isUsed: mixingAddedKeys.includes(key),
+        isUsed: mixingAddedKeys.includes(key) || activeChopKey === key,
         hasStock: stock > 0,
         stockCount: stock,
         isExtra: false,
@@ -67,7 +69,7 @@ export function usePangsitCounterTokens({
         key: extra.key,
         label: extra.label,
         color: extra.color,
-        isUsed: mixingAddedKeys.includes(extra.key),
+        isUsed: mixingAddedKeys.includes(extra.key) || activeChopKey === extra.key,
         hasStock: stock > 0,
         stockCount: stock,
         isExtra: true,
@@ -76,5 +78,5 @@ export function usePangsitCounterTokens({
 
     return tokens;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mixingAddedKeys, pantryInventory, cropInventory, caughtFish]);
+  }, [activeChopKey, mixingAddedKeys, pantryInventory, cropInventory, caughtFish]);
 }

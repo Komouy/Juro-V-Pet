@@ -13,7 +13,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     useUIStore.setState({ graphicsQuality: "auto" });
   });
 
-  it("uses battery-friendly mobile DPR (<= 1.25) and lighter geometry on low-end phones to prevent lag", () => {
+  it("uses sharp mobile low-tier DPR (1.5) with MSAA and lighter geometry on low-end phones", () => {
     const profile = resolveGraphicsProfile("auto", {
       nativeDpr: 3,
       deviceMemoryGb: 2,
@@ -24,16 +24,16 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     });
 
     expect(profile.tier).toBe("low");
-    expect(profile.dpr).toBe(1.15);
+    expect(profile.dpr).toBe(1.5);
     expect(profile.shadowsEnabled).toBe(false);
-    expect(profile.antialias).toBe(false);
+    expect(profile.antialias).toBe(true);
     expect(profile.usePhysicalJuroBody).toBe(false);
-    expect(profile.terrainSegments).toBe(52);
+    expect(profile.terrainSegments).toBe(64);
     expect(profile.maxPointLights).toBe(1);
-    expect(profile.rainCount).toBe(45);
+    expect(profile.rainCount).toBe(48);
   });
 
-  it("selects lag-free mobile balanced profile on mid/high phones (DPR <= 1.25, no MSAA/shadows)", () => {
+  it("selects crisp mobile balanced profile on mid/high phones (DPR 1.8, tile MSAA, no heavy shadows)", () => {
     const profile = resolveGraphicsProfile("auto", {
       nativeDpr: 2.75,
       deviceMemoryGb: 6,
@@ -44,12 +44,12 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     });
 
     expect(profile.tier).toBe("balanced");
-    expect(profile.dpr).toBe(1.25);
+    expect(profile.dpr).toBe(1.8);
     expect(profile.shadowsEnabled).toBe(false);
     expect(profile.shadowMapSize).toBe(0);
-    expect(profile.antialias).toBe(false);
-    expect(profile.juroSphereSegs).toEqual([26, 18]);
-    expect(profile.anisotropy).toBe(2);
+    expect(profile.antialias).toBe(true);
+    expect(profile.juroSphereSegs).toEqual([38, 28]);
+    expect(profile.anisotropy).toBe(4);
     expect(profile.usePhysicalJuroBody).toBe(false);
   });
 
@@ -69,7 +69,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.usePhysicalJuroBody).toBe(false);
   });
 
-  it("respects desktop high-tier budgets while keeping native 1x monitors at 1 and capping Retina DPR at 1.75", () => {
+  it("respects desktop high-tier budgets while keeping native 1x monitors at 1 and capping Retina DPR at 2.0", () => {
     const tier = resolveGraphicsTier("auto", {
       nativeDpr: 1,
       deviceMemoryGb: 8,
@@ -97,7 +97,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.shadowMapSize).toBe(1024);
     expect(profile.terrainSegments).toBe(96);
     expect(profile.maxPointLights).toBe(3);
-    expect(retinaProfile.dpr).toBe(1.75);
+    expect(retinaProfile.dpr).toBe(2.0);
   });
 
   it("steps down graphics tiers progressively from high to balanced to low", () => {
@@ -112,7 +112,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(window.localStorage.getItem("juro_graphics_quality")).toBe("balanced");
   });
 
-  it("classifies 4GB entry-level octa-core phones as low tier while keeping UI/3D crisp", () => {
+  it("classifies 4GB octa-core phones as balanced tier with crisp 1.8 DPR and MSAA without heavy shadows", () => {
     const profile = resolveGraphicsProfile("auto", {
       nativeDpr: 2,
       deviceMemoryGb: 4,
@@ -122,11 +122,11 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
       isSoftwareRenderer: false,
     });
 
-    expect(profile.tier).toBe("low");
-    expect(profile.antialias).toBe(false);
+    expect(profile.tier).toBe("balanced");
+    expect(profile.antialias).toBe(true);
     expect(profile.shadowsEnabled).toBe(false);
     expect(profile.usePhysicalJuroBody).toBe(false);
-    expect(profile.cloudSegments).toEqual([8, 6]);
-    expect(profile.dpr).toBe(1.15);
+    expect(profile.cloudSegments).toEqual([10, 8]);
+    expect(profile.dpr).toBe(1.8);
   });
 });

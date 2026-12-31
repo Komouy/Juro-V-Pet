@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { createPixelTextureSet } from "../src/components/pet/environment/pixelTextures";
 import { buildRetroWorld } from "../src/components/pet/environment/mapWorldBuilder";
 import { getSharedMouthShapes } from "../src/features/character/juroMouthShapes";
+import { resolveGraphicsProfile } from "../src/engine/world/graphicsProfile";
 import { usePetStore } from "../src/stores/petStore";
 
 describe("GPU, RAM & Deduplication Performance Audit", () => {
@@ -238,5 +239,31 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
     expect(bibiSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*stallBulbGeo[^>]*\/>/s);
     expect(farmSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*readyGemGeo[^>]*\/>/s);
     expect(visitorSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*va\.pawGeo[^>]*\/>/s);
+  });
+
+  it("delivers crisp sharp DPR and hardware MSAA on mobile profiles without blurry low-res caps", () => {
+    const mobileEnv = {
+      nativeDpr: 3,
+      deviceMemoryGb: 6,
+      hardwareConcurrency: 8,
+      viewportWidth: 840,
+      isTouchDevice: true,
+      isSoftwareRenderer: false,
+    };
+
+    const autoProfile = resolveGraphicsProfile("auto", mobileEnv);
+    expect(autoProfile.tier).toBe("balanced");
+    expect(autoProfile.dpr).toBe(1.8);
+    expect(autoProfile.antialias).toBe(true);
+    expect(autoProfile.anisotropy).toBe(4);
+    expect(autoProfile.juroSphereSegs[0]).toBeGreaterThanOrEqual(36);
+
+    const highProfile = resolveGraphicsProfile("high", mobileEnv);
+    expect(highProfile.dpr).toBe(2.0);
+    expect(highProfile.antialias).toBe(true);
+
+    const lowProfile = resolveGraphicsProfile("low", mobileEnv);
+    expect(lowProfile.dpr).toBe(1.5);
+    expect(lowProfile.antialias).toBe(true);
   });
 });

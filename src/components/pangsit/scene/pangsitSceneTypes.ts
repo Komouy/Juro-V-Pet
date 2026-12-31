@@ -105,6 +105,7 @@ export interface PangsitShopScene3DProps {
   mixingTotalCount: number;
   mixingStirCount: number;
   canStirBowl: boolean;
+  hasInvalidMix?: boolean;
   chopState?: PangsitChopState | null;
   wrapHasFilling: boolean;
   wrapFoldStep: number;

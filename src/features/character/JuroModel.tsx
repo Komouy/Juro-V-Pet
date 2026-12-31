@@ -37,6 +37,7 @@ import { isStatAtOneBar } from "../../domain/pet/circadianSchedule";
 import { buildJuroBodyGeometry } from "./juroBodyGeometry";
 import { getSharedMouthShapes } from "./juroMouthShapes";
 import { enqueueWalkPath, stepJuroMovementAndPhysics } from "./juroNavigation";
+import { isJuroAnalogActive } from "./analogInput";
 import { updateEatingAndToys } from "./juroToyAnimator";
 import { updateJuroExpressionsAndParticles } from "./juroExpressionAnimator";
 import { useJuroInteraction } from "./useJuroInteraction";
@@ -315,6 +316,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     [isPartner, activeTrampolineKind]
   );
   const lastHandledWalkNonceRef = useRef<number | null>(null);
+  const wasAnalogMovingRef = useRef(false);
   const fsm = useMemo(() => new BehaviorStateMachine("idle"), []);
   const lastSyncedWanderTargetRef = useRef(new THREE.Vector3(Number.NaN, 0, Number.NaN));
 
@@ -585,7 +587,37 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       }
       fsm.stateDuration = 999.0;
       fsm.timeInState = 0;
+    } else if (
+      !isPartner &&
+      fsm.currentState !== "sleep" &&
+      fsm.currentState !== "eating" &&
+      currentToyBeingPlayed === null &&
+      isJuroAnalogActive()
+    ) {
+      wasAnalogMovingRef.current = true;
+      if (fsm.currentState !== "wander") {
+        fsm.transitionTo("wander", true);
+      }
+      if (storeState !== "wander") {
+        setBehaviorState("wander");
+      }
+      fsm.stateDuration = 12.0;
+      fsm.timeInState = 0;
     } else {
+      if (
+        !isPartner &&
+        wasAnalogMovingRef.current &&
+        fsm.currentState === "wander" &&
+        waypointQueueRef.current.length === 0
+      ) {
+        wasAnalogMovingRef.current = false;
+        fsm.transitionTo("idle", true);
+        if (storeState !== "idle") {
+          setBehaviorState("idle");
+        }
+      } else if (!isJuroAnalogActive()) {
+        wasAnalogMovingRef.current = false;
+      }
       const activeState = fsm.update(delta, liveAttributes, liveMood);
       if (activeState !== storeState) {
         setBehaviorState(activeState);
