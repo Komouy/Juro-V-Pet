@@ -1,7 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { getPangsitCustomerById } from "../../data/pangsitCustomerCatalog";
 import {
@@ -22,6 +20,7 @@ import { NOOP_RAYCAST } from "../pet/environment/worldBuilderTypes";
 import {
   getCachedShopInteriorGeo,
   getSharedHumanAssets,
+  getSharedInvisibleHitboxMaterial,
 } from "./scene/pangsitShopGeometries";
 import { JuroPovHands3D } from "./scene/JuroPovHands3D";
 import { HumanCustomerMesh } from "./scene/HumanCustomerMesh";
@@ -29,12 +28,21 @@ import {
   InteractiveKitchenCounter3D,
   RecipeBook3D,
 } from "./scene/InteractiveKitchenCounter3D";
-import type {
-  CookZoneThresholds,
-  CounterIngredientToken,
-  PangsitCameraPreset,
-  PangsitHeldItem,
-  PangsitShopScene3DProps,
+import {
+  CrosshairRaycaster,
+  PangsitCameraRig,
+} from "./scene/PangsitCameraAndCrosshair";
+import {
+  DEFAULT_CAMERA_POS,
+  PANGSIT_CAMERA_CONFIG,
+  type CookZoneThresholds,
+  type CounterIngredientToken,
+  type PangsitCameraPreset,
+  type PangsitCrosshairAction,
+  type PangsitHeldItem,
+  type PangsitPlayerPose,
+  type PangsitShopScene3DProps,
+  type PangsitWalkInput,
 } from "./scene/pangsitSceneTypes";
 
 export type {
@@ -42,7 +50,9 @@ export type {
   CounterIngredientToken,
   PangsitCameraPreset,
   PangsitHeldItem,
+  PangsitPlayerPose,
   PangsitShopScene3DProps,
+  PangsitWalkInput,
 };
 
 let _sharedPrepTopGeo: THREE.BufferGeometry | null = null;
@@ -53,151 +63,10 @@ function getSharedPrepTopGeo(): THREE.BufferGeometry {
   return _sharedPrepTopGeo;
 }
 
-const DEFAULT_CAMERA_POS: [number, number, number] = [0, 2.74, 4.46];
-const DEFAULT_CAMERA_TARGET: [number, number, number] = [0, 1.3, -0.35];
-
-const MOBILE_LANDSCAPE_CAMERA_POS: [number, number, number] = [0, 2.82, 4.72];
-const MOBILE_LANDSCAPE_CAMERA_TARGET: [number, number, number] = [0, 1.28, -0.32];
-
-const CAMERA_PRESET_VIEWS: Record<
-  PangsitCameraPreset,
-  { pos: [number, number, number]; target: [number, number, number] }
-> = {
-  overview: { pos: DEFAULT_CAMERA_POS, target: DEFAULT_CAMERA_TARGET },
-  ingredients: { pos: [-1.42, 2.46, 3.22], target: [-1.42, 1.12, 1.05] },
-  prep: { pos: [0.0, 2.44, 3.25], target: [0.0, 1.14, 1.25] },
-  stove: { pos: [1.58, 2.48, 3.16], target: [1.58, 1.18, 1.15] },
-  customers: { pos: [0.0, 2.55, 3.85], target: [0.0, 1.62, -1.15] },
-};
-
-const PANGSIT_CAMERA_CONFIG = {
-  position: DEFAULT_CAMERA_POS,
-  fov: 46,
-  near: 0.1,
-  far: 72,
-};
-
-const _desiredCamPos = new THREE.Vector3();
-const _desiredCamTarget = new THREE.Vector3();
-
-const PangsitCameraRig: React.FC<{
-  cameraPreset: PangsitCameraPreset;
-  cameraPresetNonce: number;
-  orbitLocked: boolean;
-  onCompactChange: (compact: boolean) => void;
-}> = ({ cameraPreset, cameraPresetNonce, orbitLocked, onCompactChange }) => {
-  const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const size = useThree((s) => s.size);
-  const aspect = size.width / Math.max(1, size.height);
-  const isMobileLandscape = size.height <= 520;
-
-  const isGlidingRef = useRef(false);
-  const glidePosRef = useRef(new THREE.Vector3(...DEFAULT_CAMERA_POS));
-  const glideTargetRef = useRef(new THREE.Vector3(...DEFAULT_CAMERA_TARGET));
-  const prevLayoutKeyRef = useRef<string | null>(null);
-  const targetFovRef = useRef<number>(46);
-
-  useEffect(() => {
-    // Mode portrait ditiadakan — selalu memakai framing lanskap utuh
-    onCompactChange(false);
-  }, [onCompactChange]);
-
-  useEffect(() => {
-    if (isMobileLandscape) {
-      targetFovRef.current = aspect >= 1.95 ? 50 : 48;
-    } else {
-      targetFovRef.current = 46;
-    }
-  }, [aspect, isMobileLandscape]);
-
-  useEffect(() => {
-    const layoutKey = isMobileLandscape ? "mobile-landscape" : "desktop";
-    const modeChanged = prevLayoutKeyRef.current !== layoutKey;
-    prevLayoutKeyRef.current = layoutKey;
-
-    if (!modeChanged && cameraPreset === "overview") return;
-
-    if (cameraPreset !== "overview") {
-      const view = CAMERA_PRESET_VIEWS[cameraPreset];
-      glidePosRef.current.set(...view.pos);
-      glideTargetRef.current.set(...view.target);
-    } else if (isMobileLandscape) {
-      glidePosRef.current.set(...MOBILE_LANDSCAPE_CAMERA_POS);
-      glideTargetRef.current.set(...MOBILE_LANDSCAPE_CAMERA_TARGET);
-    } else {
-      glidePosRef.current.set(...DEFAULT_CAMERA_POS);
-      glideTargetRef.current.set(...DEFAULT_CAMERA_TARGET);
-    }
-    isGlidingRef.current = true;
-  }, [cameraPreset, cameraPresetNonce, isMobileLandscape]);
-
-  useFrame((state, delta) => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-    const cam = state.camera;
-    const dt = Math.min(delta, 0.05);
-
-    if (cam instanceof THREE.PerspectiveCamera) {
-      const nextFov = targetFovRef.current;
-      if (Math.abs(cam.fov - nextFov) > 0.2) {
-        cam.fov = nextFov;
-        cam.updateProjectionMatrix();
-      }
-    }
-
-    if (isGlidingRef.current) {
-      const alpha = 1 - Math.exp(-dt * 9.5);
-      _desiredCamPos.copy(glidePosRef.current);
-      _desiredCamTarget.copy(glideTargetRef.current);
-      cam.position.lerp(_desiredCamPos, alpha);
-      controls.target.lerp(_desiredCamTarget, alpha);
-      if (
-        cam.position.distanceTo(_desiredCamPos) < 0.02 &&
-        controls.target.distanceTo(_desiredCamTarget) < 0.02
-      ) {
-        cam.position.copy(_desiredCamPos);
-        controls.target.copy(_desiredCamTarget);
-        isGlidingRef.current = false;
-      }
-      controls.update();
-    }
-  });
-
-  const touchesConfig = useMemo(
-    () => ({ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }),
-    []
-  );
-
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      makeDefault
-      enabled={!orbitLocked}
-      enableDamping
-      dampingFactor={0.08}
-      rotateSpeed={0.62}
-      panSpeed={1.15}
-      zoomSpeed={0.75}
-      enablePan={false}
-      screenSpacePanning
-      touches={touchesConfig}
-      minAzimuthAngle={-0.44}
-      maxAzimuthAngle={0.44}
-      minPolarAngle={0.92}
-      maxPolarAngle={1.38}
-      minDistance={2.4}
-      maxDistance={5.15}
-      target={DEFAULT_CAMERA_TARGET}
-      onStart={() => {
-        isGlidingRef.current = false;
-      }}
-    />
-  );
-};
-
 const PangsitWorldContent: React.FC<
   PangsitShopScene3DProps & {
     tier: GraphicsTier;
+    isPointerLocked: boolean;
     isDragClick: (e?: ThreeEvent<MouseEvent>) => boolean;
   }
 > = ({
@@ -210,14 +79,17 @@ const PangsitWorldContent: React.FC<
   phase,
   heldItem,
   actionPulseNonce,
-  cameraPreset = "overview",
-  cameraPresetNonce = 0,
+  isModalOpen,
+  walkInputRef,
+  onCrosshairLabelChange,
+  crosshairInteractRef,
   highlightedIngredientKeys,
   counterIngredients,
   mixingFilledCount,
   mixingTotalCount,
   mixingStirCount,
   canStirBowl,
+  chopState = null,
   wrapHasFilling,
   wrapFoldStep,
   liveCookingState,
@@ -226,6 +98,7 @@ const PangsitWorldContent: React.FC<
   cookZones,
   celebratingTicketId,
   tier,
+  isPointerLocked,
   isDragClick,
   onClickCustomer,
   onClickIngredient,
@@ -236,13 +109,37 @@ const PangsitWorldContent: React.FC<
   onLiftCooked,
   onDiscardPoor,
   onServePoor,
-  onReleaseHeldItem,
   onResetWorkstation,
   hasWorkInProgress,
   onOpenRecipeBook,
+  onReturnToValley,
 }) => {
   const sharedAssets = getSharedHumanAssets();
   const [, setIsCompactViewport] = useState(false);
+  const crosshairTargetRef = useRef<PangsitCrosshairAction | null>(null);
+  const crosshairPickNowRef = useRef<(() => PangsitCrosshairAction | null) | null>(null);
+  const playerPoseRef = useRef<PangsitPlayerPose>({
+    x: DEFAULT_CAMERA_POS[0],
+    z: DEFAULT_CAMERA_POS[2],
+    speed: 0,
+    walkPhase: 0,
+  });
+
+  useEffect(() => {
+    if (!crosshairInteractRef) return;
+    crosshairInteractRef.current = () => {
+      // Lakukan raycast langsung saat klik agar tidak pernah meleset akibat jeda polling 50ms
+      const target = crosshairPickNowRef.current?.() ?? crosshairTargetRef.current;
+      if (target) {
+        target.onInteract();
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      crosshairInteractRef.current = null;
+    };
+  }, [crosshairInteractRef]);
 
   const shopInteriorGeo = useMemo(
     () => getCachedShopInteriorGeo(pangsitLevel),
@@ -267,15 +164,25 @@ const PangsitWorldContent: React.FC<
   return (
     <>
       <PangsitCameraRig
-        cameraPreset={cameraPreset}
-        cameraPresetNonce={cameraPresetNonce}
-        orbitLocked={false}
+        isPointerLocked={isPointerLocked}
+        isModalOpen={isModalOpen}
         onCompactChange={setIsCompactViewport}
+        walkInputRef={walkInputRef}
+        playerPoseRef={playerPoseRef}
       />
 
-      <hemisphereLight args={["#FFFDF7", "#D9B38C", 0.96]} />
-      <directionalLight position={[6.5, 12.5, 8.5]} intensity={0.88} color="#FFF6E5" />
-      <pointLight position={[0, 3.1, 1.4]} intensity={0.65} distance={10} color="#FDBA74" />
+      <CrosshairRaycaster
+        targetRef={crosshairTargetRef}
+        pickNowRef={crosshairPickNowRef}
+        onLabelChange={onCrosshairLabelChange}
+      />
+
+      {/* Pencahayaan soft-clay hangat serasi dengan World Juro (tanpa pointLight berat di tier low) */}
+      <hemisphereLight args={["#FFF9EC", "#D9B38C", 1.08]} />
+      <directionalLight position={[6.5, 12.5, 8.5]} intensity={0.86} color="#FFF5E2" />
+      {tier !== "low" && (
+        <pointLight position={[0, 3.1, 1.4]} intensity={0.45} distance={9} color="#FDBA74" />
+      )}
 
       <PangsitTownBackdrop3D tier={tier} />
 
@@ -293,17 +200,59 @@ const PangsitWorldContent: React.FC<
         </mesh>
       ))}
 
+      {/* Lampu dinding hangat di kiri-kanan pintu portal belakang */}
+      {[-1.22, 1.22].map((lx, idx) => (
+        <mesh key={`back-sconce-${idx}`} position={[lx, 2.34, 5.32]} raycast={NOOP_RAYCAST}>
+          <sphereGeometry args={[0.11, 10, 8]} />
+          <meshStandardMaterial
+            color="#FEF3C7"
+            emissive="#F59E0B"
+            emissiveIntensity={0.75}
+            roughness={0.3}
+          />
+        </mesh>
+      ))}
+
+      {/* Kaca & hitbox interaktif Pintu Portal kembali ke Lembah Juro */}
+      <group position={[0, 1.32, 5.32]}>
+        <mesh position={[0, 0.56, 0.02]} raycast={NOOP_RAYCAST}>
+          <planeGeometry args={[1.18, 0.92]} />
+          <meshStandardMaterial
+            color="#BEF264"
+            emissive="#4ADE80"
+            emissiveIntensity={0.55}
+            roughness={0.25}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+        {onReturnToValley && (
+          <mesh
+            position={[0, 0, -0.04]}
+            material={getSharedInvisibleHitboxMaterial()}
+            dispose={null}
+            userData={{
+              pangsitInteract: {
+                label: "Ke Lembah Juro",
+                onInteract: () => {
+                  if (typeof document !== "undefined" && document.pointerLockElement) {
+                    document.exitPointerLock?.();
+                  }
+                  onReturnToValley();
+                },
+              },
+            }}
+          >
+            <boxGeometry args={[1.76, 2.58, 0.22]} />
+          </mesh>
+        )}
+      </group>
+
+      {/* Meja persiapan soft-clay (tanpa onClick pelepas bahan agar tidak bentrok dengan crosshair pointerup) */}
       <mesh
         dispose={null}
         position={[0, 1.01, 1.48]}
         geometry={prepTopGeo}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (isDragClick(e)) return;
-          if (heldItem?.kind === "ingredient") {
-            onReleaseHeldItem();
-          }
-        }}
+        raycast={NOOP_RAYCAST}
       >
         <meshStandardMaterial color="#EAD0AA" roughness={0.72} />
       </mesh>
@@ -326,6 +275,7 @@ const PangsitWorldContent: React.FC<
         mixingTotalCount={mixingTotalCount}
         mixingStirCount={mixingStirCount}
         canStirBowl={canStirBowl}
+        chopState={chopState}
         wrapHasFilling={wrapHasFilling}
         wrapFoldStep={wrapFoldStep}
         liveCookingState={liveCookingState}
@@ -351,6 +301,7 @@ const PangsitWorldContent: React.FC<
         wrapFoldStep={wrapFoldStep}
         heldItem={heldItem}
         actionPulseNonce={actionPulseNonce}
+        playerPoseRef={playerPoseRef}
       />
 
       {(() => {
@@ -404,11 +355,89 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
   const graphicsQuality = useUIStore((s) => s.graphicsQuality);
   const hasPersistentStage = useHasPersistentWebGLStage();
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
+  const [isPointerLocked, setIsPointerLocked] = useState(false);
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const contextLostHandlerRef = useRef<((e: Event) => void) | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const pointerMovedRef = useRef(false);
+
+  const onPointerLockChangeRef = useRef(props.onPointerLockChange);
+  useEffect(() => {
+    onPointerLockChangeRef.current = props.onPointerLockChange;
+  }, [props.onPointerLockChange]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onLockChange = () => {
+      const locked = Boolean(document.pointerLockElement);
+      setIsPointerLocked(locked);
+      onPointerLockChangeRef.current?.(locked);
+    };
+    document.addEventListener("pointerlockchange", onLockChange);
+    return () => {
+      document.removeEventListener("pointerlockchange", onLockChange);
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
+      onPointerLockChangeRef.current?.(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (props.isModalOpen && typeof document !== "undefined" && document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
+  }, [props.isModalOpen]);
+
+  const requestDesktopPointerLock = useCallback(
+    (targetEl?: EventTarget | null) => {
+      if (typeof document === "undefined" || props.isModalOpen) return;
+      if (document.pointerLockElement) return;
+      const el =
+        (targetEl instanceof HTMLCanvasElement ? targetEl : null) ??
+        canvasElRef.current ??
+        document.querySelector("canvas");
+      if (el && typeof el.requestPointerLock === "function") {
+        try {
+          const res = el.requestPointerLock() as unknown as Promise<void> | undefined;
+          if (res && typeof res.catch === "function") {
+            res.catch(() => {});
+          }
+        } catch {
+          // Ignore browser pointer lock rejection
+        }
+      }
+    },
+    [props.isModalOpen]
+  );
+
+  // Tombol Shift sebagai toggle ON/OFF untuk mengunci dan melepas kamera crosshair di desktop
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Shift" || e.repeat) return;
+      if (props.isModalOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      } else {
+        requestDesktopPointerLock();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [props.isModalOpen, requestDesktopPointerLock]);
 
   useEffect(() => {
     return () => {
@@ -429,6 +458,13 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
   useEffect(() => {
     if (!hasPersistentStage || typeof window === "undefined") return;
     const onDown = (e: PointerEvent) => {
+      if (props.isModalOpen) return;
+      const targetEl = e.target as HTMLElement | null;
+      const isCanvasTap = targetEl?.tagName === "CANVAS";
+      // Browser mewajibkan requestPointerLock dipanggil langsung di pointerdown/click
+      if (e.pointerType === "mouse" && e.button === 0 && isCanvasTap && !document.pointerLockElement) {
+        requestDesktopPointerLock(targetEl);
+      }
       if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
         pointerMovedRef.current = true;
         return;
@@ -439,6 +475,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
     };
     const onMove = (e: PointerEvent) => {
       if (activePointerIdRef.current !== e.pointerId || !pointerDownPosRef.current) return;
+      if (document.pointerLockElement) return;
       const threshold = e.pointerType === "touch" ? 28 : 12;
       const dist = Math.hypot(
         e.clientX - pointerDownPosRef.current.x,
@@ -450,8 +487,14 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
     };
     const onUp = (e: PointerEvent) => {
       if (activePointerIdRef.current !== e.pointerId) return;
+      const wasCleanTap = !pointerMovedRef.current;
+      const targetEl = e.target as HTMLElement | null;
+      const isCanvasTap = targetEl?.tagName === "CANVAS" || Boolean(document.pointerLockElement);
       activePointerIdRef.current = null;
       pointerDownPosRef.current = null;
+      if (!props.isModalOpen && wasCleanTap && isCanvasTap && e.button === 0) {
+        props.crosshairInteractRef?.current?.();
+      }
       window.setTimeout(() => {
         pointerMovedRef.current = false;
       }, 0);
@@ -471,7 +514,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
     };
-  }, [hasPersistentStage]);
+  }, [hasPersistentStage, props.crosshairInteractRef, props.isModalOpen, requestDesktopPointerLock]);
 
   const isDragClick = useMemo(
     () => (e?: ThreeEvent<MouseEvent>) => {
@@ -497,6 +540,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
     <PangsitWorldContent
       {...props}
       tier={graphicsProfile.tier}
+      isPointerLocked={isPointerLocked}
       isDragClick={isDragClick}
     />
   );
@@ -521,6 +565,10 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
     <div
       className="absolute inset-0 z-0 select-none touch-none"
       onPointerDown={(e) => {
+        if (props.isModalOpen) return;
+        if (e.pointerType === "mouse" && e.button === 0 && !document.pointerLockElement) {
+          requestDesktopPointerLock(e.target);
+        }
         if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
           pointerMovedRef.current = true;
           return;
@@ -531,6 +579,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
       }}
       onPointerMove={(e) => {
         if (activePointerIdRef.current !== e.pointerId || !pointerDownPosRef.current) return;
+        if (document.pointerLockElement) return;
         const threshold = e.pointerType === "touch" ? 28 : 12;
         const dist = Math.hypot(
           e.clientX - pointerDownPosRef.current.x,
@@ -542,8 +591,12 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
       }}
       onPointerUp={(e) => {
         if (activePointerIdRef.current !== e.pointerId) return;
+        const wasCleanTap = !pointerMovedRef.current;
         activePointerIdRef.current = null;
         pointerDownPosRef.current = null;
+        if (!props.isModalOpen && wasCleanTap && e.button === 0) {
+          props.crosshairInteractRef?.current?.();
+        }
         window.setTimeout(() => {
           pointerMovedRef.current = false;
         }, 0);

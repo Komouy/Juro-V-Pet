@@ -177,7 +177,7 @@ describe("Fase 3: Upgrade Warung Pak Koko (Tanpa Dekorasi Lembah)", () => {
     cleanup();
 
     // Now fulfill requirements and trigger renovation via UI
-    useGameStore.setState({ coins: 500, warungLevel: 1 });
+    useGameStore.setState({ coins: 900, warungLevel: 1 });
     useValleyOrderStore.setState({ valleyPoints: 100 });
 
     render(
@@ -188,7 +188,7 @@ describe("Fase 3: Upgrade Warung Pak Koko (Tanpa Dekorasi Lembah)", () => {
 
     const renovateButtons = screen
       .getAllByRole("button", { name: /Renovasi/i })
-      .filter((btn) => btn.textContent?.includes("350"));
+      .filter((btn) => btn.textContent?.includes("750"));
     expect(renovateButtons.length).toBe(1);
     fireEvent.click(renovateButtons[0]);
 

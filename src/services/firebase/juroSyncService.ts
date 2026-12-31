@@ -748,6 +748,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       }
     }
     this.subListeners = [];
+    this.isRtdbConnected = true;
     this.logDeduplicator.reset();
     this.onConnectionStateChangeCb?.("disconnected");
     this.onConnectionStateChangeCb = null;

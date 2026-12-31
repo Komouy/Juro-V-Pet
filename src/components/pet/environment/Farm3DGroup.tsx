@@ -143,7 +143,7 @@ const CropMesh: React.FC<{
   );
 
   return (
-    <group ref={readyGroupRef} dispose={null} position={[0, 0.29, 0]} scale={baseScale}>
+    <group ref={readyGroupRef} position={[0, 0.29, 0]} scale={baseScale}>
       {/* Sprout stage: neat twin rounded seedling leaves */}
       {stage === "sprout" && (
         <group>
@@ -227,10 +227,10 @@ const CropMesh: React.FC<{
           <mesh position={[0, 0.28, 0]} material={cropMat} raycast={NOOP_RAYCAST}>
             <coneGeometry args={[0.11, 0.18, 9]} />
           </mesh>
-          <mesh dispose={null} position={[-0.04, 0.42, 0]} rotation={[0, 0, 0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
+          <mesh position={[-0.04, 0.42, 0]} rotation={[0, 0, 0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.022, 0.036, 0.28, 6]} />
           </mesh>
-          <mesh dispose={null} position={[0.05, 0.4, 0.03]} rotation={[0.14, 0, -0.22]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+          <mesh position={[0.05, 0.4, 0.03]} rotation={[0.14, 0, -0.22]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.02, 0.032, 0.24, 6]} />
           </mesh>
         </group>
@@ -295,10 +295,10 @@ const CropMesh: React.FC<{
               <sphereGeometry args={[gr, 10, 8]} />
             </mesh>
           ))}
-          <mesh dispose={null} position={[-0.04, 0.34, 0]} rotation={[0, 0, 0.15]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+          <mesh position={[-0.04, 0.34, 0]} rotation={[0, 0, 0.15]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.02, 0.03, 0.38, 6]} />
           </mesh>
-          <mesh dispose={null} position={[0.06, 0.36, 0.02]} rotation={[0.1, 0, -0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
+          <mesh position={[0.06, 0.36, 0.02]} rotation={[0.1, 0, -0.18]} material={sharedAssets.leafLightMat} raycast={NOOP_RAYCAST}>
             <cylinderGeometry args={[0.02, 0.028, 0.42, 6]} />
           </mesh>
         </group>
@@ -340,7 +340,7 @@ const CropMesh: React.FC<{
             [-0.14, 0.3, 0.08, 0.13],
             [0.14, 0.32, -0.06, 0.13],
           ].map(([cx, cy, cz, cr], idx) => (
-            <mesh dispose={null} key={idx} position={[cx, cy, cz]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
+            <mesh key={idx} position={[cx, cy, cz]} material={sharedAssets.leafGreenMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[cr, 9, 7]} />
             </mesh>
           ))}
@@ -359,7 +359,6 @@ const CropMesh: React.FC<{
       {/* Sleek thin mutation halo ring at soil base */}
       {mutation !== "normal" && (
         <mesh
-          dispose={null}
           position={[0, 0.025, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           geometry={sharedAssets.haloGeo}

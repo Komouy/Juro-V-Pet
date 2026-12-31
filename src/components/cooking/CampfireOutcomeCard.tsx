@@ -59,7 +59,9 @@ export const CampfireOutcomeCard: React.FC<CampfireOutcomeCardProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 font-mono-hud text-xs font-bold tabular-nums text-[#4F3520] dark:text-neutral-300">
-        <span>×{1 + outcome.extraPortions}</span>
+        <span className="min-w-[24px] h-[20px] px-1.5 rounded-[5px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[11px] font-bold leading-none inline-flex items-center justify-center">
+          {1 + outcome.extraPortions}
+        </span>
         {outcome.bonusCoins > 0 && (
           <>
             <span className="text-[#8C7055]" aria-hidden="true">

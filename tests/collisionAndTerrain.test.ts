@@ -17,6 +17,7 @@ import {
   JURO_NOTICE_BOARD_POS,
   JURO_NOTICE_BOARD_ENTRY_POS,
   STUMP_SPECS,
+  VALLEY_LANTERN_POSTS,
   FARM_ROT_Y,
   LANDMARKS,
   WATERFALL_MOUTH,
@@ -390,21 +391,19 @@ describe("Terrain & Object Collision Hull System", () => {
     // Stale phantom stump coordinate beside the overlook telescope is no longer an obstacle
     expect(MAP_OBSTACLES.some((o) => Math.hypot(o.x - 0.8, o.z - 22.8) < 0.1)).toBe(false);
 
-    // Fishing pier lantern sits on dry ground clear of the 6m pier deck and matches its collision
-    const lanternObs = MAP_OBSTACLES.find(
-      (o) =>
-        Math.hypot(o.x - JURO_PIER_LANTERN_POS.x, o.z - JURO_PIER_LANTERN_POS.z) < 0.01
-    );
-    expect(lanternObs).toBeDefined();
-    expect(isWaterAt(JURO_PIER_LANTERN_POS.x, JURO_PIER_LANTERN_POS.z)).toBe(false);
-    expect(
-      resolveHorizontalCollisions(
-        JURO_PIER_LANTERN_POS.x,
-        JURO_PIER_LANTERN_POS.z,
-        BASE_GROUND_Y,
-        0.4
-      ).hitObstacle
-    ).toBe(true);
+    // All valley lantern posts stay on dry ground and match their MAP_OBSTACLES entries 1:1
+    for (const lantern of Object.values(VALLEY_LANTERN_POSTS)) {
+      const obs = MAP_OBSTACLES.find(
+        (o) => Math.hypot(o.x - lantern.x, o.z - lantern.z) < 0.01
+      );
+      expect(obs).toBeDefined();
+      expect(obs?.radius).toBe(lantern.radius);
+      expect(obs?.topY).toBe(lantern.topY);
+      expect(isWaterAt(lantern.x, lantern.z)).toBe(false);
+      expect(
+        resolveHorizontalCollisions(lantern.x, lantern.z, BASE_GROUND_Y, 0.4).hitObstacle
+      ).toBe(true);
+    }
 
     const dx = JURO_PIER_LANTERN_POS.x - JURO_FISHING_PIER_POS.x;
     const dz = JURO_PIER_LANTERN_POS.z - JURO_FISHING_PIER_POS.z;

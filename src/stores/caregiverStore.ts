@@ -58,6 +58,7 @@ import {
   buildLocalPartnerPetState,
   buildSharedJuroSnapshot,
   hasPartnerPetMetaChanged,
+  sanitizeIncomingPartnerPet,
   type LocalLandmarkActivityFlags,
 } from "./caregiver/sharedStateSync";
 
@@ -420,6 +421,13 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
 
           isSyncingFromRemote = true;
           try {
+            if (typeof roomJuro.floraLevel === "number" && Number.isFinite(roomJuro.floraLevel)) {
+              const farm = useFarmStore.getState();
+              const nextFlora = Math.max(farm.floraLevel ?? 1, Math.floor(roomJuro.floraLevel));
+              if (nextFlora !== farm.floraLevel) {
+                farm.setFloraLevel(nextFlora);
+              }
+            }
             if (roomJuro.valleyOrders) {
               useValleyOrderStore.getState().mergeRemoteOrders(roomJuro.valleyOrders);
             }
@@ -634,14 +642,23 @@ export const useCaregiverStore: UseBoundStore<StoreApi<CaregiverState>> = create
         },
 
         onConnectionStateChange: (connectionState) => {
+          const prevConn = get().connectionState;
           set({ connectionState });
+          // Begitu sinyal pulih dari reconnecting/connecting -> langsung kirim snapshot terbaru
+          if (
+            connectionState === "connected" &&
+            (prevConn === "reconnecting" || prevConn === "connecting")
+          ) {
+            void get().syncMyPetToCloud();
+          }
         },
 
-        onPartnerPetSync: (partnerPet) => {
+        onPartnerPetSync: (rawPartnerPet) => {
+          const prev = get().partnerPet;
+          const partnerPet = sanitizeIncomingPartnerPet(rawPartnerPet, prev);
           if (partnerPet?.milestoneCounters) {
             useMilestoneStore.getState().mergePartnerCounters(partnerPet.milestoneCounters);
           }
-          const prev = get().partnerPet;
           usePartnerPetStore.getState().setPartnerPet(partnerPet);
           if (hasPartnerPetMetaChanged(prev, partnerPet)) {
             set({
@@ -697,21 +714,23 @@ let syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let sharedSyncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function triggerDebouncedPetSync(): void {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
   if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
   syncDebounceTimer = setTimeout(() => {
     const store = useCaregiverStore.getState();
-    if (store.activeRoomCode) {
-      store.syncMyPetToCloud();
+    if (store.activeRoomCode && store.connectionState !== "disconnected") {
+      void store.syncMyPetToCloud();
     }
   }, 350);
 }
 
 export function triggerDebouncedSharedStateSync(): void {
   if (isSyncingFromRemote) return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
   if (sharedSyncDebounceTimer) clearTimeout(sharedSyncDebounceTimer);
   sharedSyncDebounceTimer = setTimeout(() => {
     const store = useCaregiverStore.getState();
-    if (store.activeRoomCode) {
+    if (store.activeRoomCode && store.connectionState !== "disconnected") {
       void store.syncCurrentState();
     }
   }, 350);

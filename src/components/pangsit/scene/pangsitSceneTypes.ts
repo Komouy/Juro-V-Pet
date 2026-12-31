@@ -6,7 +6,7 @@ import type { PangsitShopLevel } from "../../../data/pangsitUpgradeCatalog";
 import type { PangsitCookQuality } from "../../../stores/cookingStore";
 
 export type PangsitHeldItem =
-  | { kind: "ingredient"; key: string; label: string; color: string }
+  | { kind: "ingredient"; key: string; label: string; color: string; isChopped?: boolean }
   | { kind: "filling"; label: string }
   | { kind: "raw_pangsit"; label: string }
   | {
@@ -16,6 +16,15 @@ export type PangsitHeldItem =
       quality: PangsitCookQuality;
       label: string;
     };
+
+export interface PangsitChopState {
+  key: string;
+  label: string;
+  color: string;
+  chops: number;
+  maxChops: number;
+  pulseNonce: number;
+}
 
 export interface CounterIngredientToken {
   key: string;
@@ -41,6 +50,38 @@ export type PangsitCameraPreset =
   | "stove"
   | "customers";
 
+export interface PangsitWalkInput {
+  forward: boolean;
+  backward: boolean;
+  left: boolean;
+  right: boolean;
+  /** Vektor analog kontinu [-1..1] untuk gerakan 360 derajat / miring di mobile. */
+  moveX?: number;
+  moveY?: number;
+}
+
+export interface PangsitPlayerPose {
+  x: number;
+  z: number;
+  speed: number;
+  walkPhase: number;
+}
+
+export const DEFAULT_CAMERA_POS: [number, number, number] = [0, 2.28, 3.85];
+export const MOBILE_LANDSCAPE_CAMERA_POS: [number, number, number] = [0, 2.34, 4.05];
+
+export const PANGSIT_CAMERA_CONFIG = {
+  position: DEFAULT_CAMERA_POS,
+  fov: 46,
+  near: 0.1,
+  far: 72,
+};
+
+export interface PangsitCrosshairAction {
+  label: string;
+  onInteract: () => void;
+}
+
 export interface PangsitShopScene3DProps {
   pangsitLevel: PangsitShopLevel;
   tickets: PangsitOrderTicket[];
@@ -53,12 +94,18 @@ export interface PangsitShopScene3DProps {
   actionPulseNonce: number;
   cameraPreset?: PangsitCameraPreset;
   cameraPresetNonce?: number;
+  walkInputRef?: React.RefObject<PangsitWalkInput>;
+  isModalOpen?: boolean;
+  onPointerLockChange?: (locked: boolean) => void;
+  onCrosshairLabelChange?: (label: string | null) => void;
+  crosshairInteractRef?: React.RefObject<(() => boolean) | null>;
   highlightedIngredientKeys?: ReadonlySet<string>;
   counterIngredients: CounterIngredientToken[];
   mixingFilledCount: number;
   mixingTotalCount: number;
   mixingStirCount: number;
   canStirBowl: boolean;
+  chopState?: PangsitChopState | null;
   wrapHasFilling: boolean;
   wrapFoldStep: number;
   liveCookingState: {
@@ -82,6 +129,7 @@ export interface PangsitShopScene3DProps {
   onResetWorkstation?: () => void;
   hasWorkInProgress?: boolean;
   onOpenRecipeBook: () => void;
+  onReturnToValley?: () => void;
 }
 
 export interface SharedHumanAssets {

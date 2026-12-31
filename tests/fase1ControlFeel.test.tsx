@@ -14,6 +14,9 @@ import {
 import { MiniMap } from "../src/components/pet/viewport/MiniMap";
 import { useViewportLandmarkMenus } from "../src/components/pet/viewport/useViewportLandmarkMenus";
 import { useLandmarkInteractions } from "../src/components/pet/viewport/useLandmarkInteractions";
+import { useCaregiverStore } from "../src/stores/caregiverStore";
+import { useGameStore } from "../src/stores/gameStore";
+import { usePetStore } from "../src/stores/petStore";
 import {
   JURO_BED_SLOT_1,
   JURO_BENCH_SLOT_1,
@@ -278,5 +281,95 @@ describe("Fase 1: Control Intents, Expandable Map, and Instant Landmark UX", () 
       z: JURO_TRAMPOLINE_POS.z,
     });
     expect(onNavigateToPoint).not.toHaveBeenCalled();
+  });
+
+  it("records caregiver sleep action exactly once on arrival and never prematurely while walking or duplicated when near the bed", () => {
+    const initialState = usePetStore.getState().currentState;
+    const initialLogs = useGameStore.getState().logs;
+    const recordActionSpy = vi.spyOn(useCaregiverStore.getState(), "recordAction");
+
+    try {
+      usePetStore.setState({ currentState: "idle" });
+      useGameStore.setState({ logs: [] });
+
+      // Case 1: Starting far from bed logs walking intent without recording a caregiver sleep action yet
+      const isHeadingToBedRef = { current: false };
+      const farHook = renderHook(() =>
+        useLandmarkInteractions({
+          juroWorldPosRef: { current: new THREE.Vector3(0, 0, 0) },
+          isHeadingToBedRef,
+          isHeadingToBenchRef: { current: false },
+          isHeadingToTrampolineRef: { current: false },
+          isHeadingToPierRef: { current: false },
+          wakeCooldownUntilRef: { current: 0 },
+          isNightSleep: false,
+          now: new Date(2026, 11, 31, 17, 0, 0),
+          onPetClick: vi.fn(),
+          setWalkCommand: vi.fn(),
+          setActiveTray: vi.fn(),
+          setShowStatDetails: vi.fn(),
+          setIsChatOpen: vi.fn(),
+          closeJuroMenu: vi.fn(),
+        })
+      );
+
+      act(() => {
+        farHook.result.current.handleBedClick();
+      });
+      expect(isHeadingToBedRef.current).toBe(true);
+      expect(recordActionSpy).not.toHaveBeenCalled();
+
+      act(() => {
+        farHook.result.current.handleBedArrival();
+      });
+      expect(isHeadingToBedRef.current).toBe(false);
+      expect(usePetStore.getState().currentState).toBe("sleep");
+      expect(recordActionSpy).toHaveBeenCalledTimes(1);
+      expect(recordActionSpy).toHaveBeenCalledWith(
+        "sleep",
+        "Menidurkan Juro di sofa empuk untuk beristirahat.",
+        { energy: 35 }
+      );
+      farHook.unmount();
+
+      // Case 2: Already standing beside bed triggers sleep and logs exactly once (no duplicate)
+      recordActionSpy.mockClear();
+      usePetStore.setState({ currentState: "idle" });
+      useGameStore.setState({ logs: [] });
+      const nearSetWalk = vi.fn();
+      const nearHook = renderHook(() =>
+        useLandmarkInteractions({
+          juroWorldPosRef: {
+            current: new THREE.Vector3(JURO_BED_SLOT_1.x, 1.42, JURO_BED_SLOT_1.z),
+          },
+          isHeadingToBedRef: { current: false },
+          isHeadingToBenchRef: { current: false },
+          isHeadingToTrampolineRef: { current: false },
+          isHeadingToPierRef: { current: false },
+          wakeCooldownUntilRef: { current: 0 },
+          isNightSleep: false,
+          now: new Date(2026, 11, 31, 17, 0, 0),
+          onPetClick: vi.fn(),
+          setWalkCommand: nearSetWalk,
+          setActiveTray: vi.fn(),
+          setShowStatDetails: vi.fn(),
+          setIsChatOpen: vi.fn(),
+          closeJuroMenu: vi.fn(),
+        })
+      );
+
+      act(() => {
+        nearHook.result.current.handleBedClick();
+      });
+      expect(nearSetWalk).not.toHaveBeenCalled();
+      expect(usePetStore.getState().currentState).toBe("sleep");
+      expect(recordActionSpy).toHaveBeenCalledTimes(1);
+      expect(useGameStore.getState().logs.filter((l) => l.type === "sleep")).toHaveLength(1);
+      nearHook.unmount();
+    } finally {
+      recordActionSpy.mockRestore();
+      usePetStore.setState({ currentState: initialState });
+      useGameStore.setState({ logs: initialLogs });
+    }
   });
 });

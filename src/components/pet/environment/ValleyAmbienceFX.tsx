@@ -100,13 +100,21 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
 
   const snowRef = useRef<THREE.Points>(null);
   const fireflyRef = useRef<THREE.Points>(null);
+  const frameAccumRef = useRef(0);
 
   const snowData = isSnowing ? getCachedSnowData(snowCount) : null;
   const fireflyData = showFireflies ? getCachedFireflyData(fireflyCount) : null;
 
   useFrame((state, delta) => {
     if (isPaused) return;
-    const dt = Math.min(delta, 0.05);
+    let dt = Math.min(delta, 0.05);
+    // Throttle GPU buffer uploads to 30Hz on mobile/balanced tiers
+    if (tier !== "high") {
+      frameAccumRef.current += dt;
+      if (frameAccumRef.current < 1 / 30) return;
+      dt = Math.min(frameAccumRef.current, 0.08);
+      frameAccumRef.current = 0;
+    }
     const t = state.clock.elapsedTime;
 
     if (isSnowing && snowData && snowRef.current) {

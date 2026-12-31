@@ -89,8 +89,13 @@ const SingleVisitorMesh: React.FC<{
       [visitor.position.x, visitor.position.z]
     );
 
-    useFrame((state) => {
+    const bobAccumRef = useRef(0);
+
+    useFrame((state, delta) => {
       if (isPaused) return;
+      bobAccumRef.current += Math.min(delta, 0.05);
+      if (bobAccumRef.current < 1 / 30) return;
+      bobAccumRef.current = 0;
       const t = state.clock.elapsedTime;
       const phase = visitor.id === "lantern-fox" ? 0 : 1.7;
       if (groupRef.current) {
@@ -144,7 +149,6 @@ const SingleVisitorMesh: React.FC<{
       <>
         <group
           ref={groupRef}
-          dispose={null}
           position={[visitor.position.x, groundY, visitor.position.z]}
           rotation={[0, visitor.rotationY, 0]}
           scale={[visitorScale, visitorScale, visitorScale]}
@@ -168,11 +172,11 @@ const SingleVisitorMesh: React.FC<{
             <mesh dispose={null} position={[0.17, 0.08, 0.14]} scale={[1.0, 0.65, 1.3]} geometry={va.pawGeo} material={va.darkBrownMat} raycast={NOOP_RAYCAST} />
 
             {/* Plump Cozy Fox Body */}
-            <mesh dispose={null} position={[0, 0.44, 0]} scale={[1.02, 1.12, 0.96]} material={va.foxOrangeMat} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.44, 0]} scale={[1.02, 1.12, 0.96]} material={va.foxOrangeMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.37, 16, 12]} />
             </mesh>
             {/* Soft Cream Belly */}
-            <mesh dispose={null} position={[0, 0.4, 0.25]} scale={[0.78, 0.94, 0.5]} material={va.creamFurMat} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.4, 0.25]} scale={[0.78, 0.94, 0.5]} material={va.creamFurMat} raycast={NOOP_RAYCAST}>
               <sphereGeometry args={[0.27, 12, 10]} />
             </mesh>
 
@@ -212,16 +216,16 @@ const SingleVisitorMesh: React.FC<{
               </mesh>
 
               {/* Big Glossy Eyes with Catchlights */}
-              <mesh dispose={null} position={[-0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.052, 10, 8]} />
               </mesh>
-              <mesh dispose={null} position={[-0.13, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.13, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.017, 6, 6]} />
               </mesh>
-              <mesh dispose={null} position={[0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.145, 0.04, 0.31]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.052, 10, 8]} />
               </mesh>
-              <mesh dispose={null} position={[0.16, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.16, 0.058, 0.352]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.017, 6, 6]} />
               </mesh>
 
@@ -271,7 +275,7 @@ const SingleVisitorMesh: React.FC<{
             {/* Wooden Staff & Hanging Glowing Paper Lampion */}
             <group position={[0.46, 0.0, 0.22]}>
               <mesh dispose={null} position={[0, 0.72, 0]} geometry={va.staffGeo} material={va.staffWoodMat} raycast={NOOP_RAYCAST} />
-              <mesh dispose={null} position={[0.16, 1.38, 0]} rotation={[0, 0, Math.PI / 2]} material={va.staffWoodMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.16, 1.38, 0]} rotation={[0, 0, Math.PI / 2]} material={va.staffWoodMat} raycast={NOOP_RAYCAST}>
                 <cylinderGeometry args={[0.026, 0.026, 0.36, 8]} />
               </mesh>
               <group ref={lanternRef} position={[0.3, 1.12, 0]}>
@@ -353,16 +357,16 @@ const SingleVisitorMesh: React.FC<{
                 <meshBasicMaterial color="#F7A8B8" transparent opacity={0.65} />
               </mesh>
               {/* Glossy Eyes with Catchlights */}
-              <mesh dispose={null} position={[-0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.04, 8, 6]} />
               </mesh>
-              <mesh dispose={null} position={[-0.092, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[-0.092, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.013, 6, 6]} />
               </mesh>
-              <mesh dispose={null} position={[0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.105, 0.025, 0.255]} material={va.eyeBlackMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.04, 8, 6]} />
               </mesh>
-              <mesh dispose={null} position={[0.118, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
+              <mesh position={[0.118, 0.04, 0.29]} material={va.eyeShineMat} raycast={NOOP_RAYCAST}>
                 <sphereGeometry args={[0.013, 6, 6]} />
               </mesh>
 

@@ -177,27 +177,18 @@ export function useLandmarkInteractions({
       wakeCooldownUntilRef.current = Date.now() + 180_000;
       isHeadingToBedRef.current = false;
     } else {
-      isHeadingToBedRef.current = true;
-      setWalkCommand({ x: JURO_BED_SLOT_1.x, z: JURO_BED_SLOT_1.z, nonce: Date.now() });
-      addLog("sleep", "Juro berjalan menuju sofa untuk tidur lelap.");
-      useCaregiverStore.getState().recordAction(
-        "sleep",
-        "Menuntun Juro tidur di sofa empuk.",
-        { energy: 35 }
-      );
-      soundEffects.playClick();
-      if (juroWorldPosRef.current) {
-        const distToSlot = Math.hypot(
-          juroWorldPosRef.current.x - JURO_BED_SLOT_1.x,
-          juroWorldPosRef.current.z - JURO_BED_SLOT_1.z
-        );
-        const distToCenter = Math.hypot(
-          juroWorldPosRef.current.x - JURO_BED_POS.x,
-          juroWorldPosRef.current.z - JURO_BED_POS.z
-        );
-        if (distToSlot < 0.85 || distToCenter < 0.85) {
-          handleBedArrival();
-        }
+      const pos = juroWorldPosRef.current;
+      const isNearBed =
+        pos !== null &&
+        (Math.hypot(pos.x - JURO_BED_SLOT_1.x, pos.z - JURO_BED_SLOT_1.z) < 0.85 ||
+          Math.hypot(pos.x - JURO_BED_POS.x, pos.z - JURO_BED_POS.z) < 0.85);
+      if (isNearBed) {
+        handleBedArrival();
+      } else {
+        isHeadingToBedRef.current = true;
+        setWalkCommand({ x: JURO_BED_SLOT_1.x, z: JURO_BED_SLOT_1.z, nonce: Date.now() });
+        addLog("sleep", "Juro berjalan menuju sofa untuk beristirahat.");
+        soundEffects.playClick();
       }
     }
     setActiveTray("none");
@@ -712,7 +703,7 @@ export function useLandmarkInteractions({
         soundEffects.playBoing();
         addLog(
           "interaction",
-          "Selamat pagi! Jam 6 pagi telah tiba, Juro bangun dari sofa tidurnya dan siap beraktivitas!"
+          "Pukul 06.00 pagi telah tiba. Juro bangun dari sofa tidurnya dan siap beraktivitas."
         );
       }
       isHeadingToBedRef.current = false;

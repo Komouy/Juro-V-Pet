@@ -74,8 +74,8 @@ export const CampfireRecipeAndRackTabs: React.FC<CampfireRecipeAndRackTabsProps>
       >
         <RpgMealBowlIcon size={16} />
         {ownedDishes.length > 0 && (
-          <span className="font-mono-hud text-[10px] font-extrabold leading-none">
-            ×{ownedDishes.length}
+          <span className="font-mono-hud min-w-[20px] h-[18px] px-1 rounded-[5px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[10px] font-bold leading-none inline-flex items-center justify-center">
+            {ownedDishes.length}
           </span>
         )}
       </button>
@@ -102,8 +102,8 @@ export const CampfireRecipeAndRackTabs: React.FC<CampfireRecipeAndRackTabsProps>
                 }`}
               >
                 {ownedQty > 0 && (
-                  <span className="font-mono-hud absolute top-1.5 right-2 text-[10px] font-extrabold text-[#15803D] dark:text-emerald-400 leading-none">
-                    ×{ownedQty}
+                  <span className="font-mono-hud absolute top-1.5 right-1.5 min-w-[20px] h-[18px] px-1 rounded-[5px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[10px] font-bold leading-none inline-flex items-center justify-center">
+                    {ownedQty}
                   </span>
                 )}
                 <div className="w-11 h-11 mt-0.5 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/35 flex items-center justify-center shrink-0">

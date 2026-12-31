@@ -32,7 +32,9 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
     <div className="px-3 py-2 rounded-[10px] bg-[#FFF3DE] dark:bg-[#1C1917] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-between gap-2">
       <div className="inline-flex items-center gap-2 font-mono-hud text-xs font-extrabold text-[#2B190E] dark:text-white">
         <RpgGemIcon size={16} />
-        <span>×{totalCrystals}</span>
+        <span className="min-w-[24px] h-[20px] px-1.5 rounded-[5px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[11px] font-bold leading-none inline-flex items-center justify-center">
+          {totalCrystals}
+        </span>
       </div>
 
       {totalCrystals > 0 ? (

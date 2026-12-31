@@ -20,6 +20,8 @@ import { useUIStore } from "../../../stores/uiStore";
 import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { StatBars } from "./StatBars";
 import { MiniMap } from "./MiniMap";
+import { JuroAnalogJoystick } from "../../ui/JuroAnalogJoystick";
+import { setJuroAnalogInput } from "../../../features/character/analogInput";
 
 export interface ViewportHUDProps {
   name: string;
@@ -354,6 +356,13 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           onActivateLandmarkPin={onActivateLandmarkPin}
         />
       </div>
+
+      {/* Analog Bulat 360° World Juro (desain sama dengan Toko Pangsit, idle 3 detik lalu bebas bergerak) */}
+      <JuroAnalogJoystick
+        mobileOnly={false}
+        ariaLabel="Analog Jalan Juro"
+        onMove={setJuroAnalogInput}
+      />
     </>
   );
 };

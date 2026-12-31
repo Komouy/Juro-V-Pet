@@ -94,6 +94,31 @@ export function createInteractionAudio(core: AudioCore) {
       });
     },
 
+    playChop: () => {
+      // Crisp wooden cutting-board knock paired with a soft blade transient
+      core.playTone({
+        freq: 520,
+        endFreq: 140,
+        duration: 0.06,
+        stopPad: 0.008,
+        attack: 0.002,
+        type: "triangle",
+        peakGain: 0.52,
+        filterType: "lowpass",
+        filterStartFreq: 1800,
+        filterEndFreq: 420,
+      });
+      core.playTone({
+        freq: 210,
+        endFreq: 95,
+        duration: 0.048,
+        stopPad: 0.005,
+        attack: 0.002,
+        type: "sine",
+        peakGain: 0.36,
+      });
+    },
+
     playFeed: () => {
       [0, 0.09].forEach((delay, idx) => {
         core.playTone({

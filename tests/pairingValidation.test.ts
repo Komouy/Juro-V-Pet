@@ -7,6 +7,8 @@ import {
   toActivityLogType,
   toValidBehaviorState,
 } from "../src/domain/validators/pairingValidators";
+import { sanitizeIncomingPartnerPet } from "../src/stores/caregiver/sharedStateSync";
+import type { PartnerPetState } from "../src/types/caregiver";
 
 describe("Pairing validators", () => {
   it("clamps pet stats and integer bounds safely", () => {
@@ -42,5 +44,20 @@ describe("Pairing validators", () => {
   it("sanitizes caregiver names and normalizes room codes", () => {
     expect(sanitizeCaregiverText("   Dhavi   Pratama   ", 10)).toBe("Dhavi Prat");
     expect(normalizeRoomCode("  jr-12 3!@#ab  ")).toBe("JR-123AB");
+  });
+
+  it("sanitizes partial or corrupted partnerPet RTDB packets without undefined name/level or NaN coords", () => {
+    const partialPacket = {
+      isOnline: true,
+      position: { x: Number.NaN, y: 0, z: Number.POSITIVE_INFINITY },
+    } as unknown as PartnerPetState;
+
+    const sanitized = sanitizeIncomingPartnerPet(partialPacket, null);
+    expect(sanitized).not.toBeNull();
+    expect(sanitized!.name).toBe("Juro");
+    expect(sanitized!.level).toBe(1);
+    expect(sanitized!.ownerName).toBe("Perawat");
+    expect(sanitized!.position).toBeUndefined();
+    expect(sanitized!.isOnline).toBe(true);
   });
 });

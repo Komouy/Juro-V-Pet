@@ -149,7 +149,7 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
     };
 
     return (
-      <group dispose={null}>
+      <group>
         {floraLevel >= 2 && (
           <group name="flora-tier-2">
             {/* Flanking wooden flower planter boxes positioned cleanly outside counter width */}
@@ -283,7 +283,7 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
             ))}
 
             {/* Brass counter front trim strip */}
-            <mesh dispose={null} position={[0, 0.74, 1.025]} material={a.goldMat} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.74, 1.025]} material={a.goldMat} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[1.88, 0.055, 0.03]} />
             </mesh>
 
@@ -380,7 +380,7 @@ export const BibiFloraTierOrnaments: React.FC<BibiFloraTierOrnamentsProps> = Rea
             ))}
 
             {/* Woven botanical welcome mat on front deck edge */}
-            <mesh dispose={null} position={[0, 0.13, 1.04]} material={a.goldMat} raycast={NOOP_RAYCAST}>
+            <mesh position={[0, 0.13, 1.04]} material={a.goldMat} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[1.16, 0.02, 0.38]} />
             </mesh>
             <mesh position={[0, 0.135, 1.04]} raycast={NOOP_RAYCAST}>

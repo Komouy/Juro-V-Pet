@@ -38,11 +38,19 @@ import {
   type PierHeadingState,
 } from "./navigation/walkPlanner";
 import { stepStationaryAndPlayState, stepWanderLocomotion } from "./navigation/hopMovement";
+import {
+  isJuroAnalogActive,
+  isJuroAnalogIdleCooldownActive,
+  juroAnalogInput,
+} from "./analogInput";
 
 export { enqueueWalkPath } from "./navigation/walkPlanner";
 
 const _projCenter = new THREE.Vector3();
 const _projEdge = new THREE.Vector3();
+const _analogForward = new THREE.Vector3();
+const _analogRight = new THREE.Vector3();
+const _analogUp = new THREE.Vector3(0, 1, 0);
 const _wasInWaterMap = new WeakMap<SpringOscillator3D, boolean>();
 const _fullBellyBaseYawMap = new WeakMap<SpringOscillator3D, number>();
 const _wanderStallMap = new WeakMap<
@@ -294,9 +302,10 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     }
 
     if (groupRef.current) {
+      const targetYaw = isBouncingOnTrampoline ? 0 : partnerPose.yaw;
       groupRef.current.rotation.y = dampAngleExp(
         groupRef.current.rotation.y,
-        partnerPose.yaw,
+        targetYaw,
         18.0,
         delta
       );
@@ -329,6 +338,87 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       isFishingOnPier,
       isBlowingBubbles,
     });
+  } else if (
+    !isPartner &&
+    !isSleepingNow &&
+    !isEatingNow &&
+    !isPlayingToyNow &&
+    isJuroAnalogActive()
+  ) {
+    // Gerak manual analog 360 derajat / miring relatif terhadap arah kamera
+    jumpRef.current.active = false;
+    waypointQueueRef.current = [];
+    if (isHeadingToBedRef) isHeadingToBedRef.current = false;
+    if (isHeadingToBenchRef) isHeadingToBenchRef.current = false;
+    if (isHeadingToTrampolineRef) isHeadingToTrampolineRef.current = false;
+    if (isHeadingToPierRef) isHeadingToPierRef.current = false;
+
+    camera.getWorldDirection(_analogForward);
+    _analogForward.y = 0;
+    if (_analogForward.lengthSq() < 1e-4) {
+      _analogForward.set(0, 0, -1);
+    } else {
+      _analogForward.normalize();
+    }
+    _analogRight.crossVectors(_analogForward, _analogUp).normalize();
+
+    const len = Math.hypot(juroAnalogInput.x, juroAnalogInput.y);
+    const scaleNorm = len > 1 ? 1 / len : 1;
+    const ax = juroAnalogInput.x * scaleNorm;
+    const ay = juroAnalogInput.y * scaleNorm;
+    const vx = _analogForward.x * ay + _analogRight.x * ax;
+    const vz = _analogForward.z * ay + _analogRight.z * ax;
+    const moveSpeed = 7.4;
+    const stepX = spring.position.x + vx * moveSpeed * delta;
+    const stepZ = spring.position.z + vz * moveSpeed * delta;
+    const resolved = resolveHorizontalCollisions(stepX, stepZ, JURO_COLLISION_RADIUS);
+    const targetGroundY = getWalkableSurfaceY(resolved.x, resolved.z);
+    const hopWave = Math.sin(t * 18.5);
+    const hopArc = Math.max(0, hopWave) * (0.72 * currentPetScale) * Math.min(1, len);
+    const boing = Math.max(-0.18, hopWave * 0.24) * motionScale;
+    crawlScale = {
+      x: 1.0 - boing * 0.45,
+      y: 1.0 + boing,
+      z: 1.0 - boing * 0.45,
+    };
+    spring.target.set(resolved.x, targetGroundY + currentBottomOffset + hopArc, resolved.z);
+
+    if (groupRef.current && Math.hypot(vx, vz) > 0.01) {
+      const targetYaw = Math.atan2(vx, vz);
+      groupRef.current.rotation.y = dampAngleExp(
+        groupRef.current.rotation.y,
+        targetYaw,
+        14.0,
+        delta
+      );
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0.04, 8.0, delta);
+      groupRef.current.rotation.z = dampExp(
+        groupRef.current.rotation.z,
+        Math.sin(t * 14.5) * 0.05,
+        8.0,
+        delta
+      );
+    }
+    fsm.timeInState = 0;
+  } else if (
+    !isPartner &&
+    !isSleepingNow &&
+    !isEatingNow &&
+    !isPlayingToyNow &&
+    isJuroAnalogIdleCooldownActive() &&
+    waypointQueueRef.current.length === 0 &&
+    !(
+      isHeadingToBedRef?.current ||
+      isHeadingToBenchRef?.current ||
+      isHeadingToTrampolineRef?.current ||
+      isHeadingToPierRef?.current
+    )
+  ) {
+    // Tunggu 3 detik tanpa input analog sebelum Juro kembali bergerak bebas secara otonom
+    jumpRef.current.active = false;
+    fsm.timeInState = 0;
+    const idleBob = Math.sin(t * 2.0) * 0.02 * motionScale;
+    spring.target.set(spring.position.x, restY + idleBob, spring.position.z);
   } else if (currentState === "wander") {
     crawlScale = stepWanderLocomotion({
       t,
@@ -520,7 +610,12 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       scale.y += chewSquash;
       scale.x -= chewSquash * 0.45;
       scale.z -= chewSquash * 0.45;
-    } else if (isBouncingOnTrampoline || isSittingOnBench || isFishingOnPier) {
+    } else if (
+      isBouncingOnTrampoline ||
+      isSittingOnBench ||
+      isFishingOnPier ||
+      (!isPartner && !isSleepingNow && !isEatingNow && !isPlayingToyNow && isJuroAnalogActive())
+    ) {
       scale.x *= crawlScale.x;
       scale.y *= crawlScale.y;
       scale.z *= crawlScale.z;

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import type * as THREE from "three";
 import type {
@@ -6,12 +6,59 @@ import type {
   PangsitOrderTicket,
 } from "../../../data/pangsitCustomerCatalog";
 import { getRecipeById } from "../../../data/recipeCatalog";
-import { getSharedContactShadowAssets } from "../../../engine/world/softDioramaKit";
+import {
+  getSharedContactShadowAssets,
+  getSharedSoftClayMaterial,
+} from "../../../engine/world/softDioramaKit";
 import { WorldOverlay } from "../../pet/viewport/WorldOverlay";
 import { DishIllustration } from "../../cooking/DishIllustration";
 import { PangsitMethodBadgeIcon } from "../PangsitIllustration";
 import { NOOP_RAYCAST } from "../../pet/environment/worldBuilderTypes";
+import {
+  getCachedCustomerCarryBowlGeo,
+  getCachedTipCoinStackGeo,
+  getSharedCustomerClayMaterial,
+} from "./pangsitShopGeometries";
 import type { SharedHumanAssets } from "./pangsitSceneTypes";
+
+const SHORT_PANGSIT_LABELS: Record<string, string> = {
+  "pangsit-ayam-klasik": "Ayam",
+  "pangsit-kuah-bawang": "Bawang",
+  "pangsit-goreng-renyah": "Wortel",
+  "pangsit-kuah-ikan": "Ikan",
+  "pangsit-goreng-emas": "Emas",
+  "pangsit-kuah-rempah": "Rempah",
+  "pangsit-kuah-rahasia": "Cabai",
+};
+
+const CUSTOMER_GAUL_LINES: readonly string[] = [
+  "Wih, wanginya bikin laper banget nih!",
+  "Pangsit di sini emang paling juara sih.",
+  "Santai aja bang, aku sambil nongkrong.",
+  "Gila, antriannya rame banget hari ini!",
+  "Kocak banget dah alun-alun sore ini.",
+  "Laper poll, untung nemu kedai ini.",
+  "Gaskeun bang, lagi pengen yang gurih!",
+  "Fix ini bakal jadi langganan gue.",
+  "Bumbunya nampol banget pasti nih.",
+  "Duh, ngiler liat yang lagi dimasak.",
+  "Enak banget buat ngemil santai.",
+  "Mantap jiwa nih vibes kedainya!",
+];
+
+const CUSTOMER_IMPATIENT_LINES: readonly string[] = [
+  "Duh, lama juga ya, perut udah bunyi.",
+  "Bang, masih lama gak nih?",
+  "Aduh keburu laper berat nih.",
+  "Cepetan dikit dong bos, udah ngantuk nunggu.",
+];
+
+const CUSTOMER_HAPPY_LINES: readonly string[] = [
+  "Mantap banget! Makasih banyak ya!",
+  "Gokil enaknya! Langsung cabut dulu.",
+  "Top markotop, besok balik lagi fix!",
+  "Wih sedap poll, makasih bang!",
+];
 
 const AngryCustomerBadgeSvg: React.FC = () => (
   <div className="pointer-events-none select-none p-1 rounded-[10px] bg-[#FEE2E2] border-2 border-[#3B2314] shadow-[0_3px_0_#241409] animate-bounce">
@@ -74,6 +121,9 @@ export const HumanCustomerMesh: React.FC<{
     onClick,
   }) => {
     const groupRef = useRef<THREE.Group>(null);
+    const shadowRef = useRef<THREE.Mesh>(null);
+    const leftLegRef = useRef<THREE.Group>(null);
+    const rightLegRef = useRef<THREE.Group>(null);
     const upperBodyRef = useRef<THREE.Group>(null);
     const headRef = useRef<THREE.Group>(null);
     const leftArmRef = useRef<THREE.Group>(null);
@@ -82,13 +132,45 @@ export const HumanCustomerMesh: React.FC<{
     const rightEyeRef = useRef<THREE.Group>(null);
     const leftBrowRef = useRef<THREE.Mesh>(null);
     const rightBrowRef = useRef<THREE.Mesh>(null);
+    const tipCoinsRef = useRef<THREE.Mesh>(null);
     const [hovered, setHovered] = useState(false);
+    const [ambientLine, setAmbientLine] = useState<string | null>(null);
     const shadow = useMemo(() => getSharedContactShadowAssets(), []);
 
     const { palette, gender } = customer;
     const isChef = customer.id === "chef-bima";
     const recipe = getRecipeById(ticket.recipeId);
     const phaseSeed = position[0] * 1.7 + 0.5;
+    const pantsMat = getSharedCustomerClayMaterial(palette.pants);
+    const outfitMat = getSharedCustomerClayMaterial(palette.outfit);
+    const accentMat = getSharedCustomerClayMaterial(palette.accent);
+    const skinMat = getSharedCustomerClayMaterial(palette.skin);
+    const hairMat = getSharedCustomerClayMaterial(palette.hair);
+    const carryBowlGeo = getCachedCustomerCarryBowlGeo();
+    const tipCoinStackGeo = getCachedTipCoinStackGeo();
+    const clayMatteMat = getSharedSoftClayMaterial("matte");
+
+    // Arah datang dan pergi dari sisi trotoar agar pelanggan tidak muncul tiba-tiba
+    const sideDir = useMemo(() => {
+      if (position[0] > 0.25) return 1;
+      if (position[0] < -0.25) return -1;
+      let hash = 0;
+      for (let i = 0; i < ticket.ticketId.length; i++) {
+        hash = (hash * 31 + ticket.ticketId.charCodeAt(i)) | 0;
+      }
+      return hash % 2 === 0 ? 1 : -1;
+    }, [position, ticket.ticketId]);
+
+    const initialSpawnPos = useMemo<[number, number, number]>(
+      () => [position[0] + sideDir * 2.45, position[1], position[2] - 1.85],
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- spawn awal hanya dihitung sekali saat pelanggan mount
+      []
+    );
+
+    const walkInElapsedRef = useRef(0);
+    const celebrateElapsedRef = useRef(0);
+    const leaveElapsedRef = useRef(0);
+    const stridePhaseRef = useRef(Math.abs(phaseSeed) * 2.1);
 
     const elapsedSec = Math.max(0, (nowMs - ticket.createdAtMs) / 1000);
     const remainingRatio = Math.max(
@@ -97,6 +179,53 @@ export const HumanCustomerMesh: React.FC<{
     );
     const isImpatient = !isLeaving && !isCelebrating && remainingRatio <= 0.42;
     const isVeryImpatient = !isLeaving && !isCelebrating && remainingRatio <= 0.22;
+    const isImpatientRef = useRef(isImpatient);
+    useEffect(() => {
+      isImpatientRef.current = isImpatient;
+    }, [isImpatient]);
+    const posX = position[0];
+
+    // Obrolan santai bergaya gaul Indonesia yang muncul bergantian stabil antar pelanggan (tanpa kedip saat nowMs tick)
+    useEffect(() => {
+      if (isLeaving) {
+        setAmbientLine(null);
+        return;
+      }
+      if (isCelebrating) {
+        const pick =
+          CUSTOMER_HAPPY_LINES[Math.floor(Math.random() * CUSTOMER_HAPPY_LINES.length)];
+        setAmbientLine(pick);
+        return;
+      }
+
+      const slotOffsetMs = posX < -0.25 ? 2200 : posX > 0.25 ? 7400 : 4800;
+      let hideTimer: number | null = null;
+      let intervalId: number | null = null;
+
+      const speakOnce = () => {
+        const pool = isImpatientRef.current ? CUSTOMER_IMPATIENT_LINES : CUSTOMER_GAUL_LINES;
+        const line = pool[Math.floor(Math.random() * pool.length)];
+        setAmbientLine(line);
+        if (hideTimer !== null) window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => {
+          setAmbientLine(null);
+          hideTimer = null;
+        }, 4200);
+      };
+
+      const startTimer = window.setTimeout(() => {
+        speakOnce();
+        intervalId = window.setInterval(() => {
+          speakOnce();
+        }, 11500);
+      }, slotOffsetMs);
+
+      return () => {
+        window.clearTimeout(startTimer);
+        if (intervalId !== null) window.clearInterval(intervalId);
+        if (hideTimer !== null) window.clearTimeout(hideTimer);
+      };
+    }, [isCelebrating, isLeaving, posX]);
     const barColor =
       remainingRatio > 0.5
         ? "bg-[#16A34A]"
@@ -106,40 +235,131 @@ export const HumanCustomerMesh: React.FC<{
 
     useFrame((state, delta) => {
       if (!groupRef.current) return;
+      const dt = Math.min(delta, 0.05);
       const t = state.clock.elapsedTime;
-      const damp = 1 - Math.exp(-Math.min(delta, 0.05) * 11);
+      const damp = 1 - Math.exp(-dt * 10.5);
 
-      const bob = isLeaving
-        ? Math.abs(Math.sin(t * 11.5)) * 0.042
+      // Kemajuan fase datang, merayakan pesanan, atau pergi kesal
+      const walkInDuration = 1.18;
+      if (walkInElapsedRef.current < walkInDuration) {
+        walkInElapsedRef.current = Math.min(walkInDuration, walkInElapsedRef.current + dt);
+      }
+      const walkInT = walkInElapsedRef.current / walkInDuration;
+      const isArriving = walkInT < 0.995 && !isCelebrating && !isLeaving;
+
+      if (isCelebrating) {
+        celebrateElapsedRef.current += dt;
+      } else {
+        celebrateElapsedRef.current = 0;
+      }
+      const isHappyWalkingAway = isCelebrating && celebrateElapsedRef.current > 0.52;
+
+      if (isLeaving) {
+        leaveElapsedRef.current += dt;
+      } else {
+        leaveElapsedRef.current = 0;
+      }
+
+      // Hitung posisi target X dan Z yang alami
+      let targetX = position[0];
+      let targetZ = position[2];
+      let posDamp = damp * 0.72;
+
+      if (isLeaving) {
+        const leaveP = Math.min(1, leaveElapsedRef.current / 1.45);
+        const easedLeave = leaveP * leaveP * (3 - 2 * leaveP);
+        targetX = position[0] + sideDir * 2.35 * easedLeave;
+        targetZ = position[2] - 2.05 * easedLeave;
+        posDamp = 1 - Math.exp(-dt * 7.5);
+      } else if (isHappyWalkingAway) {
+        const exitP = Math.min(1, (celebrateElapsedRef.current - 0.52) / 1.25);
+        const easedExit = exitP * exitP * (3 - 2 * exitP);
+        targetX = position[0] + sideDir * 2.55 * easedExit;
+        targetZ = position[2] - 1.95 * easedExit;
+        posDamp = 1 - Math.exp(-dt * 7.2);
+      } else if (isArriving) {
+        const easedIn = 1 - Math.pow(1 - walkInT, 3);
+        targetX = initialSpawnPos[0] + (position[0] - initialSpawnPos[0]) * easedIn;
+        targetZ = initialSpawnPos[2] + (position[2] - initialSpawnPos[2]) * easedIn;
+        posDamp = 1 - Math.exp(-dt * 12);
+      }
+
+      const prevX = groupRef.current.position.x;
+      const prevZ = groupRef.current.position.z;
+      const nextX = prevX + (targetX - prevX) * posDamp;
+      const nextZ = prevZ + (targetZ - prevZ) * posDamp;
+      const moveDx = nextX - prevX;
+      const moveDz = nextZ - prevZ;
+      const moveSpeed = dt > 0.0001 ? Math.hypot(moveDx, moveDz) / dt : 0;
+      const isMoving = moveSpeed > 0.14;
+
+      if (isMoving) {
+        stridePhaseRef.current += dt * Math.min(14, 5.8 + moveSpeed * 2.6);
+      }
+      const stride = stridePhaseRef.current;
+      const strideWeight = Math.min(1, moveSpeed / 1.15);
+
+      const bob = isMoving
+        ? Math.abs(Math.sin(stride)) * 0.044 * strideWeight
         : isCelebrating
-        ? Math.abs(Math.sin(t * 8.2)) * 0.095
+        ? Math.abs(Math.sin(celebrateElapsedRef.current * 9.5)) * 0.075
         : isVeryImpatient
         ? Math.abs(Math.sin(t * 4.8 + phaseSeed)) * 0.014
         : Math.sin(t * 2.0 + phaseSeed) * 0.008;
-      const targetY = position[1] + bob + (hovered && !isLeaving ? 0.015 : 0);
-      const targetZ = isLeaving ? position[2] - 0.62 : position[2];
-      groupRef.current.position.y += (targetY - groupRef.current.position.y) * damp;
-      groupRef.current.position.z += (targetZ - groupRef.current.position.z) * (damp * 0.45);
 
-      const targetRootYaw = isLeaving
-        ? Math.sin(t * 10.5) * 0.16 + 0.24
-        : isReadyToServe
+      const targetY = position[1] + bob + (hovered && !isLeaving && !isCelebrating ? 0.015 : 0);
+      groupRef.current.position.x = nextX;
+      groupRef.current.position.y += (targetY - groupRef.current.position.y) * damp;
+      groupRef.current.position.z = nextZ;
+
+      if (shadowRef.current) {
+        shadowRef.current.position.set(nextX, 0.025, nextZ);
+      }
+
+      if (tipCoinsRef.current && isCelebrating) {
+        const dropT = Math.min(1, celebrateElapsedRef.current / 0.36);
+        const hop = Math.sin(dropT * Math.PI) * 0.24;
+        const scalePop = Math.min(1, dropT * 2.2);
+        tipCoinsRef.current.position.set(position[0], 1.105 + hop, -0.22);
+        tipCoinsRef.current.rotation.y = celebrateElapsedRef.current * 2.6;
+        tipCoinsRef.current.scale.setScalar(0.85 + scalePop * 0.35);
+      }
+
+      // Arah hadap tubuh mengikuti arah jalan saat berjalan, lalu menghadap ke konter saat berhenti
+      let targetRootYaw = isReadyToServe
         ? Math.sin(t * 2.2) * 0.045
         : Math.sin(t * 0.85 + phaseSeed) * 0.04;
-      groupRef.current.rotation.y += (targetRootYaw - groupRef.current.rotation.y) * damp;
+      if (isMoving) {
+        targetRootYaw = Math.atan2(moveDx, moveDz);
+      } else if (isCelebrating && !isHappyWalkingAway) {
+        targetRootYaw = Math.sin(celebrateElapsedRef.current * 6.5) * 0.08;
+      }
+      let yawDiff = targetRootYaw - groupRef.current.rotation.y;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      groupRef.current.rotation.y += yawDiff * damp;
+
+      // Ayunan kaki kiri-kanan alami saat berjalan
+      if (leftLegRef.current && rightLegRef.current) {
+        const legSwing = isMoving ? Math.sin(stride) * 0.52 * strideWeight : 0;
+        leftLegRef.current.rotation.x += (legSwing - leftLegRef.current.rotation.x) * damp;
+        rightLegRef.current.rotation.x += (-legSwing - rightLegRef.current.rotation.x) * damp;
+      }
 
       if (upperBodyRef.current) {
         const breath = 1 + Math.sin(t * 2.4 + phaseSeed) * 0.014;
         upperBodyRef.current.scale.set(1, breath, 1);
         const targetLeanX = isLeaving
-          ? 0.08
+          ? 0.1
+          : isMoving
+          ? 0.065 * strideWeight
           : isImpatient
           ? 0.07 + Math.sin(t * 3.8 + phaseSeed) * 0.02
           : isReadyToServe
           ? 0.05
           : Math.sin(t * 1.1 + phaseSeed) * 0.018;
-        const targetSwayZ = isLeaving
-          ? Math.sin(t * 11.5) * 0.06
+        const targetSwayZ = isMoving
+          ? Math.sin(stride) * 0.045 * strideWeight
           : isCelebrating
           ? Math.sin(t * 6.0) * 0.05
           : Math.sin(t * 1.2 + phaseSeed) * 0.024;
@@ -149,7 +369,9 @@ export const HumanCustomerMesh: React.FC<{
 
       if (headRef.current) {
         const headYaw = isLeaving
-          ? Math.sin(t * 14) * 0.24
+          ? Math.sin(t * 14) * 0.18
+          : isMoving
+          ? Math.sin(stride * 0.5) * 0.06 * strideWeight
           : isCelebrating
           ? Math.sin(t * 6.5) * 0.12
           : isImpatient
@@ -158,7 +380,9 @@ export const HumanCustomerMesh: React.FC<{
         const headPitch = isLeaving
           ? 0.14
           : isCelebrating
-          ? -0.06 + Math.sin(t * 8.2) * 0.08
+          ? -0.05 + Math.sin(celebrateElapsedRef.current * 9.0) * 0.11
+          : isMoving
+          ? -0.02 + Math.abs(Math.sin(stride)) * 0.03 * strideWeight
           : isReadyToServe
           ? -0.04 + Math.sin(t * 3.2) * 0.03
           : Math.sin(t * 1.15 + phaseSeed * 1.3) * 0.045;
@@ -209,16 +433,23 @@ export const HumanCustomerMesh: React.FC<{
         let lRotZ = -0.12;
         let rRotZ = 0.12;
 
-        if (isLeaving) {
-          lRotZ = -0.24;
-          rRotZ = 0.24;
-          lRotX = Math.sin(t * 11.5) * 0.48;
-          rRotX = -Math.sin(t * 11.5) * 0.48;
-        } else if (isCelebrating) {
-          lRotZ = -0.34 - Math.sin(t * 8.0) * 0.14;
-          rRotZ = 0.34 + Math.sin(t * 8.0) * 0.14;
-          lRotX = -0.58;
-          rRotX = -0.58;
+        if (isCelebrating) {
+          // Kedua tangan memegang mangkuk pangsit dengan senang sambil menerima & berjalan pergi
+          lRotZ = 0.18;
+          rRotZ = -0.18;
+          lRotX = -0.78 + Math.sin(stride) * (isHappyWalkingAway ? 0.06 : 0.08);
+          rRotX = -0.78 - Math.sin(stride) * (isHappyWalkingAway ? 0.06 : 0.08);
+        } else if (isLeaving) {
+          lRotZ = -0.22;
+          rRotZ = 0.22;
+          lRotX = -Math.sin(stride) * 0.56;
+          rRotX = Math.sin(stride) * 0.56;
+        } else if (isMoving) {
+          // Ayunan lengan berlawanan dengan kaki saat berjalan datang
+          lRotZ = -0.1;
+          rRotZ = 0.1;
+          lRotX = -Math.sin(stride) * 0.44 * strideWeight;
+          rRotX = Math.sin(stride) * 0.44 * strideWeight;
         } else if (isReadyToServe) {
           lRotZ = -0.14;
           rRotZ = 0.14;
@@ -243,11 +474,14 @@ export const HumanCustomerMesh: React.FC<{
       if (isDragClick(e)) return;
       onClick();
     };
+    void handleClick;
+    void setHovered;
 
     return (
       <>
         <mesh
-          position={[position[0], 0.025, position[2]]}
+          ref={shadowRef}
+          position={[initialSpawnPos[0], 0.025, initialSpawnPos[2]]}
           scale={[0.38, 1, 0.32]}
           geometry={shadow.geometry}
           material={shadow.material}
@@ -257,76 +491,63 @@ export const HumanCustomerMesh: React.FC<{
 
         <group
           ref={groupRef}
-          position={position}
-          onClick={handleClick}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            setHovered(true);
-            if (typeof document !== "undefined") document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHovered(false);
-            if (typeof document !== "undefined") document.body.style.cursor = "auto";
+          position={initialSpawnPos}
+          userData={{
+            pangsitInteract: {
+              label: customer.name,
+              onInteract: onClick,
+            },
           }}
         >
-          <mesh position={[-0.1, 0.28, 0]} geometry={assets.legGeo} dispose={null}>
-            <meshStandardMaterial color={palette.pants} roughness={0.82} />
-          </mesh>
-          <mesh position={[0.1, 0.28, 0]} geometry={assets.legGeo} dispose={null}>
-            <meshStandardMaterial color={palette.pants} roughness={0.82} />
-          </mesh>
+          <group ref={leftLegRef} position={[-0.1, 0.56, 0]}>
+            <mesh position={[0, -0.28, 0]} geometry={assets.legGeo} material={pantsMat} dispose={null} />
+          </group>
+          <group ref={rightLegRef} position={[0.1, 0.56, 0]}>
+            <mesh position={[0, -0.28, 0]} geometry={assets.legGeo} material={pantsMat} dispose={null} />
+          </group>
 
           <group ref={upperBodyRef} position={[0, 0.56, 0]}>
-            <mesh position={[0, 0.33, 0]} geometry={assets.torsoGeo} dispose={null}>
-              <meshStandardMaterial color={palette.outfit} roughness={0.74} />
-            </mesh>
-            <mesh position={[0, 0.63, 0]} rotation={[Math.PI / 2, 0, 0]} geometry={assets.collarGeo} dispose={null}>
-              <meshStandardMaterial color={palette.accent} roughness={0.74} />
-            </mesh>
+            <mesh position={[0, 0.33, 0]} geometry={assets.torsoGeo} material={outfitMat} dispose={null} />
+            <mesh
+              position={[0, 0.63, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              geometry={assets.collarGeo}
+              material={accentMat}
+              dispose={null}
+            />
+
+            {/* Mangkuk pangsit 1 draw call yang diterima dan dibawa pelanggan saat pulang */}
+            {isCelebrating && (
+              <mesh
+                position={[0, 0.25, 0.27]}
+                geometry={carryBowlGeo}
+                material={clayMatteMat}
+                dispose={null}
+                raycast={NOOP_RAYCAST}
+              />
+            )}
 
             <group ref={leftArmRef} position={[-0.205, 0.56, 0.01]}>
-              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} dispose={null}>
-                <meshStandardMaterial color={palette.outfit} roughness={0.78} />
-              </mesh>
-              <mesh position={[0.01, -0.245, 0.075]} rotation={[-0.45, 0, -0.06]} geometry={assets.forearmGeo} dispose={null}>
-                <meshStandardMaterial color={palette.outfit} roughness={0.78} />
-              </mesh>
-              <mesh position={[0.016, -0.325, 0.125]} geometry={assets.handGeo} dispose={null}>
-                <meshStandardMaterial color={palette.skin} roughness={0.68} />
-              </mesh>
+              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} material={outfitMat} dispose={null} />
+              <mesh position={[0.01, -0.245, 0.075]} rotation={[-0.45, 0, -0.06]} geometry={assets.forearmGeo} material={outfitMat} dispose={null} />
+              <mesh position={[0.016, -0.325, 0.125]} geometry={assets.handGeo} material={skinMat} dispose={null} />
             </group>
 
             <group ref={rightArmRef} position={[0.205, 0.56, 0.01]}>
-              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} dispose={null}>
-                <meshStandardMaterial color={palette.outfit} roughness={0.78} />
-              </mesh>
-              <mesh position={[-0.01, -0.245, 0.075]} rotation={[-0.45, 0, 0.06]} geometry={assets.forearmGeo} dispose={null}>
-                <meshStandardMaterial color={palette.outfit} roughness={0.78} />
-              </mesh>
-              <mesh position={[-0.016, -0.325, 0.125]} geometry={assets.handGeo} dispose={null}>
-                <meshStandardMaterial color={palette.skin} roughness={0.68} />
-              </mesh>
+              <mesh position={[0, -0.095, 0.01]} rotation={[0.12, 0, 0]} geometry={assets.armGeo} material={outfitMat} dispose={null} />
+              <mesh position={[-0.01, -0.245, 0.075]} rotation={[-0.45, 0, 0.06]} geometry={assets.forearmGeo} material={outfitMat} dispose={null} />
+              <mesh position={[-0.016, -0.325, 0.125]} geometry={assets.handGeo} material={skinMat} dispose={null} />
             </group>
 
             <group ref={headRef} position={[0, 0.9, 0]}>
-              <mesh position={[0, 0, 0]} geometry={assets.headGeo} dispose={null}>
-                <meshStandardMaterial color={palette.skin} roughness={0.66} />
-              </mesh>
-              <mesh position={[0, 0.06, -0.04]} rotation={[-0.28, 0, 0]} geometry={assets.hairCrownGeo} dispose={null}>
-                <meshStandardMaterial color={palette.hair} roughness={0.8} />
-              </mesh>
-              <mesh position={[0, 0.16, 0.175]} rotation={[0.22, 0, 0]} geometry={assets.hairBangGeo} dispose={null}>
-                <meshStandardMaterial color={palette.hair} roughness={0.8} />
-              </mesh>
+              <mesh position={[0, 0, 0]} geometry={assets.headGeo} material={skinMat} dispose={null} />
+              <mesh position={[0, 0.06, -0.04]} rotation={[-0.28, 0, 0]} geometry={assets.hairCrownGeo} material={hairMat} dispose={null} />
+              <mesh position={[0, 0.16, 0.175]} rotation={[0.22, 0, 0]} geometry={assets.hairBangGeo} material={hairMat} dispose={null} />
 
               {gender === "female" && (
                 <>
-                  <mesh position={[0, -0.1, -0.15]} geometry={assets.hairBackGeo} dispose={null}>
-                    <meshStandardMaterial color={palette.hair} roughness={0.8} />
-                  </mesh>
-                  <mesh position={[0, 0.21, -0.18]} geometry={assets.hairBunGeo} dispose={null}>
-                    <meshStandardMaterial color={palette.hair} roughness={0.8} />
-                  </mesh>
+                  <mesh position={[0, -0.1, -0.15]} geometry={assets.hairBackGeo} material={hairMat} dispose={null} />
+                  <mesh position={[0, 0.21, -0.18]} geometry={assets.hairBunGeo} material={hairMat} dispose={null} />
                 </>
               )}
 
@@ -439,6 +660,37 @@ export const HumanCustomerMesh: React.FC<{
           </group>
         </group>
 
+        {/* Tumpukan koin emas Juro yang ditinggalkan pelanggan di meja saji saat pulang gembira */}
+        {isCelebrating && (
+          <mesh
+            ref={tipCoinsRef}
+            position={[position[0], 1.105, -0.22]}
+            geometry={tipCoinStackGeo}
+            material={clayMatteMat}
+            dispose={null}
+            raycast={NOOP_RAYCAST}
+          />
+        )}
+
+        {/* Balon obrolan santai NPC di samping pelanggan agar tidak menutupi wajah maupun balon pesanan */}
+        {!isLeaving && ambientLine && (
+          <WorldOverlay
+            id={`pangsit-cust-chat-${ticket.ticketId}`}
+            position={[
+              position[0] + (position[0] < -0.25 ? -0.68 : 0.68),
+              position[1] + (isCelebrating ? 1.72 : 1.88),
+              position[2],
+            ]}
+            zIndex={33}
+          >
+            <div className="pointer-events-none select-none max-w-[152px] px-2.5 py-1 rounded-[8px] bg-[#FFFDF7]/95 border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.35)] text-left">
+              <p className="font-sans text-[10px] leading-snug font-semibold text-[#2D1A0E]">
+                {ambientLine}
+              </p>
+            </div>
+          </WorldOverlay>
+        )}
+
         {isLeaving ? (
           <WorldOverlay
             id={`pangsit-cust-angry-${ticket.ticketId}`}
@@ -447,7 +699,7 @@ export const HumanCustomerMesh: React.FC<{
           >
             <AngryCustomerBadgeSvg />
           </WorldOverlay>
-        ) : (
+        ) : isCelebrating ? null : (
           recipe && (
             <WorldOverlay
               id={`pangsit-cust-${ticket.ticketId}`}
@@ -474,8 +726,13 @@ export const HumanCustomerMesh: React.FC<{
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  <DishIllustration id={recipe.id} size={26} />
-                  <PangsitMethodBadgeIcon method={ticket.preferredMethod} size={14} />
+                  <DishIllustration id={recipe.id} size={32} />
+                  <div className="flex flex-col items-start gap-0.5 leading-none">
+                    <span className="text-[10px] font-sans font-extrabold tracking-tight">
+                      {SHORT_PANGSIT_LABELS[recipe.id] ?? recipe.name}
+                    </span>
+                    <PangsitMethodBadgeIcon method={ticket.preferredMethod} size={13} />
+                  </div>
                 </div>
                 <div className="w-16 h-1.5 rounded-[3px] bg-[#E5D7BF] border border-[#3B2314] overflow-hidden">
                   <div

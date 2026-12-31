@@ -1,15 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  BookOpen,
-  ChefHat,
-  Flame,
-  HelpCircle,
-  Layers,
-  Soup,
-  Utensils,
-  X,
-} from "lucide-react";
+import { BookOpen } from "lucide-react";
 import type { PetBehaviorState } from "../../types/pet";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { StatBars } from "../pet/viewport/StatBars";
@@ -21,7 +11,9 @@ import {
   RpgShopUpgradeIcon,
   RpgValleyReturnIcon,
 } from "../ui/JuroRpgIcons";
-import type { PangsitCameraPreset } from "./PangsitShopScene3D";
+import { PangsitMethodBadgeIcon } from "./PangsitIllustration";
+import { JuroAnalogJoystick } from "../ui/JuroAnalogJoystick";
+import type { PangsitCameraPreset, PangsitWalkInput } from "./PangsitShopScene3D";
 
 export interface PangsitShopHudOverlaysProps {
   petName: string;
@@ -36,16 +28,16 @@ export interface PangsitShopHudOverlaysProps {
   coinGain: CoinGainEvent | null;
   tierLevel: number;
   isAnyBasePantryEmpty: boolean;
-  showTutorial: boolean;
-  activeVisualStep: number;
   cameraPreset: PangsitCameraPreset;
   onOpenRecipeBook: () => void;
   onOpenPantryShop: () => void;
   onOpenUpgrade: () => void;
-  onToggleTutorial: () => void;
-  onDismissTutorial: () => void;
   onReturnToValley: () => void;
   onFocusCameraPreset: (preset: PangsitCameraPreset) => void;
+  onWalkDirChange?: (dir: keyof PangsitWalkInput, active: boolean) => void;
+  onAnalogMove?: (x: number, y: number) => void;
+  crosshairLabel?: string | null;
+  isPointerLocked?: boolean;
 }
 
 /**
@@ -65,20 +57,31 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
   coinGain,
   tierLevel,
   isAnyBasePantryEmpty,
-  showTutorial,
-  activeVisualStep,
   cameraPreset: _cameraPreset,
   onOpenRecipeBook,
   onOpenPantryShop,
   onOpenUpgrade,
-  onToggleTutorial,
-  onDismissTutorial,
   onReturnToValley,
   onFocusCameraPreset: _onFocusCameraPreset,
+  onWalkDirChange,
+  onAnalogMove,
+  crosshairLabel = null,
+  isPointerLocked = false,
 }) => {
   const [showStatDetails, setShowStatDetails] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+
+  const handleAnalogMove = (normX: number, normY: number) => {
+    if (onAnalogMove) {
+      onAnalogMove(normX, normY);
+    } else if (onWalkDirChange) {
+      onWalkDirChange("right", normX > 0.35);
+      onWalkDirChange("left", normX < -0.35);
+      onWalkDirChange("forward", normY > 0.35);
+      onWalkDirChange("backward", normY < -0.35);
+    }
+  };
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -195,26 +198,6 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
               type="button"
               onClick={() => {
                 setSidebarOpen(false);
-                soundEffects.playClick();
-                onToggleTutorial();
-              }}
-              title="Alur Memasak"
-              aria-label="Alur Memasak"
-              className={`rpg-slot w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] cursor-pointer ${
-                showTutorial
-                  ? "bg-[#E86A17] text-white"
-                  : "bg-[#EFE4CE] hover:bg-[#FFF3DE] text-[#2D1A0E]"
-              }`}
-            >
-              <span className="rpg-slot-icon inline-flex items-center justify-center">
-                <HelpCircle className="w-4 h-4" />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSidebarOpen(false);
                 soundEffects.playDismiss();
                 onReturnToValley();
               }}
@@ -249,47 +232,48 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
         </button>
       </div>
 
-      {/* Zero-Sentence Visual Icon Pipeline (Landscape-Only, Compact) */}
-      <div className="relative z-20 flex flex-col items-center gap-1.5 px-3 pb-[max(0.35rem,env(safe-area-inset-bottom))] pointer-events-none">
-        {showTutorial && (
-          <div className="pointer-events-auto px-2.5 py-1 land-short:px-2 land-short:py-0.5 rounded-full bg-[#FAF3E3]/95 border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] flex items-center gap-1.5">
-            {(
-              [
-                { step: 0, Icon: Utensils },
-                { step: 1, Icon: Soup },
-                { step: 2, Icon: Layers },
-                { step: 3, Icon: Flame },
-                { step: 4, Icon: ChefHat },
-              ] as const
-            ).map(({ step, Icon }, idx) => (
-              <React.Fragment key={step}>
-                <span
-                  className={`w-6 h-6 land-short:w-5 land-short:h-5 rounded-full inline-flex items-center justify-center transition-all ${
-                    activeVisualStep === step
-                      ? "bg-[#E86A17] text-white border border-[#3B2314] scale-105"
-                      : activeVisualStep > step
-                      ? "bg-[#16A34A] text-white"
-                      : "bg-[#EFE4CE] text-[#6B4F37]"
-                  }`}
-                >
-                  <Icon className="w-3 h-3" />
-                </span>
-                {idx < 4 && <ArrowRight className="w-2.5 h-2.5 text-[#8C7055]" />}
-              </React.Fragment>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                soundEffects.playDismiss();
-                onDismissTutorial();
-              }}
-              aria-label="Tutup Panduan"
-              className="ml-0.5 w-5 h-5 rounded-full hover:bg-[#EFE4CE] inline-flex items-center justify-center text-[#5C3D23] cursor-pointer"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
+      {/* Crosshair Titik Tengah POV (Putih Kecil Bersih + Label Target Item/Pelanggan) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-1.5"
+      >
+        <span className="w-2 h-2 rounded-full bg-[#FFFDF7]/92 border border-[#3B2314]/80 shadow-[0_1px_2px_rgba(0,0,0,0.35)]" />
+        {crosshairLabel && (
+          <span
+            aria-label={crosshairLabel}
+            className={`rounded-full bg-[#2D1A0E]/88 border border-[#FAF3E3]/40 text-[10px] font-sans font-bold text-[#FFFDF7] leading-none whitespace-nowrap shadow-[0_1.5px_0_rgba(20,10,4,0.45)] inline-flex items-center justify-center ${
+              crosshairLabel === "Panci Rebus" || crosshairLabel === "Wajan Goreng"
+                ? "p-1"
+                : "px-2 py-0.5"
+            }`}
+          >
+            {crosshairLabel === "Panci Rebus" ? (
+              <PangsitMethodBadgeIcon method="boil" size={16} />
+            ) : crosshairLabel === "Wajan Goreng" ? (
+              <PangsitMethodBadgeIcon method="fry" size={16} />
+            ) : (
+              crosshairLabel
+            )}
+          </span>
         )}
+      </div>
+
+      {/* Analog Bulat Mobile untuk Gerak Bebas 360° Termasuk Jalan Miring */}
+      {(onAnalogMove || onWalkDirChange) && (
+        <JuroAnalogJoystick
+          ariaLabel="Analog Jalan Dapur"
+          onMove={handleAnalogMove}
+        />
+      )}
+
+      {/* Petunjuk Kunci Crosshair Desktop di Sudut Kiri Bawah */}
+      <div className="relative z-20 flex flex-col items-start gap-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] pointer-events-none">
+        <span
+          aria-live="polite"
+          className="hidden lg:inline-flex items-center px-2.5 py-0.5 rounded-full border border-transparent bg-[#2D1A0E]/42 backdrop-blur-[2px] text-[11px] font-sans font-semibold tracking-wide text-[#FFFDF7]/92 select-none pointer-events-none"
+        >
+          {isPointerLocked ? "Shift Untuk Melepas Kunci" : "Shift Untuk Mengunci Kamera"}
+        </span>
       </div>
     </>
   );

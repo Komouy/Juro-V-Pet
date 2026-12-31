@@ -14,6 +14,7 @@ import {
 import { getPangsitTier } from "../data/pangsitUpgradeCatalog";
 import { getLocalDateKey } from "../domain/pet/circadianSchedule";
 import {
+  consumePangsitIngredientKeys,
   useCookingStore,
   type PangsitCookQuality,
 } from "../stores/cookingStore";
@@ -27,7 +28,9 @@ import {
   type CounterIngredientToken,
   type PangsitCameraPreset,
   type PangsitHeldItem,
+  type PangsitWalkInput,
 } from "../components/pangsit/PangsitShopScene3D";
+import type { PangsitChopState } from "../components/pangsit/scene/pangsitSceneTypes";
 import { PangsitShopHudOverlays } from "../components/pangsit/PangsitShopHudOverlays";
 import { usePangsitCounterTokens } from "../components/pangsit/usePangsitCounterTokens";
 import { PangsitUpgradeModal } from "../components/pangsit/PangsitUpgradeModal";
@@ -46,27 +49,8 @@ type WorkstationPhase =
 const MAX_ACTIVE_TICKETS = 3;
 const BASE_COOK_DURATION_MS = 4600;
 const REQUIRED_STIRS = 3;
-const ANGRY_LEAVE_DURATION_MS = 1400;
-const CELEBRATE_SWAP_DURATION_MS = 950;
-const TUTORIAL_STORAGE_KEY = "juro_pangsit_tutorial_done_v1";
-
-function hasCompletedPangsitTutorial(): boolean {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return true;
-  try {
-    return localStorage.getItem(TUTORIAL_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markPangsitTutorialDone(): void {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
-  try {
-    localStorage.setItem(TUTORIAL_STORAGE_KEY, "1");
-  } catch {
-    // ignore storage errors
-  }
-}
+const ANGRY_LEAVE_DURATION_MS = 1550;
+const CELEBRATE_SWAP_DURATION_MS = 1850;
 
 export const PangsitShopPage: React.FC = () => {
   const navigate = useNavigate();
@@ -102,9 +86,11 @@ export const PangsitShopPage: React.FC = () => {
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [isRecipeBookOpen, setIsRecipeBookOpen] = useState(false);
   const [isPantryShopOpen, setIsPantryShopOpen] = useState(false);
-  const [showTutorial, setShowTutorial] = useState(() => !hasCompletedPangsitTutorial());
   const [cameraPreset, setCameraPreset] = useState<PangsitCameraPreset>("overview");
   const [cameraPresetNonce, setCameraPresetNonce] = useState(0);
+  const [crosshairLabel, setCrosshairLabel] = useState<string | null>(null);
+  const [isPointerLocked, setIsPointerLocked] = useState(false);
+  const crosshairInteractRef = useRef<(() => boolean) | null>(null);
   const [coinGain, setCoinGain] = useState<CoinGainEvent | null>(null);
   const [highlightedKeys, setHighlightedKeys] = useState<ReadonlySet<string>>(new Set());
   const highlightTimerRef = useRef<number | null>(null);
@@ -124,6 +110,8 @@ export const PangsitShopPage: React.FC = () => {
   const [mixingStirCount, setMixingStirCount] = useState(0);
   const [wrapHasFilling, setWrapHasFilling] = useState(false);
   const [wrapFoldStep, setWrapFoldStep] = useState(0);
+  const [chopState, setChopState] = useState<PangsitChopState | null>(null);
+  const chopFinishTimerRef = useRef<number | null>(null);
   const [liveCookingState, setLiveCookingState] = useState<{
     method: PangsitCookMethod;
     isCooking: boolean;
@@ -135,6 +123,120 @@ export const PangsitShopPage: React.FC = () => {
   const cookStartRef = useRef<number>(0);
   const lastSoundTickRef = useRef<number>(0);
   const handleLiftCookedRef = useRef<() => void>(() => {});
+  const walkInputRef = useRef<PangsitWalkInput>({
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+  });
+
+  const relockDesktopCrosshair = useCallback(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    const isFinePointer = window.matchMedia?.("(pointer: fine)").matches ?? true;
+    if (!isFinePointer || document.pointerLockElement) return;
+    const canvas = document.querySelector("canvas");
+    if (canvas && typeof canvas.requestPointerLock === "function") {
+      try {
+        const res = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+        if (res && typeof res.catch === "function") {
+          res.catch(() => {});
+        }
+      } catch {
+        // Ignore browser pointer lock rejection
+      }
+    }
+  }, []);
+
+  const handleCloseRecipeBook = useCallback(() => {
+    setIsRecipeBookOpen(false);
+    relockDesktopCrosshair();
+  }, [relockDesktopCrosshair]);
+
+  const handleCloseUpgradeModal = useCallback(() => {
+    setIsUpgradeOpen(false);
+    relockDesktopCrosshair();
+  }, [relockDesktopCrosshair]);
+
+  const handleClosePantryShopModal = useCallback(() => {
+    setIsPantryShopOpen(false);
+    relockDesktopCrosshair();
+  }, [relockDesktopCrosshair]);
+
+  const handleWalkDirChange = useCallback(
+    (dir: keyof PangsitWalkInput, active: boolean) => {
+      if (dir === "moveX" || dir === "moveY") {
+        walkInputRef.current[dir] = active ? 1 : 0;
+        return;
+      }
+      walkInputRef.current[dir] = active;
+    },
+    []
+  );
+
+  const handleAnalogMove = useCallback((x: number, y: number) => {
+    walkInputRef.current.moveX = x;
+    walkInputRef.current.moveY = y;
+  }, []);
+
+  // Kontrol berjalan POV dengan keyboard W A S D (dan tombol panah)
+  useEffect(() => {
+    const anyModalOpen = isUpgradeOpen || isRecipeBookOpen || isPantryShopOpen;
+    const clearAll = () => {
+      walkInputRef.current.forward = false;
+      walkInputRef.current.backward = false;
+      walkInputRef.current.left = false;
+      walkInputRef.current.right = false;
+      walkInputRef.current.moveX = 0;
+      walkInputRef.current.moveY = 0;
+    };
+    if (anyModalOpen) {
+      clearAll();
+      return;
+    }
+
+    const mapKeyToDir = (code: string): keyof PangsitWalkInput | null => {
+      if (code === "KeyW" || code === "ArrowUp") return "forward";
+      if (code === "KeyS" || code === "ArrowDown") return "backward";
+      if (code === "KeyA" || code === "ArrowLeft") return "left";
+      if (code === "KeyD" || code === "ArrowRight") return "right";
+      return null;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const dir = mapKeyToDir(e.code);
+      if (dir && dir !== "moveX" && dir !== "moveY") {
+        walkInputRef.current[dir] = true;
+      } else if (e.code === "KeyE" && !e.repeat) {
+        crosshairInteractRef.current?.();
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      const dir = mapKeyToDir(e.code);
+      if (dir && dir !== "moveX" && dir !== "moveY") {
+        walkInputRef.current[dir] = false;
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearAll);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearAll);
+      clearAll();
+    };
+  }, [isUpgradeOpen, isRecipeBookOpen, isPantryShopOpen]);
 
   const pulseHand = useCallback(() => {
     setActionPulseNonce((n) => n + 1);
@@ -193,23 +295,28 @@ export const PangsitShopPage: React.FC = () => {
       swapTimersRef.current = [];
       if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
       if (coinGainTimerRef.current !== null) window.clearTimeout(coinGainTimerRef.current);
+      if (chopFinishTimerRef.current !== null) window.clearTimeout(chopFinishTimerRef.current);
     },
     [stopCookLoop]
   );
 
   const resetWorkstation = useCallback(() => {
     stopCookLoop();
+    if (chopFinishTimerRef.current !== null) {
+      window.clearTimeout(chopFinishTimerRef.current);
+      chopFinishTimerRef.current = null;
+    }
     cookProgressRef.current = 0;
     setPhase("mixing");
     setCraftedRecipeId(null);
     setHeldItem(null);
+    setChopState(null);
     setMixingAddedKeys([]);
     setMixingStirCount(0);
     setWrapHasFilling(false);
     setWrapFoldStep(0);
     setLiveCookingState({ method: "boil", isCooking: false });
-    focusCameraPreset("ingredients");
-  }, [focusCameraPreset, stopCookLoop]);
+  }, [stopCookLoop]);
 
   useEffect(() => {
     recalculateFromTimestamp();
@@ -279,12 +386,6 @@ export const PangsitShopPage: React.FC = () => {
     return () => window.clearInterval(tick);
   }, [canCook, dateKey, pangsitLevel, unlockedSecrets]);
 
-  useEffect(() => {
-    if (!celebratingTicketId) return;
-    const t = window.setTimeout(() => setCelebratingTicketId(null), 1500);
-    return () => window.clearTimeout(t);
-  }, [celebratingTicketId]);
-
   const tier = getPangsitTier(pangsitLevel);
   const cookZones = useMemo(() => {
     const perfectCenter = 0.72;
@@ -353,10 +454,6 @@ export const PangsitShopPage: React.FC = () => {
 
       celebratingIdsRef.current.add(ticket.ticketId);
       setCelebratingTicketId(ticket.ticketId);
-      if (showTutorial) {
-        markPangsitTutorialDone();
-        setShowTutorial(false);
-      }
 
       if (coinGainTimerRef.current !== null) window.clearTimeout(coinGainTimerRef.current);
       setCoinGain({ id: Date.now() + Math.random(), amount: serveResult.coinsEarned });
@@ -397,7 +494,6 @@ export const PangsitShopPage: React.FC = () => {
       pangsitLevel,
       resetWorkstation,
       servePangsitOrder,
-      showTutorial,
     ]
   );
 
@@ -440,7 +536,16 @@ export const PangsitShopPage: React.FC = () => {
           soundEffects.playWarning();
           setLiveCookingState({ method, isCooking: false });
           setPendingPoorMethod(method);
-          setPhase("poor_decision");
+          const finalRecipeId: RecipeId = craftedRecipeId ?? "pangsit-ayam-klasik";
+          const recipe = getRecipeById(finalRecipeId);
+          setHeldItem({
+            kind: "cooked_pangsit",
+            recipeId: finalRecipeId,
+            method,
+            quality: "poor",
+            label: recipe?.name ?? "Pangsit",
+          });
+          setPhase("ready_to_serve");
           return;
         }
 
@@ -449,7 +554,7 @@ export const PangsitShopPage: React.FC = () => {
 
       cookRafRef.current = requestAnimationFrame(tick);
     },
-    [pulseHand, stopCookLoop, tier.cookSpeedMultiplier]
+    [craftedRecipeId, pulseHand, stopCookLoop, tier.cookSpeedMultiplier]
   );
 
   const handleLiftCooked = useCallback(() => {
@@ -473,12 +578,7 @@ export const PangsitShopPage: React.FC = () => {
       soundEffects.playCookComplete("lezat");
     } else {
       soundEffects.playWarning();
-    }
-
-    if (quality === "poor") {
       setPendingPoorMethod(method);
-      setPhase("poor_decision");
-      return;
     }
 
     const finalRecipeId: RecipeId = craftedRecipeId ?? "pangsit-ayam-klasik";
@@ -491,8 +591,7 @@ export const PangsitShopPage: React.FC = () => {
       label: recipe?.name ?? "Pangsit Matang",
     });
     setPhase("ready_to_serve");
-    focusCameraPreset("customers");
-  }, [cookZones, craftedRecipeId, focusCameraPreset, liveCookingState, pulseHand, stopCookLoop]);
+  }, [cookZones, craftedRecipeId, liveCookingState, pulseHand, stopCookLoop]);
 
   useEffect(() => {
     handleLiftCookedRef.current = handleLiftCooked;
@@ -540,13 +639,11 @@ export const PangsitShopPage: React.FC = () => {
           ),
         ].filter(Boolean);
         flashIngredientHighlights(neededKeys);
-        focusCameraPreset("ingredients");
       }
     },
     [
       commitServeOrder,
       flashIngredientHighlights,
-      focusCameraPreset,
       heldItem,
       leavingTicketIdSet,
       phase,
@@ -592,6 +689,12 @@ export const PangsitShopPage: React.FC = () => {
           setHeldItem(null);
           return;
         }
+        // Sayuran dan ikan perlu dipotong dulu di papan sebelum masuk ke mangkuk adonan
+        if (!heldItem.key.startsWith("pantry:") && !heldItem.isChopped) {
+          soundEffects.playWarning();
+          flashIngredientHighlights([heldItem.key]);
+          return;
+        }
         pulseHand();
         soundEffects.playDrop();
         setMixingAddedKeys((prev) =>
@@ -614,7 +717,6 @@ export const PangsitShopPage: React.FC = () => {
           soundEffects.playSuccess();
           setCraftedRecipeId(matchedMixRecipe.id);
           setPhase("wrapping");
-          focusCameraPreset("prep");
         }
         return;
       }
@@ -641,7 +743,6 @@ export const PangsitShopPage: React.FC = () => {
     canCook,
     counterIngredients,
     flashIngredientHighlights,
-    focusCameraPreset,
     hasAllPantryBases,
     heldItem,
     matchedMixRecipe,
@@ -653,6 +754,60 @@ export const PangsitShopPage: React.FC = () => {
   ]);
 
   const handleClickWrappingBoard = useCallback(() => {
+    // 1. Jika sedang memotong sayuran/ikan di papan, lanjutkan animasi tebasan pisau
+    if (chopState) {
+      if (chopState.chops >= chopState.maxChops) return;
+      pulseHand();
+      soundEffects.playChop();
+      const nextChops = chopState.chops + 1;
+      const done = nextChops >= chopState.maxChops;
+      const finishedItem = chopState;
+      setChopState({
+        ...chopState,
+        chops: nextChops,
+        pulseNonce: chopState.pulseNonce + 1,
+      });
+      if (done) {
+        if (chopFinishTimerRef.current !== null) {
+          window.clearTimeout(chopFinishTimerRef.current);
+        }
+        chopFinishTimerRef.current = window.setTimeout(() => {
+          chopFinishTimerRef.current = null;
+          soundEffects.playSuccess();
+          setChopState(null);
+          setHeldItem({
+            kind: "ingredient",
+            key: finishedItem.key,
+            label: `${finishedItem.label} Iris`,
+            color: finishedItem.color,
+            isChopped: true,
+          });
+        }, 280);
+      }
+      return;
+    }
+
+    // 2. Meletakkan sayuran atau ikan mentah di papan untuk mulai dipotong
+    if (
+      phase === "mixing" &&
+      heldItem?.kind === "ingredient" &&
+      !heldItem.key.startsWith("pantry:") &&
+      !heldItem.isChopped
+    ) {
+      pulseHand();
+      soundEffects.playDrop();
+      setChopState({
+        key: heldItem.key,
+        label: heldItem.label,
+        color: heldItem.color,
+        chops: 0,
+        maxChops: 3,
+        pulseNonce: 0,
+      });
+      setHeldItem(null);
+      return;
+    }
+
     if (phase === "wrapping") {
       if (heldItem?.kind === "filling" && !wrapHasFilling) {
         pulseHand();
@@ -669,7 +824,6 @@ export const PangsitShopPage: React.FC = () => {
         if (nextFold >= 3) {
           soundEffects.playSuccess();
           setPhase("cooking");
-          focusCameraPreset("stove");
         }
         return;
       }
@@ -682,7 +836,7 @@ export const PangsitShopPage: React.FC = () => {
       setHeldItem({ kind: "raw_pangsit", label: "Pangsit Mentah" });
     }
   }, [
-    focusCameraPreset,
+    chopState,
     heldItem,
     liveCookingState.isCooking,
     phase,
@@ -732,26 +886,17 @@ export const PangsitShopPage: React.FC = () => {
       label: recipe?.name ?? "Pangsit",
     });
     setPhase("ready_to_serve");
-    focusCameraPreset("customers");
-  }, [craftedRecipeId, focusCameraPreset, pendingPoorMethod, pulseHand]);
+  }, [craftedRecipeId, pendingPoorMethod, pulseHand]);
 
   const hasWorkInProgress =
-    phase !== "mixing" || mixingAddedKeys.length > 0 || heldItem !== null;
+    phase !== "mixing" ||
+    mixingAddedKeys.length > 0 ||
+    heldItem !== null ||
+    chopState !== null;
 
   const isAnyBasePantryEmpty = PANGSIT_PANTRY_INGREDIENTS.some(
     (p) => (pantryInventory?.[p.id] ?? 0) <= 0
   );
-
-  const activeVisualStep =
-    phase === "mixing"
-      ? canStirBowl && !heldItem
-        ? 1
-        : 0
-      : phase === "wrapping"
-      ? 2
-      : phase === "cooking" || phase === "poor_decision"
-      ? 3
-      : 4;
 
   return (
     <div
@@ -777,12 +922,18 @@ export const PangsitShopPage: React.FC = () => {
         actionPulseNonce={actionPulseNonce}
         cameraPreset={cameraPreset}
         cameraPresetNonce={cameraPresetNonce}
+        walkInputRef={walkInputRef}
+        isModalOpen={isUpgradeOpen || isRecipeBookOpen || isPantryShopOpen}
+        onPointerLockChange={setIsPointerLocked}
+        onCrosshairLabelChange={setCrosshairLabel}
+        crosshairInteractRef={crosshairInteractRef}
         highlightedIngredientKeys={highlightedKeys}
         counterIngredients={counterIngredients}
         mixingFilledCount={mixingAddedKeys.length}
         mixingTotalCount={Math.max(4, counterIngredients.length)}
         mixingStirCount={mixingStirCount}
         canStirBowl={canStirBowl}
+        chopState={chopState}
         wrapHasFilling={wrapHasFilling}
         wrapFoldStep={wrapFoldStep}
         liveCookingState={liveCookingState}
@@ -806,15 +957,31 @@ export const PangsitShopPage: React.FC = () => {
         hasWorkInProgress={hasWorkInProgress}
         onResetWorkstation={() => {
           soundEffects.playDismiss();
+          // Buang adonan/pangsit ke tong sampah akan menghapus bahan yang sudah terpakai (tanpa daur ulang)
+          const usedKeys: string[] = [...mixingAddedKeys];
+          if (chopState) usedKeys.push(chopState.key);
+          if (heldItem?.kind === "ingredient") usedKeys.push(heldItem.key);
+          if (craftedRecipeId && usedKeys.length === 0) {
+            consumePangsitIngredients(craftedRecipeId);
+          } else if (usedKeys.length > 0) {
+            consumePangsitIngredientKeys(usedKeys);
+          }
           resetWorkstation();
         }}
         onOpenRecipeBook={() => {
           soundEffects.playClick();
           setIsRecipeBookOpen(true);
         }}
+        onReturnToValley={() => {
+          soundEffects.playDismiss();
+          navigate("/");
+        }}
       />
 
-      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+      <div
+        data-pangsit-world-overlay="true"
+        className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+      >
         <WorldOverlayHost />
       </div>
 
@@ -831,25 +998,22 @@ export const PangsitShopPage: React.FC = () => {
         coinGain={coinGain}
         tierLevel={tier.level}
         isAnyBasePantryEmpty={isAnyBasePantryEmpty}
-        showTutorial={showTutorial}
-        activeVisualStep={activeVisualStep}
         cameraPreset={cameraPreset}
         onOpenRecipeBook={() => setIsRecipeBookOpen(true)}
         onOpenPantryShop={() => setIsPantryShopOpen(true)}
         onOpenUpgrade={() => setIsUpgradeOpen(true)}
-        onToggleTutorial={() => setShowTutorial((prev) => !prev)}
-        onDismissTutorial={() => {
-          markPangsitTutorialDone();
-          setShowTutorial(false);
-        }}
         onReturnToValley={() => navigate("/")}
         onFocusCameraPreset={focusCameraPreset}
+        onWalkDirChange={handleWalkDirChange}
+        onAnalogMove={handleAnalogMove}
+        crosshairLabel={crosshairLabel}
+        isPointerLocked={isPointerLocked}
       />
 
-      <PangsitUpgradeModal isOpen={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} />
+      <PangsitUpgradeModal isOpen={isUpgradeOpen} onClose={handleCloseUpgradeModal} />
       <PangsitPantryRestockModal
         isOpen={isPantryShopOpen}
-        onClose={() => setIsPantryShopOpen(false)}
+        onClose={handleClosePantryShopModal}
       />
       <PangsitRecipeBookModal
         isOpen={isRecipeBookOpen}
@@ -858,7 +1022,7 @@ export const PangsitShopPage: React.FC = () => {
         activeOrderedRecipeIds={tickets
           .filter((t) => !leavingTicketIdSet.has(t.ticketId))
           .map((t) => t.recipeId)}
-        onClose={() => setIsRecipeBookOpen(false)}
+        onClose={handleCloseRecipeBook}
       />
     </div>
   );

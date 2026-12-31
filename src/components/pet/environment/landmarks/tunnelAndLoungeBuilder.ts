@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { groundHeightAt } from "../../../../engine/world/mapTerrain";
+import { VALLEY_LANTERN_POSTS, groundHeightAt } from "../../../../engine/world/mapTerrain";
 import {
   createLatheVesselGeometry,
   createSoftBoxGeometry,
@@ -28,8 +28,16 @@ export function buildTunnelAndLoungeLandmarks(
   } = ctx;
 
   // --- A. LAMPU TEPI JALUR & KANAL ---
-  helpers.createLantern(-7.9, groundHeightAt(-7.9, 2.9), 2.9, true, 4);
-  helpers.createLantern(2.72, groundHeightAt(2.72, -16.59), -16.59, true, 3);
+  const westCanal = VALLEY_LANTERN_POSTS.westCanal;
+  const northFarmPath = VALLEY_LANTERN_POSTS.northFarmPath;
+  helpers.createLantern(westCanal.x, groundHeightAt(westCanal.x, westCanal.z), westCanal.z, true, 4);
+  helpers.createLantern(
+    northFarmPath.x,
+    groundHeightAt(northFarmPath.x, northFarmPath.z),
+    northFarmPath.z,
+    true,
+    3
+  );
 
   // --- B. GERBANG TEROWONGAN (TAMBANG) ---
   {

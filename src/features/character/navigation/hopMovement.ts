@@ -550,6 +550,13 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     }
 
     if (groupRef.current) {
+      // Hadapkan badan Juro lurus ke depan (+Z) saat memantul di trampolin agar seragam saat mode pairing
+      groupRef.current.rotation.y = dampAngleExp(
+        groupRef.current.rotation.y,
+        0,
+        10.0,
+        delta
+      );
       groupRef.current.rotation.x = dampExp(
         groupRef.current.rotation.x,
         Math.sin(t * bounceSpeed) * 0.08 * motionScale,

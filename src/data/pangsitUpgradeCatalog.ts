@@ -30,7 +30,7 @@ export const PANGSIT_UPGRADE_TIERS: readonly PangsitUpgradeTier[] = [
   {
     level: 2,
     name: "Kios Pangsit Hangat",
-    coinCost: 220,
+    coinCost: 450,
     cookSpeedMultiplier: 0.88,
     perfectZoneWidth: 0.27,
     tipBonusPct: 8,
@@ -40,7 +40,7 @@ export const PANGSIT_UPGRADE_TIERS: readonly PangsitUpgradeTier[] = [
   {
     level: 3,
     name: "Kedai Pangsit Ramai",
-    coinCost: 500,
+    coinCost: 1100,
     cookSpeedMultiplier: 0.76,
     perfectZoneWidth: 0.32,
     tipBonusPct: 16,
@@ -50,7 +50,7 @@ export const PANGSIT_UPGRADE_TIERS: readonly PangsitUpgradeTier[] = [
   {
     level: 4,
     name: "Kedai Pangsit Legendaris",
-    coinCost: 950,
+    coinCost: 2200,
     cookSpeedMultiplier: 0.65,
     perfectZoneWidth: 0.38,
     tipBonusPct: 25,

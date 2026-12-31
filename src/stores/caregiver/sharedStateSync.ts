@@ -135,6 +135,56 @@ export function applyRemoteSharedJuroState(
   }
 }
 
+export function sanitizeIncomingPartnerPet(
+  incoming: PartnerPetState | null,
+  prev: PartnerPetState | null
+): PartnerPetState | null {
+  if (!incoming) return null;
+  const rawPos = incoming.position;
+  const validPos =
+    rawPos && Number.isFinite(rawPos.x) && Number.isFinite(rawPos.z)
+      ? {
+          x: rawPos.x,
+          y: Number.isFinite(rawPos.y) ? rawPos.y : 0,
+          z: rawPos.z,
+        }
+      : prev?.position;
+
+  const safeLevel =
+    typeof incoming.level === "number" && Number.isFinite(incoming.level)
+      ? Math.max(1, Math.floor(incoming.level))
+      : prev?.level ?? 1;
+
+  const safeName =
+    typeof incoming.name === "string" && incoming.name.trim()
+      ? incoming.name.trim()
+      : prev?.name || "Juro";
+
+  const safeOwnerName =
+    typeof incoming.ownerName === "string" && incoming.ownerName.trim()
+      ? incoming.ownerName.trim()
+      : prev?.ownerName || "Perawat";
+
+  return {
+    ...(prev ?? {}),
+    ...incoming,
+    ownerCaregiverId: incoming.ownerCaregiverId || prev?.ownerCaregiverId || "",
+    ownerName: safeOwnerName,
+    ownerRoleTitle: incoming.ownerRoleTitle || prev?.ownerRoleTitle || "Perawat",
+    name: safeName,
+    level: safeLevel,
+    currentState: incoming.currentState || prev?.currentState || "idle",
+    activeSkin: incoming.activeSkin || prev?.activeSkin || "classic-orange",
+    activeHat: incoming.activeHat ?? prev?.activeHat ?? "hat-none",
+    isOnline: Boolean(incoming.isOnline),
+    lastUpdated:
+      typeof incoming.lastUpdated === "number" && Number.isFinite(incoming.lastUpdated)
+        ? incoming.lastUpdated
+        : prev?.lastUpdated ?? Date.now(),
+    position: validPos,
+  };
+}
+
 export function hasPartnerPetMetaChanged(
   prev: PartnerPetState | null,
   next: PartnerPetState | null

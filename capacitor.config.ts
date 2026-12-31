@@ -7,7 +7,7 @@ const liveUrl = process.env.VITE_CAPACITOR_LIVE_URL || 'https://jurovpet.vercel.
 
 const config: CapacitorConfig = {
   appId: 'com.jurovpet.app',
-  appName: 'Juro Virtual Pet',
+  appName: 'JURO Si Pangsit',
   webDir: 'dist',
   server: useLocalBundle
     ? {

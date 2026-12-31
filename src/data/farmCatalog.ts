@@ -35,7 +35,7 @@ export const FLORA_KIOSK_TIERS: FloraKioskTier[] = [
   {
     level: 2,
     name: "Kios Tunas",
-    coinCost: 250,
+    coinCost: 550,
     requiredValleyPoints: 60,
     unlockSummary: "Buka Sawi Putih",
     visualSummary: "Kotak tanaman hijau di sisi meja dan sepasang lentera gantung hangat.",
@@ -43,7 +43,7 @@ export const FLORA_KIOSK_TIERS: FloraKioskTier[] = [
   {
     level: 3,
     name: "Kios Rindang",
-    coinCost: 600,
+    coinCost: 1300,
     requiredValleyPoints: 160,
     unlockSummary: "Buka Jahe & Jamur Pelangi",
     visualSummary: "Rak toples benih belakang, lis meja kuningan, dan panji daun kanopi.",
@@ -51,7 +51,7 @@ export const FLORA_KIOSK_TIERS: FloraKioskTier[] = [
   {
     level: 4,
     name: "Kios Rumah Kaca",
-    coinCost: 1100,
+    coinCost: 2600,
     requiredValleyPoints: 300,
     unlockSummary: "Buka Cabai Merah",
     visualSummary: "Atap kaca kuningan mini, lencana rempah berkilau, dan sulur hijau tiang.",

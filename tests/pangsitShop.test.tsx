@@ -44,6 +44,7 @@ import {
 import { WrappingStage } from "../src/components/pangsit/WrappingStage";
 import { CookingStage } from "../src/components/pangsit/CookingStage";
 import { PangsitRecipeBookModal } from "../src/components/pangsit/PangsitRecipeBookModal";
+import { PangsitShopHudOverlays } from "../src/components/pangsit/PangsitShopHudOverlays";
 import {
   PANGSIT_UPGRADE_TIERS,
   sanitizePangsitLevel,
@@ -154,12 +155,12 @@ describe("Toko Pangsit — Data, Logic, Persistence & Integrasi Sistem", () => {
     expect(fail.reason).toBe("coins");
 
     // Tambah koin dan upgrade hingga Lv. 4
-    useGameStore.setState({ coins: 2000 });
+    useGameStore.setState({ coins: 5000 });
     const lv2 = useGameStore.getState().upgradePangsitShop();
     expect(lv2.ok).toBe(true);
     expect(lv2.newLevel).toBe(2);
     expect(useGameStore.getState().pangsitLevel).toBe(2);
-    expect(useGameStore.getState().coins).toBe(2000 - PANGSIT_UPGRADE_TIERS[1].coinCost);
+    expect(useGameStore.getState().coins).toBe(5000 - PANGSIT_UPGRADE_TIERS[1].coinCost);
 
     useGameStore.getState().upgradePangsitShop();
     useGameStore.getState().upgradePangsitShop();
@@ -861,5 +862,38 @@ describe("Toko Pangsit — Data, Logic, Persistence & Integrasi Sistem", () => {
     });
     expect(useFarmStore.getState().plots[0].seedId).toBeNull();
     expect(result.current.selectedFarmPlotId).toBeNull();
+  });
+
+  it("menampilkan petunjuk Shift border transparan sesuai status kunci crosshair di Toko Pangsit", () => {
+    const baseProps = {
+      petName: "Juro",
+      petLevel: 3,
+      hunger: 80,
+      energy: 80,
+      happiness: 80,
+      cleanliness: 80,
+      affection: 80,
+      currentState: "idle" as const,
+      coins: 120,
+      coinGain: null,
+      tierLevel: 1,
+      isAnyBasePantryEmpty: false,
+      cameraPreset: "overview" as const,
+      onOpenRecipeBook: vi.fn(),
+      onOpenPantryShop: vi.fn(),
+      onOpenUpgrade: vi.fn(),
+      onReturnToValley: vi.fn(),
+      onFocusCameraPreset: vi.fn(),
+    };
+
+    const { rerender, getByText } = render(
+      <PangsitShopHudOverlays {...baseProps} isPointerLocked={true} />
+    );
+    const lockedHint = getByText("Shift Untuk Melepas Kunci");
+    expect(lockedHint.className).toContain("border-transparent");
+
+    rerender(<PangsitShopHudOverlays {...baseProps} isPointerLocked={false} />);
+    const unlockedHint = getByText("Shift Untuk Mengunci Kamera");
+    expect(unlockedHint.className).toContain("border-transparent");
   });
 });

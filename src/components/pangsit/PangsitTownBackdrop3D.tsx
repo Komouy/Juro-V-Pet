@@ -87,6 +87,16 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
   );
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const frameAccumRef = useRef(0);
+  const lambertMat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#FFFFFF" }), []);
+  const pantsMat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#443A32" }), []);
+
+  useEffect(() => {
+    return () => {
+      lambertMat.dispose();
+      pantsMat.dispose();
+    };
+  }, [lambertMat, pantsMat]);
 
   useEffect(() => {
     if (torsoRef.current) {
@@ -119,7 +129,13 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
     }
   }, [agents]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    // Throttle distant background crowd animation to ~30Hz on low/balanced mobile tiers
+    frameAccumRef.current += Math.min(delta, 0.05);
+    const minStep = tier === "high" ? 0.016 : 0.033;
+    if (frameAccumRef.current < minStep) return;
+    frameAccumRef.current = 0;
+
     const t = state.clock.elapsedTime;
     const sh = shadowRef.current;
     const ll = leftLegRef.current;
@@ -233,84 +249,66 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
       <instancedMesh
         ref={leftLegRef}
         dispose={null}
-        args={[geos.legGeo, undefined, count]}
+        args={[geos.legGeo, pantsMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#334155" roughness={0.84} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={rightLegRef}
         dispose={null}
-        args={[geos.legGeo, undefined, count]}
+        args={[geos.legGeo, pantsMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#1E293B" roughness={0.84} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={leftArmRef}
         dispose={null}
-        args={[geos.armGeo, undefined, count]}
+        args={[geos.armGeo, lambertMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#FFFFFF" roughness={0.78} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={rightArmRef}
         dispose={null}
-        args={[geos.armGeo, undefined, count]}
+        args={[geos.armGeo, lambertMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#FFFFFF" roughness={0.78} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={leftHandRef}
         dispose={null}
-        args={[geos.handGeo, undefined, count]}
+        args={[geos.handGeo, lambertMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#FFFFFF" roughness={0.7} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={rightHandRef}
         dispose={null}
-        args={[geos.handGeo, undefined, count]}
+        args={[geos.handGeo, lambertMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#FFFFFF" roughness={0.7} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={torsoRef}
         dispose={null}
-        args={[geos.torsoGeo, undefined, count]}
+        args={[geos.torsoGeo, lambertMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#FFFFFF" roughness={0.76} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={headRef}
         dispose={null}
-        args={[geos.headGeo, undefined, count]}
+        args={[geos.headGeo, lambertMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#FFFFFF" roughness={0.68} />
-      </instancedMesh>
+      />
       <instancedMesh
         ref={hairRef}
         dispose={null}
-        args={[geos.hairGeo, undefined, count]}
+        args={[geos.hairGeo, lambertMat, count]}
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
-      >
-        <meshStandardMaterial color="#FFFFFF" roughness={0.8} />
-      </instancedMesh>
+      />
     </group>
   );
 });
@@ -337,15 +335,29 @@ interface CachedAlunAlunMeshes {
   opaqueGeo: THREE.BufferGeometry;
   glowGeo: THREE.BufferGeometry;
   waterGeo: THREE.BufferGeometry;
-  cloudGeo: THREE.BufferGeometry;
 }
 
 let _cachedAlunAlun: CachedAlunAlunMeshes | null = null;
+let _sharedSkyTexture: THREE.Texture | null = null;
+
+function getSharedPangsitSkyTexture(): THREE.Texture | null {
+  if (typeof window === "undefined" || typeof Image === "undefined") return null;
+  if (!_sharedSkyTexture) {
+    const loader = new THREE.TextureLoader();
+    const tex = loader.load("/assets/sky/pangsit-blue-sky.png");
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.MirroredRepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(3, 1);
+    tex.needsUpdate = true;
+    _sharedSkyTexture = tex;
+  }
+  return _sharedSkyTexture;
+}
 
 /**
  * Builds and caches the entire static Alun-Alun town square, beveled curbs, rounded park benches,
- * sculpted lathe fountain, multi-puff trees, and 4 storybook buildings into just 4 merged geometries!
- * Reduces ~95 separate React <mesh> draw calls down to 4 draw calls!
+ * sculpted lathe fountain, multi-puff trees, and 4 storybook buildings into 3 merged geometries.
  */
 function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
   if (_cachedAlunAlun) return _cachedAlunAlun;
@@ -353,28 +365,13 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
   const opaqueParts: DioramaPartSpec[] = [];
   const glowParts: DioramaPartSpec[] = [];
   const waterParts: DioramaPartSpec[] = [];
-  const cloudParts: DioramaPartSpec[] = [];
   const temps: THREE.BufferGeometry[] = [];
   const track = <T extends THREE.BufferGeometry>(g: T): T => {
     temps.push(g);
     return g;
   };
 
-  // 1. Puffy rounded clouds
-  const cloudPuff = track(new THREE.SphereGeometry(1.0, 10, 8));
-  [
-    [-9, 8.8, -24, 1.3],
-    [-1.5, 9.5, -26, 1.55],
-    [8.5, 8.6, -24, 1.35],
-  ].forEach(([cx, cy, cz, sc]) => {
-    cloudParts.push(
-      { geometry: cloudPuff, color: "#FFFFFF", position: [cx, cy, cz], scale: [1.15 * sc, 0.9 * sc, 0.9 * sc], aoStrength: 0.06 },
-      { geometry: cloudPuff, color: "#F8FAFC", position: [cx - 0.95 * sc, cy - 0.18 * sc, cz + 0.08], scale: [0.85 * sc, 0.72 * sc, 0.75 * sc], aoStrength: 0.06 },
-      { geometry: cloudPuff, color: "#F8FAFC", position: [cx + 0.98 * sc, cy - 0.16 * sc, cz - 0.05], scale: [0.88 * sc, 0.74 * sc, 0.75 * sc], aoStrength: 0.06 }
-    );
-  });
-
-  // 2. Sidewalk, beveled stone curbs, warm cobblestone avenue, rounded crosswalk stones, & park lawn
+  // 1. Sidewalk, beveled stone curbs, warm cobblestone avenue, rounded crosswalk stones, & park lawn
   opaqueParts.push(
     {
       geometry: track(new THREE.BoxGeometry(68, 0.12, 3.8)),
@@ -631,7 +628,6 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
     opaqueGeo: mergeDioramaParts(opaqueParts),
     glowGeo: mergeDioramaParts(glowParts),
     waterGeo: mergeDioramaParts(waterParts),
-    cloudGeo: mergeDioramaParts(cloudParts),
   };
 
   temps.forEach((g) => g.dispose());
@@ -654,14 +650,6 @@ function getSharedFountainDropletAssets() {
     };
   }
   return _sharedFountainDropletAssets;
-}
-
-let _sharedBackdropCloudMat: THREE.MeshBasicMaterial | null = null;
-function getSharedBackdropCloudMat(): THREE.MeshBasicMaterial {
-  if (!_sharedBackdropCloudMat) {
-    _sharedBackdropCloudMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  }
-  return _sharedBackdropCloudMat;
 }
 
 const FountainDroplets3D: React.FC = React.memo(() => {
@@ -692,7 +680,8 @@ const FountainDroplets3D: React.FC = React.memo(() => {
 FountainDroplets3D.displayName = "FountainDroplets3D";
 
 /**
- * Merged Soft-Clay Alun-Alun & Roadside Backdrop viewed from Juro's Pangsit Shop window.
+ * Merged Soft-Clay Alun-Alun & Roadside Backdrop viewed from Juro's Pangsit Shop window,
+ * backed by a lightweight painted PNG blue sky & clouds (no 3D clouds).
  */
 export const PangsitTownBackdrop3D: React.FC<{
   tier: GraphicsTier;
@@ -702,21 +691,35 @@ export const PangsitTownBackdrop3D: React.FC<{
   const matteMat = useMemo(() => getSharedSoftClayMaterial("matte"), []);
   const glowMat = useMemo(() => getSharedSoftClayMaterial("emissiveWarm"), []);
   const waterMat = useMemo(() => getSharedSoftClayMaterial("ceramic"), []);
-  const cloudMat = getSharedBackdropCloudMat();
+  const skyTexture = useMemo(() => getSharedPangsitSkyTexture(), []);
 
   return (
-    <group>
-      <color attach="background" args={["#D2ECFC"]} />
-      <fog attach="fog" args={["#E1F2FC", 20, 49]} />
+    <>
+      <color attach="background" args={["#95D5FA"]} />
+      <fog attach="fog" args={["#CBEBFC", 24, 58]} />
 
-      <mesh geometry={meshes.cloudGeo} material={cloudMat} dispose={null} raycast={NOOP_RAYCAST} />
-      <mesh geometry={meshes.opaqueGeo} material={matteMat} dispose={null} raycast={NOOP_RAYCAST} />
-      <mesh geometry={meshes.glowGeo} material={glowMat} dispose={null} raycast={NOOP_RAYCAST} />
-      <mesh geometry={meshes.waterGeo} material={waterMat} dispose={null} raycast={NOOP_RAYCAST} />
+      {/* Kubah silinder penuh 360° langit biru & awan PNG agar tidak pernah terlihat tepi kosong dari sudut mana pun */}
+      <mesh position={[0, 16, 0]} raycast={NOOP_RAYCAST}>
+        <cylinderGeometry args={[44, 44, 48, 28, 1, true]} />
+        <meshBasicMaterial
+          map={skyTexture ?? undefined}
+          color={skyTexture ? "#FFFFFF" : "#95D5FA"}
+          side={THREE.BackSide}
+          fog={false}
+          toneMapped={false}
+          depthWrite={false}
+        />
+      </mesh>
 
-      <FountainDroplets3D />
-      <PlazaPedestrianPool tier={tier} />
-    </group>
+      <group>
+        <mesh geometry={meshes.opaqueGeo} material={matteMat} dispose={null} raycast={NOOP_RAYCAST} />
+        <mesh geometry={meshes.glowGeo} material={glowMat} dispose={null} raycast={NOOP_RAYCAST} />
+        <mesh geometry={meshes.waterGeo} material={waterMat} dispose={null} raycast={NOOP_RAYCAST} />
+
+        <FountainDroplets3D />
+        <PlazaPedestrianPool tier={tier} />
+      </group>
+    </>
   );
 });
 PangsitTownBackdrop3D.displayName = "PangsitTownBackdrop3D";

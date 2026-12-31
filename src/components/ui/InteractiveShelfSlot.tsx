@@ -198,14 +198,10 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
         {showOwned && (
           <span
             className={`font-mono-hud absolute top-1.5 ${
-              secondaryAction ? "right-8" : "right-2"
-            } text-[10px] font-extrabold leading-none ${
-              (ownedCount ?? 0) > 0
-                ? "text-[#15803D] dark:text-emerald-400"
-                : "text-[#9A3412] dark:text-amber-400"
-            }`}
+              secondaryAction ? "right-8" : "right-1.5"
+            } min-w-[20px] h-[18px] px-1 rounded-[5px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[10px] font-bold leading-none inline-flex items-center justify-center`}
           >
-            ×{ownedCount}
+            {ownedCount}
           </span>
         )}
 

@@ -160,7 +160,7 @@ export const STEPPING_STONES: SteppingStone[] = [];
 export const STUMP_SPECS: StumpSpec[] = [
   { x: -1.8, z: 22.8, scale: 0.95, rotation: 0.4 },
   { x: -8.6, z: 14.5, scale: 1.05, rotation: -0.6 },
-  { x: -5.4, z: -17.5, scale: 0.92, rotation: -0.4 },
+  { x: -10.8, z: -19.8, scale: 0.92, rotation: -0.4 },
   { x: 10.6, z: -21.2, scale: 1.0, rotation: 0.8 },
 ];
 
@@ -433,10 +433,15 @@ export const JURO_FISHING_PIER_POS = {
   label: "Dermaga Sungai",
 } as const;
 
-export const JURO_PIER_LANTERN_POS = {
-  x: 13.9,
-  z: 18.6,
+export const VALLEY_LANTERN_POSTS = {
+  westCanal: { x: -7.9, z: 2.9, radius: 0.28, topY: 3.2 },
+  northFarmPath: { x: 2.72, z: -16.59, radius: 0.28, topY: 3.2 },
+  warungPlaza: { x: 13.0, z: 3.4, radius: 0.28, topY: 3.2 },
+  overlook: { x: 6.4, z: 23.7, radius: 0.28, topY: 3.2 },
+  fishingPier: { x: 13.9, z: 18.6, radius: 0.32, topY: 3.2 },
 } as const;
+
+export const JURO_PIER_LANTERN_POS = VALLEY_LANTERN_POSTS.fishingPier;
 
 const pierCos = Math.cos(JURO_FISHING_PIER_POS.rotY);
 const pierSin = Math.sin(JURO_FISHING_PIER_POS.rotY);

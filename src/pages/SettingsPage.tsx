@@ -75,8 +75,8 @@ export const SettingsPage: React.FC = () => {
   const handleShareApk = async () => {
     soundEffects.playClick();
     const shareData = {
-      title: "Juro Virtual Pet",
-      text: "Yuk rawat Juro bersama di HP Android kamu! Unduh APK resminya di sini:",
+      title: "JURO Si Pangsit",
+      text: "Ayo rawat JURO Si Pangsit bersama di perangkat Android Anda. Unduh APK resminya di sini:",
       url: APK_DOWNLOAD_URL,
     };
 

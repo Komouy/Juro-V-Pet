@@ -2,6 +2,7 @@ import * as THREE from "three";
 import {
   JURO_TRAMPOLINE_POS,
   JURO_TRAMPOLINE_YELLOW_POS,
+  VALLEY_LANTERN_POSTS,
   groundHeightAt,
 } from "../../../../engine/world/mapTerrain";
 import {
@@ -165,7 +166,14 @@ export function buildOverlookAndTrampoline(
     overlook.add(scopeGroup);
 
     rootGroup.add(overlook);
-    helpers.createLantern(6.4, groundHeightAt(6.4, 23.7), 23.7, true, 5);
+    const overlookLantern = VALLEY_LANTERN_POSTS.overlook;
+    helpers.createLantern(
+      overlookLantern.x,
+      groundHeightAt(overlookLantern.x, overlookLantern.z),
+      overlookLantern.z,
+      true,
+      5
+    );
   }
 
   // --- TRAMPOLIN JAMUR KEMBAR (MERAH & KUNING, SOFT-CLAY MULUS TANPA SISIK) ---

@@ -998,22 +998,11 @@ export const PleatedPangsit3D: React.FC<{
     );
   }
 
-  const fallbackMesh = (
-    <mesh geometry={geo} material={sharedMat} dispose={null} raycast={NOOP_RAYCAST} />
+  return (
+    <group scale={scale}>
+      <mesh geometry={geo} material={sharedMat} dispose={null} raycast={NOOP_RAYCAST} />
+    </group>
   );
-
-  if (color === "#FEF3C7" && crestColor === "#FDE68A") {
-    return (
-      <SoftClayGltfModel
-        assetId="pangsit-raw"
-        scale={scale}
-        normalizeGroundY={false}
-        fallback={fallbackMesh}
-      />
-    );
-  }
-
-  return <group scale={scale}>{fallbackMesh}</group>;
 });
 PleatedPangsit3D.displayName = "PleatedPangsit3D";
 

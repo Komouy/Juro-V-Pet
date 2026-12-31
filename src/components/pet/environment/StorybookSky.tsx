@@ -255,6 +255,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
     const moonGlowMatRef = useRef<THREE.SpriteMaterial>(null);
     const starsLayerARef = useRef<THREE.Points>(null);
     const starsLayerBRef = useRef<THREE.Points>(null);
+    const skyAccumRef = useRef(0);
     const heroStarsRef = useRef<THREE.Group>(null);
     const sunGlowSpriteRef = useRef<THREE.Sprite>(null);
     const sunRaysSpriteRef = useRef<THREE.Sprite>(null);
@@ -361,7 +362,13 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
 
     useFrame((state, delta) => {
       if (isPaused) return;
-      const dt = Math.min(delta, 0.1);
+      let dt = Math.min(delta, 0.1);
+      if (!introActive) {
+        skyAccumRef.current += dt;
+        if (skyAccumRef.current < 1 / 30) return;
+        dt = Math.min(skyAccumRef.current, 0.1);
+        skyAccumRef.current = 0;
+      }
       const t = state.clock.elapsedTime;
       const introAtmo =
         introActive && introProgressRef

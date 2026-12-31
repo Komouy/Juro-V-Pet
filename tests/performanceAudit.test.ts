@@ -180,4 +180,63 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
     // Every mesh except the 1 invisible hitbox and 2 awake eyes / 2 catchlights inside eye groups
     expect(juroNoop).toBeGreaterThanOrEqual(juroMeshes - 10);
   });
+
+  it("does not block inline geometry/material disposal via group-level or parent dispose={null} in valley actors", () => {
+    const files = [
+      "src/components/pet/environment/BibiFloraNPC.tsx",
+      "src/components/pet/environment/Farm3DGroup.tsx",
+      "src/components/pet/environment/ValleyVisitor3D.tsx",
+    ];
+    for (const file of files) {
+      const src = readFileSync(resolve(file), "utf8");
+      expect(src, `${file} must not place dispose={null} on a <group>`).not.toMatch(
+        /<group\b[^>]*\bdispose=\{null\}/s
+      );
+
+      // Walk opening <mesh ...> tags while tracking JSX braces and quotes so `=>`
+      // inside event handlers never prematurely terminates a self-closing tag.
+      let idx = 0;
+      while ((idx = src.indexOf("<mesh", idx)) !== -1) {
+        const nextChar = src[idx + 5] ?? "";
+        if (!/[\s/>]/.test(nextChar)) {
+          idx += 5;
+          continue;
+        }
+        let cursor = idx + 5;
+        let braceDepth = 0;
+        let quote: '"' | "'" | null = null;
+        while (cursor < src.length) {
+          const ch = src[cursor];
+          if (quote) {
+            if (ch === "\\") cursor += 1;
+            else if (ch === quote) quote = null;
+          } else if (ch === '"' || ch === "'") {
+            quote = ch;
+          } else if (ch === "{") {
+            braceDepth += 1;
+          } else if (ch === "}") {
+            braceDepth = Math.max(0, braceDepth - 1);
+          } else if (braceDepth === 0 && ch === ">") {
+            break;
+          }
+          cursor += 1;
+        }
+        const tag = src.slice(idx, cursor + 1);
+        idx = cursor + 1;
+        if (tag.endsWith("/>")) continue;
+        expect(
+          tag,
+          `${file} wraps inline geometry/material child inside dispose={null}: ${tag.replace(/\s+/g, " ")}`
+        ).not.toMatch(/\bdispose=\{null\}/);
+      }
+    }
+
+    // Confirm self-closing shared-singleton meshes retain dispose={null}
+    const bibiSrc = readFileSync(resolve(files[0]), "utf8");
+    const farmSrc = readFileSync(resolve(files[1]), "utf8");
+    const visitorSrc = readFileSync(resolve(files[2]), "utf8");
+    expect(bibiSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*stallBulbGeo[^>]*\/>/s);
+    expect(farmSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*readyGemGeo[^>]*\/>/s);
+    expect(visitorSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*va\.pawGeo[^>]*\/>/s);
+  });
 });

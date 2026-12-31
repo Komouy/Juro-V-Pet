@@ -91,8 +91,8 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                     }`}
                   >
                     <ItemIllustration id={food.id} size={32} />
-                    <span className="font-mono-hud absolute bottom-0.5 right-1 text-[10px] font-extrabold text-[#2D1A0E] dark:text-amber-200 leading-none">
-                      ×{stock}
+                    <span className="font-mono-hud absolute bottom-0.5 right-0.5 min-w-[18px] h-[16px] px-1 rounded-[4px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[9px] font-bold leading-none inline-flex items-center justify-center">
+                      {stock}
                     </span>
                   </button>
                 );

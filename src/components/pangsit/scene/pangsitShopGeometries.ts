@@ -94,6 +94,198 @@ let _wokGeoCache: THREE.BufferGeometry | null = null;
 const _potGeoCache = new Map<string, THREE.BufferGeometry>();
 let _boardStaticGeoCache: THREE.BufferGeometry | null = null;
 const _juroSleeveGeoCache: Partial<Record<"left" | "right", THREE.BufferGeometry>> = {};
+let _juroChefBodyGeoCache: THREE.BufferGeometry | null = null;
+let _chefKnifeGeoCache: THREE.BufferGeometry | null = null;
+let _trashBinGeoCache: THREE.BufferGeometry | null = null;
+let _invisibleHitboxMatCache: THREE.MeshBasicMaterial | null = null;
+
+/**
+ * Merged 1-draw-call soft-clay kitchen trash bin (Tong Sampah) grounded at local y = 0.
+ * Replaces the floating 2D cancel button with a tactile diegetic 3D prop on the left side.
+ */
+export function getCachedTrashBinGeo(): THREE.BufferGeometry {
+  if (_trashBinGeoCache) return _trashBinGeoCache;
+  const body = createLatheVesselGeometry(
+    [
+      [0.001, 0.0],
+      [0.24, 0.0],
+      [0.27, 0.08],
+      [0.3, 0.68],
+      [0.32, 0.72],
+      [0.295, 0.75],
+      [0.001, 0.74],
+    ],
+    16
+  );
+  const lid = createLatheVesselGeometry(
+    [
+      [0.001, 0.75],
+      [0.315, 0.75],
+      [0.315, 0.79],
+      [0.26, 0.85],
+      [0.12, 0.875],
+      [0.001, 0.88],
+    ],
+    16
+  );
+  const handle = createSoftBoxGeometry(0.14, 0.042, 0.048, 0.014, 1);
+  const pedal = createSoftBoxGeometry(0.14, 0.036, 0.1, 0.01, 1);
+  const band = new THREE.TorusGeometry(0.285, 0.016, 6, 16);
+
+  _trashBinGeoCache = mergeDioramaParts([
+    { geometry: body, color: "#9E8468", aoStrength: 0.24 },
+    { geometry: band, color: "#6B5239", position: [0, 0.14, 0], rotation: [Math.PI / 2, 0, 0], aoStrength: 0.16 },
+    { geometry: band, color: "#6B5239", position: [0, 0.66, 0], rotation: [Math.PI / 2, 0, 0], aoStrength: 0.12 },
+    { geometry: lid, color: "#7C5F44", aoStrength: 0.18, topHighlight: 0.1 },
+    { geometry: handle, color: "#3B2314", position: [0, 0.89, 0], aoStrength: 0.12 },
+    { geometry: pedal, color: "#475569", position: [0, 0.03, 0.27], aoStrength: 0.18 },
+  ]);
+  body.dispose();
+  lid.dispose();
+  handle.dispose();
+  pedal.dispose();
+  band.dispose();
+  return _trashBinGeoCache;
+}
+let _customerCarryBowlGeoCache: THREE.BufferGeometry | null = null;
+let _tipCoinStackGeoCache: THREE.BufferGeometry | null = null;
+const _customerClayMatCache = new Map<string, THREE.MeshLambertMaterial>();
+
+/**
+ * Merged 1-draw-call stack of golden Juro coins left on the counter when a customer leaves happy.
+ */
+export function getCachedTipCoinStackGeo(): THREE.BufferGeometry {
+  if (_tipCoinStackGeoCache) return _tipCoinStackGeoCache;
+  const coin = new THREE.CylinderGeometry(0.068, 0.068, 0.022, 14);
+  const rim = new THREE.TorusGeometry(0.062, 0.008, 6, 14);
+  _tipCoinStackGeoCache = mergeDioramaParts([
+    { geometry: coin, color: "#F59E0B", position: [0, 0.011, 0], aoStrength: 0.14 },
+    { geometry: rim, color: "#FDE047", position: [0, 0.022, 0], rotation: [Math.PI / 2, 0, 0], aoStrength: 0.04 },
+    { geometry: coin, color: "#FBBF24", position: [0.008, 0.036, -0.004], aoStrength: 0.1 },
+    { geometry: coin, color: "#F59E0B", position: [-0.075, 0.011, 0.055], aoStrength: 0.14 },
+    { geometry: coin, color: "#FDE047", position: [0.082, 0.011, 0.038], aoStrength: 0.1 },
+  ]);
+  coin.dispose();
+  rim.dispose();
+  return _tipCoinStackGeoCache;
+}
+
+/**
+ * Merged 1-draw-call soft-clay chef knife (pisau dapur) used for the chopping board animation.
+ */
+export function getCachedChefKnifeGeo(): THREE.BufferGeometry {
+  if (_chefKnifeGeoCache) return _chefKnifeGeoCache;
+  const handle = createSoftBoxGeometry(0.18, 0.042, 0.036, 0.015, 2);
+  const bolster = createSoftBoxGeometry(0.025, 0.056, 0.04, 0.008, 1);
+  const blade = createSoftBoxGeometry(0.28, 0.092, 0.014, 0.005, 1);
+  const edge = createSoftBoxGeometry(0.275, 0.016, 0.01, 0.003, 1);
+  _chefKnifeGeoCache = mergeDioramaParts([
+    { geometry: handle, color: "#7C4520", position: [-0.19, 0.012, 0], aoStrength: 0.22 },
+    { geometry: bolster, color: "#94A3B8", position: [-0.092, 0.01, 0], aoStrength: 0.14 },
+    { geometry: blade, color: "#E2E8F0", position: [0.055, 0, 0], aoStrength: 0.12, topHighlight: 0.16 },
+    { geometry: edge, color: "#F8FAFC", position: [0.055, -0.046, 0], aoStrength: 0.04 },
+  ]);
+  handle.dispose();
+  bolster.dispose();
+  blade.dispose();
+  edge.dispose();
+  return _chefKnifeGeoCache;
+}
+
+/** Shared zero-allocation invisible material for all 3D crosshair hitboxes. */
+export function getSharedInvisibleHitboxMaterial(): THREE.MeshBasicMaterial {
+  if (!_invisibleHitboxMatCache) {
+    _invisibleHitboxMatCache = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+  }
+  return _invisibleHitboxMatCache;
+}
+
+/**
+ * Shared Lambert clay material cache for Toko Pangsit customers so spawning or cycling
+ * customers never allocates or recompiles PBR shaders on mobile GPUs.
+ */
+export function getSharedCustomerClayMaterial(color: string): THREE.MeshLambertMaterial {
+  let mat = _customerClayMatCache.get(color);
+  if (!mat) {
+    mat = new THREE.MeshLambertMaterial({ color });
+    _customerClayMatCache.set(color, mat);
+  }
+  return mat;
+}
+
+/**
+ * Merged 1-draw-call pangsit bowl carried home by happy customers after receiving their order.
+ */
+export function getCachedCustomerCarryBowlGeo(): THREE.BufferGeometry {
+  if (_customerCarryBowlGeoCache) return _customerCarryBowlGeoCache;
+  const bowl = new THREE.CylinderGeometry(0.12, 0.075, 0.085, 14);
+  const broth = new THREE.CylinderGeometry(0.106, 0.106, 0.015, 14);
+  const pangsit = new THREE.SphereGeometry(0.032, 10, 8);
+  _customerCarryBowlGeoCache = mergeDioramaParts([
+    { geometry: bowl, color: "#FAF3E3", aoStrength: 0.2 },
+    { geometry: broth, color: "#D97706", position: [0, 0.036, 0], aoStrength: 0.08 },
+    { geometry: pangsit, color: "#FDE68A", position: [-0.035, 0.056, 0.018], scale: [1.15, 0.72, 0.9] },
+    { geometry: pangsit, color: "#FEF3C7", position: [0.034, 0.058, 0.01], scale: [1.15, 0.72, 0.9] },
+    { geometry: pangsit, color: "#FDE68A", position: [0, 0.06, -0.028], scale: [1.15, 0.72, 0.9] },
+  ]);
+  bowl.dispose();
+  broth.dispose();
+  pangsit.dispose();
+  return _customerCarryBowlGeoCache;
+}
+
+/**
+ * Soft-clay humanoid chef body wearing Juro's signature orange apron, dumpling head (no eyebrows),
+ * and puffy white chef toque — merged into 1 BufferGeometry (1 draw call).
+ */
+export function getCachedJuroChefBodyGeo(): THREE.BufferGeometry {
+  if (_juroChefBodyGeoCache) return _juroChefBodyGeoCache;
+  const temps: THREE.BufferGeometry[] = [];
+  const track = <T extends THREE.BufferGeometry>(g: T): T => {
+    temps.push(g);
+    return g;
+  };
+
+  const shoe = track(createSoftBoxGeometry(0.16, 0.08, 0.25, 0.03, 2));
+  const leg = track(createTaperedLimbGeometry(0.082, 0.072, 0.62, 12));
+  const pelvis = track(createSoftBoxGeometry(0.36, 0.16, 0.24, 0.055, 2));
+  const torso = track(createTaperedLimbGeometry(0.21, 0.27, 0.68, 14));
+  const apronFront = track(createSoftBoxGeometry(0.32, 0.56, 0.05, 0.02, 2));
+  const apronStrap = track(createSoftBoxGeometry(0.38, 0.06, 0.26, 0.02, 1));
+  const collar = track(new THREE.TorusGeometry(0.175, 0.042, 8, 16));
+  const dumplingHead = track(new THREE.SphereGeometry(0.27, 16, 14));
+  const dumplingCrest = track(createSoftBoxGeometry(0.24, 0.08, 0.07, 0.032, 2));
+  const toqueRim = track(new THREE.CylinderGeometry(0.2, 0.19, 0.11, 16));
+  const toquePuff = track(new THREE.SphereGeometry(0.24, 14, 12));
+
+  const built = mergeDioramaParts([
+    // Sepatu & celana manusia chef (menapak lantai y = 0)
+    { geometry: shoe, color: "#4A2C1D", position: [-0.12, 0.04, -0.04], aoStrength: 0.22 },
+    { geometry: shoe, color: "#4A2C1D", position: [0.12, 0.04, -0.04], aoStrength: 0.22 },
+    { geometry: leg, color: "#5C3A24", position: [-0.12, 0.38, 0], aoStrength: 0.2 },
+    { geometry: leg, color: "#5C3A24", position: [0.12, 0.38, 0], aoStrength: 0.2 },
+    { geometry: pelvis, color: "#5C3A24", position: [0, 0.72, 0], aoStrength: 0.18 },
+    // Jaket chef putih krem & celemek oranye Juro
+    { geometry: torso, color: "#FAF3E3", position: [0, 1.12, 0], aoStrength: 0.15, topHighlight: 0.08 },
+    { geometry: apronFront, color: "#E86A17", position: [0, 0.96, -0.15], aoStrength: 0.18 },
+    { geometry: apronStrap, color: "#C2410C", position: [0, 1.24, 0], aoStrength: 0.18 },
+    { geometry: collar, color: "#E86A17", position: [0, 1.46, 0], rotation: [Math.PI / 2, 0, 0], aoStrength: 0.16 },
+    // Kepala pangsit lembut (tanpa alis) + lipatan puncak pangsit
+    { geometry: dumplingHead, color: "#FFF3D6", position: [0, 1.72, 0], scale: [1.08, 0.92, 1.02], aoStrength: 0.12, topHighlight: 0.1 },
+    { geometry: dumplingCrest, color: "#FCE7B8", position: [0, 1.96, 0], aoStrength: 0.12 },
+    // Topi chef putih mengembang
+    { geometry: toqueRim, color: "#FFFDF9", position: [0, 2.02, 0], aoStrength: 0.12 },
+    { geometry: toquePuff, color: "#FFFFFF", position: [0, 2.2, 0], scale: [1.14, 0.88, 1.08], aoStrength: 0.08, topHighlight: 0.1 },
+  ]);
+
+  temps.forEach((g) => g.dispose());
+  _juroChefBodyGeoCache = built;
+  return built;
+}
 
 export function getCachedJuroSleeveGeo(side: "left" | "right"): THREE.BufferGeometry {
   const hit = _juroSleeveGeoCache[side];
@@ -218,10 +410,73 @@ export function getCachedShopInteriorGeo(pangsitLevel: PangsitShopLevel): THREE.
   };
 
   parts.push(
-    { geometry: track(new THREE.BoxGeometry(8.4, 0.1, 6.8)), color: "#734424", position: [0, -0.02, 2.2], aoStrength: 0.1 },
-    { geometry: track(new THREE.BoxGeometry(8.6, 0.22, 6.8)), color: "#4E2613", position: [0, 4.02, 2.2], aoStrength: 0.12 },
-    { geometry: track(new THREE.BoxGeometry(8.4, 4.2, 0.24)), color: "#EADBC4", position: [0, 2.0, 5.55], aoStrength: 0.18 }
+    // Lantai kayu hangat, plafon lembut dengan balok kayu soft-clay, & dinding belakang
+    { geometry: track(createSoftBoxGeometry(8.4, 0.14, 6.8, 0.04, 1)), color: "#7D4C2A", position: [0, -0.04, 2.2], aoStrength: 0.12 },
+    { geometry: track(createSoftBoxGeometry(8.6, 0.24, 6.8, 0.05, 1)), color: "#5A301A", position: [0, 4.02, 2.2], aoStrength: 0.14 },
+    { geometry: track(createSoftBoxGeometry(8.2, 0.18, 0.22, 0.045, 2)), color: "#6E3E22", position: [0, 3.84, 0.6], aoStrength: 0.18 },
+    { geometry: track(createSoftBoxGeometry(8.2, 0.18, 0.22, 0.045, 2)), color: "#6E3E22", position: [0, 3.84, 2.6], aoStrength: 0.18 },
+    { geometry: track(createSoftBoxGeometry(8.2, 0.18, 0.22, 0.045, 2)), color: "#6E3E22", position: [0, 3.84, 4.6], aoStrength: 0.18 },
+    { geometry: track(createSoftBoxGeometry(8.4, 4.2, 0.26, 0.04, 1)), color: "#F1E3CE", position: [0, 2.0, 5.55], aoStrength: 0.16 },
+    // Wainscoting & rel kayu dinding belakang (menyambung dengan dinding kiri-kanan)
+    { geometry: track(createSoftBoxGeometry(8.2, 1.35, 0.14, 0.04, 2)), color: "#7C4A27", position: [0, 0.675, 5.42], aoStrength: 0.2 },
+    { geometry: track(createSoftBoxGeometry(8.2, 0.1, 0.16, 0.035, 2)), color: "#5C2D14", position: [0, 1.36, 5.4], aoStrength: 0.18 },
+    // Kusen & pintu portal kayu menuju Lembah Juro di tengah dinding belakang
+    { geometry: track(createSoftBoxGeometry(0.18, 2.65, 0.22, 0.04, 2)), color: "#5C2D14", position: [-0.88, 1.32, 5.36], aoStrength: 0.22 },
+    { geometry: track(createSoftBoxGeometry(0.18, 2.65, 0.22, 0.04, 2)), color: "#5C2D14", position: [0.88, 1.32, 5.36], aoStrength: 0.22 },
+    { geometry: track(createSoftBoxGeometry(2.14, 0.22, 0.26, 0.05, 2)), color: "#5C2D14", position: [0, 2.66, 5.35], aoStrength: 0.2 },
+    { geometry: track(createSoftBoxGeometry(2.34, 0.14, 0.34, 0.045, 2)), color: "#B84D0D", position: [0, 2.82, 5.32], aoStrength: 0.16, topHighlight: 0.1 },
+    // Daun pintu portal kayu dengan gagang kuningan
+    { geometry: track(createSoftBoxGeometry(1.56, 2.48, 0.1, 0.03, 2)), color: "#8C522B", position: [0, 1.26, 5.38], aoStrength: 0.18 },
+    { geometry: track(createSoftBoxGeometry(1.26, 0.88, 0.12, 0.024, 2)), color: "#73401F", position: [0, 0.66, 5.37], aoStrength: 0.18 },
+    { geometry: track(new THREE.SphereGeometry(0.062, 10, 8)), color: "#F5B951", position: [-0.56, 1.22, 5.29], aoStrength: 0.12 },
+    // Papan rak bumbu 2 tingkat di sebelah kiri pintu
+    { geometry: track(createSoftBoxGeometry(1.85, 0.08, 0.36, 0.03, 2)), color: "#6B3418", position: [-2.45, 1.95, 5.26], aoStrength: 0.2 },
+    { geometry: track(createSoftBoxGeometry(1.85, 0.08, 0.36, 0.03, 2)), color: "#6B3418", position: [-2.45, 2.62, 5.26], aoStrength: 0.2 },
+    // Bingkai hiasan dinding di sebelah kanan pintu
+    { geometry: track(createSoftBoxGeometry(1.18, 0.86, 0.07, 0.025, 2)), color: "#6B3418", position: [2.42, 2.38, 5.39], aoStrength: 0.18 },
+    { geometry: track(createSoftBoxGeometry(0.98, 0.66, 0.08, 0.015, 1)), color: "#A7D97C", position: [2.42, 2.38, 5.37], aoStrength: 0.08 },
+    { geometry: track(createSoftBoxGeometry(0.98, 0.26, 0.085, 0.012, 1)), color: "#95D5FA", position: [2.42, 2.57, 5.365], aoStrength: 0.04 },
+    // Rak gantung kayu & pot tanaman hias sudut kanan belakang
+    { geometry: track(createSoftBoxGeometry(1.55, 0.09, 0.1, 0.025, 2)), color: "#5C2D14", position: [2.42, 1.66, 5.36], aoStrength: 0.18 },
+    { geometry: track(createTaperedLimbGeometry(0.24, 0.18, 0.42, 12)), color: "#B85A34", position: [3.25, 0.22, 4.98], aoStrength: 0.22 },
+    { geometry: track(new THREE.SphereGeometry(0.32, 12, 10)), color: "#4D9A3D", position: [3.25, 0.66, 4.98], scale: [1.05, 1.15, 1.05], aoStrength: 0.16 },
+    { geometry: track(new THREE.SphereGeometry(0.22, 10, 8)), color: "#65B74C", position: [3.08, 0.86, 4.94], aoStrength: 0.12 },
+    // Kap lampu dinding kiri-kanan kusen pintu portal
+    { geometry: track(createTaperedLimbGeometry(0.11, 0.14, 0.08, 10)), color: "#3B2314", position: [-1.22, 2.48, 5.32], aoStrength: 0.15 },
+    { geometry: track(createTaperedLimbGeometry(0.11, 0.14, 0.08, 10)), color: "#3B2314", position: [1.22, 2.48, 5.32], aoStrength: 0.15 }
   );
+
+  // Toples bumbu & mangkuk keramik di rak dinding belakang kiri
+  const backJar = track(
+    createLatheVesselGeometry(
+      [
+        [0.001, 0],
+        [0.095, 0],
+        [0.125, 0.06],
+        [0.115, 0.2],
+        [0.13, 0.23],
+        [0.095, 0.24],
+        [0.001, 0.22],
+      ],
+      12
+    )
+  );
+  [
+    { x: -3.02, y: 1.99, c: "#E86A17" },
+    { x: -2.62, y: 1.99, c: "#F5C242" },
+    { x: -2.22, y: 1.99, c: "#FAF3E3" },
+    { x: -1.86, y: 1.99, c: "#3B82F6" },
+    { x: -2.86, y: 2.66, c: "#D97706" },
+    { x: -2.4, y: 2.66, c: "#16A34A" },
+    { x: -1.96, y: 2.66, c: "#E14D43" },
+  ].forEach((jar) => {
+    parts.push({
+      geometry: backJar,
+      color: jar.c,
+      position: [jar.x, jar.y, 5.24],
+      aoStrength: 0.16,
+    });
+  });
 
   const upperWall = track(new THREE.BoxGeometry(0.24, 2.8, 6.8));
   const wainscot = track(createSoftBoxGeometry(0.3, 1.35, 6.8, 0.05, 2));

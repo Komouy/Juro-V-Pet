@@ -135,6 +135,25 @@ function consumeAnyFish(qty: number): boolean {
   return remaining === 0;
 }
 
+/**
+ * Permanently consumes committed Toko Pangsit ingredient keys when discarding dough,
+ * chopped ingredients, or failed pangsit into the 3D Trash Bin (no free recycling).
+ */
+export function consumePangsitIngredientKeys(keys: readonly string[]): void {
+  const uniqueKeys = new Set(keys);
+  for (const key of uniqueKeys) {
+    if (key.startsWith("pantry:")) {
+      const pantryId = key.slice("pantry:".length);
+      useGameStore.getState().consumePantryItem(pantryId, 1);
+    } else if (key.startsWith("crop:")) {
+      const seedId = key.slice("crop:".length);
+      consumeCrop(seedId, 1);
+    } else if (key === "fish:any") {
+      consumeAnyFish(1);
+    }
+  }
+}
+
 export interface CookRecipeOptions {
   extraPortions?: number;
   qualityLabel?: string;

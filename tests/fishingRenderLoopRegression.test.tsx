@@ -111,7 +111,7 @@ describe("Regression: Fishing/Backpack Maximum update depth exceeded & Recipe Bo
 
     const modal = getByTestId("pangsit-recipe-book-modal");
     expect(getByText("Stok Bahan")).toBeTruthy();
-    expect(modal.textContent).toContain("Daging Ayam");
+    expect(modal.textContent).toContain("Ayam");
     expect(modal.textContent).not.toMatch(/×\d+/);
     expect(modal.textContent).not.toMatch(/\d+\/\d+/);
   });

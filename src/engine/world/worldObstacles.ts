@@ -8,7 +8,6 @@ import {
   JURO_FISHING_PIER_POS,
   JURO_NOTICE_BOARD_POS,
   JURO_PANGSIT_PORTAL_POS,
-  JURO_PIER_LANTERN_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
   JURO_TRAMPOLINE_YELLOW_POS,
@@ -16,6 +15,7 @@ import {
   JURO_VISITOR_TRAVELER_POS,
   STUMP_SPECS,
   TRAIL_POINTS,
+  VALLEY_LANTERN_POSTS,
   WALKABLE_RADIUS,
   type SolidObstacle,
 } from "./worldLandmarks";
@@ -132,11 +132,13 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
     };
   }),
 
-  // Lantern posts (moved clear of open canal bank, front farm clearing, and front bench view)
-  { x: -7.9, z: 2.9, radius: 0.28, topY: 3.2 },
-  { x: 2.72, z: -16.59, radius: 0.28, topY: 3.2 },
-  { x: 13.0, z: 3.4, radius: 0.28, topY: 3.2 },
-  { x: 6.4, z: 23.7, radius: 0.28, topY: 3.2 },
+  // Valley lantern posts (derived directly from VALLEY_LANTERN_POSTS so visuals and collisions stay in sync)
+  ...Object.values(VALLEY_LANTERN_POSTS).map(({ x, z, radius, topY }) => ({
+    x,
+    z,
+    radius,
+    topY,
+  })),
 
   // Rustic Fences (3-circle span along each fence's actual rotation)
   ...FENCE_SPECS.flatMap((f) =>
@@ -155,9 +157,6 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
     radius: Number((0.65 * s.scale).toFixed(2)),
     topY: 2.8,
   })),
-
-  // Dermaga Sungai side lantern post (derived from JURO_PIER_LANTERN_POS, clear of 6m pier walkway)
-  { x: JURO_PIER_LANTERN_POS.x, z: JURO_PIER_LANTERN_POS.z, radius: 0.32, topY: 3.2 },
 ];
 
 const PROP_CELL_SIZE = 4.0;

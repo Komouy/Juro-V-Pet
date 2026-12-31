@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { RotateCcw, X } from "lucide-react";
 import type { PangsitCookMethod } from "../../../data/recipeCatalog";
 import type { PangsitShopLevel } from "../../../data/pangsitUpgradeCatalog";
 import {
@@ -15,19 +14,23 @@ import {
   PleatedPangsit3D,
   WrappingDoughStage3D,
 } from "../PangsitProps3D";
-import { RpgCoinIcon } from "../../ui/JuroRpgIcons";
 import { NOOP_RAYCAST } from "../../pet/environment/worldBuilderTypes";
 import {
   getCachedBoardStaticGeo,
+  getCachedChefKnifeGeo,
   getCachedMixingBowlVesselGeo,
   getCachedPotGeo,
   getCachedRecipeBookGeo,
   getCachedStoveBodyGeo,
+  getCachedTrashBinGeo,
   getCachedWokGeo,
+  getSharedCustomerClayMaterial,
+  getSharedInvisibleHitboxMaterial,
 } from "./pangsitShopGeometries";
 import type {
   CookZoneThresholds,
   CounterIngredientToken,
+  PangsitChopState,
   PangsitHeldItem,
   PangsitShopScene3DProps,
 } from "./pangsitSceneTypes";
@@ -110,7 +113,7 @@ const LiftableIngredientSlot3D: React.FC<{
     onHoverChange,
   }) => {
     const liftRef = useRef<THREE.Group>(null);
-    const [hovered, setHovered] = useState(false);
+    const [hovered] = useState(false);
 
     useFrame((_, delta) => {
       if (!liftRef.current) return;
@@ -127,33 +130,28 @@ const LiftableIngredientSlot3D: React.FC<{
     });
 
     void isHighlighted;
+    void isDragClick;
+    void onHoverChange;
 
     return (
       <group position={[position[0], 0, position[1]]}>
         <group ref={liftRef}>
           <mesh
-            position={[0, 0.14, 0]}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (isDragClick(e)) return;
-              if (!token.isUsed) {
-                onPickup();
-              }
-            }}
-            onPointerOver={(e) => {
-              e.stopPropagation();
-              if (!token.isUsed) {
-                setHovered(true);
-                onHoverChange(true);
-              }
-            }}
-            onPointerOut={() => {
-              setHovered(false);
-              onHoverChange(false);
+            position={[0, 0.16, 0]}
+            material={getSharedInvisibleHitboxMaterial()}
+            dispose={null}
+            userData={{
+              pangsitInteract: !token.isUsed
+                ? {
+                    label: token.label,
+                    onInteract: () => {
+                      if (!token.isUsed) onPickup();
+                    },
+                  }
+                : null,
             }}
           >
-            <cylinderGeometry args={[0.185, 0.185, 0.34, 10]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            <cylinderGeometry args={[0.17, 0.17, 0.42, 10]} />
           </mesh>
 
           {token.isUsed || isHeld || !token.hasStock ? (
@@ -185,11 +183,11 @@ export const RecipeBook3D: React.FC<{
   ({
     position,
     rotation = [0, 0.36, 0] as [number, number, number],
-    isDragClick,
+    isDragClick: _isDragClick,
     onClick,
   }) => {
     const bookLiftRef = useRef<THREE.Group>(null);
-    const [hovered, setHovered] = useState(false);
+    const [hovered] = useState(false);
     const bookGeo = useMemo(() => getCachedRecipeBookGeo(), []);
     const bookMat = useMemo(() => getSharedSoftClayMaterial("matte"), []);
     const shadow = useMemo(() => getSharedContactShadowAssets(), []);
@@ -215,23 +213,16 @@ export const RecipeBook3D: React.FC<{
 
         <mesh
           position={[0, 0.24, 0]}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (isDragClick(e)) return;
-            onClick();
-          }}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            setHovered(true);
-            if (typeof document !== "undefined") document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHovered(false);
-            if (typeof document !== "undefined") document.body.style.cursor = "auto";
+          material={getSharedInvisibleHitboxMaterial()}
+          dispose={null}
+          userData={{
+            pangsitInteract: {
+              label: "Buku Resep",
+              onInteract: onClick,
+            },
           }}
         >
           <boxGeometry args={[0.68, 0.56, 0.52]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
 
         <group ref={bookLiftRef}>
@@ -254,6 +245,7 @@ export const InteractiveKitchenCounter3D: React.FC<{
   mixingTotalCount: number;
   mixingStirCount: number;
   canStirBowl: boolean;
+  chopState?: PangsitChopState | null;
   wrapHasFilling: boolean;
   wrapFoldStep: number;
   liveCookingState: PangsitShopScene3DProps["liveCookingState"];
@@ -283,6 +275,7 @@ export const InteractiveKitchenCounter3D: React.FC<{
     mixingTotalCount,
     mixingStirCount,
     canStirBowl,
+    chopState = null,
     wrapHasFilling,
     wrapFoldStep,
     liveCookingState,
@@ -296,8 +289,6 @@ export const InteractiveKitchenCounter3D: React.FC<{
     onClickPot,
     onClickWok,
     onLiftCooked,
-    onDiscardPoor,
-    onServePoor,
     hasWorkInProgress = false,
     onResetWorkstation,
   }) => {
@@ -309,6 +300,8 @@ export const InteractiveKitchenCounter3D: React.FC<{
     const batterGroupRef = useRef<THREE.Group>(null);
     const wrapDoughRef = useRef<THREE.Group>(null);
     const wrapPopRef = useRef(0);
+    const knifeGroupRef = useRef<THREE.Group>(null);
+    const chopAnimRef = useRef(0);
 
     const [, setHoveredStation] = useState<string | null>(null);
     const setHover = (id: string | null) => {
@@ -328,6 +321,8 @@ export const InteractiveKitchenCounter3D: React.FC<{
 
     const bowlVesselGeo = useMemo(() => getCachedMixingBowlVesselGeo(), []);
     const boardStaticGeo = useMemo(() => getCachedBoardStaticGeo(), []);
+    const chefKnifeGeo = useMemo(() => getCachedChefKnifeGeo(), []);
+    const trashBinGeo = useMemo(() => getCachedTrashBinGeo(), []);
     const stoveBodyGeo = useMemo(() => getCachedStoveBodyGeo(), []);
     const potGeo = useMemo(() => getCachedPotGeo(potColor), [potColor]);
     const wokGeo = useMemo(() => getCachedWokGeo(wokColor), [wokColor]);
@@ -335,6 +330,12 @@ export const InteractiveKitchenCounter3D: React.FC<{
     useEffect(() => {
       wrapPopRef.current = 1;
     }, [wrapHasFilling, wrapFoldStep]);
+
+    useEffect(() => {
+      if (chopState && chopState.pulseNonce > 0) {
+        chopAnimRef.current = 1;
+      }
+    }, [chopState]);
 
     const fryColorRaw = useMemo(() => new THREE.Color("#FEF3C7"), []);
     const fryColorGold = useMemo(() => new THREE.Color("#F59E0B"), []);
@@ -403,21 +404,47 @@ export const InteractiveKitchenCounter3D: React.FC<{
         const pop = Math.sin(wrapPopRef.current * Math.PI) * 0.12;
         wrapDoughRef.current.scale.set(1 + pop * 0.55, 1 - pop * 0.45, 1 + pop * 0.55);
       }
+
+      if (knifeGroupRef.current && chopState) {
+        chopAnimRef.current = Math.max(0, chopAnimRef.current - dt * 5.8);
+        const swing = Math.sin(chopAnimRef.current * Math.PI);
+        const baseX = -0.02 + Math.min(chopState.chops, chopState.maxChops) * 0.045;
+        knifeGroupRef.current.position.set(baseX, 0.24 - swing * 0.13, 0.04);
+        knifeGroupRef.current.rotation.set(0.08, -0.35, 0.28 - swing * 0.72);
+      }
     });
 
     const stoveWaitingForRaw =
       phase === "cooking" && !liveCookingState.isCooking && heldItem?.kind === "raw_pangsit";
 
+    // 11 slot permanen (4 bahan dasar + 7 sayuran/ikan) agar tidak pernah berpindah atau menghilang
     const ingredientSlots: Array<[number, number]> = [
-      [-2.02, 0.28],
-      [-1.64, 0.28],
-      [-1.26, 0.28],
-      [-0.88, 0.28],
-      [-2.02, -0.18],
-      [-1.64, -0.18],
-      [-1.26, -0.18],
-      [-0.88, -0.18],
+      // Baris depan: 4 Bahan Dasar Wajib
+      [-2.22, 0.36],
+      [-1.78, 0.36],
+      [-1.34, 0.36],
+      [-0.9, 0.36],
+      // Baris tengah: Bawang Putih, Daun Bawang, Wortel, Ikan
+      [-2.22, -0.02],
+      [-1.78, -0.02],
+      [-1.34, -0.02],
+      [-0.9, -0.02],
+      // Baris belakang: Sawi Putih, Jahe, Cabai
+      [-2.0, -0.4],
+      [-1.56, -0.4],
+      [-1.12, -0.4],
     ];
+
+    const isHoldingChopTarget =
+      heldItem?.kind === "ingredient" &&
+      !heldItem.key.startsWith("pantry:") &&
+      !heldItem.isChopped;
+
+    const boardLabel = chopState
+      ? `Potong ${chopState.label}`
+      : isHoldingChopTarget
+      ? `Potong ${heldItem.label}`
+      : "Papan Lipat";
 
     const activeApplianceX =
       (phase === "poor_decision" ? pendingPoorMethod : liveCookingState.method) === "boil"
@@ -427,7 +454,7 @@ export const InteractiveKitchenCounter3D: React.FC<{
     return (
       <>
         <group position={[0, 1.048, 1.48]}>
-          {counterIngredients.slice(0, 8).map((token, idx) => {
+          {counterIngredients.slice(0, 11).map((token, idx) => {
             const slot = ingredientSlots[idx] ?? [-1.5, 0];
             const isHeld = heldItem?.kind === "ingredient" && heldItem.key === token.key;
             return (
@@ -459,21 +486,16 @@ export const InteractiveKitchenCounter3D: React.FC<{
 
             <mesh
               position={[0, 0.18, 0]}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isDragClick(e)) return;
-                onClickMixingBowl();
-              }}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHover("mixing-bowl");
-              }}
-              onPointerOut={() => {
-                setHover(null);
+              material={getSharedInvisibleHitboxMaterial()}
+              dispose={null}
+              userData={{
+                pangsitInteract: {
+                  label: isHoldingChopTarget ? "Potong dulu di papan" : "Mangkuk Adonan",
+                  onInteract: onClickMixingBowl,
+                },
               }}
             >
               <cylinderGeometry args={[0.37, 0.32, 0.4, 12]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
 
             <mesh
@@ -534,21 +556,16 @@ export const InteractiveKitchenCounter3D: React.FC<{
 
             <mesh
               position={[0, 0.13, 0]}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isDragClick(e)) return;
-                onClickWrappingBoard();
-              }}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHover("wrapping-board");
-              }}
-              onPointerOut={() => {
-                setHover(null);
+              material={getSharedInvisibleHitboxMaterial()}
+              dispose={null}
+              userData={{
+                pangsitInteract: {
+                  label: boardLabel,
+                  onInteract: onClickWrappingBoard,
+                },
               }}
             >
               <boxGeometry args={[0.86, 0.3, 0.66]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
 
             <mesh
@@ -558,18 +575,58 @@ export const InteractiveKitchenCounter3D: React.FC<{
               raycast={NOOP_RAYCAST}
             />
 
-            {heldItem?.kind !== "raw_pangsit" && !liveCookingState.isCooking && (
-              <group ref={wrapDoughRef} position={[0.07, 0.074, 0.05]}>
-                {wrapFoldStep < 3 ? (
-                  <WrappingDoughStage3D
-                    hasFilling={wrapHasFilling}
-                    foldStep={Math.min(2, wrapFoldStep) as 0 | 1 | 2}
-                    scale={1.06}
-                  />
+            {chopState ? (
+              <>
+                {/* Bahan yang sedang dipotong terbelah menjadi irisan bertahap */}
+                {chopState.chops === 0 ? (
+                  <group position={[0.06, 0.072, 0.05]} scale={0.9}>
+                    <IngredientModel3D ingredientKey={chopState.key} showShadow={false} />
+                  </group>
                 ) : (
-                  <PleatedPangsit3D color="#FEF3C7" crestColor="#FDE68A" scale={1.12} />
+                  <group position={[0.06, 0.095, 0.05]} raycast={NOOP_RAYCAST}>
+                    {Array.from({ length: chopState.chops + 2 }).map((_, sIdx) => {
+                      const spread = (sIdx - (chopState.chops + 1) * 0.5) * 0.052;
+                      return (
+                        <mesh
+                          key={sIdx}
+                          position={[spread, 0, Math.sin(sIdx * 1.9) * 0.024]}
+                          rotation={[0, sIdx * 0.45, Math.PI * 0.5]}
+                          material={getSharedCustomerClayMaterial(chopState.color)}
+                          dispose={null}
+                          raycast={NOOP_RAYCAST}
+                        >
+                          <cylinderGeometry args={[0.044, 0.044, 0.022, 10]} />
+                        </mesh>
+                      );
+                    })}
+                  </group>
                 )}
-              </group>
+
+                {/* Pisau dapur soft-clay beranimasi menebas bahan */}
+                <group ref={knifeGroupRef} position={[-0.02, 0.24, 0.04]} rotation={[0.08, -0.35, 0.28]}>
+                  <mesh
+                    geometry={chefKnifeGeo}
+                    material={matteMat}
+                    dispose={null}
+                    raycast={NOOP_RAYCAST}
+                  />
+                </group>
+              </>
+            ) : (
+              heldItem?.kind !== "raw_pangsit" &&
+              !liveCookingState.isCooking && (
+                <group ref={wrapDoughRef} position={[0.07, 0.074, 0.05]}>
+                  {wrapFoldStep < 3 ? (
+                    <WrappingDoughStage3D
+                      hasFilling={wrapHasFilling}
+                      foldStep={Math.min(2, wrapFoldStep) as 0 | 1 | 2}
+                      scale={1.06}
+                    />
+                  ) : (
+                    <PleatedPangsit3D color="#FEF3C7" crestColor="#FDE68A" scale={1.12} />
+                  )}
+                </group>
+              )
             )}
           </group>
 
@@ -614,19 +671,16 @@ export const InteractiveKitchenCounter3D: React.FC<{
           <group position={[1.32, 0.13, -0.12]}>
             <mesh
               position={[0, 0.18, 0]}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isDragClick(e)) return;
-                onClickPot();
+              material={getSharedInvisibleHitboxMaterial()}
+              dispose={null}
+              userData={{
+                pangsitInteract: {
+                  label: "Panci Rebus",
+                  onInteract: onClickPot,
+                },
               }}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHover("boil-pot");
-              }}
-              onPointerOut={() => setHover(null)}
             >
               <cylinderGeometry args={[0.35, 0.31, 0.42, 12]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
 
             <mesh geometry={potGeo} material={metalMat} dispose={null} raycast={NOOP_RAYCAST} />
@@ -670,19 +724,16 @@ export const InteractiveKitchenCounter3D: React.FC<{
           <group position={[2.0, 0.13, -0.12]}>
             <mesh
               position={[0, 0.16, 0]}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isDragClick(e)) return;
-                onClickWok();
+              material={getSharedInvisibleHitboxMaterial()}
+              dispose={null}
+              userData={{
+                pangsitInteract: {
+                  label: "Wajan Goreng",
+                  onInteract: onClickWok,
+                },
               }}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHover("fry-wok");
-              }}
-              onPointerOut={() => setHover(null)}
             >
               <cylinderGeometry args={[0.37, 0.29, 0.36, 12]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
 
             <mesh geometry={wokGeo} material={metalMat} dispose={null} raycast={NOOP_RAYCAST} />
@@ -726,6 +777,29 @@ export const InteractiveKitchenCounter3D: React.FC<{
                   key={d}
                   className={`w-2 h-2 rounded-full border border-[#3B2314] ${
                     mixingStirCount > d ? "bg-[#FEF08A]" : "bg-[#FAF3E3]/40"
+                  }`}
+                />
+              ))}
+            </button>
+          </WorldOverlay>
+        )}
+
+        {chopState && (
+          <WorldOverlay id="cue-chop" position={[0.34, 1.48, 1.58]} zIndex={26}>
+            <button
+              type="button"
+              aria-label={`Potong ${chopState.label}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onClickWrappingBoard();
+              }}
+              className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#E86A17] hover:bg-[#D85E10] border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] active:scale-95 transition-transform"
+            >
+              {Array.from({ length: chopState.maxChops }).map((_, d) => (
+                <span
+                  key={d}
+                  className={`w-2 h-2 rounded-full border border-[#3B2314]/80 ${
+                    chopState.chops > d ? "bg-[#FEF08A]" : "bg-[#FAF3E3]/45"
                   }`}
                 />
               ))}
@@ -802,52 +876,37 @@ export const InteractiveKitchenCounter3D: React.FC<{
           </WorldOverlay>
         )}
 
-        {hasWorkInProgress && onResetWorkstation && (
-          <WorldOverlay id="inworld-bowl-cancel" position={[-0.38, 1.65, 1.56]} zIndex={34}>
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onResetWorkstation();
+        {/* Tong Sampah 3D soft-clay di sisi kiri dapur (menggantikan tombol X melayang) */}
+        {onResetWorkstation && (
+          <group position={[-2.95, 0, 1.95]}>
+            <mesh
+              position={[0, 0.012, 0]}
+              scale={[0.38, 1, 0.38]}
+              geometry={shadow.geometry}
+              material={shadow.material}
+              dispose={null}
+              raycast={NOOP_RAYCAST}
+            />
+            <mesh
+              position={[0, 0.45, 0]}
+              material={getSharedInvisibleHitboxMaterial()}
+              dispose={null}
+              userData={{
+                pangsitInteract: {
+                  label: hasWorkInProgress ? "Buang Racikan" : "Tong Sampah",
+                  onInteract: onResetWorkstation,
+                },
               }}
-              title="Batalkan racikan"
-              aria-label="Batalkan racikan"
-              className="pointer-events-auto w-7 h-7 rounded-[7px] bg-[#FAF3E3] hover:bg-[#FFF3DE] border border-[#3B2314]/75 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.42)] inline-flex items-center justify-center text-[#2D1A0E] hover:text-[#B91C1C] hover:border-[#B91C1C] cursor-pointer active:scale-95 transition-colors"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </WorldOverlay>
-        )}
-
-        {phase === "poor_decision" && (
-          <WorldOverlay id="inworld-poor-choice" position={[activeApplianceX, 1.82, 1.36]} zIndex={35}>
-            <div className="pointer-events-auto p-1 rounded-[9px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[0_3px_0_#241409] flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Ulang memasak"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDiscardPoor();
-                }}
-                className="w-8 h-8 rounded-[6px] bg-[#EFE4CE] hover:bg-[#E7DCC7] border-2 border-[#3B2314] inline-flex items-center justify-center text-[#2D1A0E] cursor-pointer active:scale-95"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Sajikan 50%"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onServePoor();
-                }}
-                className="h-8 px-2 rounded-[6px] bg-[#D97706] hover:bg-[#B45309] border-2 border-[#3B2314] inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-white cursor-pointer active:scale-95"
-              >
-                <RpgCoinIcon size={12} />
-                <span>50%</span>
-              </button>
-            </div>
-          </WorldOverlay>
+              <cylinderGeometry args={[0.36, 0.32, 0.96, 12]} />
+            </mesh>
+            <mesh
+              geometry={trashBinGeo}
+              material={matteMat}
+              dispose={null}
+              raycast={NOOP_RAYCAST}
+            />
+          </group>
         )}
       </>
     );

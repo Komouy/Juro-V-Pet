@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { groundHeightAt } from "../../../../engine/world/mapTerrain";
+import { VALLEY_LANTERN_POSTS, groundHeightAt } from "../../../../engine/world/mapTerrain";
 import {
   createLatheVesselGeometry,
   createSoftBoxGeometry,
@@ -577,5 +577,12 @@ export function buildWarungLandmark(
 
   disableRaycast(cafe);
   rootGroup.add(cafe);
-  helpers.createLantern(13.0, groundHeightAt(13.0, 3.4), 3.4, true, 6);
+  const warungLantern = VALLEY_LANTERN_POSTS.warungPlaza;
+  helpers.createLantern(
+    warungLantern.x,
+    groundHeightAt(warungLantern.x, warungLantern.z),
+    warungLantern.z,
+    true,
+    6
+  );
 }

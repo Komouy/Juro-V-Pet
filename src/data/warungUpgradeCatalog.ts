@@ -27,7 +27,7 @@ export const WARUNG_UPGRADE_TIERS: WarungUpgradeTier[] = [
   {
     level: 2,
     name: "Warung Rindang",
-    coinCost: 350,
+    coinCost: 750,
     requiredValleyPoints: 80,
     requiredRankTitle: "Sahabat Niaga",
     crystalSellBonusPct: 8,
@@ -37,7 +37,7 @@ export const WARUNG_UPGRADE_TIERS: WarungUpgradeTier[] = [
   {
     level: 3,
     name: "Warung Niaga Makmur",
-    coinCost: 800,
+    coinCost: 1650,
     requiredValleyPoints: 200,
     requiredRankTitle: "Pemasok Andalan",
     crystalSellBonusPct: 16,
@@ -47,7 +47,7 @@ export const WARUNG_UPGRADE_TIERS: WarungUpgradeTier[] = [
   {
     level: 4,
     name: "Warung Agung Lembah",
-    coinCost: 1500,
+    coinCost: 3200,
     requiredValleyPoints: 380,
     requiredRankTitle: "Lembah Sejahtera",
     crystalSellBonusPct: 25,

@@ -108,6 +108,8 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     }, [onWorldReady]);
     const updatedBulbMatsRef = useRef<Set<THREE.Material>>(new Set());
     const updatedGlowMatsRef = useRef<Set<THREE.Material>>(new Set());
+    const ambientFrameAccumRef = useRef(0);
+    const isLowTier = graphicsProfile?.tier === "low";
 
     const shadowsEnabled = graphicsProfile?.shadowsEnabled ?? true;
     const rainCount = graphicsProfile?.rainCount ?? 200;
@@ -267,7 +269,13 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           return;
         }
 
-        if (onGroundClick && hitObj.name !== "island-cliff-skirt") {
+        const isTouchTap =
+          Boolean(pointerDownPosRef.current?.isTouch) ||
+          (typeof window !== "undefined" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(pointer: coarse)").matches);
+
+        if (!isTouchTap && onGroundClick && hitObj.name !== "island-cliff-skirt") {
           e.stopPropagation();
           const { x, z } = clampToCircularWorld(e.point.x, e.point.z);
           onGroundClick({ x, z });
@@ -297,14 +305,20 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       };
     }, [weather, isRainingProp, theme.isNight]);
 
-    // 60fps frame loop for ambient animations (koi, ducks, ripples, rain, lanterns, water caustics)
+    // Frame loop for ambient animations (koi, ducks, ripples, rain, lanterns) — 30Hz on low tier to save mobile CPU/GPU
     useFrame((state, delta) => {
       if (worldRef.current && !readyNotifiedRef.current) {
         readyNotifiedRef.current = true;
         onWorldReadyRef.current?.();
       }
       if (isPaused || !worldRef.current) return;
-      const dt = Math.min(delta, 0.1);
+      let dt = Math.min(delta, 0.1);
+      if (isLowTier && !introActive) {
+        ambientFrameAccumRef.current += dt;
+        if (ambientFrameAccumRef.current < 1 / 30) return;
+        dt = Math.min(ambientFrameAccumRef.current, 0.1);
+        ambientFrameAccumRef.current = 0;
+      }
       const elapsed = state.clock.elapsedTime;
       const { kois, rain, lanternLights, lanternBulbs, lanternGlows } = worldRef.current;
 

@@ -167,8 +167,8 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                   className="console-btn-bevel relative shrink-0 w-12 h-12 rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] hover:border-[#E86A17] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <CropIllustration seedId={s.id} variant="seed" size={26} />
-                  <span className="font-mono-hud absolute bottom-0.5 right-1 text-[10px] font-extrabold text-[#B84D0D] dark:text-amber-300 leading-none">
-                    ×{seedInventory[s.id]}
+                  <span className="font-mono-hud absolute bottom-0.5 right-0.5 min-w-[18px] h-[16px] px-1 rounded-[4px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[9px] font-bold leading-none inline-flex items-center justify-center">
+                    {seedInventory[s.id]}
                   </span>
                 </button>
               ))}
