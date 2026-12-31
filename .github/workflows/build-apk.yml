@@ -94,20 +94,36 @@ jobs:
           if-no-files-found: error
 
       - name: Create or Update GitHub Release
-        uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
-        with:
-          tag_name: latest
-          name: "JURO Si Pangsit v${{ steps.app_meta.outputs.version }} Android APK"
-          body: |
-            Unduh file `Juro-Virtual-Pet.apk` di bawah ini untuk menginstal **JURO Si Pangsit v${{ steps.app_meta.outputs.version }}** di perangkat Android Anda.
-            
-            - **Nama Aplikasi:** JURO Si Pangsit
-            - **Versi:** v${{ steps.app_meta.outputs.version }}
-            - **Jenis Build:** ${{ steps.apk_build.outputs.build_kind }}
-            - **Mode Bundel:** Offline penuh dengan lanskap otomatis native Android
-            - **Fitur:** Dapat dimainkan tanpa internet, ditambah Co-parenting 2 Player realtime, Cloud Save, Notifikasi HP, Toko Pangsit, dan AI Gemini Memory saat daring.
-          files: ${{ steps.apk_build.outputs.apk_path }}
-          make_latest: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_VER: ${{ steps.app_meta.outputs.version }}
+          APK_PATH: ${{ steps.apk_build.outputs.apk_path }}
+          BUILD_KIND: ${{ steps.apk_build.outputs.build_kind }}
+        run: |
+          RELEASE_TITLE="JURO Si Pangsit v${APP_VER} Android APK"
+          cat <<EOF > release-notes.md
+          Unduh file \`Juro-Virtual-Pet.apk\` di bawah ini untuk menginstal **JURO Si Pangsit v${APP_VER}** di perangkat Android Anda.
+
+          - **Nama Aplikasi:** JURO Si Pangsit
+          - **Versi:** v${APP_VER}
+          - **Jenis Build:** ${BUILD_KIND}
+          - **Mode Bundel:** Offline penuh dengan lanskap otomatis native Android
+          - **Fitur:** Dapat dimainkan tanpa internet, ditambah Co-parenting 2 Player realtime, Cloud Save, Notifikasi HP, Toko Pangsit, dan AI Gemini Memory saat daring.
+          EOF
+
+          git tag -f latest HEAD
+          git push -f origin refs/tags/latest
+
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest \
+              --title "$RELEASE_TITLE" \
+              --notes-file release-notes.md \
+              --latest
+            gh release upload latest "$APK_PATH" --clobber
+          else
+            gh release create latest "$APK_PATH" \
+              --title "$RELEASE_TITLE" \
+              --notes-file release-notes.md \
+              --latest
+          fi
