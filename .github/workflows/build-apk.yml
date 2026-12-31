@@ -75,13 +75,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest
-          name: "Juro Virtual Pet Android APK"
+          name: "JURO Si Pangsit Android APK"
           body: |
-            Unduh file `Juro-Virtual-Pet.apk` di bawah ini untuk menginstal Juro di HP Android Anda.
+            Unduh file `Juro-Virtual-Pet.apk` di bawah ini untuk menginstal JURO Si Pangsit di perangkat Android Anda.
             
-            - **Nama Aplikasi:** Juro Virtual Pet
-            - **Versi:** 1.0.0
-            - **Fitur:** Co-parenting 2 Player realtime, Notifikasi HP, AI Gemini Memory.
+            - **Nama Aplikasi:** JURO Si Pangsit
+            - **Sumber Konten:** Sinkron otomatis dengan versi web terbaru di Vercel
+            - **Fitur:** Co-parenting 2 Player realtime, Notifikasi HP, Toko Pangsit, dan AI Gemini Memory.
           files: android/app/build/outputs/apk/debug/*.apk
           make_latest: true
         env:

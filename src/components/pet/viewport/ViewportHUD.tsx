@@ -357,9 +357,8 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         />
       </div>
 
-      {/* Analog Bulat 360° World Juro (desain sama dengan Toko Pangsit, idle 3 detik lalu bebas bergerak) */}
+      {/* Analog Bulat 360° World Juro (khusus mobile/touch; desktop memakai klik tanah) */}
       <JuroAnalogJoystick
-        mobileOnly={false}
         ariaLabel="Analog Jalan Juro"
         onMove={setJuroAnalogInput}
       />

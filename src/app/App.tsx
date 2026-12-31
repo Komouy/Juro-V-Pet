@@ -6,6 +6,7 @@ import { notificationService } from "../services/notificationService";
 import { usePetStore } from "../stores/petStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import { MobileLandscapeGuard } from "../components/ui/MobileLandscapeGuard";
+import { MobileApkInstallPrompt } from "../components/ui/MobileApkInstallPrompt";
 
 export const App: React.FC = () => {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -117,6 +118,7 @@ export const App: React.FC = () => {
     <>
       <RouterProvider router={router} />
       <MobileLandscapeGuard />
+      <MobileApkInstallPrompt />
     </>
   );
 };
