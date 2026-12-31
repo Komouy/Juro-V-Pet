@@ -71,6 +71,28 @@ const BOOK_EXTRA_STOCK_ITEMS: ReadonlyArray<
 
 const SWIPE_THRESHOLD_PX = 44;
 
+const BookIngredientChip: React.FC<{
+  title: string;
+  lacking: boolean;
+  qty?: number;
+  children: React.ReactNode;
+}> = ({ title, lacking, qty = 1, children }) => (
+  <span
+    title={title}
+    aria-label={title}
+    className={`relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border ${
+      lacking ? "border-[#B91C1C]/70 bg-[#FEE2E2]" : "border-[#3B2314]/35 bg-[#FAF3E3]"
+    }`}
+  >
+    {children}
+    {qty > 1 && (
+      <span className="absolute -bottom-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#3B2314] text-[#FFFBEB] font-mono-hud text-[10px] font-bold leading-[14px] text-center">
+        ×{qty}
+      </span>
+    )}
+  </span>
+);
+
 /**
  * Tactile 2-page retro parchment recipe book for Toko Pangsit:
  * - Page 0: Daftar Resep Pangsit
@@ -201,11 +223,11 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Buku Resep"
-        className="ui-wood-shell w-full max-w-lg max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
+        className="ui-wood-shell juro-modal-shell w-full max-w-lg land-short:max-w-2xl h-[min(430px,calc(100dvh-1.25rem))] land-short:h-[min(308px,calc(100dvh-1rem))] max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Minimal Wood Header */}
-        <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div className="ui-wood-header juro-page-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <RpgBookIcon size={16} className="text-[#FEF3C7] shrink-0" />
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
@@ -237,7 +259,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
         >
           <div className="flex-1 min-h-0 overflow-hidden relative">
             <div
-              className={`flex w-[200%] h-full ${
+              className={`absolute inset-y-0 left-0 flex w-[200%] ${
                 isDraggingPage ? "" : "transition-transform duration-200 ease-out"
               }`}
               style={{
@@ -245,176 +267,151 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
               }}
             >
               {/* PAGE 1: DAFTAR RESEP */}
-              <div className="w-1/2 h-full overflow-y-auto overflow-x-hidden divide-y divide-[#3B2314]/15">
-                {/* Ringkasan Bahan Dasar & Panduan Racik Singkat */}
-                <div className="px-3 py-2.5 bg-[#FFF9ED] space-y-1.5">
-                  <span className="block font-sans text-[10px] font-extrabold uppercase tracking-wide text-[#6B4B32]">
-                    Bahan Dasar Semua Pangsit
+              <div className="w-1/2 h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+                {/* Ringkasan bahan dasar: ilustrasi SVG saja */}
+                <div className="px-3 py-2 bg-[#FFF9ED] flex items-center gap-2 border-b border-[#3B2314]/15">
+                  <span className="font-sans text-[10px] font-extrabold uppercase tracking-wide text-[#6B4B32] shrink-0">
+                    Bahan Dasar
                   </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {SHOP_PANTRY_ITEMS.map((item) => {
-                      const stock = pantryInventory?.[item.id] ?? 0;
-                      const outOfStock = stock <= 0;
-                      return (
-                        <span
-                          key={`base-summary-${item.id}`}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] border text-[10px] font-sans font-bold ${
-                            outOfStock
-                              ? "bg-[#FEE2E2] border-[#B91C1C]/45 text-[#B91C1C]"
-                              : "bg-[#FAF3E3] border-[#3B2314]/40 text-[#2D1A0E]"
-                          }`}
-                        >
-                          <ItemIllustration id={item.illustrationId} size={13} />
-                          <span>{getBookPantryLabel(item.id, item.name)}</span>
-                        </span>
-                      );
-                    })}
+                  <div className="flex items-center gap-1.5">
+                    {SHOP_PANTRY_ITEMS.map((item) => (
+                      <BookIngredientChip
+                        key={`base-summary-${item.id}`}
+                        title={getBookPantryLabel(item.id, item.name)}
+                        lacking={(pantryInventory?.[item.id] ?? 0) <= 0}
+                      >
+                        <ItemIllustration id={item.illustrationId} size={16} />
+                      </BookIngredientChip>
+                    ))}
                   </div>
                 </div>
 
-                {recipes.map((recipe) => {
-                  const reqLevel = recipe.requiredPangsitLevel ?? 1;
-                  const isSecretLocked =
-                    Boolean(recipe.secretUnlockCustomerId) && !secretUnlockedSet.has(recipe.id);
-                  const isLevelLocked = pangsitLevel < reqLevel;
-                  const isLocked = isSecretLocked || isLevelLocked;
-                  const isOrderedNow = orderedSet.has(recipe.id);
+                <div className="grid grid-cols-1 land-short:grid-cols-2">
+                  {recipes.map((recipe, idx) => {
+                    const reqLevel = recipe.requiredPangsitLevel ?? 1;
+                    const isSecretLocked =
+                      Boolean(recipe.secretUnlockCustomerId) && !secretUnlockedSet.has(recipe.id);
+                    const isLevelLocked = pangsitLevel < reqLevel;
+                    const isLocked = isSecretLocked || isLevelLocked;
+                    const isOrderedNow = orderedSet.has(recipe.id);
+                    const isLastOdd = recipes.length % 2 === 1 && idx === recipes.length - 1;
+                    const methodTitle =
+                      recipe.pangsitMethod === "boil"
+                        ? "Rebus"
+                        : recipe.pangsitMethod === "fry"
+                        ? "Goreng"
+                        : "Rebus atau Goreng";
 
-                  return (
-                    <div
-                      key={recipe.id}
-                      className={`flex items-stretch ${
-                        isOrderedNow
-                          ? "bg-[#FFF7ED]"
-                          : isLocked
-                          ? "opacity-65"
-                          : ""
-                      }`}
-                    >
-                      {isOrderedNow && (
-                        <div className="w-4 shrink-0 bg-[#E86A17] text-[#FFFBEB] flex items-center justify-center py-1 select-none">
-                          <span className="[writing-mode:vertical-rl] rotate-180 font-sans text-[8px] font-extrabold uppercase tracking-wider leading-none">
-                            Dipesan
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0 px-3 py-2.5 flex items-start justify-between gap-2.5">
-                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                          <DishIllustration id={recipe.id} size={32} className="shrink-0 mt-0.5" />
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-                              <span className="font-sans text-xs font-extrabold text-[#2D1A0E]">
-                                {recipe.name}
-                              </span>
-                              <span
-                                title={
-                                  recipe.pangsitMethod === "boil"
-                                    ? "Rebus"
-                                    : recipe.pangsitMethod === "fry"
-                                    ? "Goreng"
-                                    : "Rebus atau Goreng"
-                                }
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[5px] bg-[#EFE4CE] border border-[#3B2314]/35 shrink-0"
-                              >
-                                {recipe.pangsitMethod ? (
-                                  <PangsitMethodBadgeIcon method={recipe.pangsitMethod} size={13} />
-                                ) : (
-                                  <>
-                                    <PangsitMethodBadgeIcon method="boil" size={12} />
-                                    <PangsitMethodBadgeIcon method="fry" size={12} />
-                                  </>
-                                )}
-                              </span>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold">
-                            {recipe.ingredients.length === 0 ? (
-                              SHOP_PANTRY_ITEMS.map((item) => {
-                                const enough = (pantryInventory?.[item.id] ?? 0) > 0;
-                                return (
-                                  <span
+                    return (
+                      <div
+                        key={recipe.id}
+                        title={isOrderedNow ? "Sedang dipesan" : undefined}
+                        className={`relative flex items-center gap-2 px-3 py-2 land-short:py-1.5 border-b border-[#3B2314]/15 ${
+                          isLastOdd
+                            ? "land-short:col-span-2"
+                            : "land-short:odd:border-r land-short:odd:border-[#3B2314]/15"
+                        } ${
+                          isOrderedNow ? "bg-[#FFF3E0]" : ""
+                        } ${isLocked && !isOrderedNow ? "opacity-65" : ""}`}
+                      >
+                        {isOrderedNow && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#E86A17]"
+                          />
+                        )}
+                        {isOrderedNow && <span className="sr-only">Dipesan</span>}
+                        <DishIllustration id={recipe.id} size={28} className="shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-sans text-xs font-extrabold text-[#2D1A0E] truncate">
+                              {recipe.name}
+                            </span>
+                            <span title={methodTitle} className="inline-flex items-center gap-0.5 shrink-0">
+                              {recipe.pangsitMethod ? (
+                                <PangsitMethodBadgeIcon method={recipe.pangsitMethod} size={13} />
+                              ) : (
+                                <>
+                                  <PangsitMethodBadgeIcon method="boil" size={12} />
+                                  <PangsitMethodBadgeIcon method="fry" size={12} />
+                                </>
+                              )}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1">
+                            {recipe.ingredients.length === 0
+                              ? SHOP_PANTRY_ITEMS.map((item) => (
+                                  <BookIngredientChip
                                     key={`${recipe.id}-base-${item.id}`}
-                                    className={`inline-flex items-center gap-1 ${
-                                      enough ? "text-[#3B2314]" : "text-[#B91C1C]"
-                                    }`}
+                                    title={getBookPantryLabel(item.id, item.name)}
+                                    lacking={(pantryInventory?.[item.id] ?? 0) <= 0}
                                   >
-                                    <ItemIllustration id={item.illustrationId} size={12} />
-                                    <span>{getBookPantryLabel(item.id, item.name)}</span>
-                                  </span>
-                                );
-                              })
-                            ) : (
-                              <>
-                                <span className="text-[#6B4B32]">Bahan Dasar +</span>
-                                {recipe.ingredients.map((ing, idx) => {
+                                    <ItemIllustration id={item.illustrationId} size={16} />
+                                  </BookIngredientChip>
+                                ))
+                              : recipe.ingredients.map((ing, idx) => {
                                   const available =
                                     ing.kind === "any_fish"
                                       ? countAvailableFish()
                                       : ing.seedId
                                       ? countAvailableCrop(ing.seedId)
                                       : 0;
-                                  const enough = available >= ing.qty;
                                   return (
-                                    <span
+                                    <BookIngredientChip
                                       key={`${recipe.id}-ing-${idx}`}
-                                      className={`inline-flex items-center gap-1 ${
-                                        enough ? "text-[#3B2314]" : "text-[#B91C1C]"
-                                      }`}
+                                      title={getBookIngredientLabel(ing.kind, ing.label)}
+                                      lacking={available < ing.qty}
+                                      qty={ing.qty}
                                     >
                                       {ing.kind === "any_fish" ? (
-                                        <GameItemSvg kind="fish" itemId="river-carp" size={12} />
+                                        <GameItemSvg kind="fish" itemId="river-carp" size={16} />
                                       ) : ing.seedId ? (
-                                        <GameItemSvg kind="crop" itemId={ing.seedId} size={12} />
+                                        <GameItemSvg kind="crop" itemId={ing.seedId} size={16} />
                                       ) : null}
-                                      <span>{getBookIngredientLabel(ing.kind, ing.label)}</span>
-                                    </span>
+                                    </BookIngredientChip>
                                   );
                                 })}
-                              </>
-                            )}
                           </div>
                         </div>
+                        <div className="shrink-0 flex items-center">
+                          {isLocked ? (
+                            <span
+                              title={
+                                isSecretLocked
+                                  ? "Layani Pak Bima hingga Pelanggan Setia"
+                                  : `Kedai Lv.${reqLevel}`
+                              }
+                              className="inline-flex items-center gap-1 font-mono-hud text-[10px] font-bold text-[#6B4B32]"
+                            >
+                              <RpgLockIcon size={12} />
+                              {!isSecretLocked && <span>Lv.{reqLevel}</span>}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-[#9A3412]">
+                              <RpgCoinIcon size={12} />
+                              <span>{recipe.sellPrice}</span>
+                            </span>
+                          )}
+                        </div>
                       </div>
-
-                      <div className="shrink-0 flex items-center pt-0.5">
-                        {isLocked ? (
-                          <span
-                            title={
-                              isSecretLocked
-                                ? "Layani Pak Bima hingga Pelanggan Setia"
-                                : `Kedai Lv.${reqLevel}`
-                            }
-                            className="inline-flex items-center gap-1 font-mono-hud text-[10px] font-bold text-[#6B4B32]"
-                          >
-                            <RpgLockIcon size={12} />
-                            <span>{isSecretLocked ? "Rahasia" : `Lv.${reqLevel}`}</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 font-mono-hud text-[11px] font-bold text-[#9A3412]">
-                            <RpgCoinIcon size={12} />
-                            <span>{recipe.sellPrice}</span>
-                          </span>
-                        )}
-                      </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
 
               {/* PAGE 2: STOK BAHAN (GESER KERTAS KE KIRI) */}
-              <div className="w-1/2 h-full overflow-y-auto overflow-x-hidden p-3 space-y-3.5">
+              <div className="w-1/2 h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 land-short:p-2 space-y-3.5 land-short:space-y-2">
                 <section className="space-y-2">
                   <h3 className="font-sans text-[10px] font-extrabold uppercase tracking-wide text-[#6B4B32]">
                     Bahan Dasar
                   </h3>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 land-short:grid-cols-3 gap-2 land-short:gap-1.5">
                     {SHOP_PANTRY_ITEMS.map((item) => {
                       const stock = pantryInventory?.[item.id] ?? 0;
                       return (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/55"
+                          className="flex items-center justify-between gap-2 px-2.5 py-2 land-short:py-1.5 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/55"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <ItemIllustration id={item.illustrationId} size={22} />
@@ -435,14 +432,14 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
                   <h3 className="font-sans text-[10px] font-extrabold uppercase tracking-wide text-[#6B4B32]">
                     Kebun & Ikan
                   </h3>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 land-short:grid-cols-3 gap-2 land-short:gap-1.5">
                     {BOOK_EXTRA_STOCK_ITEMS.map((item) => {
                       const stock =
                         item.kind === "fish" ? countAvailableFish() : countAvailableCrop(item.id);
                       return (
                         <div
                           key={`${item.kind}-${item.id}`}
-                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/55"
+                          className="flex items-center justify-between gap-2 px-2.5 py-2 land-short:py-1.5 rounded-[8px] bg-[#FFF9ED] border border-[#3B2314]/55"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <GameItemSvg kind={item.kind} itemId={item.id} size={20} />
@@ -469,7 +466,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
               onClick={() => goToPage(0)}
               disabled={pageIndex === 0}
               aria-label="Halaman Daftar Resep"
-              className={`h-6 px-2 rounded-[6px] inline-flex items-center gap-1 font-sans text-[10px] font-extrabold uppercase tracking-wide transition-colors ${
+              className={`h-7 px-2.5 rounded-[6px] inline-flex items-center gap-1 font-sans text-[10px] font-extrabold uppercase tracking-wide transition-colors ${
                 pageIndex === 0
                   ? "text-[#8C7055]/60 cursor-default"
                   : "text-[#5C3D23] hover:bg-[#FAF3E3] cursor-pointer"
@@ -497,7 +494,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
               onClick={() => goToPage(1)}
               disabled={pageIndex === 1}
               aria-label="Halaman Stok Bahan"
-              className={`h-6 px-2 rounded-[6px] inline-flex items-center gap-1 font-sans text-[10px] font-extrabold uppercase tracking-wide transition-colors ${
+              className={`h-7 px-2.5 rounded-[6px] inline-flex items-center gap-1 font-sans text-[10px] font-extrabold uppercase tracking-wide transition-colors ${
                 pageIndex === 1
                   ? "text-[#8C7055]/60 cursor-default"
                   : "text-[#5C3D23] hover:bg-[#FAF3E3] cursor-pointer"

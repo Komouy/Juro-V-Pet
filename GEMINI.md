@@ -106,3 +106,13 @@ Sebelum menandai tugas selesai:
 3. `npm test` -> 100% lulus.
 4. `npm run build` -> 0 error.
 5. Pastikan tidak ada emoji, ikon `Sparkles`, atau rasio pecahan `X/Y` yang ditambahkan.
+
+
+---
+
+## 7. Rilis, CI & APK Android
+
+1. Jangan commit konfigurasi yang bergantung pada mesin lokal (misalnya `org.gradle.java.home`, `local.properties`, path `C:\`) ke `android/`. CI berjalan di Linux.
+2. Setelah push yang bertujuan memicu rilis (APK, GitHub Actions), cek hasilnya lewat GitHub API: konklusi workflow dan waktu update aset rilis `latest`. Jangan menyatakan "sudah terbit" sebelum terverifikasi.
+3. Untuk publikasi rilis di `build-apk.yml`, pakai `gh release` CLI, bukan action pihak ketiga.
+4. Tautan unduhan APK memakai `releases/latest/download/Juro-Virtual-Pet.apk`.

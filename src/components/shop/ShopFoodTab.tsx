@@ -21,7 +21,7 @@ export const ShopFoodTab: React.FC<ShopFoodTabProps> = ({
   warungLevel = 1,
   onBuyFood,
 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
     {SHOP_FOODS.map((food) => {
       const stock = foodInventory[food.id] ?? 0;
       const reqLevel = food.requiredWarungLevel ?? 1;

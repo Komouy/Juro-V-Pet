@@ -190,8 +190,8 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <section className="w-full space-y-4">
-      <div className="ui-wood-header px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+    <section className="w-full space-y-4 land-short:space-y-2">
+      <div className="ui-wood-header juro-page-header px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
         <h1 className="font-sans text-sm sm:text-base font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
           <span className="w-7 h-7 rounded-[7px] bg-[#5C3A21] border border-[#2A180B] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] flex items-center justify-center shrink-0">
             <RpgGearIcon size={16} />
@@ -212,7 +212,7 @@ export const SettingsPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="px-4 sm:px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+      <div className="juro-page-body px-4 sm:px-6 pb-6 grid grid-cols-1 md:grid-cols-2 land-short:grid-cols-2 gap-4 sm:gap-5 land-short:gap-2.5 items-stretch">
         {/* Column 1: Profil & Pairing (Unified Cloud + 2P + Buku Harian) */}
         <Card shadowOffset="sm" className="p-4 sm:p-5 h-full flex flex-col">
           <CaregiverHubPanel />

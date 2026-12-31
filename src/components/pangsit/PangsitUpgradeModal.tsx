@@ -80,9 +80,9 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Upgrade Kedai"
-        className="ui-wood-shell w-full max-w-sm max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
+        className="ui-wood-shell juro-modal-shell w-full max-w-sm land-short:max-w-lg max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
       >
-        <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div className="ui-wood-header juro-page-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <RpgArrowUpIcon size={16} className="text-[#FACC15] shrink-0" />
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">

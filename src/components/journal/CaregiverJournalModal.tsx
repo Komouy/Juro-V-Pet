@@ -165,11 +165,11 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
       }}
     >
       <div
-        className="ui-wood-shell relative w-full max-w-lg rounded-[12px] flex flex-col max-h-[calc(100dvh-1.25rem)] overflow-hidden animate-scale-up"
+        className="ui-wood-shell juro-modal-shell relative w-full max-w-lg land-short:max-w-2xl rounded-[12px] flex flex-col max-h-[calc(100dvh-1.25rem)] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Wooden Notice Board Header Bar with Brass Corner Pins */}
-        <header className="ui-wood-header relative px-4 py-2.5 flex items-center justify-between shrink-0">
+        <header className="ui-wood-header juro-page-header relative px-4 py-2.5 flex items-center justify-between shrink-0">
           <span aria-hidden="true" className="ui-brass-rivet absolute top-2 left-2 w-2 h-2 rounded-full" />
           <span aria-hidden="true" className="ui-brass-rivet absolute top-2 right-2 w-2 h-2 rounded-full" />
           <div className="flex items-center gap-2.5 pl-1.5">
@@ -220,7 +220,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
         {/* Pinned Parchment Compartment */}
         <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 rounded-[9px] overflow-hidden">
         {/* Compact Tab Switcher: Harian | Pesanan | Tonggak */}
-        <div className="px-3 py-2 border-b border-[#3B2314]/25 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-3 gap-2 shrink-0">
+        <div className="px-3 py-2 land-short:py-1 border-b border-[#3B2314]/25 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-3 gap-2 land-short:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => {

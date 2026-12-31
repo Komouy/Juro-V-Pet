@@ -756,6 +756,27 @@ canvas {
   .juro-expanded-map {
     max-width: min(300px, calc(100dvh - 4.5rem)) !important;
   }
+
+  /* Compact shared utility tokens for short landscape mobile viewports */
+  .juro-page-header {
+    padding: 0.375rem 0.75rem !important;
+  }
+
+  .juro-page-body {
+    padding: 0.625rem 0.75rem !important;
+  }
+
+  .juro-page-body > * + * {
+    margin-top: 0.5rem !important;
+  }
+
+  .juro-grid-compact {
+    gap: 0.375rem !important;
+  }
+
+  .juro-modal-shell {
+    max-height: calc(100dvh - 0.75rem) !important;
+  }
 }
 
 .ui-brass-rivet {

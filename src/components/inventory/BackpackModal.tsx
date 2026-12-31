@@ -465,7 +465,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Tas Inventori Juro"
-        className="relative w-full max-w-[540px] max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[16px] bg-[#8B5A2B] dark:bg-[#231914] border-[1.5px] border-[#3E2411]/90 dark:border-[#4A3728] shadow-[0_4px_0_rgba(36,20,9,0.45)] overflow-hidden"
+        className="juro-modal-shell relative w-full max-w-[540px] max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[16px] bg-[#8B5A2B] dark:bg-[#231914] border-[1.5px] border-[#3E2411]/90 dark:border-[#4A3728] shadow-[0_4px_0_rgba(36,20,9,0.45)] overflow-hidden"
       >
         {/* Top Leather Flap Header with Brass Clasps */}
         <div className="relative px-3.5 sm:px-4 pt-2.5 pb-3 bg-gradient-to-b from-[#A06935] to-[#7D4F24] dark:from-[#2F2118] dark:to-[#1F1510] border-b border-[#3E2411]/80 dark:border-[#4A3728] shrink-0">
@@ -535,7 +535,7 @@ export const BackpackModal: React.FC<BackpackModalProps> = ({
         {/* Inner Stitched Cloth Compartment */}
         <div className="flex-1 min-h-0 flex flex-col m-2 sm:m-2.5 rounded-[11px] bg-[#F5EFE2] dark:bg-[#121216] border border-dashed border-[#8B5A2B]/55 dark:border-[#3A2B20] overflow-hidden">
           {/* Equal-width Stitched Pocket Tabs */}
-          <div className="grid grid-cols-6 gap-1.5 px-2 pt-2 pb-2 border-b border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
+          <div className="grid grid-cols-6 gap-1.5 land-short:gap-1 px-2 pt-2 pb-2 land-short:py-1 border-b border-[#8B5A2B]/25 dark:border-[#232328] shrink-0">
             {pockets.map((pocket) => {
               const active = activeTab === pocket.id;
               return (

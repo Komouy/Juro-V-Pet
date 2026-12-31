@@ -20,7 +20,7 @@ export const ShopToyTab: React.FC<ShopToyTabProps> = ({
   warungLevel = 1,
   onBuyToy,
 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
     {SHOP_TOYS.map((toy) => {
       const isOwned = ownedToys.includes(toy.id);
       const reqLevel = toy.requiredWarungLevel ?? 1;

@@ -67,7 +67,7 @@ export const ShopCrystalTab: React.FC<ShopCrystalTabProps> = ({
       )}
     </div>
 
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
       {CRYSTAL_CATALOG.filter((c) => c.id !== "diamond").map((c) => {
         const count = crystals[c.id] ?? 0;
         const unitSellPrice = getEffectiveCrystalSellPrice(c.id, c.sellPrice, warungLevel);

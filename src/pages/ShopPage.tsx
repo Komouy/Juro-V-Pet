@@ -338,11 +338,11 @@ export const ShopPage: React.FC = () => {
   };
 
   return (
-    <section className="w-full space-y-4 sm:space-y-5">
+    <section className="w-full space-y-4 sm:space-y-5 land-short:space-y-2">
       {/* Striped Warung Awning Canopy + Oak Counter Header */}
       <div className="overflow-hidden border-b border-[#3B2314]/30">
         <div aria-hidden="true" className="ui-awning-warung h-2 w-full" />
-        <div className="px-4 sm:px-6 py-3 bg-[#E9DCC3] dark:bg-[#1A1410] flex items-center justify-between gap-2.5">
+        <div className="juro-page-header px-4 sm:px-6 py-3 bg-[#E9DCC3] dark:bg-[#1A1410] flex items-center justify-between gap-2.5">
           <h1 className="font-sans text-sm sm:text-lg font-bold uppercase text-[#2B190E] dark:text-white tracking-wide flex items-center gap-2 shrink-0">
             <span className="w-8 h-8 rounded-[7px] bg-[#FFF9ED] border border-[#3B2314]/70 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] flex items-center justify-center shrink-0">
               <RpgShopIcon size={17} />
@@ -391,7 +391,7 @@ export const ShopPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 pb-5 sm:pb-6 space-y-4 sm:space-y-5">
+      <div className="juro-page-body px-4 sm:px-6 pb-5 sm:pb-6 space-y-4 sm:space-y-5">
       <div className="ui-shelf-card px-3.5 py-3 rounded-[10px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.38)] space-y-2.5">
         <div className="flex items-center gap-3">
           <div className="animate-ui-bob shrink-0">
@@ -476,7 +476,7 @@ export const ShopPage: React.FC = () => {
         />
       </div>
 
-      <div className="w-full min-h-[340px]">
+      <div className="w-full min-h-[340px] land-short:min-h-0">
         {activeTab === "food" && (
           <ShopFoodTab
             coins={coins}

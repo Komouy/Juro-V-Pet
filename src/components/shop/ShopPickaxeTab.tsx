@@ -18,7 +18,7 @@ export const ShopPickaxeTab: React.FC<ShopPickaxeTabProps> = ({
   pickaxeLevel,
   onUpgradePickaxe,
 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 land-short:grid-cols-5 gap-2.5 land-short:gap-1.5">
     {PICKAXE_TIERS.map((tier) => {
       const isOwned = pickaxeLevel >= tier.level;
       const isActive = pickaxeLevel === tier.level;

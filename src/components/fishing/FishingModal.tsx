@@ -89,71 +89,61 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       data-back-dismissable="true"
       data-fishing-stage={stage}
     >
-      {/* STAGE: READY & CHARGING — Centered Floating Bobber & Cast Gauge (Borderless) */}
+      {/* STAGE: READY & CHARGING — seluruh layar adalah area tahan lempar, ikon dan bar hanya indikator */}
       {(stage === "ready" || stage === "charging") && (
-        <div
-          className="pointer-events-auto absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-[208px]"
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <div className="relative flex flex-col items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="absolute -top-1 right-0 z-20 w-6 h-6 rounded-full border border-[#3B2314]/75 bg-[#FAF3E3]/90 hover:bg-[#FFF9ED] text-[#3B2314] shadow-[0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center cursor-pointer transition-colors"
-              aria-label="Tutup dermaga"
-              title="Tutup"
-            >
-              <RpgCloseIcon size={12} />
-            </button>
+        <>
+          <button
+            type="button"
+            aria-label="Lempar Kail"
+            title="Tahan di mana saja lalu lepas untuk melempar kail"
+            data-testid="fishing-cast-hold-area"
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={(e) => {
+              if (e.pointerType === "mouse" && e.button !== 0) return;
+              e.preventDefault();
+              e.stopPropagation();
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // synthetic pointer events without active pointerId
+              }
+              beginCastCharge("pointer", e.pointerId);
+            }}
+            onPointerUp={(e) => {
+              try {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+              } catch {
+                // ignore if not captured
+              }
+              releaseCastCharge("pointer", e.pointerId);
+            }}
+            onPointerCancel={(e) => {
+              releaseCastCharge("pointer", e.pointerId);
+            }}
+            onClick={(e) => {
+              if (e.detail === 0 && stageRef.current === "ready") {
+                launchCast(DEFAULT_QUICK_CAST_POWER);
+              }
+            }}
+            className="pointer-events-auto absolute inset-0 z-10 touch-none select-none bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none"
+          />
 
-            <button
-              type="button"
-              aria-label="Lempar Kail"
-              title="Tahan lalu lepas untuk melempar kail"
-              onContextMenu={(e) => e.preventDefault()}
-              onPointerDown={(e) => {
-                if (e.pointerType === "mouse" && e.button !== 0) return;
-                e.preventDefault();
-                e.stopPropagation();
-                try {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                } catch {
-                  // synthetic pointer events without active pointerId
-                }
-                beginCastCharge("pointer", e.pointerId);
-              }}
-              onPointerUp={(e) => {
-                try {
-                  if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                    e.currentTarget.releasePointerCapture(e.pointerId);
-                  }
-                } catch {
-                  // ignore if not captured
-                }
-                releaseCastCharge("pointer", e.pointerId);
-              }}
-              onPointerCancel={(e) => {
-                releaseCastCharge("pointer", e.pointerId);
-              }}
-              onClick={(e) => {
-                if (e.detail === 0 && stageRef.current === "ready") {
-                  launchCast(DEFAULT_QUICK_CAST_POWER);
-                }
-              }}
-              className="touch-none select-none w-full bg-transparent border-0 p-0 flex flex-col items-center gap-2.5 cursor-pointer focus-visible:outline-none"
-            >
+          <div className="pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 bottom-[max(5.5rem,calc(env(safe-area-inset-bottom)+24%))] w-[min(176px,calc(100%-2rem))]">
+            <div className="relative flex flex-col items-center gap-2">
               <div
-                className={`w-12 h-12 rounded-full border flex items-center justify-center transition-transform ${
+                className={`w-10 h-10 rounded-full border flex items-center justify-center transition-transform ${
                   stage === "charging"
                     ? isCastSweet
                       ? "scale-105 bg-[#2F855A] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
                       : isCastOver
                       ? "scale-105 bg-[#C84B50] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
                       : "scale-105 bg-[#2473A8] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
-                    : "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_rgba(36,20,9,0.45)]"
+                    : "bg-[#E86A17] text-white border-[#3B2314]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_rgba(36,20,9,0.45)]"
                 }`}
               >
-                <RpgFishIcon size={22} />
+                <RpgFishIcon size={20} />
               </div>
 
               {/* Cast Depth Power Meter */}
@@ -166,11 +156,11 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 data-testid="fishing-cast-meter"
                 data-cast-zone={stage === "charging" ? castZonePreview : "idle"}
                 data-cast-sweet={isCastSweet ? "true" : "false"}
-                className="relative h-3.5 w-full rounded-[5px] bg-[#E2D4B8]/95 dark:bg-[#141210]/95 border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] overflow-hidden"
+                className="relative h-3 w-full rounded-[5px] bg-[#E2D4B8]/95 border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] overflow-hidden"
               >
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 w-[1.5px] bg-[#3A2B20]/25 dark:bg-white/20 z-10 pointer-events-none"
+                  className="absolute top-0 bottom-0 w-[1.5px] bg-[#3A2B20]/25 z-10 pointer-events-none"
                   style={{ left: `${CAST_MEDIUM_MIN * 100}%` }}
                 />
                 <div
@@ -189,16 +179,12 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 <div
                   style={{ transform: `scaleX(${stage === "charging" ? castPower : 0})` }}
                   className={`h-full w-full origin-left ${
-                    isCastSweet
-                      ? "bg-[#2F855A]"
-                      : isCastOver
-                      ? "bg-[#C84B50]"
-                      : "bg-[#E0702B]"
+                    isCastSweet ? "bg-[#2F855A]" : isCastOver ? "bg-[#C84B50]" : "bg-[#E0702B]"
                   }`}
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 border-x border-[#1E6040] dark:border-emerald-300 z-20 pointer-events-none"
+                  className="absolute top-0 bottom-0 border-x border-[#1E6040] z-20 pointer-events-none"
                   style={{
                     left: `${CAST_SWEET_MIN * 100}%`,
                     width: `${(CAST_SWEET_MAX - CAST_SWEET_MIN) * 100}%`,
@@ -212,29 +198,39 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                   />
                 )}
               </div>
-            </button>
+
+              <button
+                type="button"
+                onClick={handleClose}
+                className="pointer-events-auto absolute top-0 -right-10 w-6 h-6 rounded-full border border-[#3B2314]/75 bg-[#FAF3E3]/90 hover:bg-[#FFF9ED] text-[#3B2314] shadow-[0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Tutup dermaga"
+                title="Tutup"
+              >
+                <RpgCloseIcon size={12} />
+              </button>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
-      {/* STAGE: WAITING & BITE ("!") — Pure visual bobber & splash cues */}
+      {/* STAGE: WAITING & BITE ("!") — Centered bobber with floating exclamation */}
       {(stage === "waiting" || stage === "bite") && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none px-4">
-          <div className="h-11 mb-1 flex items-end justify-center">
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center select-none">
+          <div className="relative flex items-center justify-center">
             {stage === "bite" && (
-              <div className="px-4 py-1 rounded-[9px] bg-[#F2C94C] border-2 border-[#3B2314] shadow-[0_3px_0_#241409] animate-bounce">
-                <span className="font-sans text-2xl font-extrabold text-[#2E241D] leading-none block">
+              <div className="absolute bottom-full mb-1 px-2.5 py-0.5 rounded-[7px] bg-[#F2C94C] border border-[#3B2314]/85 shadow-[0_2px_0_#241409] animate-bounce">
+                <span className="font-sans text-lg font-extrabold text-[#2E241D] leading-none block">
                   !
                 </span>
               </div>
             )}
-          </div>
 
-          <FishingBobberSvg
-            stage={stage}
-            nibbleActive={nibbleActive}
-            biteRemainingRatio={biteRemainingRatio}
-          />
+            <FishingBobberSvg
+              stage={stage}
+              nibbleActive={nibbleActive}
+              biteRemainingRatio={biteRemainingRatio}
+            />
+          </div>
         </div>
       )}
 
@@ -254,7 +250,7 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           onPointerLeave={() => {
             isPressingRef.current = false;
           }}
-          className="pointer-events-auto absolute inset-0 touch-none flex flex-col items-center justify-center cursor-pointer select-none px-4"
+          className="pointer-events-auto absolute inset-0 touch-none flex flex-col items-center justify-center land-short:justify-end land-short:pb-[max(4.5rem,calc(env(safe-area-inset-bottom)+20%))] cursor-pointer select-none px-4"
         >
           <div className="h-6 mb-1.5 flex items-center justify-center pointer-events-none">
             {treasureNotice && (
@@ -264,8 +260,53 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
             )}
           </div>
 
+          {/* Landscape pendek: bar menarik mendatar agar tidak menutupi layar */}
           <div
-            className={`relative flex items-end gap-1.5 p-2 rounded-[10px] bg-[#DFC397] border border-[#6C492B] shadow-[0_8px_20px_-8px_rgba(46,36,29,0.34),0_2px_0_rgba(78,47,20,0.42)] transition-transform duration-75 ${
+            data-testid="fishing-reel-horizontal"
+            className={`hidden land-short:flex flex-col gap-1.5 w-[min(300px,62vw)] p-1.5 rounded-[9px] bg-[#DFC397] border border-[#6C492B] shadow-[0_2px_0_rgba(78,47,20,0.42)] transition-transform duration-75 ${
+              isLowTensionDanger ? "translate-x-[2px]" : ""
+            }`}
+          >
+            <div className="relative h-9 rounded-[4px] border border-[#3E240B] bg-gradient-to-r from-[#6DB8F2] via-[#3A84D6] to-[#1D4E89] overflow-hidden">
+              <div
+                style={{ left: `${simView.barBottom * 100}%`, width: `${simView.barHeight * 100}%` }}
+                className={`absolute top-0.5 bottom-0.5 rounded-[2px] border transition-colors duration-75 ${
+                  simView.isCatching
+                    ? simView.isPerfect
+                      ? "bg-[#76EE34] border-[#FEF08A]"
+                      : "bg-[#76EE34] border-[#1A5311]"
+                    : simView.isOverTreasure
+                    ? "bg-[#FACC15]/90 border-[#78350F]"
+                    : "bg-[#43B829]/75 border-[#1A5311]"
+                }`}
+              />
+              {showTreasureChest && (
+                <div
+                  style={{ left: `calc(${simView.treasureY * 100}% - 11px)` }}
+                  className="absolute top-1/2 -translate-y-1/2 pointer-events-none"
+                >
+                  <TreasureChestSvg size={22} captured={simView.isOverTreasure} />
+                </div>
+              )}
+              <div
+                style={{
+                  left: `calc(${simView.fishY * 100}% - 14px)`,
+                  transform: `translateY(-50%) rotate(${simView.fishDirection > 0 ? -12 : 12}deg)`,
+                }}
+                className="absolute top-1/2 pointer-events-none drop-shadow-[0_1px_0_rgba(0,0,0,0.45)]"
+              >
+                <FishIllustration fishId={activeFish.id} size={26} mysteryHidden />
+              </div>
+            </div>
+            <div className="h-2.5 rounded-[3px] bg-[#3A200D] border border-[#4E2F14] p-[1px] overflow-hidden">
+              <div
+                style={{ width: `${progressPct}%` }}
+                className={`h-full rounded-[2px] transition-colors duration-100 ${progressBarColor}`}
+              />
+            </div>
+          </div>
+          <div
+            className={`relative land-short:hidden flex items-end gap-1.5 p-2 rounded-[10px] bg-[#DFC397] border border-[#6C492B] shadow-[0_8px_20px_-8px_rgba(46,36,29,0.34),0_2px_0_rgba(78,47,20,0.42)] transition-transform duration-75 ${
               isLowTensionDanger ? "translate-x-[2px]" : ""
             }`}
           >

@@ -53,7 +53,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
           {DIAMOND_BUNDLE_SKINS.map((skin) => {
             const cost = skin.crystalCost?.amount ?? 0;
             const isUnlocked = unlockedSkins.includes(skin.id);
@@ -106,7 +106,7 @@ export const ShopSkinsTab: React.FC<ShopSkinsTabProps> = ({
           <RpgBagIcon size={16} />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
           {SHOP_HATS.map((hat) => {
             const isUnlocked = unlockedHats.includes(hat.id);
             const isSelected = (activeHat ?? "hat-none") === hat.id;

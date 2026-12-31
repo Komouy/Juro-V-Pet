@@ -66,10 +66,10 @@ export const PangsitPantryRestockModal: React.FC<PangsitPantryRestockModalProps>
         role="dialog"
         aria-modal="true"
         aria-label="Warung Bahan Dasar"
-        className="ui-wood-shell w-full max-w-md max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
+        className="ui-wood-shell juro-modal-shell w-full max-w-md land-short:max-w-xl max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div className="ui-wood-header juro-page-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <RpgShopIcon size={16} />
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
@@ -98,7 +98,7 @@ export const PangsitPantryRestockModal: React.FC<PangsitPantryRestockModalProps>
         </div>
 
         <div className="ui-parchment-well m-2 p-3 rounded-[9px] flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
             {SHOP_PANTRY_ITEMS.map((item) => {
               const stock = pantryInventory?.[item.id] ?? 0;
               const effectivePrice = getEffectiveConsumablePrice(item.price, warungLevel);

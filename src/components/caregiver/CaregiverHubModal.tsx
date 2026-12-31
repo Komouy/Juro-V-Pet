@@ -774,7 +774,7 @@ export const CaregiverHubModal: React.FC<CaregiverHubModalProps> = ({ isOpen, on
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ui-wood-shell relative w-full max-w-md rounded-[12px] p-1.5 max-h-[calc(100dvh-1.25rem)] overflow-y-auto overflow-x-hidden animate-scale-up"
+        className="ui-wood-shell juro-modal-shell relative w-full max-w-md land-short:max-w-lg rounded-[12px] p-1.5 land-short:p-1 max-h-[calc(100dvh-1.25rem)] overflow-y-auto overflow-x-hidden animate-scale-up"
       >
         <div className="ui-parchment-well rounded-[8px] p-4">
           <CaregiverHubPanel onClose={onClose} />

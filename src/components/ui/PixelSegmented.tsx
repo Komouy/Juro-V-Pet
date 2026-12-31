@@ -220,7 +220,7 @@ export function PixelSegmented<T extends string = string>({
               onClick={() => handleSelect(opt.value)}
               className={`
                 rounded-[6px] font-sans font-bold uppercase tracking-wide transition-all duration-120 select-none
-                inline-flex items-center justify-center whitespace-nowrap cursor-pointer min-w-0 shrink-0 lg:shrink
+                inline-flex items-center justify-center whitespace-nowrap cursor-pointer min-w-0 shrink-0 lg:shrink ${fullWidth ? "flex-1 land-short:px-1.5 land-short:min-h-[30px]" : ""}
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange
                 ${sizeClasses[size]}
                 ${isSelected
@@ -229,6 +229,7 @@ export function PixelSegmented<T extends string = string>({
                 }
               `}
             >
+              {opt.icon ? <opt.icon size={13} strokeWidth={2.2} className="hidden land-short:block shrink-0" /> : null}
               <span className="truncate leading-none">{opt.label}</span>
             </button>
           );

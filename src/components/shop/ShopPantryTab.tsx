@@ -28,7 +28,7 @@ export const ShopPantryTab: React.FC<ShopPantryTabProps> = ({
   warungLevel = 1,
   onBuyPantry,
 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+  <div className="grid grid-cols-2 sm:grid-cols-4 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
     {SHOP_PANTRY_ITEMS.map((item) => {
       const stock = pantryInventory[item.id] ?? 0;
       const effectivePrice = getEffectiveConsumablePrice(item.price, warungLevel);

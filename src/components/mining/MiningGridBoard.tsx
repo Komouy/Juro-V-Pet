@@ -1,17 +1,8 @@
 import React from "react";
-import {
-  RpgArrowDownIcon,
-  RpgLayersIcon,
-  RpgResetIcon,
-} from "../ui/JuroRpgIcons";
 import { Card } from "../ui/Card";
-import { Button } from "../ui/Button";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { getCrystalById, type PickaxeTier } from "../../data/economyCatalog";
-import {
-  MINE_RESET_COST,
-  type MineTile,
-} from "../../engine/mining/mineGenerator";
+import type { MineTile } from "../../engine/mining/mineGenerator";
 import type { TileEffectBurst } from "./miningVfx";
 
 function getTileStyle(tile: MineTile): string {
@@ -36,9 +27,6 @@ function getTileStyle(tile: MineTile): string {
 }
 
 export interface MiningGridBoardProps {
-  mineFloor: number;
-  deepestFloor: number;
-  miningStamina: number;
   mineTiles: MineTile[];
   activePickaxe: PickaxeTier;
   floorTransitionKey: number;
@@ -46,18 +34,10 @@ export interface MiningGridBoardProps {
   shakingTileId: number | null;
   flashTileId: number | null;
   bursts: TileEffectBurst[];
-  ladderRevealed: boolean;
-  canRerollFloor1: boolean;
-  resetCooldownSecs: number;
   onDigTile: (tileId: number) => void;
-  onDescendFloor: () => void;
-  onResetOrJump: (targetFloor: number) => void;
 }
 
 export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
-  mineFloor,
-  deepestFloor,
-  miningStamina,
   mineTiles,
   activePickaxe,
   floorTransitionKey,
@@ -65,17 +45,12 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
   shakingTileId,
   flashTileId,
   bursts,
-  ladderRevealed,
-  canRerollFloor1,
-  resetCooldownSecs,
   onDigTile,
-  onDescendFloor,
-  onResetOrJump,
 }) => (
   <Card
     shadowOffset="md"
     variant="stone"
-    className="p-4 land-short:p-2.5 border-charcoal dark:border-[#4A4E5E] overflow-visible"
+    className="p-4 land-short:p-2 border-charcoal dark:border-[#4A4E5E] overflow-visible"
   >
     <div
       className={
@@ -88,7 +63,7 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
     >
     <div
       key={`floor-${floorTransitionKey}`}
-      className="animate-mine-floor grid grid-cols-5 gap-2 sm:gap-2.5 land-short:gap-1.5 max-w-[420px] land-short:max-w-[244px] mx-auto"
+      className="animate-mine-floor grid grid-cols-5 gap-2 sm:gap-2.5 land-short:gap-1 max-w-[420px] land-short:max-w-[min(216px,calc(100dvh-160px))] mx-auto"
     >
       {mineTiles.map((tile) => {
         const hpRatio = tile.maxHp > 0 ? tile.hp / tile.maxHp : 0;
@@ -272,46 +247,6 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
             </div>
           );
         })}
-      </div>
-    </div>
-
-    <div className="mt-4 land-short:mt-2.5 pt-3.5 land-short:pt-2 border-t border-neutral-800 flex flex-wrap items-center justify-between gap-2.5">
-      <div className="flex flex-wrap items-center gap-2">
-        {deepestFloor > mineFloor && (
-          <Button
-            label={
-              resetCooldownSecs > 0
-                ? `Ke Lt.${deepestFloor} · ${resetCooldownSecs}d`
-                : `Ke Lt.${deepestFloor} · -${MINE_RESET_COST}`
-            }
-            icon={RpgLayersIcon}
-            size="sm"
-            variant="accent"
-            disabled={resetCooldownSecs > 0 || miningStamina < MINE_RESET_COST}
-            onClick={() => onResetOrJump(deepestFloor)}
-          />
-        )}
-        {ladderRevealed && (
-          <Button
-            label={`Turun Lt.${mineFloor + 1}`}
-            icon={RpgArrowDownIcon}
-            size="sm"
-            variant="primary"
-            onClick={onDescendFloor}
-          />
-        )}
-        <Button
-          label={
-            resetCooldownSecs > 0
-              ? `Reset Lt.1 · ${resetCooldownSecs}d`
-              : `Reset Lt.1 · -${MINE_RESET_COST}`
-          }
-          icon={RpgResetIcon}
-          size="sm"
-          variant="secondary"
-          disabled={!canRerollFloor1 || resetCooldownSecs > 0 || miningStamina < MINE_RESET_COST}
-          onClick={() => onResetOrJump(1)}
-        />
       </div>
     </div>
   </Card>

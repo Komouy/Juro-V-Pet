@@ -182,9 +182,9 @@ export const TopUpPage: React.FC = () => {
   };
 
   return (
-    <section className="w-full space-y-4">
+    <section className="w-full space-y-4 land-short:space-y-2">
       {/* Wooden Header matching other valley expansion overlays */}
-      <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-2.5">
+      <div className="ui-wood-header juro-page-header px-4 sm:px-6 py-3 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-8 h-8 rounded-[7px] bg-[#0F2942] border border-[#38BDF8]/80 flex items-center justify-center shrink-0">
             <RpgDiamondIcon size={18} />
@@ -223,12 +223,74 @@ export const TopUpPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 pb-5 space-y-4">
-        {/* Tukar Berlian ke Koin */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 border-b border-[#3B2314]/20 pb-2">
+      <div className="juro-page-body px-4 sm:px-6 pb-5 space-y-4">
+        {/* Coming Soon Banner */}
+        <Card variant="warm" shadowOffset="sm" className="p-4 land-short:p-2.5">
+          <div className="flex items-center gap-3.5 land-short:gap-2.5">
+            <div className="w-12 h-12 land-short:w-9 land-short:h-9 rounded-[8px] bg-[#E8F1F8] border border-[#3B2314]/75 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] flex items-center justify-center shrink-0">
+              <SapphireVaultEmblem />
+            </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="font-sans text-sm sm:text-base land-short:text-xs font-bold text-[#2B190E]">
+                Top Up Segera Hadir
+              </h2>
+              <HelpHintPopover
+                label="Info Top Up Berlian"
+                text="Sistem pembelian Berlian resmi sedang dipersiapkan. Selagi menunggu, kumpulkan Berlian gratis melalui aktivitas di Lembah Juro."
+              />
+            </div>
+          </div>
+        </Card>
+
+        {/* Preview Diamond Bundles */}
+        <div className="space-y-2.5 land-short:space-y-1.5">
+          <div className="border-b border-[#3B2314]/20 pb-2 land-short:pb-1">
+            <h2 className="font-sans text-xs sm:text-sm land-short:text-[11px] font-bold uppercase text-[#2B190E]">
+              Paket Berlian
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 land-short:grid-cols-3 gap-3.5 land-short:gap-2">
+            {TOP_UP_BUNDLES.map((bundle) => (
+              <Card
+                key={bundle.id}
+                shadowOffset="sm"
+                className="ui-shelf-card p-4 land-short:p-2.5 flex flex-col justify-between gap-3.5 land-short:gap-2"
+              >
+                <div className="flex flex-col items-center text-center gap-2.5 land-short:gap-1.5">
+                  <div className="w-14 h-14 land-short:w-10 land-short:h-10 rounded-[8px] bg-[#E8F1F8] border border-[#3B2314]/75 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] flex items-center justify-center">
+                    <BundleIllustration tier={bundle.tier} />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-sans text-sm land-short:text-xs font-bold text-[#2B190E]">
+                      {bundle.name}
+                    </h3>
+                    <div className="inline-flex items-center justify-center gap-1.5 font-mono-hud text-sm land-short:text-xs font-bold text-sky-700">
+                      <RpgDiamondIcon size={15} />
+                      <span>{bundle.amount} Berlian</span>
+                    </div>
+                    <p className="font-sans text-xs land-short:text-[11px] text-[#6B5A4D]">
+                      {bundle.note}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2.5 land-short:pt-1.5 border-t border-[#3B2314]/20">
+                  <span className="ui-plaque-locked w-full min-h-[34px] land-short:min-h-[28px] inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-[7px] font-sans text-[11px] font-bold uppercase select-none">
+                    <RpgLockIcon size={12} />
+                    <span>Segera Hadir</span>
+                  </span>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Tukar Berlian ke Koin (paling bawah, di bawah border Paket Berlian) */}
+        <div className="space-y-2.5 land-short:space-y-1.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#3B2314]/20 pb-2 land-short:pb-1">
             <div className="flex items-center gap-2">
-              <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-[#2B190E]">
+              <h2 className="font-sans text-xs sm:text-sm land-short:text-[11px] font-bold uppercase text-[#2B190E]">
                 Tukar Berlian ke Koin
               </h2>
               <HelpHintPopover
@@ -238,24 +300,24 @@ export const TopUpPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 land-short:grid-cols-3 gap-3 land-short:gap-2">
             {DIAMOND_CONVERT_PACKAGES.map((pkg) => {
               const affordable = diamonds >= pkg.diamonds;
               return (
                 <Card
                   key={pkg.id}
                   shadowOffset="sm"
-                  className="ui-shelf-card p-3.5 flex flex-col justify-between gap-3"
+                  className="ui-shelf-card p-3.5 land-short:p-2.5 flex flex-col justify-between gap-3 land-short:gap-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono-hud text-sm font-bold text-sky-700">
+                    <span className="inline-flex items-center gap-1.5 font-mono-hud text-sm land-short:text-xs font-bold text-sky-700">
                       <RpgDiamondIcon size={15} />
                       <span>{pkg.diamonds}</span>
                     </span>
                     <span className="font-sans text-xs font-bold text-[#7C5A3C]" aria-hidden="true">
                       →
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono-hud text-sm font-bold text-[#B45309]">
+                    <span className="inline-flex items-center gap-1.5 font-mono-hud text-sm land-short:text-xs font-bold text-[#B45309]">
                       <RpgCoinIcon size={15} />
                       <span>{pkg.coins.toLocaleString("id-ID")}</span>
                     </span>
@@ -273,7 +335,7 @@ export const TopUpPage: React.FC = () => {
                     type="button"
                     disabled={!affordable}
                     onClick={() => handleConvert(pkg)}
-                    className={`w-full min-h-[34px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[7px] font-sans text-xs font-bold uppercase transition-colors ${
+                    className={`w-full min-h-[34px] land-short:min-h-[28px] inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-[7px] font-sans text-xs land-short:text-[11px] font-bold uppercase transition-colors ${
                       affordable
                         ? "bg-[#E86A17] hover:bg-[#D85E10] text-[#FFFBEB] border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] cursor-pointer active:translate-y-[1px]"
                         : "bg-[#EFE6D4] text-[#8A7562] border border-[#3B2314]/30 cursor-not-allowed"
@@ -291,68 +353,6 @@ export const TopUpPage: React.FC = () => {
                 </Card>
               );
             })}
-          </div>
-        </div>
-
-        {/* Coming Soon Banner */}
-        <Card variant="warm" shadowOffset="sm" className="p-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-[8px] bg-[#E8F1F8] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-center shrink-0">
-              <SapphireVaultEmblem />
-            </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="font-sans text-sm sm:text-base font-bold text-[#2B190E]">
-                Top Up Segera Hadir
-              </h2>
-              <HelpHintPopover
-                label="Info Top Up Berlian"
-                text="Sistem pembelian Berlian resmi sedang dipersiapkan. Selagi menunggu, kumpulkan Berlian gratis melalui aktivitas di Lembah Juro."
-              />
-            </div>
-          </div>
-        </Card>
-
-        {/* Preview Diamond Bundles */}
-        <div className="space-y-2.5">
-          <div className="border-b-2 border-[#3B2314]/20 pb-2">
-            <h2 className="font-sans text-xs sm:text-sm font-bold uppercase text-[#2B190E]">
-              Paket Berlian
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {TOP_UP_BUNDLES.map((bundle) => (
-              <Card
-                key={bundle.id}
-                shadowOffset="sm"
-                className="ui-shelf-card p-4 flex flex-col justify-between gap-3.5"
-              >
-                <div className="flex flex-col items-center text-center gap-2.5">
-                  <div className="w-14 h-14 rounded-[8px] bg-[#E8F1F8] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_2px_0_#241409] flex items-center justify-center">
-                    <BundleIllustration tier={bundle.tier} />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="font-sans text-sm font-bold text-[#2B190E]">
-                      {bundle.name}
-                    </h3>
-                    <div className="inline-flex items-center justify-center gap-1.5 font-mono-hud text-sm font-bold text-sky-700">
-                      <RpgDiamondIcon size={15} />
-                      <span>{bundle.amount} Berlian</span>
-                    </div>
-                    <p className="font-sans text-xs text-[#6B5A4D]">
-                      {bundle.note}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-2.5 border-t-2 border-[#3B2314]/20">
-                  <span className="ui-plaque-locked w-full min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[7px] font-sans text-[11px] font-bold uppercase select-none">
-                    <RpgLockIcon size={12} />
-                    <span>Segera Hadir</span>
-                  </span>
-                </div>
-              </Card>
-            ))}
           </div>
         </div>
       </div>

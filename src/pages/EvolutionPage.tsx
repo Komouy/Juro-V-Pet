@@ -176,9 +176,9 @@ export const EvolutionPage: React.FC = () => {
   ];
 
   return (
-    <section className="w-full space-y-4">
+    <section className="w-full space-y-4 land-short:space-y-2">
       {/* Wooden Header */}
-      <div className="ui-wood-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div className="ui-wood-header juro-page-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
         <h1 className="font-sans text-base sm:text-lg font-bold uppercase text-[#FFFBEB] tracking-wide flex items-center gap-2 shrink-0">
           <span className="w-8 h-8 rounded-[7px] bg-[#5C3A21] border border-[#2A180B]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center shrink-0">
             <RpgEvolutionIcon size={18} />
@@ -201,7 +201,7 @@ export const EvolutionPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 pb-5 space-y-4">
+      <div className="juro-page-body px-4 sm:px-6 pb-5 space-y-4">
 
       {/* Live 3D Juro Preview & Progress Level Card */}
       <Card shadowOffset="sm" variant="warm" className="p-4 space-y-3.5">
