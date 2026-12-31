@@ -12,9 +12,11 @@ import {
   JURO_BENCH_SLOT_2,
   JURO_TRAMPOLINE_POS,
   JURO_FISHING_PIER_POS,
+  JURO_PIER_LANTERN_POS,
   JURO_SEED_NPC_POS,
   JURO_NOTICE_BOARD_POS,
   JURO_NOTICE_BOARD_ENTRY_POS,
+  STUMP_SPECS,
   FARM_ROT_Y,
   LANDMARKS,
   WATERFALL_MOUTH,
@@ -372,5 +374,45 @@ describe("Terrain & Object Collision Hull System", () => {
     expect(
       isInsideObstacle(JURO_NOTICE_BOARD_ENTRY_POS.x, JURO_NOTICE_BOARD_ENTRY_POS.z, 0.45)
     ).toBe(false);
+  });
+
+  it("keeps tree stump and fishing pier lantern obstacles synchronized with their visual specs", () => {
+    for (const stump of STUMP_SPECS) {
+      const obs = MAP_OBSTACLES.find(
+        (o) => Math.hypot(o.x - stump.x, o.z - stump.z) < 0.01
+      );
+      expect(obs).toBeDefined();
+      expect(resolveHorizontalCollisions(stump.x, stump.z, BASE_GROUND_Y, 0.4).hitObstacle).toBe(
+        true
+      );
+    }
+
+    // Stale phantom stump coordinate beside the overlook telescope is no longer an obstacle
+    expect(MAP_OBSTACLES.some((o) => Math.hypot(o.x - 0.8, o.z - 22.8) < 0.1)).toBe(false);
+
+    // Fishing pier lantern sits on dry ground clear of the 6m pier deck and matches its collision
+    const lanternObs = MAP_OBSTACLES.find(
+      (o) =>
+        Math.hypot(o.x - JURO_PIER_LANTERN_POS.x, o.z - JURO_PIER_LANTERN_POS.z) < 0.01
+    );
+    expect(lanternObs).toBeDefined();
+    expect(isWaterAt(JURO_PIER_LANTERN_POS.x, JURO_PIER_LANTERN_POS.z)).toBe(false);
+    expect(
+      resolveHorizontalCollisions(
+        JURO_PIER_LANTERN_POS.x,
+        JURO_PIER_LANTERN_POS.z,
+        BASE_GROUND_Y,
+        0.4
+      ).hitObstacle
+    ).toBe(true);
+
+    const dx = JURO_PIER_LANTERN_POS.x - JURO_FISHING_PIER_POS.x;
+    const dz = JURO_PIER_LANTERN_POS.z - JURO_FISHING_PIER_POS.z;
+    const localX =
+      dx * Math.cos(JURO_FISHING_PIER_POS.rotY) - dz * Math.sin(JURO_FISHING_PIER_POS.rotY);
+    expect(Math.abs(localX)).toBeGreaterThan(3.0);
+
+    // Stale pre-shift pier lantern obstacle coordinate is gone
+    expect(MAP_OBSTACLES.some((o) => Math.hypot(o.x - 15.65, o.z - 20.35) < 0.1)).toBe(false);
   });
 });

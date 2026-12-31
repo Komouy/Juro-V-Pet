@@ -409,6 +409,11 @@ export const JURO_FISHING_PIER_POS = {
   label: "Dermaga Sungai",
 } as const;
 
+export const JURO_PIER_LANTERN_POS = {
+  x: 13.9,
+  z: 18.6,
+} as const;
+
 const pierCos = Math.cos(JURO_FISHING_PIER_POS.rotY);
 const pierSin = Math.sin(JURO_FISHING_PIER_POS.rotY);
 

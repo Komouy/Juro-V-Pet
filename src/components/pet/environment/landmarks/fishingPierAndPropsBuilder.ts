@@ -2,6 +2,7 @@ import * as THREE from "three";
 import {
   FENCE_SPECS,
   JURO_FISHING_PIER_POS,
+  JURO_PIER_LANTERN_POS,
   STUMP_SPECS,
   groundHeightAt,
 } from "../../../../engine/world/mapTerrain";
@@ -124,7 +125,13 @@ export function buildFishingPierAndWoodProps(
     pierGroup.add(rodGroup);
 
     rootGroup.add(pierGroup);
-    helpers.createLantern(13.9, groundHeightAt(13.9, 18.6), 18.6, true, 5);
+    helpers.createLantern(
+      JURO_PIER_LANTERN_POS.x,
+      groundHeightAt(JURO_PIER_LANTERN_POS.x, JURO_PIER_LANTERN_POS.z),
+      JURO_PIER_LANTERN_POS.z,
+      true,
+      5
+    );
   }
 
   // --- TREE STUMPS & FENCES (Instanced for minimal Android draw calls) ---

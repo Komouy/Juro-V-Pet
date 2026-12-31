@@ -8,10 +8,12 @@ import {
   JURO_FISHING_PIER_POS,
   JURO_NOTICE_BOARD_POS,
   JURO_PANGSIT_PORTAL_POS,
+  JURO_PIER_LANTERN_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
   JURO_VISITOR_FOX_POS,
   JURO_VISITOR_TRAVELER_POS,
+  STUMP_SPECS,
   TRAIL_POINTS,
   WALKABLE_RADIUS,
   type SolidObstacle,
@@ -138,14 +140,16 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
     }))
   ),
 
-  // Tree Stumps
-  { x: 0.8, z: 22.8, radius: 0.62, topY: 2.8 },
-  { x: -8.6, z: 14.5, radius: 0.68, topY: 2.5 },
-  { x: -5.4, z: -17.5, radius: 0.62, topY: 2.5 },
-  { x: 10.6, z: -21.2, radius: 0.65, topY: 2.5 },
+  // Tree Stumps (derived directly from STUMP_SPECS so visuals and collisions stay in sync)
+  ...STUMP_SPECS.map((s) => ({
+    x: s.x,
+    z: s.z,
+    radius: Number((0.65 * s.scale).toFixed(2)),
+    topY: 2.8,
+  })),
 
-  // Dermaga Sungai side lantern post (clear of widened 6m pier walkway)
-  { x: 15.65, z: 20.35, radius: 0.32, topY: 3.2 },
+  // Dermaga Sungai side lantern post (derived from JURO_PIER_LANTERN_POS, clear of 6m pier walkway)
+  { x: JURO_PIER_LANTERN_POS.x, z: JURO_PIER_LANTERN_POS.z, radius: 0.32, topY: 3.2 },
 ];
 
 const PROP_CELL_SIZE = 4.0;
