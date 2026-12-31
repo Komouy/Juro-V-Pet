@@ -87,6 +87,7 @@ interface MovementStepParams {
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
   myPierSlot?: { x: number; z: number };
+  myTrampolineSlot?: { x: number; z: number; surfaceY: number };
   isHeadingToBedRef?: React.RefObject<boolean>;
   onBedArrival?: () => void;
   isHeadingToBenchRef?: React.RefObject<boolean>;
@@ -149,6 +150,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     myBedSlot,
     myBenchSlot,
     myPierSlot,
+    myTrampolineSlot,
     isHeadingToBedRef,
     onBedArrival,
     isHeadingToBenchRef,
@@ -183,6 +185,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       myBedSlot,
       myBenchSlot,
       myPierSlot,
+      myTrampolineSlot,
       pierHeadingStateRef,
       isHeadingToBedRef,
       onBedArrival,
@@ -320,6 +323,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       myBedSlot,
       myBenchSlot,
       myPierSlot,
+      myTrampolineSlot,
       isSittingOnBench,
       isBouncingOnTrampoline,
       isFishingOnPier,
@@ -347,6 +351,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       myBedSlot,
       myBenchSlot,
       myPierSlot,
+      myTrampolineSlot,
       isHeadingToBedRef,
       isHeadingToBenchRef,
       isSittingOnBench,
@@ -374,6 +379,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       myBedSlot,
       myBenchSlot,
       myPierSlot,
+      myTrampolineSlot,
       isSittingOnBench,
       isBouncingOnTrampoline,
       isFishingOnPier,

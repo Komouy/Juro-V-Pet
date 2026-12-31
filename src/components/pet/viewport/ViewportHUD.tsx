@@ -17,6 +17,7 @@ import { notificationService } from "../../../services/notificationService";
 import { useGameStore } from "../../../stores/gameStore";
 import { usePetStore } from "../../../stores/petStore";
 import { useUIStore } from "../../../stores/uiStore";
+import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { StatBars } from "./StatBars";
 import { MiniMap } from "./MiniMap";
 
@@ -78,6 +79,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   const navigate = useNavigate();
   const coins = useGameStore((s) => s.coins);
   const diamonds = useGameStore((s) => s.crystals.diamond ?? 0);
+  const connectionState = useCaregiverStore((s) => s.connectionState);
   const [sidebarOpen, setSidebarOpen] = useState(forceSidebarOpenNonce > 0);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const lastForceOpenNonceRef = useRef(forceSidebarOpenNonce);
@@ -157,19 +159,36 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         onToggleStatDetails={onToggleStatDetails}
         onOpenTray={onOpenTray}
         belowBarContent={
-          partnerPet ? (
-            <div className="h-7.5 inline-flex items-center gap-1.5 px-2.5 rounded-[8px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.42)] max-w-[180px]">
-              <span
-                className={`w-2 h-2 rounded-full border border-[#3B2314]/75 shrink-0 ${
-                  partnerPet.isOnline ? "bg-emerald-500" : "bg-amber-400"
-                }`}
-                aria-hidden="true"
-              />
-              <span className="font-mono-hud text-[10px] sm:text-[11px] font-bold text-[#2D1A0E] dark:text-neutral-100 truncate">
-                {partnerPet.name} · Lv.{partnerPet.level} · {partnerPet.isOnline ? "Aktif" : "Jeda"}
-              </span>
-            </div>
-          ) : undefined
+          partnerPet ? (() => {
+            const isReconnecting =
+              connectionState === "reconnecting" || connectionState === "connecting";
+            const isDisconnected = connectionState === "disconnected";
+            const dotClass = isDisconnected
+              ? "bg-neutral-400"
+              : isReconnecting
+              ? "bg-amber-400 animate-pulse"
+              : partnerPet.isOnline
+              ? "bg-emerald-500"
+              : "bg-amber-400";
+            const statusText = isDisconnected
+              ? "Terputus"
+              : isReconnecting
+              ? "Menyambung"
+              : partnerPet.isOnline
+              ? "Aktif"
+              : "Jeda";
+            return (
+              <div className="h-7.5 land-short:h-6 inline-flex items-center gap-1.5 px-2.5 land-short:px-2 rounded-[8px] land-short:rounded-[6px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.42)] max-w-[180px] land-short:max-w-[168px]">
+                <span
+                  className={`w-2 h-2 rounded-full border border-[#3B2314]/75 shrink-0 ${dotClass}`}
+                  aria-hidden="true"
+                />
+                <span className="font-mono-hud text-[10px] sm:text-[11px] land-short:text-[9px] font-bold text-[#2D1A0E] dark:text-neutral-100 truncate">
+                  {partnerPet.name} · Lv.{partnerPet.level} · {statusText}
+                </span>
+              </div>
+            );
+          })() : undefined
         }
       />
 
@@ -180,14 +199,14 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         className="absolute left-[env(safe-area-inset-left,0px)] top-1/2 -translate-y-1/2 z-30 pointer-events-auto flex items-center select-none"
       >
         {sidebarOpen && (
-          <div className="animate-sidebar-drawer-enter flex flex-col gap-2 p-2 rounded-r-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
+          <div className="animate-sidebar-drawer-enter flex flex-col gap-2 land-short:gap-1.5 p-2 land-short:p-1.5 rounded-r-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
             <button
               type="button"
               onClick={() => {
                 setSidebarOpen(false);
                 openJournal();
               }}
-              className="rpg-slot w-9 h-9 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
               title="Pratinjau Misi Harian & Pesanan, klaim di Papan Pengumuman"
               aria-label="Buka Misi Harian"
             >
@@ -201,7 +220,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
               onClick={handleToggleNotifications}
               title={notifEnabled ? "Matikan Notifikasi" : "Aktifkan Notifikasi"}
               aria-label={notifEnabled ? "Matikan Notifikasi" : "Aktifkan Notifikasi"}
-              className="rpg-slot w-9 h-9 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
             >
               <span className="rpg-slot-icon relative inline-flex items-center justify-center">
                 <RpgBellIcon
@@ -249,7 +268,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
                 useUIStore.getState().markIntroSeen();
                 useUIStore.getState().startValleyTour();
               }}
-              className={`rpg-slot w-9 h-9 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer ${
+              className={`rpg-slot w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer ${
                 highlightSidebarCatch ? "animate-sidebar-guide-catch" : ""
               }`}
               title="Buka Panduan Lembah"
@@ -269,7 +288,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
               }}
               title="Buka Pengaturan"
               aria-label="Buka Pengaturan"
-              className="rpg-slot w-9 h-9 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot w-9 h-9 land-short:w-8 land-short:h-8 flex items-center justify-center rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
             >
               <span className="rpg-slot-icon inline-flex items-center">
                 <RpgGearIcon size={15} />
@@ -287,7 +306,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           aria-expanded={sidebarOpen}
           aria-label={sidebarOpen ? "Tutup menu samping" : "Buka menu samping"}
           title={sidebarOpen ? "Tutup menu" : "Menu cepat"}
-          className={`console-btn-bevel w-5 h-11 rounded-r-[8px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
+          className={`console-btn-bevel w-5 h-11 land-short:w-4.5 land-short:h-9 rounded-r-[8px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
             sidebarOpen ? "-ml-[1px]" : ""
           } ${highlightSidebarCatch ? "animate-sidebar-catch border-[#E86A17]" : ""}`}
         >
@@ -299,7 +318,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
       </div>
 
       {/* Top-Right HUD Instrument Column (Wallet + MiniMap Only) */}
-      <div className="absolute top-2.5 sm:top-3 right-[max(0.75rem,env(safe-area-inset-right))] z-30 pointer-events-auto flex flex-col items-end gap-2">
+      <div className="absolute top-2.5 sm:top-3 land-short:top-1.5 right-[max(0.75rem,env(safe-area-inset-right))] z-30 pointer-events-auto flex flex-col items-end gap-2 land-short:gap-1.5">
         <button
           type="button"
           onClick={() => {
@@ -308,18 +327,18 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           }}
           title="Top Up Berlian"
           aria-label={`Saldo: ${coins} Koin dan ${diamonds} Berlian`}
-          className="console-btn-bevel w-full inline-flex items-center justify-center gap-2 px-2.5 py-1 rounded-[8px] bg-[#3B2314] border border-[#D98B2B] shadow-[inset_0_1px_0_rgba(255,240,200,0.22),0_1.5px_0_#241409] text-[#FEF3C7] hover:bg-[#4F311D] hover:border-[#F5B951] cursor-pointer transition-colors whitespace-nowrap"
+          className="console-btn-bevel w-full inline-flex items-center justify-center gap-2 land-short:gap-1.5 px-2.5 py-1 land-short:px-2 land-short:py-0.5 rounded-[8px] land-short:rounded-[6px] bg-[#3B2314] border border-[#D98B2B] shadow-[inset_0_1px_0_rgba(255,240,200,0.22),0_1.5px_0_#241409] text-[#FEF3C7] hover:bg-[#4F311D] hover:border-[#F5B951] cursor-pointer transition-colors whitespace-nowrap"
         >
           <span className="inline-flex items-center gap-1">
             <RpgCoinIcon size={13} />
-            <span className="font-mono-hud text-[11px] font-bold text-[#FEF3C7]">
+            <span className="font-mono-hud text-[11px] land-short:text-[10px] font-bold text-[#FEF3C7]">
               {coins}
             </span>
           </span>
-          <span className="w-0.5 h-3 bg-[#D98B2B]/65" aria-hidden="true" />
+          <span className="w-0.5 h-3 land-short:h-2.5 bg-[#D98B2B]/65" aria-hidden="true" />
           <span className="inline-flex items-center gap-1">
             <RpgDiamondIcon size={12} />
-            <span className="font-mono-hud text-[11px] font-bold text-sky-300">
+            <span className="font-mono-hud text-[11px] land-short:text-[10px] font-bold text-sky-300">
               {diamonds}
             </span>
           </span>

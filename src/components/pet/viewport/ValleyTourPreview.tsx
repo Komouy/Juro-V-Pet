@@ -43,7 +43,7 @@ const ScreenFrame: React.FC<{
 }> = ({ children }) => (
   <div
     data-testid="valley-tour-preview"
-    className="mt-2.5 rounded-[6px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 border-charcoal dark:border-[#232328] p-2.5"
+    className="mt-2.5 land-short:mt-1.5 rounded-[6px] bg-[#EFE9DC] dark:bg-[#09090B] border-2 land-short:border border-charcoal dark:border-[#232328] p-2.5 land-short:p-1.5"
   >
     {children}
   </div>

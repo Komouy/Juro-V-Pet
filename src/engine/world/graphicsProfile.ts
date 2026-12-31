@@ -143,14 +143,19 @@ export function resolveGraphicsProfile(
   const safeNative =
     Number.isFinite(env.nativeDpr) && env.nativeDpr > 0 ? env.nativeDpr : 1;
 
+  const isMobileTouch = env.isTouchDevice || env.viewportWidth < 768;
+
   let dpr: number;
   if (env.isSoftwareRenderer) {
     dpr = roundDpr(Math.min(safeNative, 1.25));
+  } else if (isMobileTouch && setting === "auto") {
+    // Preset hemat daya mobile: cukup tajam (<= 1.25) namun memangkas beban fill-rate GPU ~35-50%
+    dpr = roundDpr(Math.min(safeNative, tier === "low" ? 1.15 : 1.25));
   } else if (safeNative >= 1.5) {
     if (tier === "low") {
-      dpr = roundDpr(Math.min(safeNative, 1.5));
+      dpr = roundDpr(Math.min(safeNative, 1.25));
     } else if (tier === "balanced") {
-      dpr = roundDpr(Math.min(safeNative, 1.85));
+      dpr = roundDpr(Math.min(safeNative, 1.5));
     } else {
       dpr = roundDpr(Math.min(safeNative, 1.75));
     }
@@ -158,20 +163,20 @@ export function resolveGraphicsProfile(
     dpr = roundDpr(safeNative);
   }
 
-  const shadowsEnabled = !env.isSoftwareRenderer && tier !== "low";
+  const shadowsEnabled = !env.isSoftwareRenderer && !isMobileTouch && tier !== "low";
 
   if (tier === "low") {
     return {
       setting,
       tier,
       dpr,
-      terrainSegments: 60,
-      juroSphereSegs: [28, 20],
+      terrainSegments: 52,
+      juroSphereSegs: [24, 16],
       cloudSegments: [8, 6],
-      shadowsEnabled,
+      shadowsEnabled: false,
       shadowMapSize: 0,
       maxPointLights: 1,
-      rainCount: 60,
+      rainCount: 45,
       anisotropy: 2,
       antialias: false,
       usePhysicalJuroBody: false,
@@ -183,15 +188,15 @@ export function resolveGraphicsProfile(
       setting,
       tier,
       dpr,
-      terrainSegments: 80,
-      juroSphereSegs: [36, 26],
+      terrainSegments: isMobileTouch ? 56 : 80,
+      juroSphereSegs: isMobileTouch ? [26, 18] : [36, 26],
       cloudSegments: [8, 6],
       shadowsEnabled,
       shadowMapSize: shadowsEnabled ? 512 : 0,
-      maxPointLights: 2,
-      rainCount: 110,
-      anisotropy: 4,
-      antialias: true,
+      maxPointLights: isMobileTouch ? 1 : 2,
+      rainCount: isMobileTouch ? 45 : 110,
+      anisotropy: isMobileTouch ? 2 : 4,
+      antialias: !isMobileTouch,
       usePhysicalJuroBody: false,
     };
   }

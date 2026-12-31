@@ -7,37 +7,61 @@ export function createInteractionAudio(core: AudioCore) {
   return {
     playSquish: () => {
       core.playTone({
-        freq: 280,
-        endFreq: 140,
+        freq: 290,
+        endFreq: 145,
         duration: 0.14,
         stopPad: 0.01,
+        attack: 0.006,
         type: "sine",
-        peakGain: 0.55,
+        peakGain: 0.52,
         filterType: "lowpass",
-        filterStartFreq: 800,
-        filterEndFreq: 250,
+        filterStartFreq: 820,
+        filterEndFreq: 260,
       });
     },
 
     playBoing: () => {
+      // Elastic, playful dual-harmonic mushroom trampoline boing
       if (!core.isEnabled()) return;
       const ctx = core.initCtx();
       if (!ctx) return;
       try {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
         const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const overtoneGain = ctx.createGain();
+
         osc.type = "sine";
-        osc.frequency.setValueAtTime(160, now);
-        osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
-        osc.frequency.exponentialRampToValueAtTime(220, now + 0.22);
-        osc.frequency.exponentialRampToValueAtTime(300, now + 0.32);
-        gain.gain.setValueAtTime(0.65, now);
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.085);
+        osc.frequency.exponentialRampToValueAtTime(235, now + 0.21);
+        osc.frequency.exponentialRampToValueAtTime(325, now + 0.32);
+
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(330, now);
+        overtone.frequency.exponentialRampToValueAtTime(880, now + 0.085);
+        overtone.frequency.exponentialRampToValueAtTime(470, now + 0.21);
+        overtone.frequency.exponentialRampToValueAtTime(650, now + 0.32);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.58, now + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+        overtoneGain.gain.setValueAtTime(0.001, now);
+        overtoneGain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        const dest = core.getSfxDestination();
         osc.connect(gain);
-        gain.connect(core.getSfxDestination());
-        osc.start();
+        gain.connect(dest);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(dest);
+
+        osc.start(now);
+        overtone.start(now);
         osc.stop(now + 0.38);
+        overtone.stop(now + 0.26);
       } catch {
         // Audio safety
       }
@@ -45,42 +69,61 @@ export function createInteractionAudio(core: AudioCore) {
 
     playHop: () => {
       core.playTone({
-        freq: 220,
-        endFreq: 380,
-        duration: 0.12,
+        freq: 230,
+        endFreq: 390,
+        duration: 0.11,
         stopPad: 0.01,
+        attack: 0.005,
         type: "sine",
-        peakGain: 0.48,
+        peakGain: 0.44,
       });
     },
 
     playPlop: () => {
       core.playTone({
-        freq: 310,
-        endFreq: 110,
+        freq: 300,
+        endFreq: 115,
         duration: 0.085,
         stopPad: 0.005,
+        attack: 0.004,
         type: "triangle",
-        peakGain: 0.45,
+        peakGain: 0.42,
+        filterType: "lowpass",
+        filterStartFreq: 900,
+        filterEndFreq: 280,
       });
     },
 
     playFeed: () => {
       [0, 0.09].forEach((delay, idx) => {
         core.playTone({
-          freq: 440 + idx * 80,
-          endFreq: 300 + idx * 60,
+          freq: 450 + idx * 90,
+          endFreq: 310 + idx * 65,
           delay,
-          duration: 0.07,
+          duration: 0.072,
           stopPad: 0.01,
+          attack: 0.004,
           type: "triangle",
-          peakGain: 0.55,
+          peakGain: 0.50,
+          filterType: "lowpass",
+          filterStartFreq: 1450,
         });
       });
     },
 
     playHappy: () => {
-      core.playSequence([523.25, 659.25, 783.99, 1046.5], 0.06, 0.12, "sine", 0.48);
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.058,
+          duration: 0.14,
+          attack: 0.005,
+          type: "sine",
+          peakGain: 0.46,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.20,
+        });
+      });
     },
 
     playPet: () => {
@@ -94,24 +137,47 @@ export function createInteractionAudio(core: AudioCore) {
         osc.type = "sine";
         osc.frequency.setValueAtTime(620, now);
         osc.frequency.exponentialRampToValueAtTime(940, now + 0.06);
-        osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
-        gain.gain.setValueAtTime(0.48, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.frequency.exponentialRampToValueAtTime(790, now + 0.11);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.46, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
         osc.connect(gain);
         gain.connect(core.getSfxDestination());
         osc.start(now);
-        osc.stop(now + 0.14);
+        osc.stop(now + 0.15);
       } catch {
         // Audio safety
       }
     },
 
     playSleep: () => {
-      core.playSequence([523.25, 659.25, 587.33, 440], 0.14, 0.28, "sine", 0.45);
+      [523.25, 659.25, 587.33, 440].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.14,
+          duration: 0.30,
+          attack: 0.014,
+          type: "sine",
+          peakGain: 0.42,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.14,
+        });
+      });
     },
 
     playWakeUp: () => {
-      core.playSequence([392.0, 523.25, 659.25, 783.99], 0.075, 0.18, "triangle", 0.52);
+      [392.0, 523.25, 659.25, 783.99].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.075,
+          duration: 0.19,
+          attack: 0.008,
+          type: "sine",
+          peakGain: 0.48,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.18,
+        });
+      });
     },
 
     playDizzy: () => {
@@ -131,7 +197,8 @@ export function createInteractionAudio(core: AudioCore) {
         lfo.type = "sine";
         lfo.frequency.setValueAtTime(16, now);
         lfoGain.gain.setValueAtTime(68, now);
-        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.42, now + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
 
         lfo.connect(lfoGain);
@@ -152,30 +219,49 @@ export function createInteractionAudio(core: AudioCore) {
       const baseFreq = 720 + Math.random() * 280;
       core.playTone({
         freq: baseFreq,
-        endFreq: baseFreq * 1.5,
+        endFreq: baseFreq * 1.52,
         duration: 0.055,
         stopPad: 0.005,
+        attack: 0.003,
         type: "sine",
-        peakGain: 0.40,
+        peakGain: 0.38,
       });
     },
 
     playSplash: () => {
-      core.playTone({
-        freq: 520,
-        endFreq: 190,
-        duration: 0.2,
-        stopPad: 0.02,
-        type: "sawtooth",
-        peakGain: 0.45,
+      // Filtered water splash noise + soft bubble plop (replaces harsh sawtooth)
+      core.playNoiseBurst({
+        duration: 0.19,
+        peakGain: 0.44,
         filterType: "bandpass",
-        filterStartFreq: 1200,
+        filterStartFreq: 1450,
         filterEndFreq: 420,
+        q: 0.9,
+      });
+      core.playTone({
+        freq: 360,
+        endFreq: 170,
+        duration: 0.12,
+        stopPad: 0.015,
+        attack: 0.004,
+        type: "sine",
+        peakGain: 0.34,
       });
     },
 
     playSparkle: () => {
-      core.playSequence([1318.51, 1567.98, 2093.0, 2637.02], 0.05, 0.22, "sine", 0.48);
+      [1318.51, 1567.98, 2093.0, 2637.02].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.05,
+          duration: 0.24,
+          attack: 0.006,
+          type: "sine",
+          peakGain: 0.42,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.18,
+        });
+      });
     },
 
     playSnore: () => {
@@ -194,7 +280,7 @@ export function createInteractionAudio(core: AudioCore) {
         osc.frequency.linearRampToValueAtTime(250, now + 0.35);
         osc.frequency.linearRampToValueAtTime(175, now + 0.85);
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.40, now + 0.35);
+        gain.gain.linearRampToValueAtTime(0.38, now + 0.35);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
         osc.connect(filter);
         filter.connect(gain);
@@ -207,15 +293,25 @@ export function createInteractionAudio(core: AudioCore) {
     },
 
     playScrub: () => {
-      [0, 0.04, 0.08].forEach((delay, idx) => {
+      // Soft foamy brush swish + tiny soap bubbles
+      core.playNoiseBurst({
+        duration: 0.095,
+        peakGain: 0.30,
+        filterType: "bandpass",
+        filterStartFreq: 1900,
+        filterEndFreq: 1150,
+        q: 1.3,
+      });
+      [0, 0.045].forEach((delay, idx) => {
         core.playTone({
-          freq: 820 + idx * 160 + Math.random() * 60,
-          endFreq: 320,
+          freq: 760 + idx * 180 + Math.random() * 60,
+          endFreq: 980 + idx * 140,
           delay,
-          duration: 0.045,
+          duration: 0.042,
           stopPad: 0.005,
-          type: "triangle",
-          peakGain: 0.35,
+          attack: 0.003,
+          type: "sine",
+          peakGain: 0.28,
         });
       });
     },
@@ -232,7 +328,8 @@ export function createInteractionAudio(core: AudioCore) {
         osc.frequency.setValueAtTime(65, now);
         osc.frequency.linearRampToValueAtTime(85, now + 0.1);
         osc.frequency.linearRampToValueAtTime(60, now + 0.22);
-        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.42, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
         osc.connect(gain);
         gain.connect(core.getSfxDestination());
@@ -245,12 +342,24 @@ export function createInteractionAudio(core: AudioCore) {
 
     playMunch: () => {
       core.playTone({
-        freq: 540,
-        endFreq: 260,
-        duration: 0.07,
+        freq: 520,
+        endFreq: 250,
+        duration: 0.072,
         stopPad: 0.01,
+        attack: 0.003,
         type: "triangle",
-        peakGain: 0.52,
+        peakGain: 0.48,
+        filterType: "lowpass",
+        filterStartFreq: 1400,
+        filterEndFreq: 520,
+      });
+      core.playNoiseBurst({
+        duration: 0.045,
+        peakGain: 0.24,
+        filterType: "bandpass",
+        filterStartFreq: 1650,
+        filterEndFreq: 800,
+        q: 1.4,
       });
     },
   };

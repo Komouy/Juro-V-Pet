@@ -16,8 +16,9 @@ import {
   JURO_BED_SLOT_1,
   JURO_BENCH_SLOT_1,
   JURO_SHOP_POS,
-  JURO_TRAMPOLINE_POS,
   getFishingPierTarget,
+  getTrampolineTarget,
+  type TrampolineKind,
 } from "../../../engine/world/mapTerrain";
 import type { WalkCommand } from "../../../features/character/JuroModel";
 import type { PovTransitionTarget } from "./ResponsiveCamera";
@@ -72,6 +73,8 @@ export function useLandmarkInteractions({
   const [isSittingOnBench, setIsSittingOnBench] = useState(false);
   const [isTrampolineMenuOpen, setIsTrampolineMenuOpen] = useState(false);
   const [isBouncingOnTrampoline, setIsBouncingOnTrampoline] = useState(false);
+  const [activeTrampolineKind, setActiveTrampolineKind] = useState<TrampolineKind>("red");
+  const activeTrampolineKindRef = useRef<TrampolineKind>("red");
   const [isPierMenuOpen, setIsPierMenuOpen] = useState(false);
   const [isFishingOpen, setIsFishingOpen] = useState(false);
   const [povTransition, setPovTransition] = useState<PovTransitionTarget | null>(null);
@@ -393,92 +396,104 @@ export function useLandmarkInteractions({
   ]);
 
   const handleTrampolineArrival = useCallback(() => {
+    const target = getTrampolineTarget(activeTrampolineKindRef.current);
     setIsBouncingOnTrampoline(true);
     soundEffects.playBoing();
     useJournalStore.getState().recordProgress("trampoline", 1);
     triggerJuroDailyRitual("trampoline");
-    addLog("play", "Juro sampai di trampolin jamur dan mulai melatih ketangkasannya.");
+    addLog("play", `Juro sampai di ${target.label.toLowerCase()} dan mulai melatih ketangkasannya.`);
     usePetStore.setState((s) => ({
       happiness: Math.min(100, s.happiness + 15),
       affection: Math.min(100, s.affection + 6),
     }));
     useCaregiverStore.getState().recordAction(
       "play",
-      "Bermain di atas trampolin jamur.",
+      `Bermain di atas ${target.label.toLowerCase()}.`,
       { happiness: 15, affection: 6 },
-      "Trampolin Jamur"
+      target.label
     );
   }, [addLog]);
 
-  const handleStartBounce = useCallback(() => {
-    onCancelCustomWalk?.();
-    soundEffects.playClick();
-    setIsTrampolineMenuOpen(false);
-    setIsBenchMenuOpen(false);
-    if (isSittingOnBench) setIsSittingOnBench(false);
-    isHeadingToBenchRef.current = false;
-    isHeadingToTrampolineRef.current = true;
-    setIsBouncingOnTrampoline(false);
+  const handleStartBounce = useCallback(
+    (kind: TrampolineKind = activeTrampolineKindRef.current) => {
+      const target = getTrampolineTarget(kind);
+      activeTrampolineKindRef.current = kind;
+      setActiveTrampolineKind(kind);
 
-    if (usePetStore.getState().currentState === "sleep") {
-      wakeUp();
-      soundEffects.playWakeUp();
-      addLog("interaction", "Juro bangun dan bersiap menuju trampolin jamur.");
-      wakeCooldownUntilRef.current = Date.now() + 180_000;
-      isHeadingToBedRef.current = false;
-    }
+      onCancelCustomWalk?.();
+      soundEffects.playClick();
+      setIsTrampolineMenuOpen(false);
+      setIsBenchMenuOpen(false);
+      if (isSittingOnBench) setIsSittingOnBench(false);
+      isHeadingToBenchRef.current = false;
+      isHeadingToTrampolineRef.current = true;
+      setIsBouncingOnTrampoline(false);
 
-    setWalkCommand({ x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, nonce: Date.now() });
-    addLog("play", "Juro berjalan menuju trampolin jamur untuk bermain.");
-  }, [
-    onCancelCustomWalk,
-    addLog,
-    isSittingOnBench,
-    wakeUp,
-    isHeadingToBenchRef,
-    isHeadingToTrampolineRef,
-    wakeCooldownUntilRef,
-    isHeadingToBedRef,
-    setWalkCommand,
-  ]);
+      if (usePetStore.getState().currentState === "sleep") {
+        wakeUp();
+        soundEffects.playWakeUp();
+        addLog("interaction", `Juro bangun dan bersiap menuju ${target.label.toLowerCase()}.`);
+        wakeCooldownUntilRef.current = Date.now() + 180_000;
+        isHeadingToBedRef.current = false;
+      }
+
+      setWalkCommand({ x: target.x, z: target.z, nonce: Date.now() });
+      addLog("play", `Juro berjalan menuju ${target.label.toLowerCase()} untuk bermain.`);
+    },
+    [
+      onCancelCustomWalk,
+      addLog,
+      isSittingOnBench,
+      wakeUp,
+      isHeadingToBenchRef,
+      isHeadingToTrampolineRef,
+      wakeCooldownUntilRef,
+      isHeadingToBedRef,
+      setWalkCommand,
+    ]
+  );
 
   const handleStopBounce = useCallback(() => {
+    const target = getTrampolineTarget(activeTrampolineKindRef.current);
     soundEffects.playClick();
     setIsTrampolineMenuOpen(false);
     setIsBouncingOnTrampoline(false);
     isHeadingToTrampolineRef.current = false;
     soundEffects.playPlop();
     setWalkCommand({
-      x: JURO_TRAMPOLINE_POS.x + 1.55,
-      z: JURO_TRAMPOLINE_POS.z + 0.85,
+      x: target.x + 1.55,
+      z: target.z + 0.85,
       nonce: Date.now(),
     });
     addLog("interaction", "Juro selesai bermain trampolin dan melangkah kembali ke padang rumput.");
   }, [addLog, isHeadingToTrampolineRef, setWalkCommand]);
 
-  const handleTrampolineClick = useCallback(() => {
-    setShowStatDetails(false);
-    setActiveTray("none");
-    setIsChatOpen(false);
-    closeJuroMenu();
-    setIsBenchMenuOpen(false);
-    setIsPierMenuOpen(false);
-    setIsTrampolineMenuOpen(false);
+  const handleTrampolineClick = useCallback(
+    (kind: TrampolineKind = "red") => {
+      setShowStatDetails(false);
+      setActiveTray("none");
+      setIsChatOpen(false);
+      closeJuroMenu();
+      setIsBenchMenuOpen(false);
+      setIsPierMenuOpen(false);
+      setIsTrampolineMenuOpen(false);
 
-    if (isBouncingOnTrampoline) {
-      handleStopBounce();
-    } else {
-      handleStartBounce();
-    }
-  }, [
-    isBouncingOnTrampoline,
-    handleStopBounce,
-    handleStartBounce,
-    setShowStatDetails,
-    setActiveTray,
-    setIsChatOpen,
-    closeJuroMenu,
-  ]);
+      if (isBouncingOnTrampoline && activeTrampolineKindRef.current === kind) {
+        handleStopBounce();
+      } else {
+        handleStartBounce(kind);
+      }
+    },
+    [
+      isBouncingOnTrampoline,
+      handleStopBounce,
+      handleStartBounce,
+      setShowStatDetails,
+      setActiveTray,
+      setIsChatOpen,
+      closeJuroMenu,
+    ]
+  );
 
   const handleFishingPierArrival = useCallback(() => {
     isHeadingToPierRef.current = false;
@@ -720,6 +735,7 @@ export function useLandmarkInteractions({
       setIsTrampolineMenuOpen,
       isBouncingOnTrampoline,
       setIsBouncingOnTrampoline,
+      activeTrampolineKind,
       isPierMenuOpen,
       setIsPierMenuOpen,
       isFishingOpen,
@@ -750,6 +766,7 @@ export function useLandmarkInteractions({
       isSittingOnBench,
       isTrampolineMenuOpen,
       isBouncingOnTrampoline,
+      activeTrampolineKind,
       isPierMenuOpen,
       isFishingOpen,
       povTransition,

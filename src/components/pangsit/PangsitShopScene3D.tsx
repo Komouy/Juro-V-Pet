@@ -89,8 +89,7 @@ const PangsitCameraRig: React.FC<{
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const size = useThree((s) => s.size);
   const aspect = size.width / Math.max(1, size.height);
-  const isCompact = aspect < 1.15;
-  const isMobileLandscape = !isCompact && size.height <= 520;
+  const isMobileLandscape = size.height <= 520;
 
   const isGlidingRef = useRef(false);
   const glidePosRef = useRef(new THREE.Vector3(...DEFAULT_CAMERA_POS));
@@ -99,34 +98,27 @@ const PangsitCameraRig: React.FC<{
   const targetFovRef = useRef<number>(46);
 
   useEffect(() => {
-    onCompactChange(isCompact);
-  }, [isCompact, onCompactChange]);
+    // Mode portrait ditiadakan — selalu memakai framing lanskap utuh
+    onCompactChange(false);
+  }, [onCompactChange]);
 
   useEffect(() => {
-    if (isCompact) {
-      targetFovRef.current = Math.min(62, Math.max(46, 46 + (1.15 - aspect) * 24));
-    } else if (isMobileLandscape) {
+    if (isMobileLandscape) {
       targetFovRef.current = aspect >= 1.95 ? 50 : 48;
     } else {
       targetFovRef.current = 46;
     }
-  }, [aspect, isCompact, isMobileLandscape]);
+  }, [aspect, isMobileLandscape]);
 
   useEffect(() => {
-    const layoutKey = isCompact
-      ? "compact"
-      : isMobileLandscape
-      ? "mobile-landscape"
-      : "desktop";
+    const layoutKey = isMobileLandscape ? "mobile-landscape" : "desktop";
     const modeChanged = prevLayoutKeyRef.current !== layoutKey;
     prevLayoutKeyRef.current = layoutKey;
 
-    if (!isCompact && !modeChanged) return;
+    if (!modeChanged && cameraPreset === "overview") return;
 
-    if (isCompact) {
-      const effectivePreset: PangsitCameraPreset =
-        cameraPreset === "overview" ? "ingredients" : cameraPreset;
-      const view = CAMERA_PRESET_VIEWS[effectivePreset];
+    if (cameraPreset !== "overview") {
+      const view = CAMERA_PRESET_VIEWS[cameraPreset];
       glidePosRef.current.set(...view.pos);
       glideTargetRef.current.set(...view.target);
     } else if (isMobileLandscape) {
@@ -137,7 +129,7 @@ const PangsitCameraRig: React.FC<{
       glideTargetRef.current.set(...DEFAULT_CAMERA_TARGET);
     }
     isGlidingRef.current = true;
-  }, [cameraPreset, cameraPresetNonce, isCompact, isMobileLandscape]);
+  }, [cameraPreset, cameraPresetNonce, isMobileLandscape]);
 
   useFrame((state, delta) => {
     const controls = controlsRef.current;
@@ -169,23 +161,11 @@ const PangsitCameraRig: React.FC<{
       }
       controls.update();
     }
-
-    if (isCompact) {
-      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1.78, 1.82);
-      controls.target.y = THREE.MathUtils.clamp(controls.target.y, 1.02, 1.88);
-      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -1.25, 1.5);
-      cam.position.x = THREE.MathUtils.clamp(cam.position.x, -3.15, 3.15);
-      cam.position.y = THREE.MathUtils.clamp(cam.position.y, 1.85, 3.45);
-      cam.position.z = THREE.MathUtils.clamp(cam.position.z, 2.25, 4.78);
-    }
   });
 
   const touchesConfig = useMemo(
-    () =>
-      isCompact
-        ? { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }
-        : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN },
-    [isCompact]
+    () => ({ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }),
+    []
   );
 
   return (
@@ -195,18 +175,18 @@ const PangsitCameraRig: React.FC<{
       enabled={!orbitLocked}
       enableDamping
       dampingFactor={0.08}
-      rotateSpeed={isCompact ? 0.52 : 0.62}
+      rotateSpeed={0.62}
       panSpeed={1.15}
       zoomSpeed={0.75}
-      enablePan={isCompact}
+      enablePan={false}
       screenSpacePanning
       touches={touchesConfig}
-      minAzimuthAngle={isCompact ? -0.78 : -0.44}
-      maxAzimuthAngle={isCompact ? 0.78 : 0.44}
-      minPolarAngle={isCompact ? 0.78 : 0.92}
-      maxPolarAngle={isCompact ? 1.44 : 1.38}
-      minDistance={isCompact ? 1.85 : 2.4}
-      maxDistance={isCompact ? 4.85 : 5.15}
+      minAzimuthAngle={-0.44}
+      maxAzimuthAngle={0.44}
+      minPolarAngle={0.92}
+      maxPolarAngle={1.38}
+      minDistance={2.4}
+      maxDistance={5.15}
       target={DEFAULT_CAMERA_TARGET}
       onStart={() => {
         isGlidingRef.current = false;
@@ -521,13 +501,15 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
     />
   );
 
+  const pangsitDpr = Math.min(graphicsProfile.dpr, 1.25);
+
   if (hasPersistentStage) {
     return (
       <PersistentStagePortal
         sceneId="pangsit-shop"
         content={content}
         frameloop="always"
-        dpr={Math.min(graphicsProfile.dpr, 1.5)}
+        dpr={pangsitDpr}
         shadowsEnabled={false}
         camera={PANGSIT_CAMERA_CONFIG}
         onSoftwareGlDetected={handleSoftwareGl}
@@ -573,7 +555,7 @@ export const PangsitShopScene3D: React.FC<PangsitShopScene3DProps> = (props) => 
       }}
     >
       <Canvas
-        dpr={Math.min(graphicsProfile.dpr, 1.5)}
+        dpr={pangsitDpr}
         shadows={false}
         camera={PANGSIT_CAMERA_CONFIG}
         gl={{

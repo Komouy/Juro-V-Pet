@@ -1,19 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  RpgCheckIcon,
   RpgCloseIcon,
   RpgCoinIcon,
   RpgFoodIcon,
-  RpgHeartIcon,
-  RpgMealBowlIcon,
-  RpgResetIcon,
-  RpgSkilletIcon,
 } from "../ui/JuroRpgIcons";
-import { InteractiveShelfSlot } from "../ui/InteractiveShelfSlot";
 import {
   RECIPE_CATALOG,
-  getCampfireRecipes,
   getRecipeById,
   type CookingRecipe,
   type RecipeId,
@@ -33,11 +26,7 @@ import {
   type CampfireSimState,
   type CookingOutcome,
 } from "../../engine/cooking/cookingEngine";
-import {
-  countAvailableCrop,
-  countAvailableFish,
-  useCookingStore,
-} from "../../stores/cookingStore";
+import { useCookingStore } from "../../stores/cookingStore";
 import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useMilestoneStore } from "../../stores/milestoneStore";
@@ -45,12 +34,9 @@ import { usePetStore } from "../../stores/petStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { earnCoins } from "../../application/useCases/careUseCases";
 import { getLocalDateKey } from "../../domain/pet/circadianSchedule";
-import {
-  CampfireFlameSvg,
-  CampfireSkilletScene,
-  DishIllustration,
-} from "./DishIllustration";
-import { DiamondGemSvg } from "../fishing/FishingStageArt";
+import { CampfireSkilletScene } from "./DishIllustration";
+import { CampfireOutcomeCard } from "./CampfireOutcomeCard";
+import { CampfireRecipeAndRackTabs } from "./CampfireRecipeAndRackTabs";
 
 const CAMPFIRE_DAILY_DIAMOND_KEY = "juro_campfire_diamond_date_v1";
 
@@ -647,255 +633,35 @@ const CampfireCookingContent: React.FC<{ onClose: () => void }> = ({ onClose }) 
             ) : (
               /* PHASE 3: COOKING OUTCOME CARD */
               simView.outcome && (
-                <div className="w-full flex flex-col items-center text-center gap-3 py-1">
-                  <DishIllustration id={activeRecipe.id} size={60} />
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-center gap-2">
-                      <span
-                        className={`font-sans text-base font-extrabold uppercase ${
-                          simView.outcome.grade === "istimewa"
-                            ? "text-[#1E5C38] dark:text-emerald-400"
-                            : simView.outcome.grade === "lezat"
-                            ? "text-[#D85E10]"
-                            : "text-[#2D1A0E] dark:text-white"
-                        }`}
-                      >
-                        {simView.outcome.gradeLabel}
-                      </span>
-                      <span className="text-[#8C7055]" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="font-mono-hud text-sm font-bold tabular-nums text-[#2D1A0E] dark:text-neutral-200">
-                        {simView.outcome.score}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 font-mono-hud text-xs font-bold tabular-nums text-[#4F3520] dark:text-neutral-300">
-                      <span>×{1 + simView.outcome.extraPortions}</span>
-                      {simView.outcome.bonusCoins > 0 && (
-                        <>
-                          <span className="text-[#8C7055]" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[#A6651A] dark:text-amber-400">
-                            <RpgCoinIcon size={13} />+{simView.outcome.bonusCoins}
-                          </span>
-                        </>
-                      )}
-                      {simView.outcome.bonusXp > 0 && (
-                        <>
-                          <span className="text-[#8C7055]" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="text-[#1E5C38] dark:text-emerald-400">
-                            +{simView.outcome.bonusXp} XP
-                          </span>
-                        </>
-                      )}
-                      {diamondAwarded && (
-                        <>
-                          <span className="text-[#8C7055]" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[#2473A8] dark:text-sky-400">
-                            <DiamondGemSvg size={14} /> +1
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="w-full grid grid-cols-3 gap-2.5 pt-2">
-                    <button
-                      type="button"
-                      aria-label="Sajikan ke Juro"
-                      title="Sajikan ke Juro"
-                      disabled={fedResultDish || (cookedInventory[activeRecipe.id] ?? 0) < 1}
-                      onClick={() => {
-                        if (feedDishToJuro(activeRecipe.id)) {
-                          setFedResultDish(true);
-                        }
-                      }}
-                      className={`rpg-slot min-h-[34px] py-1.5 px-2 rounded-[7px] inline-flex items-center justify-center ${
-                        fedResultDish || (cookedInventory[activeRecipe.id] ?? 0) < 1
-                          ? "ui-plaque-muted cursor-not-allowed"
-                          : "bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
-                      }`}
-                    >
-                      {fedResultDish ? <RpgCheckIcon size={16} /> : <RpgFoodIcon size={17} />}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Masak lagi"
-                      title="Masak lagi"
-                      disabled={!canCook(activeRecipe.id)}
-                      onClick={() => startMinigame(activeRecipe.id)}
-                      className={`rpg-slot min-h-[34px] inline-flex items-center justify-center py-1.5 px-2 rounded-[7px] ${
-                        canCook(activeRecipe.id)
-                          ? "bg-[#267347] hover:bg-[#1E5C38] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
-                          : "ui-plaque-muted cursor-not-allowed"
-                      }`}
-                    >
-                      <RpgResetIcon size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Daftar resep"
-                      title="Daftar resep"
-                      onClick={clearActiveMinigame}
-                      className="rpg-slot min-h-[34px] inline-flex items-center justify-center py-1.5 px-2 rounded-[7px] bg-[#EFE4CE] hover:bg-[#E5D6B8] dark:bg-[#1C1917] text-[#2D1A0E] dark:text-white border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] cursor-pointer"
-                    >
-                      <RpgSkilletIcon size={16} />
-                    </button>
-                  </div>
-                </div>
+                <CampfireOutcomeCard
+                  recipe={activeRecipe}
+                  outcome={simView.outcome}
+                  diamondAwarded={diamondAwarded}
+                  fedResultDish={fedResultDish}
+                  ownedQty={cookedInventory[activeRecipe.id] ?? 0}
+                  canCookAgain={canCook(activeRecipe.id)}
+                  onFeedDish={(recipeId) => {
+                    if (feedDishToJuro(recipeId)) {
+                      setFedResultDish(true);
+                    }
+                  }}
+                  onCookAgain={startMinigame}
+                  onBackToRecipes={clearActiveMinigame}
+                />
               )
             )}
           </div>
         ) : (
-          <>
-            {/* Icon-Only Navigation Tabs */}
-            <div className="px-3 py-2 border-b border-[#3B2314]/20 dark:border-[#4A3628] grid grid-cols-2 gap-2.5 bg-[#E8DCC4] dark:bg-[#141210]">
-              <button
-                type="button"
-                aria-label="Masak"
-                title="Masak"
-                onClick={() => {
-                  soundEffects.playTab();
-                  setTab("cook");
-                }}
-                className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
-                  tab === "cook"
-                    ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)]"
-                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/40 hover:border-[#3B2314]"
-                }`}
-              >
-                <RpgSkilletIcon size={16} />
-              </button>
-              <button
-                type="button"
-                aria-label="Hidangan"
-                title="Hidangan"
-                onClick={() => {
-                  soundEffects.playTab();
-                  setTab("dishes");
-                }}
-                className={`rpg-slot relative min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                  tab === "dishes"
-                    ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)]"
-                    : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-200 border-[#3B2314]/40 hover:border-[#3B2314]"
-                }`}
-              >
-                <RpgMealBowlIcon size={16} />
-                {ownedDishes.length > 0 && (
-                  <span className="font-mono-hud text-[10px] font-extrabold leading-none">
-                    ×{ownedDishes.length}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto p-3">
-              {tab === "cook" ? (
-                <div className="grid grid-cols-2 gap-3">
-                  {getCampfireRecipes().map((recipe) => {
-                    const ready = canCook(recipe.id);
-                    const ownedQty = cookedInventory[recipe.id] ?? 0;
-                    return (
-                      <button
-                        key={recipe.id}
-                        type="button"
-                        disabled={!ready}
-                        aria-label="Masak"
-                        title={recipe.name}
-                        onClick={() => startMinigame(recipe.id)}
-                        className={`console-btn-bevel relative p-2.5 rounded-[10px] bg-[#FFF9ED] dark:bg-[#1C1917] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.4)] flex flex-col items-center justify-between gap-2 text-center transition-all ${
-                          ready
-                            ? "hover:border-[#E86A17] hover:-translate-y-[1px] cursor-pointer"
-                            : "opacity-65 cursor-not-allowed"
-                        }`}
-                      >
-                        {ownedQty > 0 && (
-                          <span className="font-mono-hud absolute top-1.5 right-2 text-[10px] font-extrabold text-[#15803D] dark:text-emerald-400 leading-none">
-                            ×{ownedQty}
-                          </span>
-                        )}
-                        <div className="w-11 h-11 mt-0.5 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/35 flex items-center justify-center shrink-0">
-                          <DishIllustration id={recipe.id} size={34} />
-                        </div>
-                        <span className="font-sans text-[11px] font-bold text-[#2D1A0E] dark:text-white truncate w-full">
-                          {recipe.name}
-                        </span>
-                        <div className="flex flex-wrap items-center justify-center gap-1 font-mono-hud text-[10px] font-bold leading-tight">
-                          {recipe.ingredients.map((ing) => {
-                            const have =
-                              ing.kind === "any_fish"
-                                ? countAvailableFish()
-                                : ing.seedId
-                                ? countAvailableCrop(ing.seedId)
-                                : 0;
-                            const ok = have >= ing.qty;
-                            return (
-                              <span
-                                key={`${recipe.id}-${ing.label}`}
-                                className={
-                                  ok
-                                    ? "text-[#1E5C38] dark:text-emerald-400"
-                                    : "text-[#9E2B30] dark:text-rose-400"
-                                }
-                              >
-                                {ing.label} ×{ing.qty}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : ownedDishes.length === 0 ? (
-                <div className="py-10 flex flex-col items-center justify-center">
-                  <CampfireFlameSvg size={46} />
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2.5">
-                  {ownedDishes.map((recipe) => {
-                    const qty = cookedInventory[recipe.id] ?? 0;
-                    return (
-                      <InteractiveShelfSlot
-                        key={recipe.id}
-                        visual={<DishIllustration id={recipe.id} size={34} />}
-                        label={recipe.name}
-                        subtitle={
-                          <>
-                            <span className="inline-flex items-center gap-0.5 text-[#9A3412] dark:text-amber-300">
-                              <RpgFoodIcon size={10} />+{recipe.hungerRestore}
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 text-[#BE123C] dark:text-rose-300">
-                              <RpgHeartIcon size={10} />+{recipe.happinessRestore}
-                            </span>
-                          </>
-                        }
-                        ariaLabel={`Jual ${recipe.name} ×1`}
-                        ownedCount={qty}
-                        footer={{ kind: "coin", amount: recipe.sellPrice }}
-                        enableHoldRepeat
-                        onAction={() => sellDish(recipe.id, 1)}
-                        secondaryAction={{
-                          ariaLabel: `Berikan ${recipe.name} ke Juro`,
-                          title: "Suapi Juro",
-                          icon: <RpgFoodIcon size={12} />,
-                          tone: "orange",
-                          onClick: () => feedDishToJuro(recipe.id),
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </>
+          <CampfireRecipeAndRackTabs
+            tab={tab}
+            onChangeTab={setTab}
+            cookedInventory={cookedInventory}
+            ownedDishes={ownedDishes}
+            canCook={canCook}
+            onStartMinigame={startMinigame}
+            onSellDish={sellDish}
+            onFeedDish={feedDishToJuro}
+          />
         )}
         </div>
       </div>

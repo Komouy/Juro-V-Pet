@@ -10,6 +10,7 @@ import {
   JURO_BENCH_SLOT_1,
   JURO_BENCH_SLOT_2,
   JURO_TRAMPOLINE_POS,
+  JURO_TRAMPOLINE_YELLOW_POS,
   JURO_FISHING_PIER_POS,
   JURO_FISHING_PIER_SLOT_1,
   JURO_FISHING_PIER_SLOT_2,
@@ -57,6 +58,7 @@ describe("Spatial Invariants & Architectural Port Verification", () => {
         { name: "Fishing Pier Slot 1", pos: JURO_FISHING_PIER_SLOT_1 },
         { name: "Fishing Pier Slot 2", pos: JURO_FISHING_PIER_SLOT_2 },
         { name: "Trampoline", pos: JURO_TRAMPOLINE_POS },
+        { name: "Trampoline Yellow", pos: JURO_TRAMPOLINE_YELLOW_POS },
         { name: "Shop", pos: JURO_SHOP_POS },
         { name: "Mine", pos: JURO_MINE_POS },
         { name: "Pangsit Portal Entry", pos: JURO_PANGSIT_PORTAL_ENTRY_POS },
@@ -85,6 +87,13 @@ describe("Spatial Invariants & Architectural Port Verification", () => {
 
       const trampolineGround = getTerrainHeightAt(JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.z);
       expect(trampolineGround).toBeGreaterThanOrEqual(BASE_GROUND_Y - 0.1);
+
+      const yellowTrampolineGround = getTerrainHeightAt(
+        JURO_TRAMPOLINE_YELLOW_POS.x,
+        JURO_TRAMPOLINE_YELLOW_POS.z
+      );
+      expect(yellowTrampolineGround).toBeGreaterThanOrEqual(BASE_GROUND_Y - 0.1);
+      expect(isWaterAt(JURO_TRAMPOLINE_YELLOW_POS.x, JURO_TRAMPOLINE_YELLOW_POS.z)).toBe(false);
     });
 
     it("ensures scenic wander waypoints never spawn inside solid obstacles", () => {

@@ -74,4 +74,40 @@ describe("MovementSyncCoordinator", () => {
 
     expect(onDispatch).toHaveBeenCalledTimes(2);
   });
+
+  it("coalesces concurrent movement writes while a previous network write is in-flight and backs off on failure", async () => {
+    let resolveFirst!: (ok: boolean) => void;
+    const dispatched: PartnerMovementPayload[] = [];
+    const onDispatch = vi.fn((payload: PartnerMovementPayload) => {
+      dispatched.push(payload);
+      if (dispatched.length === 1) {
+        return new Promise<boolean>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return Promise.resolve(true);
+    });
+
+    const coordinator = new MovementSyncCoordinator({
+      checkpointIntervalMs: 400,
+      minMoveDistance: 0.1,
+      onDispatchMovement: onDispatch,
+    });
+
+    coordinator.publishCheckpoint({ x: 1, y: 0, z: 0 }, 0, "wander", 1000);
+    // While write #1 is still in-flight, two more updates arrive -> must coalesce to only the latest
+    coordinator.publishCheckpoint({ x: 2, y: 0, z: 0 }, 0, "wander", 1500);
+    coordinator.publishCheckpoint({ x: 3, y: 0, z: 0 }, 0, "idle", 1600);
+
+    expect(onDispatch).toHaveBeenCalledTimes(1);
+
+    // Simulate failed write #1 -> triggers adaptive backoff and flushes only the newest coalesced payload (x=3, idle)
+    resolveFirst(false);
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onDispatch).toHaveBeenCalledTimes(2);
+    expect(dispatched[1].position.x).toBe(3);
+    expect(dispatched[1].currentState).toBe("idle");
+    expect(coordinator.getEffectiveIntervalMs()).toBeGreaterThanOrEqual(400);
+  });
 });

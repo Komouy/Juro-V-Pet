@@ -62,6 +62,40 @@ export function sanitizeRoomCode(roomCodeInput: string): string {
 }
 
 const MAX_CREATE_RETRIES = 6;
+const ROOM_ACTION_TIMEOUT_MS = 8000;
+
+function isDeviceOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+function withNetworkTimeout<T>(promise: Promise<T>, timeoutMs = ROOM_ACTION_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error("Koneksi internet tidak stabil. Periksa sinyal lalu coba lagi."));
+    }, timeoutMs);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+function hashMilestoneCounters(counters?: Record<string, number> | null): string {
+  if (!counters) return "";
+  let out = "";
+  for (const key in counters) {
+    if (Object.prototype.hasOwnProperty.call(counters, key)) {
+      out += `${key}:${counters[key]},`;
+    }
+  }
+  return out;
+}
 
 interface SubscribedQueryHandle {
   target: Query;
@@ -84,6 +118,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
   private onConnectionStateChangeCb: ((state: "disconnected") => void) | null = null;
   private logDeduplicator = new ActivityLogDeduplicator(250);
   private subscribeToken = 0;
+  private isRtdbConnected = true;
 
   public isReady(): boolean {
     return isFirebaseConfigured();
@@ -94,6 +129,9 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     initialJuro: SharedJuroState,
     attempt = 0
   ): Promise<{ ok: boolean; roomCode?: string; error?: string }> {
+    if (isDeviceOffline()) {
+      return { ok: false, error: "Perangkat sedang offline. Sambungkan internet untuk Mode Pairing." };
+    }
     const loaded = await loadFirebaseRtdb();
     if (!loaded) {
       return { ok: false, error: "Firebase Realtime Database belum terkonfigurasi." };
@@ -107,7 +145,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       const roomCode = generatePairingCode();
       const roomRef = rtdb.ref(db, `rooms/${roomCode}`);
 
-      const existing = await rtdb.get(roomRef);
+      const existing = await withNetworkTimeout(rtdb.get(roomRef));
       if (existing.exists()) {
         return this.createPairingRoom(caregiver, initialJuro, attempt + 1);
       }
@@ -161,7 +199,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         },
       };
 
-      await rtdb.set(roomRef, sanitizeForFirebase(roomData));
+      await withNetworkTimeout(rtdb.set(roomRef, sanitizeForFirebase(roomData)));
       return { ok: true, roomCode };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal membuat kamar pairing Juro.";
@@ -173,6 +211,9 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     roomCodeInput: string,
     caregiver: CaregiverProfile
   ): Promise<{ ok: boolean; roomData?: JuroPairingRoomData; error?: string }> {
+    if (isDeviceOffline()) {
+      return { ok: false, error: "Perangkat sedang offline. Sambungkan internet untuk bergabung." };
+    }
     const loaded = await loadFirebaseRtdb();
     if (!loaded) {
       return { ok: false, error: "Firebase Realtime Database belum terkonfigurasi." };
@@ -186,7 +227,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
 
     try {
       const roomRef = rtdb.ref(db, `rooms/${cleanCode}`);
-      const snapshot = await rtdb.get(roomRef);
+      const snapshot = await withNetworkTimeout(rtdb.get(roomRef));
 
       if (!snapshot.exists()) {
         return { ok: false, error: `Kamar pairing dengan kode "${cleanCode}" tidak ditemukan.` };
@@ -292,9 +333,11 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         const connectedRef = rtdb.ref(db, ".info/connected");
         const presenceListener = (snap: DataSnapshot) => {
           if (snap.val() === true) {
+            this.isRtdbConnected = true;
             markPresenceOnline();
             callbacks.onConnectionStateChange?.("connected");
           } else {
+            this.isRtdbConnected = false;
             callbacks.onConnectionStateChange?.("reconnecting");
           }
         };
@@ -370,7 +413,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         const partnerEntry = Object.entries(petsMap).find(([cgId]) => cgId !== myCaregiverId);
         const partner = partnerEntry ? partnerEntry[1] : null;
         const sig = partner
-          ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${Boolean(partner.isFishing)}|${Boolean(partner.isSittingOnBench)}|${Boolean(partner.isBouncingOnTrampoline)}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}|${JSON.stringify(partner.milestoneCounters ?? null)}`
+          ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${Boolean(partner.isFishing)}|${Boolean(partner.isSittingOnBench)}|${Boolean(partner.isBouncingOnTrampoline)}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}|${hashMilestoneCounters(partner.milestoneCounters)}`
           : "null";
         if (sig === lastPartnerSignature) return;
         lastPartnerSignature = sig;
@@ -583,6 +626,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
     caregiverId: string,
     movement: PartnerMovementPayload
   ): Promise<boolean> {
+    if (isDeviceOffline() || !this.isRtdbConnected) return false;
     const cleanCode = sanitizeRoomCode(roomCode);
     if (!cleanCode) return false;
     const loaded = await loadFirebaseRtdb();

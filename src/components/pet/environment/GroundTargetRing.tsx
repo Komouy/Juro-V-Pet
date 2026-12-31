@@ -8,7 +8,7 @@ import {
 import { getTerrainHeightAt } from "../../../engine/world/mapTerrain";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
-const RING_DURATION_SEC = 1.15;
+const RING_DURATION_SEC = 0.7;
 
 /**
  * Animated 3D double ring indicator rendered flush over the clicked ground or map coordinate.
@@ -61,38 +61,38 @@ export const GroundTargetRing: React.FC<{ isPaused?: boolean }> = ({ isPaused = 
       return;
     }
 
-    const scale = 0.72 + Math.sin(Math.min(1, t * 1.4) * (Math.PI / 2)) * 0.65;
+    const scale = 0.7 + Math.sin(Math.min(1, t * 1.4) * (Math.PI / 2)) * 0.3;
     group.scale.set(scale, scale, 1);
 
-    const fade = 1 - Math.pow(t, 1.45);
+    const fade = 1 - Math.pow(t, 1.2);
     if (outerMatRef.current) {
-      outerMatRef.current.opacity = 0.9 * fade;
+      outerMatRef.current.opacity = 0.5 * fade;
     }
     if (innerMatRef.current) {
-      innerMatRef.current.opacity = 0.45 * fade;
+      innerMatRef.current.opacity = 0.16 * fade;
     }
   });
 
   return (
     <group ref={groupRef} visible={false} rotation={[-Math.PI / 2, 0, 0]} name="ground-target-ring">
       <mesh raycast={NOOP_RAYCAST}>
-        <ringGeometry args={[0.38, 0.52, 24]} />
+        <ringGeometry args={[0.2, 0.27, 24]} />
         <meshBasicMaterial
           ref={outerMatRef}
-          color="#f97316"
+          color="#fde68a"
           transparent
-          opacity={0.9}
+          opacity={0.5}
           side={THREE.DoubleSide}
           depthWrite={false}
         />
       </mesh>
       <mesh raycast={NOOP_RAYCAST}>
-        <circleGeometry args={[0.24, 20]} />
+        <circleGeometry args={[0.12, 20]} />
         <meshBasicMaterial
           ref={innerMatRef}
-          color="#fde68a"
+          color="#fff7d6"
           transparent
-          opacity={0.45}
+          opacity={0.16}
           side={THREE.DoubleSide}
           depthWrite={false}
         />

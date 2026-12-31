@@ -32,15 +32,20 @@ export class PartnerInterpolationBuffer {
   private readonly interpolationDelayMs: number;
   private readonly maxExtrapolateMs: number;
   private readonly snapDistance: number;
+  private readonly adaptiveJitter: boolean;
+  private smoothedIntervalMs: number;
 
   constructor(options?: {
     interpolationDelayMs?: number;
     maxExtrapolateMs?: number;
     snapDistance?: number;
+    adaptiveJitter?: boolean;
   }) {
-    this.interpolationDelayMs = options?.interpolationDelayMs ?? 150;
-    this.maxExtrapolateMs = options?.maxExtrapolateMs ?? 180;
+    this.interpolationDelayMs = options?.interpolationDelayMs ?? 300;
+    this.maxExtrapolateMs = options?.maxExtrapolateMs ?? 120;
     this.snapDistance = options?.snapDistance ?? 4.5;
+    this.adaptiveJitter = options?.adaptiveJitter ?? options?.interpolationDelayMs === undefined;
+    this.smoothedIntervalMs = this.interpolationDelayMs;
   }
 
   public pushSample(x: number, z: number, yaw: number, receivedAtMs: number): void {
@@ -61,6 +66,10 @@ export class PartnerInterpolationBuffer {
         last.yaw = safeYaw;
         return;
       }
+      if (this.adaptiveJitter) {
+        const dt = Math.min(1200, Math.max(80, receivedAtMs - last.receivedAtMs));
+        this.smoothedIntervalMs = this.smoothedIntervalMs * 0.78 + dt * 0.22;
+      }
     }
 
     this.samples.push({ x, z, yaw: safeYaw, receivedAtMs });
@@ -76,7 +85,10 @@ export class PartnerInterpolationBuffer {
       return { x: only.x, z: only.z, yaw: only.yaw };
     }
 
-    const renderTime = nowMs - this.interpolationDelayMs;
+    const effectiveDelayMs = this.adaptiveJitter
+      ? Math.min(620, Math.max(this.interpolationDelayMs, this.smoothedIntervalMs * 0.85))
+      : this.interpolationDelayMs;
+    const renderTime = nowMs - effectiveDelayMs;
     const first = this.samples[0];
     if (renderTime <= first.receivedAtMs) {
       return { x: first.x, z: first.z, yaw: first.yaw };

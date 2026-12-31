@@ -154,21 +154,21 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
       }
       className={`${
         absorbVector ? "pointer-events-none animate-tour-absorb" : "pointer-events-auto animate-tray-enter"
-      } ui-wood-shell absolute bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(468px,calc(100vw-1.5rem))] rounded-[14px] overflow-hidden select-none`}
+      } ui-wood-shell absolute bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(468px,calc(100vw-1.5rem))] rounded-[14px] overflow-hidden select-none land-short:bottom-[max(0.5rem,env(safe-area-inset-bottom))] land-short:left-[calc(100%-max(0.75rem,env(safe-area-inset-right))-min(176px,22vw))] land-short:w-[min(352px,44vw)] land-short:max-h-[calc(100dvh-1rem)] land-short:overflow-y-auto`}
     >
-      <div className="ui-wood-header px-3.5 py-2.5 flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-[6px] bg-[#5B3618] dark:bg-[#121216] border-2 border-[#3E2411] flex items-center justify-center shrink-0 text-[#FDE68A]">
+      <div className="ui-wood-header px-3.5 py-2.5 land-short:px-2.5 land-short:py-1.5 flex items-center gap-2.5">
+        <div className="w-8 h-8 land-short:w-6 land-short:h-6 rounded-[6px] bg-[#5B3618] dark:bg-[#121216] border-2 border-[#3E2411] flex items-center justify-center shrink-0 text-[#FDE68A]">
           <Icon size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-sans text-xs sm:text-sm font-bold uppercase tracking-wide text-[#FFFBEB] truncate">
+          <h2 className="font-sans text-xs sm:text-sm land-short:text-[11px] font-bold uppercase tracking-wide text-[#FFFBEB] truncate">
             {step.title}
           </h2>
         </div>
       </div>
 
-      <div className="ui-parchment-well m-2 rounded-[10px] p-3 sm:p-3.5">
-        <p className="text-xs text-[#2D1A0E] dark:text-neutral-200 leading-snug">
+      <div className="ui-parchment-well m-2 land-short:m-1.5 rounded-[10px] p-3 sm:p-3.5 land-short:p-2">
+        <p className="text-xs land-short:text-[11px] text-[#2D1A0E] dark:text-neutral-200 leading-snug">
           {step.hint}
         </p>
 
@@ -176,7 +176,7 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
         <ValleyTourPreview stepId={step.iconName} />
 
         {/* Step progress dots + compact navigation controls */}
-        <div className="mt-3 pt-2.5 border-t-2 border-[#8B5A2B]/25 dark:border-[#232328] flex items-center justify-between gap-2">
+        <div className="mt-3 land-short:mt-1.5 pt-2.5 land-short:pt-1.5 border-t-2 border-[#8B5A2B]/25 dark:border-[#232328] flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {

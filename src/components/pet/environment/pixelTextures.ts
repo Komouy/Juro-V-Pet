@@ -13,6 +13,7 @@ export interface PixelTextureSet {
   stoneBrick: THREE.CanvasTexture;
   sandstoneTile: THREE.CanvasTexture;
   mushroomCap: THREE.CanvasTexture;
+  mushroomCapYellow: THREE.CanvasTexture;
   waterPixel: THREE.CanvasTexture;
   waterfallPixel: THREE.CanvasTexture;
   signTunnel: THREE.CanvasTexture;
@@ -306,6 +307,31 @@ export function createPixelTextureSet(): PixelTextureSet {
     })
   );
 
+  // 12b. Soft honey-yellow mushroom cap with cream spots (twin trampoline)
+  const mushroomCapYellow = track(
+    makeSoftCanvas(64, 64, (ctx) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, 64);
+      grad.addColorStop(0, "#f8d354");
+      grad.addColorStop(1, "#df9f24");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+
+      ctx.fillStyle = "#fff8e6";
+      const spots = [
+        [16, 15, 7],
+        [44, 18, 7],
+        [28, 37, 6],
+        [50, 45, 6],
+        [12, 48, 5],
+      ] as const;
+      for (const [cx, cy, r] of spots) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    })
+  );
+
   // Legacy waterPixel/waterfallPixel slots reuse unusedStub (zero extra Canvas2D/VRAM)
   const waterPixel = unusedStub;
   const waterfallPixel = unusedStub;
@@ -374,6 +400,7 @@ export function createPixelTextureSet(): PixelTextureSet {
     stoneBrick,
     sandstoneTile,
     mushroomCap,
+    mushroomCapYellow,
     waterPixel,
     waterfallPixel,
     signTunnel,

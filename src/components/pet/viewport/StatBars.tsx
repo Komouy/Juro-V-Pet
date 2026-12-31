@@ -195,8 +195,8 @@ export const StatBars: React.FC<StatBarsProps> = ({
   ];
 
   return (
-    <div className="absolute top-2.5 sm:top-3 left-[max(0.75rem,env(safe-area-inset-left))] z-30 pointer-events-none flex flex-col items-start gap-2">
-      <div className="relative pointer-events-auto w-[228px] sm:w-[244px]">
+    <div className="absolute top-2.5 sm:top-3 land-short:top-1.5 left-[max(0.75rem,env(safe-area-inset-left))] z-30 pointer-events-none flex flex-col items-start gap-1.5 land-short:gap-1">
+      <div className="relative pointer-events-auto w-[228px] sm:w-[244px] land-short:w-[196px]">
         {/* Compact Handheld Wood-Stroke Status Strip (exact same width as expanded detail card) */}
         <button
           type="button"
@@ -206,7 +206,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
           }}
           aria-expanded={showStatDetails}
           aria-label="Lihat detail status Juro"
-          className="console-btn-bevel w-full h-8.5 inline-flex items-center justify-between gap-1.5 px-2.5 rounded-[9px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_1.5px_0_rgba(36,20,9,0.42)] hover:border-[#E86A17] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
+          className="console-btn-bevel w-full h-8.5 land-short:h-7 inline-flex items-center justify-between gap-1.5 land-short:gap-1 px-2.5 land-short:px-2 rounded-[9px] land-short:rounded-[7px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_1.5px_0_rgba(36,20,9,0.42)] hover:border-[#E86A17] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-juro-orange"
         >
           <span className="inline-flex items-center justify-center">
             <DumplingEmotionAvatar
@@ -234,7 +234,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
                   strokeWidth={2.3}
                   className={`${isLow ? "text-rose-600" : stat.iconColor} shrink-0`}
                 />
-                <div className="relative w-5 sm:w-5.5 h-2.5 rounded-[3px] bg-[#E2D4B8] border border-[#3B2314]/70 p-[1px] grid grid-cols-4 gap-[1px] overflow-hidden">
+                <div className="relative w-5 sm:w-5.5 land-short:w-4 h-2.5 land-short:h-2 rounded-[3px] bg-[#E2D4B8] border border-[#3B2314]/70 p-[1px] grid grid-cols-4 gap-[1px] overflow-hidden">
                   {Array.from({ length: MINI_SEGMENTS }, (_, idx) => (
                     <span
                       key={idx}
@@ -255,7 +255,7 @@ export const StatBars: React.FC<StatBarsProps> = ({
 
         {/* Tap-to-Peek Dense Crafted Wood & Parchment Readout Popover (aligned flush with top strip) */}
         {showStatDetails && (
-          <div className="animate-tray-enter absolute top-10 left-0 z-40 w-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-[10px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2.5px_0_rgba(36,20,9,0.42)] p-3 space-y-2.5">
+          <div className="animate-tray-enter absolute top-10 land-short:top-8 left-0 z-40 w-full max-h-[calc(100dvh-4.5rem)] land-short:max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2.5px_0_rgba(36,20,9,0.42)] p-3 land-short:p-2 space-y-2.5 land-short:space-y-1.5">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#3B2314]/15">
                 <div className="flex items-center gap-1.5 min-w-0">

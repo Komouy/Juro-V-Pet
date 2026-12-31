@@ -51,8 +51,8 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
         dragVisualMoved ? "opacity-30 pointer-events-none" : "opacity-100 pointer-events-auto"
       }`}
     >
-      <div className="animate-tray-enter inline-flex items-center gap-2.5 px-3 py-2 rounded-[12px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.4)]">
-        <div className="hidden sm:flex flex-col items-start pr-2 border-r border-[#3B2314]/15 shrink-0">
+      <div className="animate-tray-enter inline-flex items-center gap-2.5 land-short:gap-1.5 px-3 py-2 land-short:px-2 land-short:py-1.5 rounded-[12px] land-short:rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.4)]">
+        <div className="hidden sm:flex land-short:hidden flex-col items-start pr-2 border-r border-[#3B2314]/15 shrink-0">
           <span className="font-sans text-[11px] font-extrabold text-[#2D1A0E] dark:text-amber-100 leading-tight">
             {trayLabel}
           </span>
@@ -68,7 +68,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               to="/shop?tab=food"
               aria-label="Beli makanan di Warung"
               title="Warung"
-              className="console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 rounded-[9px] bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center"
+              className="console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center"
             >
               <RpgShopIcon size={22} />
             </Link>
@@ -84,7 +84,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                     onClick={() => onDirectUse?.({ kind: "food", food })}
                     aria-label={`Berikan ${food.name}`}
                     title={isFull ? "Perut Juro sudah penuh" : food.name}
-                    className={`console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center touch-none ${
+                    className={`console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center touch-none ${
                       isFull
                         ? "opacity-55 cursor-pointer"
                         : "hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing"
@@ -114,7 +114,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                   onClick={() => onDirectUse?.({ kind: "toy", toy })}
                   aria-label={`Mainkan ${toy.name}`}
                   title={toy.name}
-                  className="console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none"
+                  className="console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none"
                 >
                   <ItemIllustration id={toy.id} size={34} />
                 </button>
@@ -124,7 +124,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                   to="/shop?tab=toy"
                   aria-label="Koleksi mainan di Warung"
                   title="Warung"
-                  className="console-btn-bevel shrink-0 w-12 h-12 sm:w-13 sm:h-13 rounded-[9px] bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center"
+                  className="console-btn-bevel shrink-0 w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.45)] inline-flex items-center justify-center"
                 >
                   <RpgShopIcon size={20} />
                 </Link>
@@ -142,7 +142,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               onClick={() => onDirectUse?.({ kind: "soap" })}
               aria-label="Sabun Busa"
               title="Sabun Busa"
-              className="console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-sky-600 hover:bg-sky-50 cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-sky-600 hover:bg-sky-50 cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
               <ItemIllustration id="soap-bar" size={34} />
             </button>
@@ -153,7 +153,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               onClick={() => onDirectUse?.({ kind: "bucket" })}
               aria-label="Shower"
               title="Shower"
-              className={`console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              className={`console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                 soapBadgePercent >= 40
                   ? "border-sky-700 bg-sky-100 dark:bg-sky-900/50"
                   : "border-[#3B2314]/65 dark:border-[#4A3628] bg-[#EFE4CE] dark:bg-[#141210] hover:border-sky-600 hover:bg-sky-50"

@@ -1,220 +1,416 @@
 import type { AudioCore } from "./audioManager";
 
 /**
- * Sound effects for UI interactions, navigation, economy, mining, and level milestones.
+ * Warm, tactile, and satisfying sound effects for UI interactions, navigation,
+ * economy, mining, fishing, cooking, and level milestones.
  */
 export function createUiAudio(core: AudioCore) {
   return {
     playClick: () => {
+      // Crisp, warm woody marimba tap
       core.playTone({
-        freq: 640,
-        endFreq: 380,
-        duration: 0.05,
+        freq: 620,
+        endFreq: 420,
+        duration: 0.048,
         stopPad: 0.005,
+        attack: 0.003,
         type: "triangle",
-        peakGain: 0.40,
+        peakGain: 0.38,
+        filterType: "lowpass",
+        filterStartFreq: 2100,
+        filterEndFreq: 900,
+      });
+      core.playTone({
+        freq: 1240,
+        endFreq: 920,
+        duration: 0.022,
+        stopPad: 0.004,
+        attack: 0.002,
+        type: "sine",
+        peakGain: 0.14,
       });
     },
 
     playHover: () => {
       core.playTone({
-        freq: 920,
-        duration: 0.025,
+        freq: 860,
+        endFreq: 940,
+        duration: 0.026,
         stopPad: 0.005,
+        attack: 0.003,
         type: "sine",
-        peakGain: 0.50,
+        peakGain: 0.28,
       });
     },
 
     playPop: () => {
-      core.playTone({
-        freq: 380,
-        endFreq: 740,
-        duration: 0.07,
-        stopPad: 0.005,
+      // Juicy bubbly pop with gentle harmonic shimmer
+      core.playHarmonicTone({
+        freq: 390,
+        endFreq: 760,
+        duration: 0.072,
+        stopPad: 0.008,
+        attack: 0.004,
         type: "sine",
-        peakGain: 0.52,
+        peakGain: 0.48,
+        overtoneRatio: 2.0,
+        overtoneGainRatio: 0.22,
       });
     },
 
     playDismiss: () => {
       core.playTone({
-        freq: 620,
-        endFreq: 260,
-        duration: 0.06,
-        stopPad: 0.005,
+        freq: 560,
+        endFreq: 270,
+        duration: 0.068,
+        stopPad: 0.006,
+        attack: 0.004,
         type: "sine",
-        peakGain: 0.45,
+        peakGain: 0.38,
+        filterType: "lowpass",
+        filterStartFreq: 1600,
+        filterEndFreq: 520,
       });
     },
 
     playTab: () => {
       core.playTone({
-        freq: 780,
+        freq: 720,
         endFreq: 540,
-        duration: 0.035,
+        duration: 0.04,
         stopPad: 0.005,
+        attack: 0.003,
         type: "triangle",
-        peakGain: 0.35,
+        peakGain: 0.34,
+        filterType: "lowpass",
+        filterStartFreq: 1850,
       });
     },
 
     playToggle: (on: boolean) => {
-      const notes = on ? [440, 660] : [660, 440];
-      core.playSequence(notes, 0.04, 0.05, "sine", 0.40);
+      const notes = on ? [493.88, 739.99] : [659.25, 440];
+      notes.forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.045,
+          duration: 0.065,
+          attack: 0.004,
+          type: "sine",
+          peakGain: 0.36,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.18,
+        });
+      });
     },
 
     playPickup: () => {
-      core.playTone({
-        freq: 460,
-        endFreq: 680,
-        duration: 0.065,
-        stopPad: 0.005,
+      core.playHarmonicTone({
+        freq: 440,
+        endFreq: 698.46,
+        duration: 0.072,
+        stopPad: 0.006,
+        attack: 0.004,
         type: "sine",
-        peakGain: 0.48,
+        peakGain: 0.44,
+        overtoneRatio: 1.5,
+        overtoneGainRatio: 0.22,
       });
     },
 
     playDrop: () => {
       core.playTone({
-        freq: 320,
-        endFreq: 180,
-        duration: 0.075,
-        stopPad: 0.005,
+        freq: 330,
+        endFreq: 175,
+        duration: 0.082,
+        stopPad: 0.006,
+        attack: 0.004,
         type: "triangle",
-        peakGain: 0.45,
+        peakGain: 0.42,
+        filterType: "lowpass",
+        filterStartFreq: 1100,
+        filterEndFreq: 380,
       });
     },
 
     playGuideTap: () => {
-      core.playTone({
-        freq: 940,
+      core.playHarmonicTone({
+        freq: 820,
         endFreq: 620,
-        duration: 0.045,
+        duration: 0.055,
         stopPad: 0.005,
+        attack: 0.004,
         type: "sine",
         peakGain: 0.30,
+        overtoneRatio: 2.0,
+        overtoneGainRatio: 0.18,
       });
     },
 
     playMineHit: () => {
+      // Crunchy filtered stone impact + soft metallic pick clink (no harsh raw square)
+      core.playNoiseBurst({
+        duration: 0.065,
+        peakGain: 0.42,
+        filterType: "bandpass",
+        filterStartFreq: 1450,
+        filterEndFreq: 520,
+        q: 1.2,
+      });
       core.playTone({
-        freq: 240,
-        endFreq: 95,
-        duration: 0.08,
+        freq: 260,
+        endFreq: 105,
+        duration: 0.075,
         stopPad: 0.01,
-        type: "square",
-        peakGain: 0.45,
+        attack: 0.002,
+        type: "triangle",
+        peakGain: 0.46,
+        filterType: "lowpass",
+        filterStartFreq: 950,
+        filterEndFreq: 320,
+      });
+      core.playTone({
+        freq: 1480,
+        endFreq: 1120,
+        delay: 0.01,
+        duration: 0.055,
+        stopPad: 0.008,
+        attack: 0.002,
+        type: "sine",
+        peakGain: 0.22,
       });
     },
 
     playCrystalFound: () => {
-      core.playSequence([880, 1174.66, 1567.98], 0.045, 0.16, "sine", 0.65);
+      // Sparkling crystalline bell cascade with harmonic shimmer
+      [880, 1174.66, 1567.98, 2093.0].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.05,
+          duration: 0.24,
+          attack: 0.005,
+          type: "sine",
+          peakGain: 0.56,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.24,
+        });
+      });
     },
 
     playCash: () => {
-      core.playSequence([987.77, 1318.51], 0.065, 0.18, "sine", 0.60);
+      // Satisfying warm double coin chime
+      [987.77, 1318.51].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.065,
+          duration: i === 1 ? 0.24 : 0.14,
+          attack: 0.003,
+          type: "sine",
+          peakGain: 0.54,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.26,
+        });
+      });
     },
 
     playError: () => {
-      [0, 0.09].forEach((delay) => {
+      // Polite, soft double wooden thud (replaces harsh raw sawtooth)
+      [0, 0.095].forEach((delay, idx) => {
         core.playTone({
-          freq: 150,
+          freq: idx === 0 ? 220 : 175,
+          endFreq: idx === 0 ? 170 : 130,
           delay,
-          duration: 0.07,
+          duration: 0.085,
           stopPad: 0.01,
-          type: "sawtooth",
-          peakGain: 0.48,
+          attack: 0.004,
+          type: "triangle",
+          peakGain: 0.42,
+          filterType: "lowpass",
+          filterStartFreq: 540,
+          filterEndFreq: 260,
         });
       });
     },
 
     playUnlock: () => {
-      core.playSequence([523.25, 659.25, 783.99, 1046.5], 0.06, 0.18, "triangle", 0.65);
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.06,
+          duration: i === 3 ? 0.28 : 0.16,
+          attack: 0.005,
+          type: "sine",
+          peakGain: 0.56,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.22,
+        });
+      });
     },
 
     playEquip: () => {
-      core.playSequence([784, 1174], 0.045, 0.1, "sine", 0.50);
+      [784, 1174.66].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.048,
+          duration: 0.12,
+          attack: 0.004,
+          type: "sine",
+          peakGain: 0.46,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.20,
+        });
+      });
     },
 
     playTired: () => {
       core.playTone({
-        freq: 220,
-        endFreq: 95,
-        duration: 0.24,
+        freq: 230,
+        endFreq: 105,
+        duration: 0.26,
         stopPad: 0.02,
+        attack: 0.012,
         type: "sine",
-        peakGain: 0.48,
+        peakGain: 0.44,
+        filterType: "lowpass",
+        filterStartFreq: 680,
+        filterEndFreq: 260,
       });
     },
 
     playStairs: () => {
-      core.playSequence([659.25, 523.25, 440.0, 329.63], 0.08, 0.16, "triangle", 0.45);
+      [659.25, 523.25, 440.0, 329.63].forEach((freq, i) => {
+        core.playTone({
+          freq,
+          delay: i * 0.075,
+          duration: 0.14,
+          attack: 0.005,
+          type: "triangle",
+          peakGain: 0.40,
+          filterType: "lowpass",
+          filterStartFreq: 1500,
+        });
+      });
     },
 
     playLevelUp: () => {
       const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51];
       fanfare.forEach((freq, i) => {
-        const dur = i === fanfare.length - 1 ? 0.35 : 0.14;
-        core.playTone({
+        const dur = i === fanfare.length - 1 ? 0.38 : 0.15;
+        core.playHarmonicTone({
           freq,
-          delay: i * 0.08,
+          delay: i * 0.078,
           duration: dur,
-          type: "triangle",
-          peakGain: 0.70,
+          attack: 0.006,
+          type: "sine",
+          peakGain: 0.64,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.25,
         });
       });
     },
 
     playSuccess: () => {
       const chord = [698.46, 880.0, 1046.5];
-      chord.forEach((freq) => {
-        core.playTone({
+      chord.forEach((freq, i) => {
+        core.playHarmonicTone({
           freq,
-          duration: 0.22,
+          delay: i * 0.028,
+          duration: 0.26,
+          attack: 0.006,
           type: "sine",
-          peakGain: 0.55,
+          peakGain: 0.46,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.18,
         });
       });
     },
 
     playWarning: () => {
-      core.playSequence([370.0, 311.13], 0.1, 0.15, "sawtooth", 0.45);
+      // Gentle two-note warm alert (replaces raw sawtooth)
+      [392.0, 329.63].forEach((freq, i) => {
+        core.playTone({
+          freq,
+          delay: i * 0.105,
+          duration: 0.14,
+          attack: 0.006,
+          type: "triangle",
+          peakGain: 0.40,
+          filterType: "lowpass",
+          filterStartFreq: 900,
+          filterEndFreq: 420,
+        });
+      });
     },
 
     playKeyTap: () => {
       core.playTone({
-        freq: 600 + Math.random() * 120,
-        endFreq: 200,
-        duration: 0.03,
+        freq: 580 + Math.random() * 110,
+        endFreq: 240,
+        duration: 0.028,
         stopPad: 0.005,
+        attack: 0.002,
         type: "triangle",
         peakGain: 0.25,
+        filterType: "lowpass",
+        filterStartFreq: 1600,
       });
     },
 
     playFishCast: () => {
-      core.playTone({
-        freq: 340,
-        endFreq: 680,
-        duration: 0.14,
-        stopPad: 0.02,
-        type: "sine",
-        peakGain: 0.42,
+      // Whoosh line cast + soft water plop
+      core.playNoiseBurst({
+        duration: 0.12,
+        peakGain: 0.26,
+        filterType: "bandpass",
+        filterStartFreq: 900,
+        filterEndFreq: 2100,
+        q: 1.4,
       });
       core.playTone({
-        freq: 220,
-        endFreq: 130,
-        delay: 0.16,
-        duration: 0.12,
+        freq: 340,
+        endFreq: 660,
+        duration: 0.13,
         stopPad: 0.02,
-        type: "triangle",
-        peakGain: 0.48,
+        attack: 0.006,
+        type: "sine",
+        peakGain: 0.36,
+      });
+      core.playTone({
+        freq: 260,
+        endFreq: 135,
+        delay: 0.15,
+        duration: 0.11,
+        stopPad: 0.02,
+        attack: 0.003,
+        type: "sine",
+        peakGain: 0.46,
+      });
+      core.playNoiseBurst({
+        delay: 0.15,
+        duration: 0.09,
+        peakGain: 0.28,
+        filterType: "bandpass",
+        filterStartFreq: 1200,
+        filterEndFreq: 480,
+        q: 1.1,
       });
     },
 
     playFishBite: () => {
-      core.playSequence([784, 1046.5], 0.075, 0.09, "square", 0.44);
+      // Crisp double bobber alert chime (replaces harsh square)
+      [784, 1046.5].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.072,
+          duration: 0.11,
+          attack: 0.003,
+          type: "triangle",
+          peakGain: 0.46,
+          filterType: "lowpass",
+          filterStartFreq: 2400,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.24,
+        });
+      });
     },
 
     playFishReelTick: () => {
@@ -223,13 +419,27 @@ export function createUiAudio(core: AudioCore) {
         endFreq: 420,
         duration: 0.032,
         stopPad: 0.005,
+        attack: 0.002,
         type: "triangle",
         peakGain: 0.26,
+        filterType: "lowpass",
+        filterStartFreq: 1700,
       });
     },
 
     playFishCatch: () => {
-      core.playSequence([523.25, 659.25, 783.99, 1046.5], 0.085, 0.14, "triangle", 0.56);
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.08,
+          duration: i === 3 ? 0.26 : 0.14,
+          attack: 0.005,
+          type: "sine",
+          peakGain: 0.54,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.22,
+        });
+      });
     },
 
     playFishChargeTick: (ratio: number) => {
@@ -240,6 +450,7 @@ export function createUiAudio(core: AudioCore) {
         endFreq: freq + 55,
         duration: 0.038,
         stopPad: 0.005,
+        attack: 0.003,
         type: "sine",
         peakGain: 0.28,
       });
@@ -247,59 +458,115 @@ export function createUiAudio(core: AudioCore) {
 
     playFishNibble: () => {
       core.playTone({
-        freq: 290,
-        endFreq: 195,
-        duration: 0.07,
+        freq: 310,
+        endFreq: 205,
+        duration: 0.072,
         stopPad: 0.01,
+        attack: 0.004,
         type: "sine",
         peakGain: 0.36,
       });
     },
 
     playFishTreasure: () => {
-      core.playSequence([659.25, 880, 1174.66, 1567.98], 0.055, 0.14, "triangle", 0.58);
+      [659.25, 880, 1174.66, 1567.98].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq,
+          delay: i * 0.055,
+          duration: 0.22,
+          attack: 0.004,
+          type: "sine",
+          peakGain: 0.56,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.26,
+        });
+      });
     },
 
     playCookSizzle: (heatRatio: number) => {
       const clamped = Math.max(0, Math.min(1, heatRatio));
-      const base = 780 + clamped * 640 + Math.random() * 140;
-      core.playTone({
-        freq: base,
-        endFreq: base * 0.65,
-        duration: 0.045,
-        stopPad: 0.005,
-        type: "sawtooth",
-        peakGain: 0.25 + clamped * 0.1,
+      core.playNoiseBurst({
+        duration: 0.055,
+        peakGain: 0.25 + clamped * 0.14,
         filterType: "bandpass",
-        filterStartFreq: 1800 + clamped * 1100,
-        filterEndFreq: 950,
+        filterStartFreq: 2200 + clamped * 1200,
+        filterEndFreq: 1300,
+        q: 1.5,
       });
     },
 
     playCookFlip: (quality: "perfect" | "good" | "miss") => {
       if (quality === "perfect") {
-        core.playSequence([587.33, 880, 1174.66], 0.045, 0.11, "triangle", 0.54);
+        [587.33, 880, 1174.66].forEach((freq, i) => {
+          core.playHarmonicTone({
+            freq,
+            delay: i * 0.045,
+            duration: 0.14,
+            attack: 0.004,
+            type: "sine",
+            peakGain: 0.52,
+            overtoneRatio: 2.0,
+            overtoneGainRatio: 0.22,
+          });
+        });
       } else if (quality === "good") {
-        core.playSequence([440, 659.25], 0.05, 0.09, "triangle", 0.44);
+        [440, 659.25].forEach((freq, i) => {
+          core.playHarmonicTone({
+            freq,
+            delay: i * 0.05,
+            duration: 0.11,
+            attack: 0.004,
+            type: "sine",
+            peakGain: 0.44,
+            overtoneRatio: 2.0,
+            overtoneGainRatio: 0.18,
+          });
+        });
       } else {
         core.playTone({
-          freq: 260,
-          endFreq: 165,
+          freq: 240,
+          endFreq: 150,
           duration: 0.11,
           stopPad: 0.01,
-          type: "sawtooth",
-          peakGain: 0.38,
+          attack: 0.004,
+          type: "triangle",
+          peakGain: 0.36,
+          filterType: "lowpass",
+          filterStartFreq: 620,
+          filterEndFreq: 280,
         });
       }
     },
 
     playCookComplete: (grade: "istimewa" | "lezat" | "matang") => {
       if (grade === "istimewa") {
-        core.playSequence([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.065, 0.18, "triangle", 0.66);
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, i) => {
+          core.playHarmonicTone({
+            freq,
+            delay: i * 0.062,
+            duration: i === 4 ? 0.32 : 0.16,
+            attack: 0.005,
+            type: "sine",
+            peakGain: 0.62,
+            overtoneRatio: 2.0,
+            overtoneGainRatio: 0.24,
+          });
+        });
       } else if (grade === "lezat") {
-        core.playSequence([440, 554.37, 659.25, 880], 0.065, 0.14, "triangle", 0.54);
+        [440, 554.37, 659.25, 880].forEach((freq, i) => {
+          core.playHarmonicTone({
+            freq,
+            delay: i * 0.065,
+            duration: 0.16,
+            attack: 0.005,
+            type: "sine",
+            peakGain: 0.52,
+            overtoneRatio: 2.0,
+            overtoneGainRatio: 0.20,
+          });
+        });
       } else {
-        core.playSequence([392, 523.25], 0.07, 0.12, "sine", 0.46);
+        core.playSequence([392, 523.25], 0.07, 0.14, "sine", 0.44);
       }
     },
   };

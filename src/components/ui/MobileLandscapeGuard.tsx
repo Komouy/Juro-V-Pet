@@ -5,7 +5,7 @@ type LockableScreenOrientation = ScreenOrientation & {
   lock?: (orientation: "landscape" | "landscape-primary") => Promise<void>;
 };
 
-function isMobilePortraitViewport(): boolean {
+function isTouchMobileDevice(): boolean {
   if (typeof window === "undefined") return false;
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -15,50 +15,77 @@ function isMobilePortraitViewport(): boolean {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(pointer: coarse)").matches;
   const touchPoints = typeof navigator !== "undefined" ? navigator.maxTouchPoints ?? 0 : 0;
-  const isTouchMobile = (coarse || touchPoints > 0) && shortSide < 768;
-  return isTouchMobile && h > w * 1.05;
+  return (coarse || touchPoints > 0) && shortSide < 768;
+}
+
+function isMobilePortraitViewport(): boolean {
+  if (!isTouchMobileDevice()) return false;
+  return window.innerHeight > window.innerWidth * 1.05;
+}
+
+async function requestImmersiveFullscreen(): Promise<void> {
+  if (typeof document === "undefined" || document.fullscreenElement) return;
+  const el = document.documentElement as HTMLElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+  };
+  try {
+    if (typeof el.requestFullscreen === "function") {
+      await el.requestFullscreen({ navigationUI: "hide" }).catch(() => el.requestFullscreen());
+    } else if (typeof el.webkitRequestFullscreen === "function") {
+      el.webkitRequestFullscreen();
+    }
+  } catch {
+    // Beberapa browser mobile membatasi fullscreen tanpa gestur langsung
+  }
 }
 
 async function tryLockLandscape(requestFullscreen = false): Promise<boolean> {
   if (typeof window === "undefined") return false;
   try {
-    if (requestFullscreen && document.documentElement && !document.fullscreenElement) {
-      const el = document.documentElement as HTMLElement & {
-        webkitRequestFullscreen?: () => Promise<void> | void;
-      };
-      if (typeof el.requestFullscreen === "function") {
-        await el.requestFullscreen().catch(() => {});
-      } else if (typeof el.webkitRequestFullscreen === "function") {
-        el.webkitRequestFullscreen();
-      }
+    if (requestFullscreen) {
+      await requestImmersiveFullscreen();
     }
     const orientation = window.screen?.orientation as LockableScreenOrientation | undefined;
     if (orientation && typeof orientation.lock === "function") {
-      await orientation.lock("landscape");
-      return true;
+      try {
+        await orientation.lock("landscape");
+        return true;
+      } catch {
+        await orientation.lock("landscape-primary");
+        return true;
+      }
     }
   } catch {
-    // Beberapa browser mobile (seperti iOS Safari) mengharuskan rotasi perangkat secara fisik
+    // Beberapa perangkat mengharuskan rotasi perangkat secara fisik saat kunci rotasi aktif
   }
   return false;
 }
 
 /**
- * Automatically locks mobile sessions to landscape orientation when supported and displays
- * a clean, non-AI-slop rotate-to-landscape prompt whenever a phone is held vertically.
+ * Mengunci sesi mobile ke orientasi lanskap dan mode layar penuh (immersive fullscreen)
+ * serta menampilkan petunjuk ringkas bila perangkat dipegang tegak.
  */
 export const MobileLandscapeGuard: React.FC = () => {
   const [needsLandscape, setNeedsLandscape] = useState(() => isMobilePortraitViewport());
+  const [rotationLockHint, setRotationLockHint] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const update = () => {
-      setNeedsLandscape(isMobilePortraitViewport());
+      const portrait = isMobilePortraitViewport();
+      setNeedsLandscape(portrait);
+      if (!portrait) {
+        setRotationLockHint(false);
+      }
     };
 
     const handleFirstGesture = () => {
+      if (!isTouchMobileDevice()) return;
+      void requestImmersiveFullscreen();
       if (isMobilePortraitViewport()) {
+        void tryLockLandscape(true);
+      } else {
         void tryLockLandscape(false);
       }
     };
@@ -67,7 +94,6 @@ export const MobileLandscapeGuard: React.FC = () => {
     window.addEventListener("orientationchange", update, { passive: true });
     window.addEventListener("pointerdown", handleFirstGesture, { passive: true, once: true });
 
-    // Upaya kunci otomatis segera saat membuka di perangkat yang mendukung tanpa fullscreen
     if (isMobilePortraitViewport()) {
       void tryLockLandscape(false);
     }
@@ -82,7 +108,13 @@ export const MobileLandscapeGuard: React.FC = () => {
   const handleActivateLandscape = useCallback(async () => {
     soundEffects.playClick();
     await tryLockLandscape(true);
-    setNeedsLandscape(isMobilePortraitViewport());
+    window.setTimeout(() => {
+      const stillPortrait = isMobilePortraitViewport();
+      setNeedsLandscape(stillPortrait);
+      if (stillPortrait) {
+        setRotationLockHint(true);
+      }
+    }, 320);
   }, []);
 
   if (!needsLandscape) return null;
@@ -94,16 +126,15 @@ export const MobileLandscapeGuard: React.FC = () => {
       aria-label="Mode Lanskap Diperlukan"
       className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-[#241409]/92 select-none"
     >
-      <div className="w-full max-w-[300px] rounded-[12px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[inset_0_2px_0_#FFFFFF,0_5px_0_#1A0E06] p-5 flex flex-col items-center text-center gap-4">
-        <div className="w-16 h-16 rounded-[10px] bg-[#EFE4CE] border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.65)] flex items-center justify-center">
+      <div className="w-full max-w-[290px] rounded-[12px] bg-[#FAF3E3] border border-[#3B2314]/75 shadow-[inset_0_1px_0_#FFFFFF,0_3px_0_#1A0E06] p-5 flex flex-col items-center text-center gap-3.5">
+        <div className="w-14 h-14 rounded-[10px] bg-[#EFE4CE] border border-[#3B2314]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] flex items-center justify-center">
           <svg
             viewBox="0 0 48 48"
-            width={42}
-            height={42}
+            width={38}
+            height={38}
             fill="none"
             aria-hidden="true"
           >
-            {/* Landscape phone silhouette */}
             <rect
               x="7"
               y="15"
@@ -116,7 +147,6 @@ export const MobileLandscapeGuard: React.FC = () => {
             />
             <rect x="12" y="19" width="22" height="12" rx="1.5" fill="#FDBA74" stroke="#3B2314" strokeWidth="1.5" />
             <circle cx="37.2" cy="25" r="1.4" fill="#3B2314" />
-            {/* Curved rotate arrow above */}
             <path
               d="M15 10 C19 6, 29 6, 33 10"
               stroke="#E86A17"
@@ -140,12 +170,17 @@ export const MobileLandscapeGuard: React.FC = () => {
           <p className="font-sans text-xs font-medium text-[#5C3D23] leading-relaxed">
             Putar ponsel secara mendatar agar seluruh lembah dan meja Toko Pangsit terlihat utuh.
           </p>
+          {rotationLockHint && (
+            <p className="font-sans text-[11px] font-semibold text-[#B84D0D] pt-1 leading-snug">
+              Matikan kunci rotasi di panel atas ponsel lalu putar mendatar.
+            </p>
+          )}
         </div>
 
         <button
           type="button"
           onClick={handleActivateLandscape}
-          className="console-btn-bevel w-full py-2.5 px-4 rounded-[8px] bg-[#E86A17] hover:bg-[#D85E10] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.28),0_3px_0_#241409] font-sans text-xs font-bold uppercase tracking-wide cursor-pointer"
+          className="console-btn-bevel w-full py-2 px-4 rounded-[8px] bg-[#E86A17] hover:bg-[#D85E10] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_#241409] font-sans text-xs font-bold uppercase tracking-wide cursor-pointer"
         >
           Putar ke Lanskap
         </button>

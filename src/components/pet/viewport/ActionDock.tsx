@@ -28,8 +28,10 @@ export interface ActionDockProps {
   totalFoodStock: number;
 }
 
-const DOCK_SLOT_CLASS = "flex-col gap-0.5 min-w-[48px] sm:min-w-[54px] h-11 sm:h-12 px-1.5 py-1";
-const DOCK_LABEL_CLASS = "font-sans text-[9px] sm:text-[10px] font-bold leading-none tracking-tight";
+const DOCK_SLOT_CLASS =
+  "flex-col gap-0.5 min-w-[48px] sm:min-w-[54px] h-11 sm:h-12 px-1.5 py-1 land-short:min-w-[36px] land-short:h-8.5 land-short:px-1.5 land-short:py-0.5";
+const DOCK_LABEL_CLASS =
+  "font-sans text-[9px] sm:text-[10px] font-bold leading-none tracking-tight land-short:hidden";
 
 export const ActionDock: React.FC<ActionDockProps> = ({
   activeTray,
@@ -52,7 +54,7 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   return (
     <nav
       aria-label="Aksi Perawatan Juro"
-      className="ui-wood-shell pointer-events-auto absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 px-2 py-1.5 rounded-[12px] max-w-[calc(100vw-1.25rem)] overflow-x-auto select-none"
+      className="ui-wood-shell pointer-events-auto absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-3.5 land-short:bottom-[max(0.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 land-short:gap-1 px-2 py-1.5 land-short:px-1.5 land-short:py-1 rounded-[12px] land-short:rounded-[10px] max-w-[calc(100vw-1.25rem)] overflow-x-auto select-none"
     >
       <RpgSlot
         active={activeTray === "food"}

@@ -343,7 +343,7 @@ export function buildTerrainAndWater(
     [2.1, 2.2, 0.54, true],
     [7.2, 7.6, 0.62, true],
     [10.8, 9.6, 0.58, false],
-    [14.2, 13.5, 0.64, true],
+    [15.4, 12.6, 0.58, true],
     [17.8, 17.6, 0.52, false],
   ];
 
@@ -394,7 +394,7 @@ export function buildTerrainAndWater(
     [-6.2, -9.2],
     [-1.4, -4.4],
     [5.8, 6.2],
-    [11.4, 13.0],
+    [9.9, 11.4],
     [17.6, 15.8],
   ];
   const reedCount = reedCoords.length * 3;

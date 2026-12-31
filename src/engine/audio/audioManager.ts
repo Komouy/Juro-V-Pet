@@ -20,12 +20,24 @@ export interface ToneStepOptions {
   delay?: number;
   duration: number;
   stopPad?: number;
+  attack?: number;
   type: OscillatorType;
   peakGain: number;
   filterType?: BiquadFilterType;
   filterStartFreq?: number;
   filterEndFreq?: number;
+  filterQ?: number;
   rampLinear?: boolean;
+}
+
+export interface NoiseBurstOptions {
+  delay?: number;
+  duration: number;
+  peakGain: number;
+  filterType?: BiquadFilterType;
+  filterStartFreq: number;
+  filterEndFreq?: number;
+  q?: number;
 }
 
 /**
@@ -37,6 +49,7 @@ export class AudioCore {
   private masterGain: GainNode | null = null;
   private bgmGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private getSettings: () => AudioSettingsSnapshot = () => DEFAULT_AUDIO_SETTINGS;
 
   public setSettingsProvider(provider: () => AudioSettingsSnapshot): void {
@@ -174,12 +187,21 @@ export class AudioCore {
         }
       }
 
-      gain.gain.setValueAtTime(opts.peakGain, startTime);
+      const attack = Math.min(opts.attack ?? 0.004, opts.duration * 0.35);
+      if (attack > 0.001) {
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(opts.peakGain, startTime + attack);
+      } else {
+        gain.gain.setValueAtTime(opts.peakGain, startTime);
+      }
       gain.gain.exponentialRampToValueAtTime(0.001, startTime + opts.duration);
 
       if (opts.filterType && opts.filterStartFreq !== undefined) {
         const filter = ctx.createBiquadFilter();
         filter.type = opts.filterType;
+        if (opts.filterQ !== undefined && filter.Q) {
+          filter.Q.setValueAtTime(opts.filterQ, startTime);
+        }
         filter.frequency.setValueAtTime(opts.filterStartFreq, startTime);
         if (opts.filterEndFreq !== undefined) {
           filter.frequency.exponentialRampToValueAtTime(
@@ -196,6 +218,86 @@ export class AudioCore {
       gain.connect(this.getSfxDestination());
       osc.start(startTime);
       osc.stop(startTime + opts.duration + (opts.stopPad ?? 0.02));
+    } catch {
+      // Audio safety
+    }
+  }
+
+  /**
+   * Plays a fundamental tone layered with a soft harmonic overtone for warm chime/woody timbre.
+   */
+  public playHarmonicTone(
+    opts: ToneStepOptions & { overtoneRatio?: number; overtoneGainRatio?: number }
+  ): void {
+    this.playTone(opts);
+    const overtoneRatio = opts.overtoneRatio ?? 2.0;
+    const overtoneGainRatio = opts.overtoneGainRatio ?? 0.24;
+    this.playTone({
+      ...opts,
+      freq: opts.freq * overtoneRatio,
+      endFreq: opts.endFreq !== undefined ? opts.endFreq * overtoneRatio : undefined,
+      duration: opts.duration * 0.72,
+      type: "sine",
+      peakGain: Math.max(0.04, opts.peakGain * overtoneGainRatio),
+    });
+  }
+
+  /**
+   * Plays a short filtered white-noise burst using a cached AudioBuffer (zero per-call allocation).
+   */
+  public playNoiseBurst(opts: NoiseBurstOptions): void {
+    if (!this.isEnabled()) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    const ctx = this.initCtx();
+    if (
+      !ctx ||
+      ctx.state === "suspended" ||
+      typeof ctx.createBuffer !== "function" ||
+      typeof ctx.createBufferSource !== "function"
+    ) {
+      return;
+    }
+
+    try {
+      if (!this.noiseBuffer) {
+        const sampleRate = ctx.sampleRate || 44100;
+        const length = Math.max(1, Math.floor(sampleRate * 0.28));
+        const buffer = ctx.createBuffer(1, length, sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buffer;
+      }
+
+      const startTime = ctx.currentTime + (opts.delay ?? 0);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = opts.filterType ?? "bandpass";
+      filter.frequency.setValueAtTime(opts.filterStartFreq, startTime);
+      if (opts.filterEndFreq !== undefined) {
+        filter.frequency.exponentialRampToValueAtTime(
+          Math.max(40, opts.filterEndFreq),
+          startTime + opts.duration
+        );
+      }
+      if (opts.q !== undefined && filter.Q) {
+        filter.Q.setValueAtTime(opts.q, startTime);
+      }
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(opts.peakGain, startTime + Math.min(0.008, opts.duration * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + opts.duration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.getSfxDestination());
+
+      src.start(startTime);
+      src.stop(startTime + opts.duration + 0.02);
     } catch {
       // Audio safety
     }

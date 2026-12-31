@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useRef, useState, useEffect, useCallback, useMemo } from "react";
+import React, { Suspense, lazy, useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
@@ -15,23 +15,6 @@ import { useCaregiverStore } from "../../stores/caregiverStore";
 import { SHOP_FOODS } from "../../data/economyCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import { useJournalStore } from "../../stores/journalStore";
-import {
-  isBedtimeHour,
-  TIME_THEMES,
-  type TimePhase,
-} from "../../utils/timeOfDay";
-import {
-  getDayTimeWeather,
-  isRainingWeather,
-  normalizeWeather,
-  type DayTimeWeather,
-} from "../../types/ui";
-import {
-  readGraphicsEnvironment,
-  resolveGraphicsProfile,
-  stepDownGraphicsTier,
-  type GraphicsTier,
-} from "../../engine/world/graphicsProfile";
 import { type CameraMode } from "./viewport/ResponsiveCamera";
 import { ViewportHUD } from "./viewport/ViewportHUD";
 import { ViewportModals } from "./viewport/ViewportModals";
@@ -44,7 +27,6 @@ import { WorldOverlayHost } from "./viewport/WorldOverlay";
 import { FloatingFeedbackLayer } from "./viewport/FloatingFeedbackLayer";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
 import { triggerJuroDailyRitual } from "../../application/useCases/dailyRitualTrigger";
-import { SceneCanvas } from "./viewport/SceneCanvas";
 import { SceneErrorBoundary } from "./viewport/SceneErrorBoundary";
 import { useHasPersistentWebGLStage } from "./viewport/persistentWebGLStageStore";
 import {
@@ -56,8 +38,10 @@ import {
   JURO_SEED_NPC_ENTRY_POS,
 } from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
-import { VALLEY_TOUR_STEPS } from "../../data/valleyTourSteps";
 
+const SceneCanvas = lazy(() =>
+  import("./viewport/SceneCanvas").then((m) => ({ default: m.SceneCanvas }))
+);
 const ValleyTourHUD = lazy(() =>
   import("./viewport/ValleyTourHUD").then((m) => ({ default: m.ValleyTourHUD }))
 );
@@ -66,10 +50,9 @@ import { usePetItemDrag } from "./viewport/usePetItemDrag";
 import { useLandmarkInteractions } from "./viewport/useLandmarkInteractions";
 import { useViewportOrbitGesture } from "./viewport/useViewportOrbitGesture";
 import { useViewportLandmarkMenus } from "./viewport/useViewportLandmarkMenus";
-import {
-  getEffectiveWeatherPalette,
-  type ActiveTray,
-} from "./viewport/viewportConstants";
+import { useViewportWorldLifecycle } from "./viewport/useViewportWorldLifecycle";
+import { useViewportTourAndMenuAnchor } from "./viewport/useViewportTourAndMenuAnchor";
+import { type ActiveTray } from "./viewport/viewportConstants";
 import {
   DraggedItemGhost,
   SoapBubblesOverlay,
@@ -161,20 +144,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   );
   const isIntroActive = !hasSeenIntro;
 
-  const handleFinishIntro = useCallback(() => {
-    markIntroSeen();
-    if (!hasSeenValleyTour) {
-      startValleyTour();
-    }
-  }, [markIntroSeen, hasSeenValleyTour, startValleyTour]);
-
-  // Also show the new Valley Tour once to returning players who already finished the intro
-  useEffect(() => {
-    if (hasSeenIntro && !hasSeenValleyTour && !isValleyTourActive) {
-      startValleyTour();
-    }
-  }, [hasSeenIntro, hasSeenValleyTour, isValleyTourActive, startValleyTour]);
-
   const juroWorldPosRef = useRef<THREE.Vector3>(null!);
   if (juroWorldPosRef.current === null) {
     const savedInitialPos = usePetStore.getState().lastPosition;
@@ -201,45 +170,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
   const [activeVisitor, setActiveVisitor] = useState<VisitorSpec | null>(null);
-  const [highlightSidebarCatch, setHighlightSidebarCatch] = useState(false);
-  const [isTourAbsorbing, setIsTourAbsorbing] = useState(false);
-  const [forceSidebarOpenNonce, setForceSidebarOpenNonce] = useState(0);
-  const guideButtonRef = useRef<HTMLButtonElement | null>(null);
-  const sidebarCatchTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (sidebarCatchTimerRef.current !== null) {
-        window.clearTimeout(sidebarCatchTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleTourAbsorbStart = useCallback(() => {
-    setIsTourAbsorbing(true);
-    setForceSidebarOpenNonce((n) => n + 1);
-  }, []);
-
-  const handleFinishTourWithCatch = useCallback(() => {
-    finishValleyTour();
-    setIsTourAbsorbing(false);
-    setHighlightSidebarCatch(true);
-    if (sidebarCatchTimerRef.current !== null) {
-      window.clearTimeout(sidebarCatchTimerRef.current);
-    }
-    sidebarCatchTimerRef.current = window.setTimeout(() => {
-      sidebarCatchTimerRef.current = null;
-      setHighlightSidebarCatch(false);
-    }, 560);
-  }, [finishValleyTour]);
-
-  const handleNextTourStepWithCatch = useCallback(() => {
-    if (valleyTourStep >= VALLEY_TOUR_STEPS.length - 1) {
-      handleFinishTourWithCatch();
-    } else {
-      nextValleyTourStep();
-    }
-  }, [valleyTourStep, handleFinishTourWithCatch, nextValleyTourStep]);
   const [isWorldReady, setIsWorldReady] = useState(false);
   const handleWorldReady = useCallback(() => {
     setIsWorldReady(true);
@@ -277,21 +207,67 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const handleCloseChat = useCallback(() => setIsChatOpen(false), []);
   const handleConsumePendingChat = useCallback(() => setPendingChatMessage(null), []);
 
-  const [isSoftwareGl, setIsSoftwareGl] = useState(false);
-  const [adaptiveTierCap, setAdaptiveTierCap] = useState<GraphicsTier | null>(null);
-  const [isTabHidden, setIsTabHidden] = useState(() =>
-    typeof document !== "undefined" ? document.visibilityState === "hidden" : false
-  );
-  const [viewportWidth, setViewportWidth] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth : 1024
-  );
-  const [now, setNow] = useState(() => new Date());
-  const isNightSleep = isBedtimeHour(now);
+  const {
+    now,
+    isNightSleep,
+    isTabHidden,
+    isRaining,
+    dayTimeWeather,
+    activeTheme,
+    activePalette,
+    graphicsProfile,
+    setIsSoftwareGl,
+    handleAdaptiveDowngrade,
+  } = useViewportWorldLifecycle({
+    weather,
+    autoRaining,
+    syncAutoWeather,
+    graphicsQuality,
+    currentState,
+    energy,
+    level,
+    recentlyLeveledUp,
+    clearLevelUpAlert,
+    pendingEvolutionAlert,
+    clearEvolutionAlert,
+    recoverSleepEnergy,
+    recalculateFromTimestamp,
+    addCoins,
+    addLog,
+  });
 
   const hideSpeechRef = useRef<() => void>(() => {});
   const closeJuroMenu = useCallback(() => {
     setJuroMenu((prev) => (prev.open ? { ...prev, open: false } : prev));
   }, []);
+
+  const {
+    highlightSidebarCatch,
+    isTourAbsorbing,
+    forceSidebarOpenNonce,
+    guideButtonRef,
+    handleFinishIntro,
+    handleTourAbsorbStart,
+    handleFinishTourWithCatch,
+    handleNextTourStepWithCatch,
+  } = useViewportTourAndMenuAnchor({
+    hasSeenIntro,
+    markIntroSeen,
+    hasSeenValleyTour,
+    isValleyTourActive,
+    valleyTourStep,
+    startValleyTour,
+    nextValleyTourStep,
+    finishValleyTour,
+    actionMenuStyle,
+    juroMenuOpen: juroMenu.open,
+    closeJuroMenu,
+    containerRef,
+    juroMenuRef,
+    tailRef,
+    juroScreenPosRef,
+    lastJuroPointerDownAtRef,
+  });
   const handleEnterPangsitShop = useCallback(() => {
     navigate("/pangsit");
   }, [navigate]);
@@ -530,10 +506,13 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     landmarks.handleBenchClick();
   }, [closeAllNpcAndCampfireMenus, landmarks]);
 
-  const handleTrampolineClickExclusive = useCallback(() => {
-    closeAllNpcAndCampfireMenus();
-    landmarks.handleTrampolineClick();
-  }, [closeAllNpcAndCampfireMenus, landmarks]);
+  const handleTrampolineClickExclusive = useCallback(
+    (kind?: "red" | "yellow") => {
+      closeAllNpcAndCampfireMenus();
+      landmarks.handleTrampolineClick(kind);
+    },
+    [closeAllNpcAndCampfireMenus, landmarks]
+  );
 
   const handleFishingPierClickExclusive = useCallback(() => {
     closeAllNpcAndCampfireMenus();
@@ -635,13 +614,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     });
   }, [landmarks.isFishingOpen, landmarks.isSittingOnBench, landmarks.isBouncingOnTrampoline]);
 
-  // Keep evolution alerts completely silent and non-intrusive
-  useEffect(() => {
-    if (pendingEvolutionAlert) {
-      clearEvolutionAlert();
-    }
-  }, [pendingEvolutionAlert, clearEvolutionAlert]);
-
   // Support ?autostart=1 and ?modal=fishing|campfire or ?menu=campfire|bibi-flora|lantern-fox|season-traveler
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -691,36 +663,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     triggerInteractionSpeech,
   });
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onResize = () => setViewportWidth(window.innerWidth);
-    const onVisibilityChange = () => setIsTabHidden(document.visibilityState === "hidden");
-    window.addEventListener("resize", onResize, { passive: true });
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, []);
-
-  const effectiveGraphicsSetting =
-    graphicsQuality === "auto"
-      ? adaptiveTierCap ?? "auto"
-      : graphicsQuality;
-
-  const graphicsProfile = useMemo(
-    () =>
-      resolveGraphicsProfile(
-        effectiveGraphicsSetting,
-        readGraphicsEnvironment({ isSoftwareRenderer: isSoftwareGl, viewportWidth })
-      ),
-    [effectiveGraphicsSetting, isSoftwareGl, viewportWidth]
-  );
-
-  const handleAdaptiveDowngrade = useCallback(() => {
-    setAdaptiveTierCap((prev) => stepDownGraphicsTier(prev ?? graphicsProfile.tier));
-  }, [graphicsProfile.tier]);
-
   // Dismiss open popups on Escape
   useEffect(() => {
     if (
@@ -768,99 +710,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     closeJuroMenu,
   ]);
 
-  // Keep Juro Context Menu anchored above Juro's head without per-frame layout thrashing
-  useEffect(() => {
-    if (!juroMenu.open || actionMenuStyle !== "floating") return;
-    let animId: number;
-    let lastX = -9999;
-    let lastY = -9999;
-    let lastTailX = -9999;
-
-    let cachedContW = containerRef.current?.clientWidth || window.innerWidth;
-    let cachedContH = containerRef.current?.clientHeight || window.innerHeight;
-    let cachedMenuW = juroMenuRef.current?.offsetWidth || Math.min(280, cachedContW - 24);
-    let cachedMenuH = juroMenuRef.current?.offsetHeight || 52;
-
-    const measure = () => {
-      if (containerRef.current) {
-        cachedContW = containerRef.current.clientWidth || window.innerWidth;
-        cachedContH = containerRef.current.clientHeight || window.innerHeight;
-      }
-      if (juroMenuRef.current) {
-        cachedMenuW = juroMenuRef.current.offsetWidth || Math.min(280, cachedContW - 24);
-        cachedMenuH = juroMenuRef.current.offsetHeight || 52;
-      }
-    };
-
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    if (resizeObserver) {
-      if (containerRef.current) resizeObserver.observe(containerRef.current);
-      if (juroMenuRef.current) resizeObserver.observe(juroMenuRef.current);
-    }
-
-    const update = () => {
-      if (juroMenuRef.current && juroScreenPosRef.current) {
-        const pos = juroScreenPosRef.current;
-        const contW = cachedContW;
-        const contH = cachedContH;
-        const menuW = cachedMenuW;
-        const menuH = cachedMenuH;
-        const halfMenuW = menuW / 2;
-        const pad = 12;
-        const clampedX = Math.max(halfMenuW + pad, Math.min(contW - halfMenuW - pad, pos.x));
-
-        const crownY = pos.headY ?? (pos.y - pos.radiusPx);
-        const isNearTop = crownY < menuH + 30;
-        const clampedY = isNearTop
-          ? Math.max(10, Math.min(contH - menuH - 20, crownY + 45))
-          : Math.max(menuH + 10, Math.min(contH - 20, crownY - 14));
-
-        if (Math.abs(clampedX - lastX) >= 0.4 || Math.abs(clampedY - lastY) >= 0.4) {
-          lastX = clampedX;
-          lastY = clampedY;
-          juroMenuRef.current.style.left = `${clampedX}px`;
-          juroMenuRef.current.style.top = `${clampedY}px`;
-        }
-
-        if (tailRef.current) {
-          const menuLeft = clampedX - halfMenuW;
-          const clampedTailOffset = Math.max(20, Math.min(menuW - 20, pos.x - menuLeft));
-          if (Math.abs(clampedTailOffset - lastTailX) >= 0.4) {
-            lastTailX = clampedTailOffset;
-            tailRef.current.style.left = `${clampedTailOffset}px`;
-          }
-        }
-      }
-      animId = requestAnimationFrame(update);
-    };
-    update();
-    return () => {
-      cancelAnimationFrame(animId);
-      resizeObserver?.disconnect();
-    };
-  }, [juroMenu.open, actionMenuStyle]);
-
-  // Dismiss Juro menu when tapping outside
-  useEffect(() => {
-    if (!juroMenu.open || actionMenuStyle !== "floating") return;
-    const onWindowPointer = (e: Event) => {
-      if (Date.now() - lastJuroPointerDownAtRef.current < 80) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest?.('[data-juro-menu="true"]') || juroMenuRef.current?.contains(target)) {
-        return;
-      }
-      closeJuroMenu();
-    };
-    const timer = setTimeout(() => {
-      window.addEventListener("pointerdown", onWindowPointer);
-    }, 80);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("pointerdown", onWindowPointer);
-    };
-  }, [juroMenu.open, actionMenuStyle, closeJuroMenu]);
-
   const dismissMenusOnDrag = useCallback(() => {
     closeBuiltInLandmarkMenus();
     closeAllNpcAndCampfireMenus();
@@ -901,68 +750,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     },
     [landmarks, closeAllNpcAndCampfireMenus]
   );
-
-  // Level-up reward bonus
-  useEffect(() => {
-    if (recentlyLeveledUp) {
-      clearLevelUpAlert();
-      addCoins(25);
-      addLog("interaction", `Juro mencapai Level ${level}! Bonus +25 koin otomatis ditambahkan.`);
-      useCaregiverStore.getState().recordAction(
-        "interaction",
-        `Juro mencapai Level ${level}! (+25 Koin Bonus)`,
-        { coins: 25 }
-      );
-    }
-  }, [recentlyLeveledUp, clearLevelUpAlert, addCoins, addLog, level]);
-
-  useEffect(() => {
-    syncAutoWeather();
-    const interval = setInterval(() => {
-      const curr = new Date();
-      setNow(curr);
-      syncAutoWeather(curr.getTime());
-    }, 15000);
-    return () => clearInterval(interval);
-  }, [syncAutoWeather]);
-
-  useEffect(() => {
-    if (currentState !== "sleep") return;
-    const timer = setInterval(() => recoverSleepEnergy(3), 2500);
-    return () => clearInterval(timer);
-  }, [currentState, recoverSleepEnergy]);
-
-  // Sinkronkan kebutuhan Juro terhadap waktu nyata setiap 30 detik
-  // (panggilan awal sudah dijalankan sekali oleh HomePage saat mount)
-  useEffect(() => {
-    const timer = setInterval(() => {
-      recalculateFromTimestamp();
-    }, 30_000);
-    return () => clearInterval(timer);
-  }, [recalculateFromTimestamp]);
-
-  // Pengingat log pengasuh ketika bar tidur tersisa 1 bar (<= 25%) jika belum disuruh tidur
-  const lastLowEnergyLogAtRef = useRef(0);
-  useEffect(() => {
-    if (currentState === "sleep" || Math.round(energy) > 25) return;
-    if (Date.now() - lastLowEnergyLogAtRef.current > 120_000) {
-      lastLowEnergyLogAtRef.current = Date.now();
-      addLog(
-        "sleep",
-        isNightSleep
-          ? `Malam semakin larut dan bar tidur Juro menipis (${Math.round(energy)}%). Silakan tekan tombol "Tidur" agar Juro dapat beristirahat.`
-          : `Energi Juro menipis (${Math.round(energy)}%). Silakan tekan tombol "Tidur" agar Juro dapat beristirahat.`
-      );
-    }
-  }, [currentState, energy, isNightSleep, addLog]);
-
-  const isRaining = isRainingWeather(weather, autoRaining);
-
-  useEffect(() => {
-    if (!isRaining) return;
-    const interval = setInterval(() => soundEffects.playRainDrop(), 2800);
-    return () => clearInterval(interval);
-  }, [isRaining]);
 
   const handleMenuAction = useCallback(
     (action: "food" | "toy" | "sleep" | "bath" | "backpack") => {
@@ -1009,22 +796,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     [landmarks, closeAllNpcAndCampfireMenus, closeJuroMenu]
   );
 
-  const dayTimeWeather: DayTimeWeather =
-    weather === "hujan" || weather === "rain"
-      ? getDayTimeWeather(now)
-      : (normalizeWeather(weather, now) as DayTimeWeather);
-
-  const activePhase: TimePhase = useMemo(() => {
-    if (dayTimeWeather === "pagi") return "morning";
-    if (dayTimeWeather === "cerah") return "day";
-    if (dayTimeWeather === "senja") return "sunset";
-    return "night";
-  }, [dayTimeWeather]);
-  const activeTheme = TIME_THEMES[activePhase];
-  const activePalette = useMemo(
-    () => getEffectiveWeatherPalette(dayTimeWeather, isRaining),
-    [dayTimeWeather, isRaining]
-  );
   const totalFoodStock = SHOP_FOODS.reduce((acc, f) => acc + (foodInventory[f.id] ?? 0), 0);
   const orbitEnabled =
     !isIntroActive &&
@@ -1083,7 +854,8 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       )}
 
       <SceneErrorBoundary onRecover={handleAdaptiveDowngrade}>
-        <SceneCanvas
+        <Suspense fallback={null}>
+          <SceneCanvas
           graphicsProfile={graphicsProfile}
           isPaused={isScenePaused}
           isIntroPlaying={isIntroActive}
@@ -1147,6 +919,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onCloseTrampolineMenu={handleCloseTrampolineMenu}
           onTrampolineArrival={landmarks.handleTrampolineArrival}
           isBouncingOnTrampoline={landmarks.isBouncingOnTrampoline}
+          activeTrampolineKind={landmarks.activeTrampolineKind}
           isPierMenuOpen={landmarks.isPierMenuOpen}
           onFishingPierClick={handleFishingPierClickExclusive}
           onStartFishing={landmarks.handleStartFishing}
@@ -1165,8 +938,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onDraggingPetChange={handleDraggingPetChange}
           onPetClick={handlePetClick}
           onPetPointerDown={handlePetPointerDown}
-          onWorldReady={handleWorldReady}
-        />
+            onWorldReady={handleWorldReady}
+          />
+        </Suspense>
       </SceneErrorBoundary>
 
       {!isWorldReady && !isScenePaused && <WorldLoadingOverlay />}

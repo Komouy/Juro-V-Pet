@@ -9,6 +9,7 @@ import {
   JURO_BENCH_POS,
   JURO_FISHING_PIER_POS,
   JURO_TRAMPOLINE_POS,
+  JURO_TRAMPOLINE_YELLOW_POS,
   clampToCircularWorld,
   getTerrainHeightAt,
   resolveHorizontalCollisions,
@@ -33,6 +34,7 @@ export interface EnqueueWalkPathParams {
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
   myPierSlot?: { x: number; z: number };
+  myTrampolineSlot?: { x: number; z: number; surfaceY: number };
   isHeadingToBedRef?: React.RefObject<boolean>;
   isHeadingToBenchRef?: React.RefObject<boolean>;
   isHeadingToTrampolineRef?: React.RefObject<boolean>;
@@ -53,6 +55,7 @@ export function enqueueWalkPath({
   myBedSlot,
   myBenchSlot,
   myPierSlot,
+  myTrampolineSlot,
   isHeadingToBedRef,
   isHeadingToBenchRef,
   isHeadingToTrampolineRef,
@@ -62,6 +65,7 @@ export function enqueueWalkPath({
   const { x: rawX, z: rawZ } = clampToCircularWorld(walkCommand.x, walkCommand.z);
   const benchTargetPos = myBenchSlot ?? JURO_BENCH_POS;
   const pierTargetPos = myPierSlot ?? JURO_FISHING_PIER_POS;
+  const trampolineTargetPos = myTrampolineSlot ?? JURO_TRAMPOLINE_POS;
   const isBedTarget =
     Boolean(isHeadingToBedRef?.current) ||
     Math.hypot(rawX - myBedSlot.x, rawZ - myBedSlot.z) < 0.75 ||
@@ -72,7 +76,9 @@ export function enqueueWalkPath({
     Math.hypot(rawX - JURO_BENCH_POS.x, rawZ - JURO_BENCH_POS.z) < 0.65;
   const isTrampolineTarget =
     Boolean(isHeadingToTrampolineRef?.current) ||
-    Math.hypot(rawX - JURO_TRAMPOLINE_POS.x, rawZ - JURO_TRAMPOLINE_POS.z) < 0.45;
+    Math.hypot(rawX - trampolineTargetPos.x, rawZ - trampolineTargetPos.z) < 0.45 ||
+    Math.hypot(rawX - JURO_TRAMPOLINE_POS.x, rawZ - JURO_TRAMPOLINE_POS.z) < 0.45 ||
+    Math.hypot(rawX - JURO_TRAMPOLINE_YELLOW_POS.x, rawZ - JURO_TRAMPOLINE_YELLOW_POS.z) < 0.45;
   const isPierTarget =
     Boolean(isHeadingToPierRef?.current) ||
     Math.hypot(rawX - pierTargetPos.x, rawZ - pierTargetPos.z) < 0.55 ||
@@ -92,8 +98,8 @@ export function enqueueWalkPath({
     targetX = benchTargetPos.x;
     targetZ = benchTargetPos.z;
   } else if (isTrampolineTarget) {
-    targetX = JURO_TRAMPOLINE_POS.x;
-    targetZ = JURO_TRAMPOLINE_POS.z;
+    targetX = trampolineTargetPos.x;
+    targetZ = trampolineTargetPos.z;
   } else if (isPierTarget) {
     targetX = pierTargetPos.x;
     targetZ = pierTargetPos.z;
@@ -116,7 +122,7 @@ export function enqueueWalkPath({
   const ty = isBenchTarget
     ? JURO_BENCH_POS.seatY
     : isTrampolineTarget
-    ? JURO_TRAMPOLINE_POS.surfaceY
+    ? trampolineTargetPos.surfaceY
     : isPierTarget
     ? JURO_FISHING_PIER_POS.deckY
     : getTerrainHeightAt(targetX, targetZ);
@@ -161,6 +167,7 @@ interface LandmarkArrivalParams {
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
   myPierSlot?: { x: number; z: number };
+  myTrampolineSlot?: { x: number; z: number; surfaceY: number };
   pierHeadingStateRef?: React.RefObject<PierHeadingState>;
   isHeadingToBedRef?: React.RefObject<boolean>;
   onBedArrival?: () => void;
@@ -190,6 +197,7 @@ export function checkLandmarkArrivals({
   myBedSlot,
   myBenchSlot,
   myPierSlot,
+  myTrampolineSlot,
   pierHeadingStateRef,
   isHeadingToBedRef,
   onBedArrival,
@@ -270,19 +278,20 @@ export function checkLandmarkArrivals({
   }
 
   if (isHeadingToTrampolineRef?.current && !isBouncingOnTrampoline) {
+    const targetTrampoline = myTrampolineSlot ?? JURO_TRAMPOLINE_POS;
     const distToTrampoline = Math.hypot(
-      spring.position.x - JURO_TRAMPOLINE_POS.x,
-      spring.position.z - JURO_TRAMPOLINE_POS.z
+      spring.position.x - targetTrampoline.x,
+      spring.position.z - targetTrampoline.z
     );
     if (distToTrampoline < 0.26) {
       jumpRef.current.active = false;
-      spring.position.x = JURO_TRAMPOLINE_POS.x;
-      spring.position.z = JURO_TRAMPOLINE_POS.z;
-      spring.position.y = JURO_TRAMPOLINE_POS.surfaceY + currentBottomOffset;
+      spring.position.x = targetTrampoline.x;
+      spring.position.z = targetTrampoline.z;
+      spring.position.y = targetTrampoline.surfaceY + currentBottomOffset;
       spring.target.set(
-        JURO_TRAMPOLINE_POS.x,
-        JURO_TRAMPOLINE_POS.surfaceY + currentBottomOffset,
-        JURO_TRAMPOLINE_POS.z
+        targetTrampoline.x,
+        targetTrampoline.surfaceY + currentBottomOffset,
+        targetTrampoline.z
       );
       spring.velocity.set(0, 0, 0);
       onTrampolineArrival?.();
@@ -368,9 +377,12 @@ export function resolveLandmarkSurfaceY(
     isSittingOnBench &&
     Math.abs(z - JURO_BENCH_POS.z) < 1.0 &&
     Math.abs(x - JURO_BENCH_POS.x) < 2.4;
-  const isBouncingOnTrampolineNear =
+  const isBouncingOnRedTrampoline =
     isBouncingOnTrampoline &&
     Math.hypot(x - JURO_TRAMPOLINE_POS.x, z - JURO_TRAMPOLINE_POS.z) < 0.65;
+  const isBouncingOnYellowTrampoline =
+    isBouncingOnTrampoline &&
+    Math.hypot(x - JURO_TRAMPOLINE_YELLOW_POS.x, z - JURO_TRAMPOLINE_YELLOW_POS.z) < 0.65;
   const dxPier = x - JURO_FISHING_PIER_POS.x;
   const dzPier = z - JURO_FISHING_PIER_POS.z;
   const cosPier = Math.cos(JURO_FISHING_PIER_POS.rotY);
@@ -381,7 +393,9 @@ export function resolveLandmarkSurfaceY(
     Math.abs(localPierX) <= 3.05 && Math.abs(localPierZ) <= 1.38;
 
   if (isSittingOnBenchNear) return JURO_BENCH_POS.seatY + shadowPad;
-  if (isBouncingOnTrampolineNear) return JURO_TRAMPOLINE_POS.surfaceY + trampolineOffset + shadowPad;
+  if (isBouncingOnRedTrampoline) return JURO_TRAMPOLINE_POS.surfaceY + trampolineOffset + shadowPad;
+  if (isBouncingOnYellowTrampoline)
+    return JURO_TRAMPOLINE_YELLOW_POS.surfaceY + trampolineOffset + shadowPad;
   if (isOnFishingPierDeck) return Math.max(liveSurfaceY, JURO_FISHING_PIER_POS.deckY + shadowPad);
   return liveSurfaceY + (isSleepingOnBed ? 0.44 : 0);
 }

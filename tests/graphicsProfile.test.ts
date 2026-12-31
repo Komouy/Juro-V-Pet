@@ -13,7 +13,7 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     useUIStore.setState({ graphicsQuality: "auto" });
   });
 
-  it("keeps HiDPI mobile DPR sharp (>= 1.5) even on low-end phones to prevent blurry 144p rendering", () => {
+  it("uses battery-friendly mobile DPR (<= 1.25) and lighter geometry on low-end phones to prevent lag", () => {
     const profile = resolveGraphicsProfile("auto", {
       nativeDpr: 3,
       deviceMemoryGb: 2,
@@ -24,15 +24,16 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     });
 
     expect(profile.tier).toBe("low");
-    expect(profile.dpr).toBe(1.5);
+    expect(profile.dpr).toBe(1.15);
     expect(profile.shadowsEnabled).toBe(false);
+    expect(profile.antialias).toBe(false);
     expect(profile.usePhysicalJuroBody).toBe(false);
-    expect(profile.terrainSegments).toBe(60);
+    expect(profile.terrainSegments).toBe(52);
     expect(profile.maxPointLights).toBe(1);
-    expect(profile.rainCount).toBe(60);
+    expect(profile.rainCount).toBe(45);
   });
 
-  it("selects balanced crisp profile on typical mid/high mobile devices without heavy physical shader", () => {
+  it("selects lag-free mobile balanced profile on mid/high phones (DPR <= 1.25, no MSAA/shadows)", () => {
     const profile = resolveGraphicsProfile("auto", {
       nativeDpr: 2.75,
       deviceMemoryGb: 6,
@@ -43,11 +44,12 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     });
 
     expect(profile.tier).toBe("balanced");
-    expect(profile.dpr).toBe(1.85);
-    expect(profile.shadowsEnabled).toBe(true);
-    expect(profile.shadowMapSize).toBe(512);
-    expect(profile.juroSphereSegs).toEqual([36, 26]);
-    expect(profile.anisotropy).toBe(4);
+    expect(profile.dpr).toBe(1.25);
+    expect(profile.shadowsEnabled).toBe(false);
+    expect(profile.shadowMapSize).toBe(0);
+    expect(profile.antialias).toBe(false);
+    expect(profile.juroSphereSegs).toEqual([26, 18]);
+    expect(profile.anisotropy).toBe(2);
     expect(profile.usePhysicalJuroBody).toBe(false);
   });
 
@@ -125,6 +127,6 @@ describe("Adaptive Graphics Profile & Mobile Sharpness", () => {
     expect(profile.shadowsEnabled).toBe(false);
     expect(profile.usePhysicalJuroBody).toBe(false);
     expect(profile.cloudSegments).toEqual([8, 6]);
-    expect(profile.dpr).toBe(1.5);
+    expect(profile.dpr).toBe(1.15);
   });
 });

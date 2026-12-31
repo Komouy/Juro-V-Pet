@@ -42,7 +42,7 @@ interface OutdoorEnvironmentProps {
   onCloseBenchMenu?: () => void;
   isSittingOnBench?: boolean;
   isTrampolineMenuOpen?: boolean;
-  onTrampolineClick?: () => void;
+  onTrampolineClick?: (kind?: "red" | "yellow") => void;
   onStartBounce?: () => void;
   onStopBounce?: () => void;
   onCloseTrampolineMenu?: () => void;
@@ -222,6 +222,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
           landmarkId === "bed" ||
           landmarkId === "overlook" ||
           landmarkId === "trampoline" ||
+          landmarkId === "trampoline_yellow" ||
           landmarkId === "fishing_pier" ||
           landmarkId === "campfire" ||
           landmarkId === "notice_board";
@@ -253,7 +254,11 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             return;
           }
           if (landmarkId === "trampoline") {
-            onTrampolineClick?.();
+            onTrampolineClick?.("red");
+            return;
+          }
+          if (landmarkId === "trampoline_yellow") {
+            onTrampolineClick?.("yellow");
             return;
           }
           if (landmarkId === "fishing_pier") {

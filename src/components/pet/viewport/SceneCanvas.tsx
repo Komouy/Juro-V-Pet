@@ -96,12 +96,13 @@ interface SceneCanvasProps {
   onBenchArrival: () => void;
   isSittingOnBench: boolean;
   isTrampolineMenuOpen: boolean;
-  onTrampolineClick: () => void;
+  onTrampolineClick: (kind?: "red" | "yellow") => void;
   onStartBounce: () => void;
   onStopBounce: () => void;
   onCloseTrampolineMenu: () => void;
   onTrampolineArrival: () => void;
   isBouncingOnTrampoline: boolean;
+  activeTrampolineKind?: "red" | "yellow";
   isPierMenuOpen: boolean;
   onFishingPierClick: () => void;
   onStartFishing: () => void;
@@ -343,6 +344,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onCloseTrampolineMenu,
   onTrampolineArrival,
   isBouncingOnTrampoline,
+  activeTrampolineKind = "red",
   isPierMenuOpen,
   onFishingPierClick,
   onStartFishing,
@@ -415,7 +417,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   // Avoid heavy shadow-map passes & MSAA framebuffer pressure on mobile GPUs (especially during 2-Juro Pairing)
   const effectiveShadowsEnabled = graphicsProfile.shadowsEnabled && !isMobileTouch;
   const effectiveDpr = isMobileTouch
-    ? Math.min(graphicsProfile.dpr, 1.5)
+    ? Math.min(graphicsProfile.dpr, 1.25)
     : graphicsProfile.dpr;
 
   const shadowMapSize = React.useMemo<[number, number]>(
@@ -735,6 +737,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               isHeadingToTrampolineRef={isHeadingToTrampolineRef}
               onTrampolineArrival={onTrampolineArrival}
               isBouncingOnTrampoline={isBouncingOnTrampoline}
+              activeTrampolineKind={activeTrampolineKind}
               isHeadingToPierRef={isHeadingToPierRef}
               onFishingPierArrival={onFishingPierArrival}
               isFishingOnPier={isFishingOnPier}

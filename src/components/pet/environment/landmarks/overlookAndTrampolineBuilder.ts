@@ -1,10 +1,14 @@
 import * as THREE from "three";
-import { JURO_TRAMPOLINE_POS, groundHeightAt } from "../../../../engine/world/mapTerrain";
+import {
+  JURO_TRAMPOLINE_POS,
+  JURO_TRAMPOLINE_YELLOW_POS,
+  groundHeightAt,
+} from "../../../../engine/world/mapTerrain";
 import {
   createLatheVesselGeometry,
   createSoftBoxGeometry,
 } from "../../../../engine/world/softDioramaKit";
-import { disableRaycast, type WorldBuildContext } from "../worldBuilderTypes";
+import { type WorldBuildContext } from "../worldBuilderTypes";
 import type { LandmarkLightingHelpers } from "./landmarkLightingHelpers";
 
 /**
@@ -164,70 +168,84 @@ export function buildOverlookAndTrampoline(
     helpers.createLantern(6.4, groundHeightAt(6.4, 23.7), 23.7, true, 5);
   }
 
-  // --- TRAMPOLIN JAMUR ---
+  // --- TRAMPOLIN JAMUR KEMBAR (MERAH & KUNING, SOFT-CLAY MULUS TANPA SISIK) ---
   {
-    const trampY = groundHeightAt(JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.z);
-    const trampGroup = new THREE.Group();
-    trampGroup.position.set(JURO_TRAMPOLINE_POS.x, trampY, JURO_TRAMPOLINE_POS.z);
-    trampGroup.scale.setScalar(JURO_TRAMPOLINE_POS.scale);
-
     const stemMat = trackMat(new THREE.MeshStandardMaterial({ color: "#fbf1dc", roughness: 0.82 }));
     const gillMat = trackMat(new THREE.MeshStandardMaterial({ color: "#f3dfb8", roughness: 0.86 }));
-    const spotMat = trackMat(new THREE.MeshStandardMaterial({ color: "#fffdf7", roughness: 0.68 }));
-    const capMat = trackMat(
-      new THREE.MeshStandardMaterial({ map: textures.mushroomCap, roughness: 0.48 })
+    const redCapMat = trackMat(
+      new THREE.MeshStandardMaterial({ map: textures.mushroomCap, roughness: 0.46 })
+    );
+    const yellowCapMat = trackMat(
+      new THREE.MeshStandardMaterial({ map: textures.mushroomCapYellow, roughness: 0.46 })
     );
 
-    const stem = new THREE.Mesh(
-      trackGeo(
-        createLatheVesselGeometry(
-          [
-            [0.01, 0],
-            [0.46, 0],
-            [0.48, 0.12],
-            [0.38, 0.28],
-            [0.32, 0.48],
-          ],
-          14
-        )
-      ),
-      stemMat
+    const sharedStemGeo = trackGeo(
+      createLatheVesselGeometry(
+        [
+          [0.01, 0],
+          [0.46, 0],
+          [0.48, 0.12],
+          [0.38, 0.28],
+          [0.32, 0.48],
+        ],
+        16
+      )
     );
-    stem.castShadow = shadowsEnabled;
-    trampGroup.add(stem);
-
-    const gillRing = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.86, 0.42, 0.12, 16)),
-      gillMat
+    const sharedGillGeo = trackGeo(new THREE.CylinderGeometry(0.86, 0.42, 0.12, 18));
+    const sharedCapGeo = trackGeo(
+      new THREE.SphereGeometry(0.96, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56)
     );
-    gillRing.position.y = 0.4;
-    trampGroup.add(gillRing);
 
-    const cap = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.96, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55)),
-      capMat
+    const buildMushroomTrampoline = (
+      x: number,
+      z: number,
+      scale: number,
+      capMaterial: THREE.Material,
+      landmarkId: "trampoline" | "trampoline_yellow",
+      rotY: number
+    ) => {
+      const trampY = groundHeightAt(x, z);
+      const trampGroup = new THREE.Group();
+      trampGroup.position.set(x, trampY, z);
+      trampGroup.rotation.y = rotY;
+      trampGroup.scale.setScalar(scale);
+
+      const stem = new THREE.Mesh(sharedStemGeo, stemMat);
+      stem.castShadow = shadowsEnabled;
+      stem.userData.landmarkId = landmarkId;
+      trampGroup.add(stem);
+
+      const gillRing = new THREE.Mesh(sharedGillGeo, gillMat);
+      gillRing.position.y = 0.4;
+      gillRing.userData.landmarkId = landmarkId;
+      trampGroup.add(gillRing);
+
+      const cap = new THREE.Mesh(sharedCapGeo, capMaterial);
+      cap.position.y = 0.42;
+      cap.scale.set(1, 0.68, 1);
+      cap.userData.landmarkId = landmarkId;
+      cap.castShadow = shadowsEnabled;
+      cap.receiveShadow = shadowsEnabled;
+      trampGroup.add(cap);
+
+      rootGroup.add(trampGroup);
+    };
+
+    buildMushroomTrampoline(
+      JURO_TRAMPOLINE_POS.x,
+      JURO_TRAMPOLINE_POS.z,
+      JURO_TRAMPOLINE_POS.scale,
+      redCapMat,
+      "trampoline",
+      0.2
     );
-    cap.position.y = 0.42;
-    cap.scale.set(1, 0.68, 1);
-    cap.userData.landmarkId = "trampoline";
-    cap.castShadow = shadowsEnabled;
-    cap.receiveShadow = shadowsEnabled;
-    trampGroup.add(cap);
-
-    const spotGeo = trackGeo(new THREE.SphereGeometry(0.14, 10, 8));
-    const spotAngles = [0.2, 1.35, 2.5, 3.6, 4.75, 5.65];
-    for (let i = 0; i < spotAngles.length; i += 1) {
-      const a = spotAngles[i];
-      const r = i % 2 === 0 ? 0.56 : 0.72;
-      const sy = i % 2 === 0 ? 0.92 : 0.78;
-      const spot = new THREE.Mesh(spotGeo, spotMat);
-      spot.position.set(Math.cos(a) * r, sy, Math.sin(a) * r);
-      spot.scale.set(1.05, 0.32, 1.05);
-      spot.lookAt(Math.cos(a) * (r + 1), sy + 0.85, Math.sin(a) * (r + 1));
-      disableRaycast(spot);
-      trampGroup.add(spot);
-    }
-
-    rootGroup.add(trampGroup);
+    buildMushroomTrampoline(
+      JURO_TRAMPOLINE_YELLOW_POS.x,
+      JURO_TRAMPOLINE_YELLOW_POS.z,
+      JURO_TRAMPOLINE_YELLOW_POS.scale,
+      yellowCapMat,
+      "trampoline_yellow",
+      -0.75
+    );
   }
 }

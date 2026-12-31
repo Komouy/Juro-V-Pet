@@ -269,6 +269,30 @@ export const JURO_TRAMPOLINE_POS = {
   label: "Trampolin Jamur",
 } as const;
 
+export const JURO_TRAMPOLINE_YELLOW_POS = {
+  x: -3.2,
+  z: -15.1,
+  scale: 1.06,
+  surfaceY: 0.96,
+  label: "Trampolin Jamur Kuning",
+} as const;
+
+export type TrampolineKind = "red" | "yellow";
+
+export interface TrampolineTarget {
+  kind: TrampolineKind;
+  x: number;
+  z: number;
+  surfaceY: number;
+  label: string;
+}
+
+export function getTrampolineTarget(kind: TrampolineKind = "red"): TrampolineTarget {
+  return kind === "yellow"
+    ? { kind: "yellow", ...JURO_TRAMPOLINE_YELLOW_POS }
+    : { kind: "red", ...JURO_TRAMPOLINE_POS };
+}
+
 export const JURO_SHOP_POS = {
   x: 12.6,
   z: -1.55,
@@ -485,6 +509,15 @@ export const MAP_PLATFORMS: ElevatedPlatform[] = [
     radius: 1.28,
     height: JURO_TRAMPOLINE_POS.surfaceY,
     label: "Trampolin Jamur",
+  },
+  {
+    id: "mushroom-trampoline-yellow",
+    kind: "terrace",
+    x: JURO_TRAMPOLINE_YELLOW_POS.x,
+    z: JURO_TRAMPOLINE_YELLOW_POS.z,
+    radius: 1.08,
+    height: JURO_TRAMPOLINE_YELLOW_POS.surfaceY,
+    label: "Trampolin Jamur Kuning",
   },
   {
     id: "cafe-plaza",

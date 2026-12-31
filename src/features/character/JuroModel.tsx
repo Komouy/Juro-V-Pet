@@ -29,6 +29,7 @@ import {
   clampToCircularWorld,
   getFishingPierTarget,
   getTerrainHeightAt,
+  getTrampolineTarget,
   resolveHorizontalCollisions,
 } from "../../engine/world/mapTerrain";
 import { isBedtimeHour } from "../../utils/timeOfDay";
@@ -119,6 +120,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   isHeadingToTrampolineRef,
   onTrampolineArrival,
   isBouncingOnTrampoline = false,
+  activeTrampolineKind = "red",
   isHeadingToPierRef,
   onFishingPierArrival,
   isFishingOnPier = false,
@@ -308,6 +310,10 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       ),
     [activeRoomCode, myProfileId, partnerProfileId]
   );
+  const myTrampolineSlot = useMemo(
+    () => getTrampolineTarget(isPartner ? "yellow" : activeTrampolineKind),
+    [isPartner, activeTrampolineKind]
+  );
   const lastHandledWalkNonceRef = useRef<number | null>(null);
   const fsm = useMemo(() => new BehaviorStateMachine("idle"), []);
   const lastSyncedWanderTargetRef = useRef(new THREE.Vector3(Number.NaN, 0, Number.NaN));
@@ -321,9 +327,9 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     if (isPartner) return null;
     return new MovementSyncCoordinator({
       onDispatchMovement: (payload) => {
-        const { activeRoomCode, myProfile } = useCaregiverStore.getState();
-        if (activeRoomCode && myProfile?.id) {
-          void juroSyncService.syncMyPetMovement(activeRoomCode, myProfile.id, payload);
+        const { activeRoomCode, myProfile, connectionState } = useCaregiverStore.getState();
+        if (activeRoomCode && myProfile?.id && connectionState !== "disconnected") {
+          return juroSyncService.syncMyPetMovement(activeRoomCode, myProfile.id, payload);
         }
       },
     });
@@ -458,6 +464,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       myBedSlot,
       myBenchSlot,
       myPierSlot,
+      myTrampolineSlot,
       isHeadingToBedRef,
       isHeadingToBenchRef,
       isHeadingToTrampolineRef,
@@ -476,6 +483,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     myBedSlot,
     myBenchSlot,
     myPierSlot,
+    myTrampolineSlot,
     spring,
   ]);
 
@@ -662,6 +670,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       myBedSlot,
       myBenchSlot,
       myPierSlot,
+      myTrampolineSlot,
       isHeadingToBedRef,
       onBedArrival,
       isHeadingToBenchRef,

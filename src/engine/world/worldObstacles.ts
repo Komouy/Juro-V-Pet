@@ -11,6 +11,7 @@ import {
   JURO_PIER_LANTERN_POS,
   JURO_SEED_NPC_POS,
   JURO_TRAMPOLINE_POS,
+  JURO_TRAMPOLINE_YELLOW_POS,
   JURO_VISITOR_FOX_POS,
   JURO_VISITOR_TRAVELER_POS,
   STUMP_SPECS,
@@ -59,8 +60,15 @@ export const MAP_OBSTACLES: SolidObstacle[] = [
   { x: 4.60, z: 24.1, radius: 0.58, topY: 3.8, tag: "bench" },
   { x: 0.4, z: 23.3, radius: 0.48, topY: 3.8 },
 
-  // Bouncy Mushroom Trampoline (North-West grassy clearing)
+  // Bouncy Mushroom Trampolines (North-West grassy clearing: red + yellow twin)
   { x: JURO_TRAMPOLINE_POS.x, z: JURO_TRAMPOLINE_POS.z, radius: 1.25, topY: 3.0, tag: "trampoline" },
+  {
+    x: JURO_TRAMPOLINE_YELLOW_POS.x,
+    z: JURO_TRAMPOLINE_YELLOW_POS.z,
+    radius: 1.08,
+    topY: 2.8,
+    tag: "trampoline",
+  },
 
   // Api Unggun (stone firepit + flanking wooden log seats rotated 90 deg)
   { x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z, radius: 0.95, topY: 2.2 },
@@ -238,7 +246,8 @@ function shouldSkipLandmarkObstacle(
   if (
     isBouncingOrHeadingToTrampoline &&
     (obs.tag === "trampoline" ||
-      Math.hypot(obs.x - JURO_TRAMPOLINE_POS.x, obs.z - JURO_TRAMPOLINE_POS.z) < 0.75)
+      Math.hypot(obs.x - JURO_TRAMPOLINE_POS.x, obs.z - JURO_TRAMPOLINE_POS.z) < 0.75 ||
+      Math.hypot(obs.x - JURO_TRAMPOLINE_YELLOW_POS.x, obs.z - JURO_TRAMPOLINE_YELLOW_POS.z) < 0.75)
   ) {
     return true;
   }

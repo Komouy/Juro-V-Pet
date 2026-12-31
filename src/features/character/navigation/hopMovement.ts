@@ -69,6 +69,7 @@ export interface WanderStepParams {
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
   myPierSlot?: { x: number; z: number };
+  myTrampolineSlot?: { x: number; z: number; surfaceY: number };
   isHeadingToBedRef?: React.RefObject<boolean>;
   isHeadingToBenchRef?: React.RefObject<boolean>;
   isSittingOnBench: boolean;
@@ -101,6 +102,7 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     myBedSlot,
     myBenchSlot,
     myPierSlot,
+    myTrampolineSlot,
     isHeadingToBedRef,
     isHeadingToBenchRef,
     isSittingOnBench,
@@ -172,11 +174,12 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
     }
     const activeWp = waypointQueueRef.current[0];
     const isLast = waypointQueueRef.current.length === 1;
+    const trampolineTargetPos = myTrampolineSlot ?? JURO_TRAMPOLINE_POS;
     const wpY =
       isLast && isHeadingToBenchRef?.current
         ? JURO_BENCH_POS.seatY
         : isLast && isHeadingToTrampolineRef?.current
-        ? JURO_TRAMPOLINE_POS.surfaceY
+        ? trampolineTargetPos.surfaceY
         : isLast && isHeadingToPierRef?.current
         ? JURO_FISHING_PIER_POS.deckY
         : getTerrainHeightAt(activeWp.x, activeWp.z);
@@ -184,15 +187,16 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
   } else {
     const benchTargetPos = myBenchSlot ?? JURO_BENCH_POS;
     const pierTargetPos = myPierSlot ?? JURO_FISHING_PIER_POS;
+    const trampolineTargetPos = myTrampolineSlot ?? JURO_TRAMPOLINE_POS;
     currentTarget = isHeadingToBedRef?.current
       ? _bedTargetVec.set(myBedSlot.x, getTerrainHeightAt(myBedSlot.x, myBedSlot.z), myBedSlot.z)
       : isHeadingToBenchRef?.current
       ? _benchTargetVec.set(benchTargetPos.x, JURO_BENCH_POS.seatY, benchTargetPos.z)
       : isHeadingToTrampolineRef?.current
       ? _trampolineTargetVec.set(
-          JURO_TRAMPOLINE_POS.x,
-          JURO_TRAMPOLINE_POS.surfaceY,
-          JURO_TRAMPOLINE_POS.z
+          trampolineTargetPos.x,
+          trampolineTargetPos.surfaceY,
+          trampolineTargetPos.z
         )
       : isHeadingToPierRef?.current
       ? _pierTargetVec.set(
@@ -457,6 +461,7 @@ export interface NonWanderStepParams {
   myBedSlot: { x: number; z: number };
   myBenchSlot?: { x: number; z: number };
   myPierSlot?: { x: number; z: number };
+  myTrampolineSlot?: { x: number; z: number; surfaceY: number };
   isSittingOnBench: boolean;
   isBouncingOnTrampoline: boolean;
   isFishingOnPier?: boolean;
@@ -485,6 +490,7 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     myBedSlot,
     myBenchSlot,
     myPierSlot,
+    myTrampolineSlot,
     isSittingOnBench,
     isBouncingOnTrampoline,
     isFishingOnPier = false,
@@ -496,10 +502,11 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
   let crawlScaleZ = 1;
 
   if (isBouncingOnTrampoline) {
-    spring.position.x = JURO_TRAMPOLINE_POS.x;
-    spring.position.z = JURO_TRAMPOLINE_POS.z;
-    spring.target.x = JURO_TRAMPOLINE_POS.x;
-    spring.target.z = JURO_TRAMPOLINE_POS.z;
+    const targetTrampoline = myTrampolineSlot ?? JURO_TRAMPOLINE_POS;
+    spring.position.x = targetTrampoline.x;
+    spring.position.z = targetTrampoline.z;
+    spring.target.x = targetTrampoline.x;
+    spring.target.z = targetTrampoline.z;
     spring.velocity.x = 0;
     spring.velocity.z = 0;
 
@@ -510,8 +517,8 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
     if (bounceCycle >= 0) {
       // Airborne phase: high arc stretch
       const arc = Math.pow(bounceCycle, 0.85);
-      const bounceY = JURO_TRAMPOLINE_POS.surfaceY + currentBottomOffset + arc * jumpHeight;
-      _targetVec.set(JURO_TRAMPOLINE_POS.x, bounceY, JURO_TRAMPOLINE_POS.z);
+      const bounceY = targetTrampoline.surfaceY + currentBottomOffset + arc * jumpHeight;
+      _targetVec.set(targetTrampoline.x, bounceY, targetTrampoline.z);
       spring.setTarget(_targetVec);
       spring.position.y = bounceY;
       spring.velocity.y = 0;
@@ -524,10 +531,10 @@ export function stepStationaryAndPlayState(params: NonWanderStepParams): CrawlSc
       const impact = -bounceCycle;
       const capDepression = impact * 0.12;
       const bounceY =
-        JURO_TRAMPOLINE_POS.surfaceY +
+        targetTrampoline.surfaceY +
         currentBottomOffset * (1.0 - impact * 0.32) -
         capDepression;
-      _targetVec.set(JURO_TRAMPOLINE_POS.x, bounceY, JURO_TRAMPOLINE_POS.z);
+      _targetVec.set(targetTrampoline.x, bounceY, targetTrampoline.z);
       spring.setTarget(_targetVec);
       spring.position.y = bounceY;
       spring.velocity.y = 0;

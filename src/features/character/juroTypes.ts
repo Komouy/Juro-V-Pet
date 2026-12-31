@@ -98,6 +98,7 @@ export interface JuroModelProps {
   isHeadingToTrampolineRef?: React.RefObject<boolean>;
   onTrampolineArrival?: () => void;
   isBouncingOnTrampoline?: boolean;
+  activeTrampolineKind?: "red" | "yellow";
   isHeadingToPierRef?: React.RefObject<boolean>;
   onFishingPierArrival?: () => void;
   isFishingOnPier?: boolean;

@@ -2,6 +2,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Ponsel lanskap (tinggi layar pendek): dipakai untuk menata ulang antarmuka agar tidak menutupi dunia 3D */
+@custom-variant land-short (@media (max-height: 520px) and (orientation: landscape));
+
 @theme {
   --color-console-bg: #EFE5D1;
   --color-cream-paper: #FAF3E3;
@@ -26,6 +29,13 @@
 
 html {
   scrollbar-gutter: stable;
+}
+
+/* Skala dasar antarmuka lebih ringkas di ponsel lanskap agar tombol, kartu, dan teks berbasis rem tidak memenuhi layar atau memicu banyak scroll */
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  html {
+    font-size: 13.5px;
+  }
 }
 
 html.dark {
@@ -700,28 +710,28 @@ body {
 /* Mobile Landscape Viewport Ergonomics (heights ~340px-500px) */
 @media (max-height: 500px) {
   .juro-minimap-canvas {
-    width: 64px !important;
-    height: 64px !important;
+    width: 54px !important;
+    height: 54px !important;
   }
 
   .juro-fishing-tube {
-    height: 172px !important;
+    height: 156px !important;
   }
 
   .juro-fishing-rod {
-    height: 184px !important;
+    height: 168px !important;
   }
 
   .juro-chat-scroll {
-    max-height: 112px !important;
+    max-height: 92px !important;
   }
 
   .juro-dock-offset {
-    bottom: 62px !important;
+    bottom: 48px !important;
   }
 
   .juro-expanded-map {
-    max-width: min(320px, calc(100dvh - 5.5rem)) !important;
+    max-width: min(300px, calc(100dvh - 4.5rem)) !important;
   }
 }
 
