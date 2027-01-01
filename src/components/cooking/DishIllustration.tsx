@@ -15,6 +15,7 @@ const PANGSIT_RECIPE_IDS = new Set<RecipeId>([
   "pangsit-goreng-emas",
   "pangsit-kuah-rempah",
   "pangsit-kuah-rahasia",
+  "pangsit-goreng-rahasia",
 ]);
 
 const INK = "#241409";
@@ -285,6 +286,21 @@ const PangsitDishSvg: React.FC<{ id: RecipeId; size: number; className: string }
         />
         {/* Chef's golden flame dot accent */}
         <circle cx="11.8" cy="13.2" r="2.6" fill="#F59E0B" stroke="#FEF3C7" strokeWidth="1.1" />
+      </>
+    )}
+
+    {/* 8. Pangsit Goreng Istana: Crimson & gold medallion + golden crispy dumpling & chili-ginger crest */}
+    {id === "pangsit-goreng-rahasia" && (
+      <>
+        <circle cx="18" cy="18.5" r="14.5" fill="#7F1D1D" stroke="#F59E0B" strokeWidth="2.0" />
+        <MiniPangsitShape cx={17.5} cy={19.5} fill="#FCD34D" shade="#B45309" scale={1.95} />
+        <path
+          d="M23.5 12.2 C25.2 9.4 28.4 9.6 29.2 12 C28.2 14.4 25.6 15.2 23.5 12.2 Z"
+          fill="#EF4444"
+          stroke="#FEF3C7"
+          strokeWidth="1.2"
+        />
+        <circle cx="11.5" cy="12.6" r="2.4" fill="#FBBF24" stroke="#FEF3C7" strokeWidth="1.1" />
       </>
     )}
   </svg>

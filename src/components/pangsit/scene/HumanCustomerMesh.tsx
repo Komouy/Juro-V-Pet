@@ -30,6 +30,7 @@ const SHORT_PANGSIT_LABELS: Record<string, string> = {
   "pangsit-goreng-emas": "Emas",
   "pangsit-kuah-rempah": "Rempah",
   "pangsit-kuah-rahasia": "Cabai",
+  "pangsit-goreng-rahasia": "Istana",
 };
 
 const CUSTOMER_GAUL_LINES: readonly string[] = [
@@ -62,10 +63,10 @@ const CUSTOMER_HAPPY_LINES: readonly string[] = [
 ];
 
 const AngryCustomerBadgeSvg: React.FC = () => (
-  <div className="pointer-events-none select-none p-1 rounded-[10px] bg-[#FEE2E2] border-2 border-[#3B2314] shadow-[0_3px_0_#241409] animate-bounce">
+  <div className="pointer-events-none select-none p-1 rounded-[9px] bg-[#FEE2E2] border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] animate-bounce">
     <svg
-      width="32"
-      height="32"
+      width="28"
+      height="28"
       viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -693,19 +694,27 @@ export const HumanCustomerMesh: React.FC<{
           />
         )}
 
-        {/* Balon obrolan santai NPC di samping pelanggan agar tidak menutupi wajah maupun balon pesanan */}
+        {/* Balon obrolan santai NPC di samping bahu/kepala pelanggan agar rapi & tidak menabrak kartu pesanan */}
         {!isLeaving && ambientLine && (
           <WorldOverlay
             id={`pangsit-cust-chat-${ticket.ticketId}`}
             position={[
-              position[0] + (position[0] < -0.25 ? -0.68 : 0.68),
-              position[1] + (isCelebrating ? 1.72 : 1.88),
+              position[0] + (position[0] < 0 ? -0.92 : 0.92),
+              position[1] + (isCelebrating ? 1.78 : 1.62),
               position[2],
             ]}
             zIndex={33}
           >
-            <div className="pointer-events-none select-none max-w-[152px] px-2.5 py-1 rounded-[8px] bg-[#FFFDF7]/95 border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.35)] text-left">
-              <p className="font-sans text-[10px] leading-snug font-semibold text-[#2D1A0E]">
+            <div className="animate-tray-enter pointer-events-none select-none relative max-w-[134px] px-2.5 py-1.5 rounded-[9px] bg-[#FFFDF7]/95 border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.3)] text-left">
+              <span
+                aria-hidden="true"
+                className={`absolute top-1/2 -translate-y-1/2 w-2 h-2 bg-[#FFFDF7] rotate-45 ${
+                  position[0] < 0
+                    ? "-right-[4.5px] border-r border-t border-[#3B2314]/65"
+                    : "-left-[4.5px] border-l border-b border-[#3B2314]/65"
+                }`}
+              />
+              <p className="font-sans text-[10px] leading-tight font-semibold text-[#2D1A0E] break-words">
                 {ambientLine}
               </p>
             </div>
@@ -715,7 +724,7 @@ export const HumanCustomerMesh: React.FC<{
         {isLeaving ? (
           <WorldOverlay
             id={`pangsit-cust-angry-${ticket.ticketId}`}
-            position={[position[0], position[1] + 2.12, position[2]]}
+            position={[position[0], position[1] + 2.08, position[2]]}
             zIndex={32}
           >
             <AngryCustomerBadgeSvg />
@@ -724,7 +733,7 @@ export const HumanCustomerMesh: React.FC<{
           recipe && (
             <WorldOverlay
               id={`pangsit-cust-${ticket.ticketId}`}
-              position={[position[0], position[1] + 2.08, position[2]]}
+              position={[position[0], position[1] + 2.04, position[2]]}
               zIndex={isReadyToServe ? 30 : 20}
             >
               <button
@@ -734,22 +743,22 @@ export const HumanCustomerMesh: React.FC<{
                   e.stopPropagation();
                   onClick();
                 }}
-                className={`pointer-events-auto cursor-pointer flex flex-col items-center gap-1 px-2 py-1.5 rounded-[9px] border-2 transition-transform hover:-translate-y-0.5 active:scale-95 select-none ${
+                className={`pointer-events-auto cursor-pointer flex flex-col items-center gap-1 px-2 py-1 rounded-[8px] border transition-transform hover:-translate-y-0.5 active:scale-95 select-none ${
                   isReadyToServe
-                    ? "bg-[#16A34A] text-white border-[#14532D] shadow-[0_3px_0_#14532D] scale-105"
-                    : "bg-[#FAF3E3] text-[#2D1A0E] border-[#3B2314] shadow-[0_3px_0_#241409]"
+                    ? "bg-[#16A34A] text-white border-[#14532D] shadow-[0_1.5px_0_rgba(20,83,45,0.55)] scale-105"
+                    : "bg-[#FAF3E3]/95 text-[#2D1A0E] border-[#3B2314]/70 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)]"
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  <DishIllustration id={recipe.id} size={32} />
+                  <DishIllustration id={recipe.id} size={26} />
                   <div className="flex flex-col items-start gap-0.5 leading-none">
                     <span className="text-[10px] font-sans font-extrabold tracking-tight">
                       {SHORT_PANGSIT_LABELS[recipe.id] ?? recipe.name}
                     </span>
-                    <PangsitMethodBadgeIcon method={ticket.preferredMethod} size={13} />
+                    <PangsitMethodBadgeIcon method={ticket.preferredMethod} size={12} />
                   </div>
                 </div>
-                <div className="w-16 h-1.5 rounded-[3px] bg-[#E5D7BF] border border-[#3B2314] overflow-hidden">
+                <div className="w-14 h-1.5 rounded-[3px] bg-[#E5D7BF] border border-[#3B2314]/55 overflow-hidden">
                   <div
                     className={`h-full transition-all duration-700 ease-linear ${isReadyToServe ? "bg-[#FEF08A]" : barColor}`}
                     style={{ width: `${Math.round(remainingRatio * 100)}%` }}

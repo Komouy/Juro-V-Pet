@@ -167,11 +167,17 @@ export const PANGSIT_CUSTOMER_CATALOG: readonly PangsitCustomer[] = [
       accent: "#FDE68A",
     },
     preferredMethod: "fry",
-    favoriteRecipeIds: ["pangsit-ayam-klasik", "pangsit-goreng-renyah", "pangsit-goreng-emas"],
+    favoriteRecipeIds: [
+      "pangsit-ayam-klasik",
+      "pangsit-goreng-renyah",
+      "pangsit-goreng-emas",
+      "pangsit-goreng-rahasia",
+    ],
     patienceSeconds: 102,
     tipMultiplier: 1.2,
     greetingLine: "Habis main gitar di alun-alun, paling pas makan pangsit buatan Juro.",
     happyLine: "Lezat sekali! Musik hari ini jadi makin bersemangat.",
+    secretRecipeId: "pangsit-goreng-rahasia",
   },
   {
     id: "bagas-arsitek",

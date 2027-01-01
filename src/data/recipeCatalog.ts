@@ -38,7 +38,8 @@ export type RecipeId =
   | "pangsit-kuah-ikan"
   | "pangsit-goreng-emas"
   | "pangsit-kuah-rempah"
-  | "pangsit-kuah-rahasia";
+  | "pangsit-kuah-rahasia"
+  | "pangsit-goreng-rahasia";
 
 export type RecipeHeatProfile = "gentle" | "medium" | "sear";
 
@@ -304,6 +305,27 @@ export const RECIPE_CATALOG: CookingRecipe[] = [
     happinessRestore: 72,
     xpReward: 88,
     secretUnlockCustomerId: "chef-bima",
+  },
+  {
+    id: "pangsit-goreng-rahasia",
+    name: "Pangsit Goreng Istana",
+    description: "Resep rahasia pangsit goreng renyah berbalut bumbu jahe dan cabai merah pilihan.",
+    cookingMethod: "pangsit-pot",
+    heatProfile: "sear",
+    pangsitMethod: "fry",
+    requiredPangsitLevel: 1,
+    pantrySteps: ["chicken", "egg", "tapioca", "seasoning"],
+    ingredients: [
+      { kind: "crop", seedId: "garlic", qty: 1, label: "Bawang Putih" },
+      { kind: "crop", seedId: "carrot", qty: 1, label: "Wortel" },
+      { kind: "crop", seedId: "ginger", qty: 1, label: "Jahe Hangat" },
+      { kind: "crop", seedId: "chili", qty: 1, label: "Cabai Merah" },
+    ],
+    sellPrice: 490,
+    hungerRestore: 86,
+    happinessRestore: 75,
+    xpReward: 92,
+    secretUnlockCustomerId: "tara-musisi",
   },
 ];
 

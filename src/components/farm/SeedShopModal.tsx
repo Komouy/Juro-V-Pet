@@ -319,11 +319,11 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
       }}
     >
       <div
-        className="ui-wood-shell w-full max-w-md rounded-[12px] flex flex-col max-h-[calc(100dvh-1.25rem)] overflow-hidden animate-scale-up"
+        className="ui-wood-shell juro-modal-shell w-full max-w-md land-short:max-w-2xl rounded-[12px] flex flex-col max-h-[calc(100dvh-1.25rem)] overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
-        <div aria-hidden="true" className="ui-awning-flora h-2 w-full shrink-0" />
-        <header className="ui-wood-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div aria-hidden="true" className="ui-awning-flora h-2 land-short:h-1.5 w-full shrink-0" />
+        <header className="ui-wood-header juro-page-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h2 className="font-sans text-sm font-extrabold uppercase tracking-wide text-[#FFFBEB] leading-tight">
               Bibi Flora
@@ -358,9 +358,9 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
           </div>
         </header>
 
-        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 rounded-[9px] overflow-hidden">
+        <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 land-short:m-1.5 rounded-[9px] overflow-hidden">
         {/* Daily Botanical Request Strip (Dialogue stored in ?) */}
-        <div className="px-3 py-2 border-b border-[#3B2314]/15 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 shrink-0">
+        <div className="px-3 py-2 land-short:px-2.5 land-short:py-1.5 border-b border-[#3B2314]/15 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 land-short:space-y-1 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <BibiFloraPortrait />
@@ -417,7 +417,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Icon-Only Equal-width Tab Switcher */}
-        <div className="px-3 py-2 border-b border-[#3B2314]/20 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-4 gap-2 shrink-0">
+        <div className="px-3 py-2 land-short:px-2.5 land-short:py-1.5 border-b border-[#3B2314]/20 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-4 gap-2 land-short:gap-1.5 shrink-0">
           <button
             type="button"
             aria-label="Benih"
@@ -484,9 +484,9 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
           </button>
         </div>
 
-        <div className="p-3 overflow-y-auto overflow-x-hidden space-y-2.5 flex-1">
+        <div className="p-3 land-short:p-2 overflow-y-auto overflow-x-hidden space-y-2.5 land-short:space-y-2 flex-1">
           {activeTab === "seeds" ? (
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 land-short:grid-cols-3 gap-2.5 land-short:gap-1.5">
               {SEED_CATALOG.map((seed) => {
                 const avail = stock[seed.id] ?? 0;
                 const owned = seedInventory[seed.id] ?? 0;
@@ -530,7 +530,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               })}
             </div>
           ) : activeTab === "veggies" ? (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 land-short:grid-cols-3 gap-2 land-short:gap-1.5">
               {SEED_CATALOG.map((seed) => {
                 const unitPrice = getDirectCropBuyPrice(seed);
                 const owned = countOwnedCropBySeed(seed.id);
@@ -600,14 +600,15 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                 return (
                   <div
                     key={tier.level}
-                    className={`px-2.5 py-2 rounded-[8px] border-2 shadow-[0_2px_0_#241409] flex items-center justify-between gap-2.5 ${
+                    title={tier.visualSummary}
+                    className={`px-2.5 py-2 land-short:py-1.5 rounded-[8px] border shadow-[0_1.5px_0_rgba(36,20,9,0.38)] flex items-center justify-between gap-2.5 ${
                       isCurrent
                         ? "bg-[#FFF3DE] dark:bg-[#231E1A] border-[#E86A17]"
-                        : "bg-[#FFF9ED] dark:bg-[#1C1917] border-[#3B2314] dark:border-[#4A3628]"
+                        : "bg-[#FFF9ED] dark:bg-[#1C1917] border-[#3B2314]/65 dark:border-[#4A3628]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div className="w-11 h-11 rounded-[7px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/75/80 flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 land-short:w-9 land-short:h-9 rounded-[7px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 flex items-center justify-center shrink-0">
                         <FloraKioskTierSvg level={tier.level} active={false} />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -618,9 +619,8 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                           <span className="font-sans text-xs font-bold text-[#2D1A0E] dark:text-white truncate">
                             {tier.name}
                           </span>
-                          <HelpHintPopover label={`Detail ${tier.name}`} text={tier.visualSummary} />
                         </div>
-                        <div className="font-mono-hud text-[10px] font-semibold text-[#5C3D23] dark:text-neutral-400 mt-0.5">
+                        <div className="font-mono-hud text-[10px] font-semibold text-[#5C3D23] dark:text-neutral-400 mt-0.5 truncate">
                           {tier.unlockSummary}
                           {tier.level > 1 ? ` · ${tier.requiredValleyPoints}P` : ""}
                         </div>
@@ -628,7 +628,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                     </div>
 
                     {isCurrent ? (
-                      <span className="shrink-0 px-2.5 py-1 rounded-[6px] bg-[#FFF3DE] border-2 border-[#E86A17] shadow-[0_2px_0_#9A3D08] font-sans text-[10px] font-bold uppercase text-[#B84D0D]">
+                      <span className="shrink-0 px-2.5 py-1 rounded-[6px] bg-[#FFF3DE] border border-[#E86A17] shadow-[0_1.5px_0_rgba(154,61,8,0.4)] font-sans text-[10px] font-bold uppercase text-[#B84D0D]">
                         Aktif
                       </span>
                     ) : isUnlocked ? (
@@ -667,7 +667,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
             </div>
           ) : cropEntries.length === 0 ? (
             <div className="py-10 flex justify-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/75/50 dark:border-[#4A3628]">
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-[8px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/40 dark:border-[#4A3628]">
                 <CropIllustration seedId="garlic" variant="crop" size={28} className="opacity-50" />
               </div>
             </div>
@@ -683,14 +683,15 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                       const earned = sellAllCrops();
                       triggerSaleFeedback(earned);
                     }}
-                    className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border border-[#3B2314]/75 shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_2px_0_#241409] font-mono-hud text-xs font-extrabold cursor-pointer"
+                    className="rpg-slot inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] bg-[#E8B143] hover:bg-[#DBA132] text-[#2D1A0E] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1.5px_0_rgba(36,20,9,0.4)] font-sans text-[11px] font-extrabold uppercase cursor-pointer"
                   >
                     <RpgCoinIcon size={13} />
+                    <span>Jual Semua</span>
                   </button>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 land-short:grid-cols-3 gap-2 land-short:gap-1.5">
                 {cropEntries.map((entry) => {
                   const seed = getSeedById(entry.seedId);
                   if (!seed) return null;

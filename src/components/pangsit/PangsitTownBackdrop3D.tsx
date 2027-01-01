@@ -56,7 +56,7 @@ function getSharedPedestrianGeos(): PedestrianSharedGeo {
 }
 
 const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier }) => {
-  const count = tier === "low" ? 4 : tier === "balanced" ? 7 : 10;
+  const count = tier === "low" ? 3 : tier === "balanced" ? 6 : 9;
 
   const shadowRef = useRef<THREE.InstancedMesh>(null);
   const leftLegRef = useRef<THREE.InstancedMesh>(null);
@@ -374,38 +374,38 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
   // 1. Sidewalk, beveled stone curbs, warm cobblestone avenue, rounded crosswalk stones, & park lawn
   opaqueParts.push(
     {
-      geometry: track(new THREE.BoxGeometry(68, 0.12, 3.8)),
-      color: "#E2CEB4",
-      position: [0, -0.04, -2.5],
+      geometry: track(createSoftBoxGeometry(68, 0.14, 3.8, 0.04, 1)),
+      color: "#E5D3BA",
+      position: [0, -0.05, -2.5],
       aoStrength: 0.06,
     },
     {
       geometry: track(createSoftBoxGeometry(68, 0.15, 0.22, 0.055, 2)),
-      color: "#BEB09C",
+      color: "#C4B6A2",
       position: [0, 0.015, -4.46],
       aoStrength: 0.14,
     },
     {
-      geometry: track(new THREE.BoxGeometry(68, 0.1, 4.8)),
-      color: "#8D949E",
-      position: [0, -0.08, -6.95],
+      geometry: track(createSoftBoxGeometry(68, 0.12, 4.8, 0.03, 1)),
+      color: "#8E96A0",
+      position: [0, -0.09, -6.95],
       aoStrength: 0.06,
     },
     {
       geometry: track(createSoftBoxGeometry(68, 0.15, 0.22, 0.055, 2)),
-      color: "#BEB09C",
+      color: "#C4B6A2",
       position: [0, 0.015, -9.44],
       aoStrength: 0.14,
     },
     {
-      geometry: track(new THREE.BoxGeometry(74, 0.14, 14.0)),
-      color: "#77BA5F",
-      position: [0, -0.03, -16.54],
+      geometry: track(createSoftBoxGeometry(74, 0.16, 14.0, 0.05, 1)),
+      color: "#7BBE63",
+      position: [0, -0.04, -16.54],
       aoStrength: 0.05,
     },
     {
       geometry: track(createSoftBoxGeometry(3.3, 0.05, 2.25, 0.02, 2)),
-      color: "#D9CBB6",
+      color: "#DCD0BC",
       position: [0, 0.05, -10.7],
       aoStrength: 0.1,
     }
@@ -423,7 +423,7 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
 
   // 3. Sculpted Lathe Fountain at (0, 0, -13.6)
   const fz = -13.6;
-  const fountainTerrace = track(new THREE.CylinderGeometry(3.32, 3.45, 0.07, 24));
+  const fountainTerrace = track(new THREE.CylinderGeometry(3.32, 3.45, 0.07, 28));
   const fountainBasin = track(
     createLatheVesselGeometry(
       [
@@ -437,7 +437,7 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
         [2.16, 0.54],
         [0.01, 0.54],
       ],
-      22
+      26
     )
   );
   const fountainPedestal = track(
@@ -454,7 +454,7 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
         [0.16, 2.16],
         [0.01, 2.22],
       ],
-      16
+      20
     )
   );
   opaqueParts.push(
@@ -531,7 +531,7 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
     );
   });
 
-  // 6. Organic Multi-Puff Soft Trees
+  // 6. Organic Multi-Puff Soft Trees & Cozy Shrubs
   const treeTrunk = track(
     createLatheVesselGeometry(
       [
@@ -540,10 +540,35 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
         [0.21, 1.45],
         [0.18, 2.25],
       ],
-      10
+      12
     )
   );
-  const foliagePuff = track(new THREE.SphereGeometry(1.0, 12, 10));
+  const foliagePuff = track(new THREE.SphereGeometry(1.0, 14, 12));
+  const shrubFlower = track(new THREE.SphereGeometry(0.11, 8, 6));
+  [-2.65, 2.65].forEach((sx, sIdx) => {
+    opaqueParts.push(
+      {
+        geometry: foliagePuff,
+        color: "#5BAE54",
+        position: [sx, 0.32, -10.55],
+        scale: [0.58, 0.46, 0.54],
+        aoStrength: 0.2,
+        topHighlight: 0.1,
+      },
+      {
+        geometry: shrubFlower,
+        color: sIdx === 0 ? "#FDE047" : "#FB7185",
+        position: [sx - 0.18, 0.56, -10.42],
+        aoStrength: 0.08,
+      },
+      {
+        geometry: shrubFlower,
+        color: sIdx === 0 ? "#FB7185" : "#FDE047",
+        position: [sx + 0.2, 0.54, -10.48],
+        aoStrength: 0.08,
+      }
+    );
+  });
   [
     [-8.8, -11.4, 1.05],
     [-5.2, -13.4, 0.92],

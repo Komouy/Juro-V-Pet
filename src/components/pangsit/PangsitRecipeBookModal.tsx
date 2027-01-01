@@ -20,7 +20,6 @@ import { DishIllustration } from "../cooking/DishIllustration";
 import { ItemIllustration } from "../items/ItemIllustration";
 import { GameItemSvg } from "../items/GameItemSvg";
 import { PangsitMethodBadgeIcon } from "./PangsitIllustration";
-import { HelpHintPopover } from "../ui/HelpHintPopover";
 import { soundEffects } from "../../engine/audio/soundEffects";
 
 export interface PangsitRecipeBookModalProps {
@@ -233,10 +232,6 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-wide text-[#FFFBEB] truncate">
               {pageIndex === 0 ? "Buku Resep" : "Stok Bahan"}
             </h2>
-            <HelpHintPopover
-              label="Info Buku Resep"
-              text="Geser kertas buku ke kiri untuk melihat seluruh stok bahan dapur, kebun, dan ikan."
-            />
           </div>
           <button
             type="button"
@@ -268,24 +263,6 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
             >
               {/* PAGE 1: DAFTAR RESEP */}
               <div className="w-1/2 h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
-                {/* Ringkasan bahan dasar: ilustrasi SVG saja */}
-                <div className="px-3 py-2 bg-[#FFF9ED] flex items-center gap-2 border-b border-[#3B2314]/15">
-                  <span className="font-sans text-[10px] font-extrabold uppercase tracking-wide text-[#6B4B32] shrink-0">
-                    Bahan Dasar
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {SHOP_PANTRY_ITEMS.map((item) => (
-                      <BookIngredientChip
-                        key={`base-summary-${item.id}`}
-                        title={getBookPantryLabel(item.id, item.name)}
-                        lacking={(pantryInventory?.[item.id] ?? 0) <= 0}
-                      >
-                        <ItemIllustration id={item.illustrationId} size={16} />
-                      </BookIngredientChip>
-                    ))}
-                  </div>
-                </div>
-
                 <div className="grid grid-cols-1 land-short:grid-cols-2">
                   {recipes.map((recipe, idx) => {
                     const reqLevel = recipe.requiredPangsitLevel ?? 1;
@@ -378,7 +355,9 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
                             <span
                               title={
                                 isSecretLocked
-                                  ? "Layani Pak Bima hingga Pelanggan Setia"
+                                  ? recipe.secretUnlockCustomerId === "tara-musisi"
+                                    ? "Layani Tara hingga Pelanggan Setia"
+                                    : "Layani Pak Bima hingga Pelanggan Setia"
                                   : `Kedai Lv.${reqLevel}`
                               }
                               className="inline-flex items-center gap-1 font-mono-hud text-[10px] font-bold text-[#6B4B32]"

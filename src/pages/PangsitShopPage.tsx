@@ -46,7 +46,7 @@ type WorkstationPhase =
   | "ready_to_serve"
   | "poor_decision";
 
-const MAX_ACTIVE_TICKETS = 3;
+const MAX_ACTIVE_TICKETS = 2;
 const BASE_COOK_DURATION_MS = 4600;
 const REQUIRED_STIRS = 3;
 const ANGRY_LEAVE_DURATION_MS = 1550;

@@ -43,9 +43,9 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
   useGameStore((s) => s.caughtFish);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 land-short:gap-1.5">
       {/* Mode Switcher */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[9px] bg-[#3B2314]/90 border-2 border-[#3B2314] shadow-[0_3px_0_#241409]">
+      <div className="grid grid-cols-2 gap-1.5 land-short:gap-1 p-1 rounded-[9px] bg-[#3B2314]/85 border border-[#3B2314]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.4)]">
         <button
           type="button"
           disabled={isBusyCooking}
@@ -53,10 +53,10 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
             soundEffects.playTab();
             onToggleMode("orders");
           }}
-          className={`py-1.5 px-2 rounded-[6px] font-sans text-[11px] font-extrabold uppercase tracking-wide transition-colors cursor-pointer disabled:opacity-60 ${
+          className={`py-1.5 land-short:py-1 px-2 rounded-[6px] font-sans text-[11px] land-short:text-[10px] font-extrabold uppercase tracking-wide transition-colors cursor-pointer disabled:opacity-60 ${
             mode === "orders"
-              ? "bg-[#E86A17] text-white border-2 border-[#241409] shadow-[inset_0_2px_0_rgba(255,255,255,0.28)]"
-              : "bg-[#FAF3E3] text-[#4F3520] border-2 border-transparent hover:border-[#D98B2B]"
+              ? "bg-[#E86A17] text-white border border-[#241409]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+              : "bg-[#FAF3E3] text-[#4F3520] border border-transparent hover:border-[#D98B2B]"
           }`}
         >
           Antrian Pelanggan
@@ -68,10 +68,10 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
             soundEffects.playTab();
             onToggleMode("juro");
           }}
-          className={`py-1.5 px-2 rounded-[6px] font-sans text-[11px] font-extrabold uppercase tracking-wide transition-colors cursor-pointer disabled:opacity-60 ${
+          className={`py-1.5 land-short:py-1 px-2 rounded-[6px] font-sans text-[11px] land-short:text-[10px] font-extrabold uppercase tracking-wide transition-colors cursor-pointer disabled:opacity-60 ${
             mode === "juro"
-              ? "bg-[#E86A17] text-white border-2 border-[#241409] shadow-[inset_0_2px_0_rgba(255,255,255,0.28)]"
-              : "bg-[#FAF3E3] text-[#4F3520] border-2 border-transparent hover:border-[#D98B2B]"
+              ? "bg-[#E86A17] text-white border border-[#241409]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+              : "bg-[#FAF3E3] text-[#4F3520] border border-transparent hover:border-[#D98B2B]"
           }`}
         >
           Masak untuk Juro
@@ -79,7 +79,7 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
       </div>
 
       {mode === "orders" && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 land-short:grid-cols-2 gap-2 land-short:gap-1.5">
           {tickets.map((ticket) => {
             const customer = getPangsitCustomerById(ticket.customerId);
             const recipe = getRecipeById(ticket.recipeId);
@@ -107,10 +107,10 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
               <div
                 key={ticket.ticketId}
                 data-testid={`pangsit-ticket-${ticket.customerId}`}
-                className={`p-2 rounded-[9px] border-2 transition-transform ${
+                className={`p-2 land-short:p-1.5 rounded-[9px] border transition-transform ${
                   isSelected
-                    ? "bg-[#FFF7ED] border-[#E86A17] shadow-[0_3px_0_#9A3412]"
-                    : "bg-[#FAF3E3] border-[#3B2314] shadow-[0_3px_0_#241409]"
+                    ? "bg-[#FFF7ED] border-[#E86A17] shadow-[0_1.5px_0_rgba(154,52,18,0.5)]"
+                    : "bg-[#FAF3E3] border-[#3B2314]/65 shadow-[0_1.5px_0_rgba(36,20,9,0.38)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 mb-1.5">
@@ -130,8 +130,8 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
 
                 {/* Order dish + ingredients */}
                 <div className="flex items-center gap-2 mb-1.5">
-                  <div className="w-9 h-9 rounded-[7px] bg-[#EFE4CE] border-2 border-[#3B2314]/80 flex items-center justify-center shrink-0">
-                    <DishIllustration id={recipe.id} size={26} />
+                  <div className="w-9 h-9 land-short:w-8 land-short:h-8 rounded-[7px] bg-[#EFE4CE] border border-[#3B2314]/65 flex items-center justify-center shrink-0">
+                    <DishIllustration id={recipe.id} size={24} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-[#2D1A0E] truncate">
@@ -160,7 +160,7 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
                 </div>
 
                 {/* Visual patience meter (no X/Y ratio) */}
-                <div className="w-full h-2 rounded-[4px] bg-[#E5D7BF] border border-[#3B2314] overflow-hidden mb-1.5">
+                <div className="w-full h-1.5 rounded-[4px] bg-[#E5D7BF] border border-[#3B2314]/55 overflow-hidden mb-1.5">
                   <div
                     className={`h-full transition-[width] duration-150 ${barColor}`}
                     style={{ width: `${Math.round(remainingRatio * 100)}%` }}
@@ -182,12 +182,12 @@ export const CustomerQueue: React.FC<CustomerQueueProps> = ({
                       soundEffects.playClick();
                       onSelectTicket(ticket);
                     }}
-                    className={`px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-extrabold uppercase border-2 transition-colors ${
+                    className={`px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-extrabold uppercase border transition-colors ${
                       isSelected
                         ? "bg-[#15803D] text-white border-[#14532D]"
                         : ready && !isBusyCooking
-                        ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314] shadow-[0_2px_0_#241409] cursor-pointer"
-                        : "bg-[#E7DCC7] text-[#8A735B] border-[#3B2314]/40 cursor-not-allowed"
+                        ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] cursor-pointer"
+                        : "bg-[#E7DCC7] text-[#8A735B] border-[#3B2314]/30 cursor-not-allowed"
                     }`}
                   >
                     {isSelected ? "Diproses" : ready ? "Masak" : "-"}

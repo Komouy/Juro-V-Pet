@@ -66,7 +66,7 @@ function getSharedPrepTopGeo(): THREE.BufferGeometry {
 let _sharedPrepTopMat: THREE.MeshStandardMaterial | null = null;
 function getSharedPrepTopMat(): THREE.MeshStandardMaterial {
   if (!_sharedPrepTopMat) {
-    _sharedPrepTopMat = new THREE.MeshStandardMaterial({ color: "#EAD0AA", roughness: 0.72 });
+    _sharedPrepTopMat = new THREE.MeshStandardMaterial({ color: "#EAD0AA", roughness: 0.8 });
   }
   return _sharedPrepTopMat;
 }
@@ -160,14 +160,13 @@ const PangsitWorldContent: React.FC<
 
   const visibleCustomers = useMemo(() => {
     const slots: Array<[number, number, number]> = [
-      [-1.7, 0, -1.55],
-      [0, 0, -1.45],
-      [1.7, 0, -1.55],
+      [-1.05, 0, -1.48],
+      [1.05, 0, -1.48],
     ];
-    return tickets.slice(0, 3).map((ticket, idx) => ({
+    return tickets.slice(0, 2).map((ticket, idx) => ({
       ticket,
       customer: getPangsitCustomerById(ticket.customerId),
-      position: slots[idx] ?? [0, 0, -1.5],
+      position: slots[idx] ?? [0, 0, -1.48],
     }));
   }, [tickets]);
 

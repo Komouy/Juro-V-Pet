@@ -478,7 +478,7 @@ export function getCachedShopInteriorGeo(pangsitLevel: PangsitShopLevel): THREE.
     });
   });
 
-  const upperWall = track(new THREE.BoxGeometry(0.24, 2.8, 6.8));
+  const upperWall = track(createSoftBoxGeometry(0.24, 2.8, 6.8, 0.04, 1));
   const wainscot = track(createSoftBoxGeometry(0.3, 1.35, 6.8, 0.05, 2));
   const rail = track(createSoftBoxGeometry(0.1, 0.1, 6.6, 0.035, 2));
   const shelf = track(createSoftBoxGeometry(0.44, 0.09, 2.6, 0.035, 2));
