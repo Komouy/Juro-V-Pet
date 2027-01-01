@@ -109,13 +109,15 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
       sy >= -120 &&
       sy <= state.size.height + 120;
 
+    const desiredVisibility = inBounds ? "visible" : "hidden";
     if (
       inBounds !== entry.lastVisible ||
+      domEl.style.visibility !== desiredVisibility ||
       Math.abs(sx - entry.lastX) > 0.5 ||
       Math.abs(sy - entry.lastY) > 0.5
     ) {
       domEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      domEl.style.visibility = inBounds ? "visible" : "hidden";
+      domEl.style.visibility = desiredVisibility;
       entry.lastX = sx;
       entry.lastY = sy;
       entry.lastVisible = inBounds;
@@ -145,7 +147,6 @@ export const WorldOverlayHost: React.FC = () => {
           className="absolute top-0 left-0 pointer-events-none"
           style={{
             zIndex: entry.zIndex,
-            visibility: "hidden",
             willChange: "transform",
           }}
         >

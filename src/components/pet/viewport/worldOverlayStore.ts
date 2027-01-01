@@ -73,6 +73,9 @@ export function bindWorldOverlayDom(id: string, el: HTMLDivElement | null): void
   entry.lastX = -9999;
   entry.lastY = -9999;
   entry.lastVisible = false;
+  if (el) {
+    el.style.visibility = "hidden";
+  }
 }
 
 export function getWorldOverlayEntry(id: string): WorldOverlayEntry | undefined {

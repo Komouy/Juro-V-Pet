@@ -71,7 +71,7 @@ export const ProximityLandmarkNavCards: React.FC<ProximityLandmarkNavCardsProps>
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const [farmTickMs, setFarmTickMs] = useState<number>(0);
   const activeKeyRef = useRef<string | null>(null);
-  const lastCheckMsRef = useRef<number>(0);
+  const lastCheckMsRef = useRef<number>(-999);
   const lastFarmClockRef = useRef<number>(0);
 
   const currentPetState = usePetStore((s) => s.currentState);

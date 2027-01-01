@@ -190,6 +190,7 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
       "src/components/pangsit/scene/InteractiveKitchenCounter3D.tsx",
       "src/components/pangsit/PangsitShopScene3D.tsx",
       "src/components/pangsit/PangsitProps3D.tsx",
+      "src/components/pangsit/scene/HumanCustomerMesh.tsx",
       "src/features/character/CatCreamCakeAccessory.tsx",
       "src/features/character/costumes/FrogHoodieAccessory.tsx",
       "src/features/character/costumes/HoneyBeeAccessory.tsx",
@@ -200,6 +201,8 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
       "src/features/character/JuroCharacterMeshes.tsx",
       "src/features/character/ToyProp3D.tsx",
       "src/features/intro/IntroCutsceneScene.tsx",
+      "src/components/pet/environment/StorybookSky.tsx",
+      "src/components/pet/environment/ValleyAmbienceFX.tsx",
     ];
     for (const file of files) {
       const src = readFileSync(resolve(file), "utf8");
@@ -207,41 +210,43 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
         /<group\b[^>]*\bdispose=\{null\}/s
       );
 
-      // Walk opening <mesh ...> tags while tracking JSX braces and quotes so `=>`
-      // inside event handlers never prematurely terminates a self-closing tag.
-      let idx = 0;
-      while ((idx = src.indexOf("<mesh", idx)) !== -1) {
-        const nextChar = src[idx + 5] ?? "";
-        if (!/[\s/>]/.test(nextChar)) {
-          idx += 5;
-          continue;
-        }
-        let cursor = idx + 5;
-        let braceDepth = 0;
-        let quote: '"' | "'" | null = null;
-        while (cursor < src.length) {
-          const ch = src[cursor];
-          if (quote) {
-            if (ch === "\\") cursor += 1;
-            else if (ch === quote) quote = null;
-          } else if (ch === '"' || ch === "'") {
-            quote = ch;
-          } else if (ch === "{") {
-            braceDepth += 1;
-          } else if (ch === "}") {
-            braceDepth = Math.max(0, braceDepth - 1);
-          } else if (braceDepth === 0 && ch === ">") {
-            break;
+      // Walk opening <mesh ...> and <points ...> tags while tracking JSX braces and quotes
+      // so `=>` inside event handlers never prematurely terminates a self-closing tag.
+      for (const tagName of ["<mesh", "<points"]) {
+        let idx = 0;
+        while ((idx = src.indexOf(tagName, idx)) !== -1) {
+          const nextChar = src[idx + tagName.length] ?? "";
+          if (!/[\s/>]/.test(nextChar)) {
+            idx += tagName.length;
+            continue;
           }
-          cursor += 1;
+          let cursor = idx + tagName.length;
+          let braceDepth = 0;
+          let quote: '"' | "'" | null = null;
+          while (cursor < src.length) {
+            const ch = src[cursor];
+            if (quote) {
+              if (ch === "\\") cursor += 1;
+              else if (ch === quote) quote = null;
+            } else if (ch === '"' || ch === "'") {
+              quote = ch;
+            } else if (ch === "{") {
+              braceDepth += 1;
+            } else if (ch === "}") {
+              braceDepth = Math.max(0, braceDepth - 1);
+            } else if (braceDepth === 0 && ch === ">") {
+              break;
+            }
+            cursor += 1;
+          }
+          const tag = src.slice(idx, cursor + 1);
+          idx = cursor + 1;
+          if (tag.endsWith("/>")) continue;
+          expect(
+            tag,
+            `${file} wraps inline geometry/material child inside dispose={null}: ${tag.replace(/\s+/g, " ")}`
+          ).not.toMatch(/\bdispose=\{null\}/);
         }
-        const tag = src.slice(idx, cursor + 1);
-        idx = cursor + 1;
-        if (tag.endsWith("/>")) continue;
-        expect(
-          tag,
-          `${file} wraps inline geometry/material child inside dispose={null}: ${tag.replace(/\s+/g, " ")}`
-        ).not.toMatch(/\bdispose=\{null\}/);
       }
     }
 
@@ -252,13 +257,16 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
     const counterSrc = readFileSync(resolve(files[3]), "utf8");
     const shopSceneSrc = readFileSync(resolve(files[4]), "utf8");
     const propsSrc = readFileSync(resolve(files[5]), "utf8");
-    const honeyBeeSrc = readFileSync(resolve(files[8]), "utf8");
+    const humanCustomerSrc = readFileSync(resolve(files[6]), "utf8");
+    const honeyBeeSrc = readFileSync(resolve(files[9]), "utf8");
     expect(bibiSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*stallBulbGeo[^>]*\/>/s);
     expect(farmSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*readyGemGeo[^>]*\/>/s);
     expect(visitorSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*va\.pawGeo[^>]*\/>/s);
     expect(counterSrc).toMatch(/<mesh\b[^>]*geometry=\{bookGeo\}[^>]*dispose=\{null\}[^>]*\/>/s);
     expect(shopSceneSrc).toMatch(/<mesh\b[^>]*geometry=\{shopInteriorGeo\}[^>]*dispose=\{null\}[^>]*\/>/s);
     expect(propsSrc).toMatch(/<mesh\b[^>]*geometry=\{geo\}[^>]*material=\{sharedMat\}[^>]*dispose=\{null\}[^>]*\/>/s);
+    expect(humanCustomerSrc).toMatch(/<mesh\b[^>]*geometry=\{shadow\.geometry\}[^>]*material=\{shadow\.material\}[^>]*dispose=\{null\}[^>]*\/>/s);
+    expect(humanCustomerSrc).toMatch(/<mesh\b[^>]*geometry=\{assets\.legGeo\}[^>]*material=\{pantsMat\}[^>]*dispose=\{null\}[^>]*\/>/s);
     expect(honeyBeeSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*geometry=\{assets\.glazeGeo\}[^>]*material=\{assets\.honeyGlazeMat\}[^>]*\/>/s);
     expect(honeyBeeSrc).toMatch(/<mesh\b[^>]*dispose=\{null\}[^>]*geometry=\{assets\.dripBeadGeo\}[^>]*material=\{assets\.honeyGlazeMat\}[^>]*\/>/s);
   });

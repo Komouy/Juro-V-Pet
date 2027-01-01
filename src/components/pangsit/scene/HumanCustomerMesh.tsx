@@ -494,7 +494,6 @@ export const HumanCustomerMesh: React.FC<{
           <mesh
             position={[0, 0.92, 0]}
             material={getSharedInvisibleHitboxMaterial()}
-            dispose={null}
             userData={{
               pangsitInteract:
                 !isLeaving && !isCelebrating

@@ -5,6 +5,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { resolveNearestProximityLandmark } from "../src/components/pet/viewport/proximityLandmarkUtils";
 import { ActionTray } from "../src/components/pet/viewport/ActionTray";
+import { WorldOverlayHost } from "../src/components/pet/viewport/WorldOverlay";
+import {
+  clearWorldOverlaysForTests,
+  getWorldOverlayEntry,
+  upsertWorldOverlay,
+} from "../src/components/pet/viewport/worldOverlayStore";
 import {
   getFarmPlotWorldPos,
   JURO_BED_POS,
@@ -111,5 +117,23 @@ describe("ProximityLandmarkNavCards & ActionTray UX", () => {
       </MemoryRouter>
     );
     expect(screen.getByText("Seret shower untuk bilas")).toBeTruthy();
+  });
+
+  it("does not reset WorldOverlayHost visibility to hidden on content updates", () => {
+    clearWorldOverlaysForTests();
+    upsertWorldOverlay("prox-test", 24, <div>Kartu Awal</div>);
+    render(<WorldOverlayHost />);
+
+    const entry = getWorldOverlayEntry("prox-test");
+    expect(entry?.domEl).toBeTruthy();
+    if (entry?.domEl) {
+      entry.domEl.style.visibility = "visible";
+      entry.lastVisible = true;
+    }
+
+    // Re-upsert content (simulating React re-render while camera is stationary)
+    upsertWorldOverlay("prox-test", 24, <div>Kartu Update</div>);
+    expect(getWorldOverlayEntry("prox-test")?.domEl?.style.visibility).toBe("visible");
+    clearWorldOverlaysForTests();
   });
 });

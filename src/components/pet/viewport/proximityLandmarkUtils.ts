@@ -84,6 +84,7 @@ export function resolveNearestProximityLandmark(
   const warungDist = minDistToPoints(pos.x, pos.z, [
     JURO_SHOP_POS,
     { x: 14.2, z: 1.7 },
+    { x: 16.5, z: 0.7 },
   ]);
   consider(
     {
@@ -92,8 +93,8 @@ export function resolveNearestProximityLandmark(
       anchor: [13.6, groundHeightAt(13.6, 0.2) + 3.4, 0.2],
     },
     warungDist,
-    3.9,
-    4.6
+    4.8,
+    5.6
   );
 
   // 2. Bibi Flora
@@ -107,13 +108,13 @@ export function resolveNearestProximityLandmark(
       key: "bibi_flora",
       anchor: [
         JURO_SEED_NPC_POS.x,
-        groundHeightAt(JURO_SEED_NPC_POS.x, JURO_SEED_NPC_POS.z) + 3.45,
+        groundHeightAt(JURO_SEED_NPC_POS.x, JURO_SEED_NPC_POS.z) + 3.55,
         JURO_SEED_NPC_POS.z,
       ],
     },
     floraDist,
-    3.4,
-    4.1
+    3.9,
+    4.6
   );
 
   // 3. Trampolin (Merah & Kuning)
@@ -141,8 +142,8 @@ export function resolveNearestProximityLandmark(
       ],
     },
     Math.min(redTrampDist, yellowTrampDist),
-    3.2,
-    3.9
+    3.6,
+    4.3
   );
 
   // 4. Api Unggun
@@ -161,8 +162,8 @@ export function resolveNearestProximityLandmark(
       ],
     },
     campfireDist,
-    3.5,
-    4.2
+    4.0,
+    4.8
   );
 
   // 5. Tempat Mancing (Dermaga Sungai)
@@ -182,8 +183,8 @@ export function resolveNearestProximityLandmark(
         ],
       },
       pierDist,
-      3.5,
-      4.2
+      4.0,
+      4.8
     );
   }
 
@@ -213,8 +214,8 @@ export function resolveNearestProximityLandmark(
         ],
       },
       nearestPlotDist,
-      2.6,
-      3.2
+      3.2,
+      3.9
     );
   }
 
@@ -234,8 +235,8 @@ export function resolveNearestProximityLandmark(
       ],
     },
     portalDist,
-    3.8,
-    4.5
+    4.5,
+    5.3
   );
 
   // 8. Tambang
@@ -250,8 +251,8 @@ export function resolveNearestProximityLandmark(
       anchor: [-12.2, groundHeightAt(-12.2, -12.2) + 3.15, -12.2],
     },
     mineDist,
-    3.9,
-    4.6
+    4.8,
+    5.6
   );
 
   // 9. Tempat Tidur (Sofa Bukit Santai)
@@ -266,8 +267,8 @@ export function resolveNearestProximityLandmark(
       anchor: [JURO_BED_POS.x, JURO_BED_POS.y + 2.25, JURO_BED_POS.z],
     },
     bedDist,
-    3.6,
-    4.3
+    4.2,
+    5.0
   );
 
   return bestMatch;

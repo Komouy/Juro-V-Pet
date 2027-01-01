@@ -574,7 +574,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
       {/* --- 3. TWINKLING STARFIELD (Malam) --- */}
       {needNightSky && starGeos && (
         <group ref={starsGroupRef}>
-          <points ref={starsLayerARef} dispose={null} geometry={starGeos.geoA} raycast={NOOP_RAYCAST}>
+          <points ref={starsLayerARef} geometry={starGeos.geoA} raycast={NOOP_RAYCAST}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.25}
@@ -588,7 +588,7 @@ export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
             />
           </points>
 
-          <points ref={starsLayerBRef} dispose={null} geometry={starGeos.geoB} raycast={NOOP_RAYCAST}>
+          <points ref={starsLayerBRef} geometry={starGeos.geoB} raycast={NOOP_RAYCAST}>
             <pointsMaterial
               map={starTex ?? undefined}
               size={1.8}

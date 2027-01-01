@@ -150,7 +150,7 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
   return (
     <group>
       {isSnowing && snowData && (
-        <points ref={snowRef} dispose={null} geometry={snowData.geometry} frustumCulled={false}>
+        <points ref={snowRef} geometry={snowData.geometry} frustumCulled={false}>
           <pointsMaterial
             color="#f8fafc"
             size={tier === "low" ? 0.24 : 0.2}
@@ -162,7 +162,7 @@ export const ValleyAmbienceFX: React.FC<ValleyAmbienceFXProps> = ({
         </points>
       )}
       {showFireflies && fireflyData && (
-        <points ref={fireflyRef} dispose={null} geometry={fireflyData.geometry} frustumCulled={false}>
+        <points ref={fireflyRef} geometry={fireflyData.geometry} frustumCulled={false}>
           <pointsMaterial
             color="#fde68a"
             size={tier === "low" ? 0.26 : 0.22}
