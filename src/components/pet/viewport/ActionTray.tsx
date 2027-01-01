@@ -44,6 +44,26 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
 
   const trayLabel =
     activeTray === "food" ? "Makan" : activeTray === "toy" ? "Main" : "Mandi";
+  const trayHint =
+    activeTray === "food"
+      ? isFull
+        ? "Perut penuh"
+        : "Seret ke Juro · Ketuk"
+      : activeTray === "toy"
+      ? "Seret ke Juro · Ketuk"
+      : soapBadgePercent < 35
+      ? "Seret sabun ke Juro"
+      : "Seret shower untuk bilas";
+
+  const gripDots = (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 flex items-center gap-[2.5px] opacity-40"
+    >
+      <span className="w-[2.5px] h-[2.5px] rounded-full bg-[#3B2314] dark:bg-amber-100" />
+      <span className="w-[2.5px] h-[2.5px] rounded-full bg-[#3B2314] dark:bg-amber-100" />
+    </span>
+  );
 
   return (
     <div
@@ -57,15 +77,34 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
         dragVisualMoved ? "opacity-30 pointer-events-none" : "opacity-100 pointer-events-auto"
       }`}
     >
-      <div className="animate-tray-enter inline-flex items-center max-w-full gap-2.5 land-short:gap-1.5 px-3 py-2 land-short:px-2 land-short:py-1.5 rounded-[12px] land-short:rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.4)]">
-        <div className="hidden sm:flex land-short:hidden flex-col items-start pr-2 border-r border-[#3B2314]/15 shrink-0">
-          <span className="font-sans text-[11px] font-extrabold text-[#2D1A0E] dark:text-amber-100 leading-tight">
+      <div className="animate-tray-enter flex flex-col max-w-full gap-1.5 land-short:gap-1 px-2.5 py-2 land-short:px-2 land-short:py-1.5 rounded-[12px] land-short:rounded-[10px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.4)]">
+        {/* Minimalist Drag/Tap Affordance Strip (always visible including mobile landscape) */}
+        <div className="flex items-center justify-between gap-3 px-0.5 pb-1 land-short:pb-0.5 border-b border-[#3B2314]/15 dark:border-[#4A3628]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wide text-[#2D1A0E] dark:text-amber-100 leading-none">
             {trayLabel}
           </span>
-          <span className="font-sans text-[9px] font-semibold text-[#6E4B32] dark:text-neutral-400 leading-tight">
-            {activeTray === "food" && isFull ? "Perut penuh" : "Ketuk atau tarik"}
+          <span className="inline-flex items-center gap-1 font-sans text-[10px] font-semibold text-[#6E4B32] dark:text-neutral-300 leading-none whitespace-nowrap">
+            <svg
+              viewBox="0 0 12 12"
+              width={11}
+              height={11}
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0 text-[#E86A17]"
+            >
+              <path
+                d="M6 10V2.5M6 2.5L3.5 5M6 2.5L8.5 5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{trayHint}</span>
           </span>
         </div>
+
+        <div className="inline-flex items-center max-w-full gap-2 land-short:gap-1.5">
         {/* Floating Tactile Food Tokens */}
         {activeTray === "food" && (() => {
           const availableFoods = SHOP_FOODS.filter((f) => (foodInventory[f.id] ?? 0) > 0);
@@ -79,7 +118,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
               <RpgShopIcon size={22} />
             </Link>
           ) : (
-            <div className="flex items-center gap-2 overflow-x-auto min-w-0 max-w-[76vw] py-0.5">
+            <div className="flex items-center gap-2 land-short:gap-1.5 overflow-x-auto min-w-0 max-w-[76vw] py-0.5">
               {availableFoods.map((food) => {
                 const stock = foodInventory[food.id] ?? 0;
                 return (
@@ -91,15 +130,16 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                       if (e.detail === 0) onDirectUse?.({ kind: "food", food });
                     }}
                     aria-label={`Berikan ${food.name}`}
-                    title={isFull ? "Perut Juro sudah penuh" : food.name}
+                    title={isFull ? "Perut Juro sudah penuh" : `${food.name} · Seret ke Juro atau ketuk`}
                     className={`console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] inline-flex items-center justify-center touch-none ${
                       isFull
                         ? "opacity-55 cursor-pointer"
                         : "hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing"
                     }`}
                   >
-                    <ItemIllustration id={food.id} size={32} />
-                    <span className="font-mono-hud absolute bottom-0.5 right-0.5 min-w-[18px] h-[16px] px-1 rounded-[4px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[9px] font-bold leading-none inline-flex items-center justify-center">
+                    {gripDots}
+                    <ItemIllustration id={food.id} size={30} />
+                    <span className="font-mono-hud absolute bottom-0.5 right-0.5 min-w-[18px] h-[15px] px-1 rounded-[4px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[9px] font-bold leading-none inline-flex items-center justify-center">
                       {stock}
                     </span>
                   </button>
@@ -113,7 +153,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
         {activeTray === "toy" && (() => {
           const myToys = SHOP_TOYS.filter((t) => ownedToys.includes(t.id));
           return (
-            <div className="flex items-center gap-2 overflow-x-auto min-w-0 max-w-[76vw] py-0.5">
+            <div className="flex items-center gap-2 land-short:gap-1.5 overflow-x-auto min-w-0 max-w-[76vw] py-0.5">
               {myToys.map((toy) => (
                 <button
                   key={toy.id}
@@ -123,10 +163,11 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                     if (e.detail === 0) onDirectUse?.({ kind: "toy", toy });
                   }}
                   aria-label={`Mainkan ${toy.name}`}
-                  title={toy.name}
+                  title={`${toy.name} · Seret ke Juro atau ketuk`}
                   className="console-btn-bevel relative shrink-0 w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] hover:bg-[#FFF3DE] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none"
                 >
-                  <ItemIllustration id={toy.id} size={34} />
+                  {gripDots}
+                  <ItemIllustration id={toy.id} size={32} />
                 </button>
               ))}
               {myToys.length < SHOP_TOYS.length && (
@@ -145,7 +186,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
 
         {/* Floating Tactile Bath Tokens */}
         {activeTray === "bath" && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 land-short:gap-1.5">
             <button
               type="button"
               onPointerDown={(e) => onStartItemDrag({ kind: "soap" }, e)}
@@ -153,10 +194,15 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                 if (e.detail === 0) onDirectUse?.({ kind: "soap" });
               }}
               aria-label="Sabun Busa"
-              title="Sabun Busa"
-              className="console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] bg-[#EFE4CE] dark:bg-[#141210] border border-[#3B2314]/65 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-sky-600 hover:bg-sky-50 cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              title="Sabun Busa · Seret ke Juro untuk menggosok"
+              className={`console-btn-bevel relative w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                soapBadgePercent < 35
+                  ? "border-sky-700 bg-sky-50 dark:bg-sky-900/40"
+                  : "border-[#3B2314]/65 dark:border-[#4A3628] bg-[#EFE4CE] dark:bg-[#141210] hover:border-sky-600 hover:bg-sky-50"
+              }`}
             >
-              <ItemIllustration id="soap-bar" size={34} />
+              {gripDots}
+              <ItemIllustration id="soap-bar" size={32} />
             </button>
 
             <button
@@ -166,14 +212,15 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
                 if (e.detail === 0) onDirectUse?.({ kind: "bucket" });
               }}
               aria-label="Shower"
-              title="Shower"
-              className={`console-btn-bevel w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-                soapBadgePercent >= 40
+              title="Shower · Seret ke Juro untuk membilas"
+              className={`console-btn-bevel relative w-12 h-12 sm:w-13 sm:h-13 land-short:w-10 land-short:h-10 rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1.5px_0_rgba(36,20,9,0.4)] cursor-grab active:cursor-grabbing inline-flex items-center justify-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                soapBadgePercent >= 35
                   ? "border-sky-700 bg-sky-100 dark:bg-sky-900/50"
                   : "border-[#3B2314]/65 dark:border-[#4A3628] bg-[#EFE4CE] dark:bg-[#141210] hover:border-sky-600 hover:bg-sky-50"
               }`}
             >
-              <ItemIllustration id="shower-head" size={34} />
+              {gripDots}
+              <ItemIllustration id="shower-head" size={32} />
             </button>
           </div>
         )}
@@ -190,6 +237,7 @@ export const ActionTray: React.FC<ActionTrayProps> = ({
         >
           <RpgCloseIcon size={13} />
         </button>
+        </div>
       </div>
     </div>
   );

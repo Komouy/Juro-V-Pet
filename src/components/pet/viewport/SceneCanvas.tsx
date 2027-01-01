@@ -22,6 +22,7 @@ import { ValleyAmbienceFX } from "../environment/ValleyAmbienceFX";
 import { ValleyVisitor3D } from "../environment/ValleyVisitor3D";
 import { BibiFloraNPC } from "../environment/BibiFloraNPC";
 import { PangsitPortal3D } from "../environment/PangsitPortal3D";
+import { ProximityLandmarkNavCards } from "./ProximityLandmarkNavCards";
 import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 const IntroCutsceneScene = lazy(() =>
   import("../../../features/intro/IntroCutsceneScene").then((m) => ({
@@ -711,6 +712,26 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             onSelectPortal={onPangsitPortalClick}
             onEnterPortal={onStartPangsitPortal}
             onCloseMenu={onClosePangsitPortalMenu}
+          />
+        )}
+
+        {!isIntroPlaying && (
+          <ProximityLandmarkNavCards
+            juroWorldPosRef={juroWorldPosRef}
+            isHidden={isPaused || isValleyTourActive || Boolean(povTransition) || isSeedNpcLabelHidden}
+            isFishingOnPier={isFishingOnPier}
+            isBouncingOnTrampoline={isBouncingOnTrampoline}
+            selectedFarmPlotId={selectedFarmPlotId}
+            onOpenShop={onOpenShop}
+            onStartSeedShop={onStartSeedShop}
+            onStartBounce={onStartBounce}
+            onStopBounce={onStopBounce}
+            onStartCampfire={onStartCampfire}
+            onStartFishing={onStartFishing}
+            onFarmPlotClick={onFarmPlotClick}
+            onStartPangsitPortal={onStartPangsitPortal}
+            onOpenMine={onOpenMine}
+            onBedClick={onBedClick}
           />
         )}
 
