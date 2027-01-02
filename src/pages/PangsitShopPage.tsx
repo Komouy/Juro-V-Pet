@@ -92,6 +92,7 @@ export const PangsitShopPage: React.FC = () => {
   );
 
   const activeRoomCode = useCaregiverStore((s) => s.activeRoomCode);
+  const partnerPet = useCaregiverStore((s) => s.partnerPet);
   const myProfile = useCaregiverStore((s) => s.myProfile);
   const showToast = useUIStore((s) => s.showToast);
 
@@ -1243,6 +1244,8 @@ export const PangsitShopPage: React.FC = () => {
         onResetWorkstation={handleResetWorkstationAction}
         onOpenRecipeBook={handleOpenRecipeBook}
         onReturnToValley={handleReturnToValley}
+        partnerChef={partnerChef}
+        partnerSkinId={partnerPet?.activeSkin}
       />
 
       <div

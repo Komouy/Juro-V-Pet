@@ -4,6 +4,7 @@ import type { PangsitOrderTicket } from "../../../data/pangsitCustomerCatalog";
 import type { PangsitCookMethod, RecipeId } from "../../../data/recipeCatalog";
 import type { PangsitShopLevel } from "../../../data/pangsitUpgradeCatalog";
 import type { PangsitCookQuality } from "../../../stores/cookingStore";
+import type { PartnerPangsitChefState } from "../../../ports/pangsitSyncPort";
 
 export type PangsitHeldItem =
   | { kind: "ingredient"; key: string; label: string; color: string; isChopped?: boolean }
@@ -131,6 +132,8 @@ export interface PangsitShopScene3DProps {
   hasWorkInProgress?: boolean;
   onOpenRecipeBook: () => void;
   onReturnToValley?: () => void;
+  partnerChef?: PartnerPangsitChefState | null;
+  partnerSkinId?: string;
 }
 
 export interface SharedHumanAssets {

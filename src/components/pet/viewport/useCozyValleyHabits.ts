@@ -63,7 +63,16 @@ export function useCozyValleyHabits({
   const windowId = useForagingStore((s) => s.windowId);
   const collectedSpotIds = useForagingStore((s) => s.collectedSpotIds);
   const pendingSpotRef = useRef<ActiveForageSpot | null>(null);
+  const forageWatcherRef = useRef<number | null>(null);
+  const walkNonceRef = useRef(0);
   const prevAtmosphereRef = useRef<"rain" | "night" | "day" | null>(null);
+
+  const stopForageWatcher = useCallback(() => {
+    if (forageWatcherRef.current !== null) {
+      window.clearInterval(forageWatcherRef.current);
+      forageWatcherRef.current = null;
+    }
+  }, []);
 
   const visibleForageSpots = useMemo(
     () => getActiveForageSpots(windowId, collectedSpotIds),
@@ -90,7 +99,12 @@ export function useCozyValleyHabits({
 
       const game = useGameStore.getState();
       if (spec.rewardCoins > 0) game.addCoins(spec.rewardCoins);
-      game.addLog("interaction", `Menemukan ${spec.name} di lembah (+${spec.rewardCoins} Koin).`);
+      game.addLog(
+        "interaction",
+        spec.rewardCoins > 0
+          ? `Menemukan ${spec.name} di lembah dan memperoleh ${spec.rewardCoins} koin.`
+          : `Menemukan ${spec.name} di lembah.`
+      );
 
       const pet = usePetStore.getState();
       if (spec.rewardXp > 0) pet.addXP(spec.rewardXp);
@@ -103,7 +117,16 @@ export function useCozyValleyHabits({
 
       usePersonalityStore.getState().recordMoment(spec.memoryText, "care");
       const caregiver = useCaregiverStore.getState();
-      caregiver.recordAction("interaction", `Memungut ${spec.name}`);
+      const statChanges: { coins?: number; affection?: number; hunger?: number } = {};
+      if (spec.rewardCoins > 0) statChanges.coins = spec.rewardCoins;
+      if (spec.rewardAffection > 0) statChanges.affection = spec.rewardAffection;
+      if (spec.rewardHunger > 0) statChanges.hunger = spec.rewardHunger;
+      caregiver.recordAction(
+        "interaction",
+        `Memungut ${spec.name} di lembah.`,
+        Object.keys(statChanges).length > 0 ? statChanges : undefined,
+        spec.name
+      );
       if (caregiver.activeRoomCode) {
         void caregiver.syncCurrentState();
       }
@@ -113,6 +136,25 @@ export function useCozyValleyHabits({
     [showDirectSpeech]
   );
 
+  const startForageWatcher = useCallback(() => {
+    if (isPaused || isIntroActive || forageWatcherRef.current !== null) return;
+    forageWatcherRef.current = window.setInterval(() => {
+      const target = pendingSpotRef.current;
+      const pos = juroWorldPosRef.current;
+      if (!target) {
+        stopForageWatcher();
+        return;
+      }
+      if (!pos) return;
+      const dist = Math.hypot(pos.x - target.x, pos.z - target.z);
+      if (dist <= FORAGE_COLLECT_RADIUS) {
+        pendingSpotRef.current = null;
+        stopForageWatcher();
+        completeForagePickup(target);
+      }
+    }, 140);
+  }, [completeForagePickup, isIntroActive, isPaused, juroWorldPosRef, stopForageWatcher]);
+
   const handleSelectForageSpot = useCallback(
     (spot: ActiveForageSpot) => {
       soundEffects.playClick();
@@ -121,35 +163,36 @@ export function useCozyValleyHabits({
         const dist = Math.hypot(pos.x - spot.x, pos.z - spot.z);
         if (dist <= FORAGE_COLLECT_RADIUS) {
           pendingSpotRef.current = null;
+          stopForageWatcher();
           completeForagePickup(spot);
           return;
         }
       }
       pendingSpotRef.current = spot;
+      walkNonceRef.current = Math.max(walkNonceRef.current + 1, Date.now());
       setWalkCommand({
         x: spot.x,
         z: spot.z,
-        nonce: Date.now(),
+        nonce: walkNonceRef.current,
       });
+      startForageWatcher();
     },
-    [completeForagePickup, juroWorldPosRef, setWalkCommand]
+    [completeForagePickup, juroWorldPosRef, setWalkCommand, startForageWatcher, stopForageWatcher]
   );
 
-  // Lightweight proximity watcher while walking to a forage spot
+  // Manage proximity watcher lifecycle so no idle 140ms interval runs without a pending target
   useEffect(() => {
-    if (isPaused || isIntroActive) return;
-    const id = window.setInterval(() => {
-      const target = pendingSpotRef.current;
-      const pos = juroWorldPosRef.current;
-      if (!target || !pos) return;
-      const dist = Math.hypot(pos.x - target.x, pos.z - target.z);
-      if (dist <= FORAGE_COLLECT_RADIUS) {
-        pendingSpotRef.current = null;
-        completeForagePickup(target);
-      }
-    }, 140);
-    return () => window.clearInterval(id);
-  }, [completeForagePickup, isIntroActive, isPaused, juroWorldPosRef]);
+    if (isPaused || isIntroActive) {
+      stopForageWatcher();
+      return;
+    }
+    if (pendingSpotRef.current) {
+      startForageWatcher();
+    }
+    return () => {
+      stopForageWatcher();
+    };
+  }, [isIntroActive, isPaused, startForageWatcher, stopForageWatcher]);
 
   // Passive Cozy Rest Buff: sitting on hill bench or relaxing beside campfire restores calm energy
   useEffect(() => {

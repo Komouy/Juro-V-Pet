@@ -56,7 +56,8 @@ function getSharedPedestrianGeos(): PedestrianSharedGeo {
 }
 
 const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier }) => {
-  const count = tier === "low" ? 3 : tier === "balanced" ? 6 : 9;
+  const count = tier === "low" ? 2 : tier === "balanced" ? 4 : 8;
+  const showHands = tier === "high";
 
   const shadowRef = useRef<THREE.InstancedMesh>(null);
   const leftLegRef = useRef<THREE.InstancedMesh>(null);
@@ -130,9 +131,9 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
   }, [agents]);
 
   useFrame((state, delta) => {
-    // Throttle distant background crowd animation to ~30Hz on low/balanced mobile tiers
+    // Throttle distant background crowd animation to 20Hz on mobile tiers to save CPU/GPU uploads
     frameAccumRef.current += Math.min(delta, 0.05);
-    const minStep = tier === "high" ? 0.016 : 0.033;
+    const minStep = tier === "high" ? 0.016 : 0.05;
     if (frameAccumRef.current < minStep) return;
     frameAccumRef.current = 0;
 
@@ -147,7 +148,7 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
     const tr = torsoRef.current;
     const hd = headRef.current;
     const hr = hairRef.current;
-    if (!sh || !ll || !rl || !la || !ra || !lh || !rh || !tr || !hd || !hr) return;
+    if (!sh || !ll || !rl || !la || !ra || !tr || !hd || !hr) return;
 
     for (let i = 0; i < agents.length; i += 1) {
       const a = agents[i];
@@ -195,10 +196,12 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
       dummy.updateMatrix();
       la.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(rawX + leftSwingX * handLen, shoulderY + leftSwingY * handLen, a.laneZ - 0.215);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      lh.setMatrixAt(i, dummy.matrix);
+      if (lh) {
+        dummy.position.set(rawX + leftSwingX * handLen, shoulderY + leftSwingY * handLen, a.laneZ - 0.215);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        lh.setMatrixAt(i, dummy.matrix);
+      }
 
       const rightSwingX = Math.sin(armSwing) * a.dir;
       const rightSwingY = -Math.cos(armSwing);
@@ -207,10 +210,12 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
       dummy.updateMatrix();
       ra.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(rawX + rightSwingX * handLen, shoulderY + rightSwingY * handLen, a.laneZ + 0.215);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      rh.setMatrixAt(i, dummy.matrix);
+      if (rh) {
+        dummy.position.set(rawX + rightSwingX * handLen, shoulderY + rightSwingY * handLen, a.laneZ + 0.215);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        rh.setMatrixAt(i, dummy.matrix);
+      }
 
       // Head
       dummy.position.set(rawX, 1.41 + bob, a.laneZ);
@@ -230,8 +235,8 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
     rl.instanceMatrix.needsUpdate = true;
     la.instanceMatrix.needsUpdate = true;
     ra.instanceMatrix.needsUpdate = true;
-    lh.instanceMatrix.needsUpdate = true;
-    rh.instanceMatrix.needsUpdate = true;
+    if (lh) lh.instanceMatrix.needsUpdate = true;
+    if (rh) rh.instanceMatrix.needsUpdate = true;
     tr.instanceMatrix.needsUpdate = true;
     hd.instanceMatrix.needsUpdate = true;
     hr.instanceMatrix.needsUpdate = true;
@@ -274,20 +279,24 @@ const PlazaPedestrianPool: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier
         frustumCulled={false}
         raycast={NOOP_RAYCAST}
       />
-      <instancedMesh
-        ref={leftHandRef}
-        dispose={null}
-        args={[geos.handGeo, lambertMat, count]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      />
-      <instancedMesh
-        ref={rightHandRef}
-        dispose={null}
-        args={[geos.handGeo, lambertMat, count]}
-        frustumCulled={false}
-        raycast={NOOP_RAYCAST}
-      />
+      {showHands && (
+        <>
+          <instancedMesh
+            ref={leftHandRef}
+            dispose={null}
+            args={[geos.handGeo, lambertMat, count]}
+            frustumCulled={false}
+            raycast={NOOP_RAYCAST}
+          />
+          <instancedMesh
+            ref={rightHandRef}
+            dispose={null}
+            args={[geos.handGeo, lambertMat, count]}
+            frustumCulled={false}
+            raycast={NOOP_RAYCAST}
+          />
+        </>
+      )}
       <instancedMesh
         ref={torsoRef}
         dispose={null}
@@ -604,17 +613,17 @@ function getCachedAlunAlunMeshes(): CachedAlunAlunMeshes {
     );
   });
 
-  // 7. Soft-Bevelled Storybook Town Facades
+  // 7. Soft-Bevelled Storybook Town Facades (bevelSegs=1 for distant buildings cuts ~65% triangles)
   for (const b of TOWN_BUILDINGS) {
-    const basePlinth = track(createSoftBoxGeometry(b.w + 0.2, 0.72, 3.84, 0.08, 2));
-    const wall = track(createSoftBoxGeometry(b.w, b.h, 3.62, 0.14, 2));
-    const pillar = track(createSoftBoxGeometry(0.28, b.h - 0.1, 0.24, 0.06, 2));
-    const roofSlope = track(createSoftBoxGeometry(b.w + 0.76, 0.26, 2.65, 0.08, 2));
-    const roofRidge = track(createSoftBoxGeometry(b.w + 0.86, 0.22, 0.34, 0.09, 2));
-    const chimney = track(createSoftBoxGeometry(0.64, 1.12, 0.64, 0.08, 2));
-    const door = track(createSoftBoxGeometry(1.16, 1.78, 0.14, 0.06, 2));
-    const awning = track(createSoftBoxGeometry(b.w - 0.55, 0.15, 0.96, 0.06, 2));
-    const winFrame = track(createSoftBoxGeometry(1.14, 1.14, 0.12, 0.05, 2));
+    const basePlinth = track(createSoftBoxGeometry(b.w + 0.2, 0.72, 3.84, 0.08, 1));
+    const wall = track(createSoftBoxGeometry(b.w, b.h, 3.62, 0.14, 1));
+    const pillar = track(createSoftBoxGeometry(0.28, b.h - 0.1, 0.24, 0.06, 1));
+    const roofSlope = track(createSoftBoxGeometry(b.w + 0.76, 0.26, 2.65, 0.08, 1));
+    const roofRidge = track(createSoftBoxGeometry(b.w + 0.86, 0.22, 0.34, 0.09, 1));
+    const chimney = track(createSoftBoxGeometry(0.64, 1.12, 0.64, 0.08, 1));
+    const door = track(createSoftBoxGeometry(1.16, 1.78, 0.14, 0.06, 1));
+    const awning = track(createSoftBoxGeometry(b.w - 0.55, 0.15, 0.96, 0.06, 1));
+    const winFrame = track(createSoftBoxGeometry(1.14, 1.14, 0.12, 0.05, 1));
     const winGlass = track(createSoftBoxGeometry(0.88, 0.88, 0.06, 0.03, 1));
     const mullionH = track(createSoftBoxGeometry(0.9, 0.08, 0.05, 0.02, 1));
     const mullionV = track(createSoftBoxGeometry(0.08, 0.9, 0.05, 0.02, 1));
@@ -677,16 +686,23 @@ function getSharedFountainDropletAssets() {
   return _sharedFountainDropletAssets;
 }
 
-const FountainDroplets3D: React.FC = React.memo(() => {
+const FountainDroplets3D: React.FC<{ tier: GraphicsTier }> = React.memo(({ tier }) => {
   const dropletsRef = useRef<THREE.Group>(null);
+  const accumRef = useRef(0);
   const { dropletGeo, dropletMat } = getSharedFountainDropletAssets();
+  const count = tier === "high" ? 6 : 4;
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!dropletsRef.current) return;
+    if (tier !== "high") {
+      accumRef.current += Math.min(delta, 0.05);
+      if (accumRef.current < 0.05) return;
+      accumRef.current = 0;
+    }
     const t = state.clock.elapsedTime;
     dropletsRef.current.children.forEach((child, idx) => {
-      const cycle = (t * 1.45 + idx * 0.16) % 1;
-      const angle = (idx / 6) * Math.PI * 2;
+      const cycle = (t * 1.45 + idx * (1 / count)) % 1;
+      const angle = (idx / count) * Math.PI * 2;
       const r = 0.14 + cycle * 0.95;
       const y = 2.08 + Math.sin(cycle * Math.PI) * 0.65 - cycle * 1.32;
       child.position.set(Math.cos(angle) * r, Math.max(0.68, y), Math.sin(angle) * r);
@@ -694,15 +710,25 @@ const FountainDroplets3D: React.FC = React.memo(() => {
     });
   });
 
+  if (tier === "low") return null;
+
   return (
     <group ref={dropletsRef} position={[0, 0, -13.6]}>
-      {[0, 1, 2, 3, 4, 5].map((i) => (
+      {Array.from({ length: count }, (_, i) => (
         <mesh dispose={null} key={i} geometry={dropletGeo} material={dropletMat} raycast={NOOP_RAYCAST} />
       ))}
     </group>
   );
 });
 FountainDroplets3D.displayName = "FountainDroplets3D";
+
+let _sharedBackdropLambertMat: THREE.MeshLambertMaterial | null = null;
+function getSharedBackdropLambertMat(): THREE.MeshLambertMaterial {
+  if (!_sharedBackdropLambertMat) {
+    _sharedBackdropLambertMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  }
+  return _sharedBackdropLambertMat;
+}
 
 /**
  * Merged Soft-Clay Alun-Alun & Roadside Backdrop viewed from Juro's Pangsit Shop window,
@@ -713,7 +739,11 @@ export const PangsitTownBackdrop3D: React.FC<{
   shadowsEnabled?: boolean;
 }> = React.memo(({ tier }) => {
   const meshes = useMemo(() => getCachedAlunAlunMeshes(), []);
-  const matteMat = useMemo(() => getSharedSoftClayMaterial("matte"), []);
+  // Use fast Lambert shader for distant Alun-Alun on mobile/balanced tiers (~50% lower fragment cost)
+  const opaqueMat = useMemo(
+    () => (tier === "high" ? getSharedSoftClayMaterial("matte") : getSharedBackdropLambertMat()),
+    [tier]
+  );
   const glowMat = useMemo(() => getSharedSoftClayMaterial("emissiveWarm"), []);
   const waterMat = useMemo(() => getSharedSoftClayMaterial("ceramic"), []);
   const skyTexture = useMemo(() => getSharedPangsitSkyTexture(), []);
@@ -737,11 +767,11 @@ export const PangsitTownBackdrop3D: React.FC<{
       </mesh>
 
       <group>
-        <mesh geometry={meshes.opaqueGeo} material={matteMat} dispose={null} raycast={NOOP_RAYCAST} />
+        <mesh geometry={meshes.opaqueGeo} material={opaqueMat} dispose={null} raycast={NOOP_RAYCAST} />
         <mesh geometry={meshes.glowGeo} material={glowMat} dispose={null} raycast={NOOP_RAYCAST} />
         <mesh geometry={meshes.waterGeo} material={waterMat} dispose={null} raycast={NOOP_RAYCAST} />
 
-        <FountainDroplets3D />
+        <FountainDroplets3D tier={tier} />
         <PlazaPedestrianPool tier={tier} />
       </group>
     </>

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { groundHeightAt } from "../../../engine/world/mapTerrain";
@@ -137,7 +137,17 @@ const SingleForageSpot: React.FC<SingleForageSpotProps> = ({
 }) => {
   const animGroupRef = useRef<THREE.Group>(null);
   const accumRef = useRef(0);
+  const isHoveredRef = useRef(false);
   const groundY = useMemo(() => groundHeightAt(spot.x, spot.z), [spot.x, spot.z]);
+
+  useEffect(() => {
+    return () => {
+      if (isHoveredRef.current && typeof document !== "undefined") {
+        document.body.style.cursor = "auto";
+        isHoveredRef.current = false;
+      }
+    };
+  }, []);
 
   useFrame((state, delta) => {
     if (isPaused || !animGroupRef.current) return;
@@ -175,10 +185,16 @@ const SingleForageSpot: React.FC<SingleForageSpotProps> = ({
         position={[0, 0.28, 0]}
         onClick={handleClick}
         onPointerOver={() => {
-          document.body.style.cursor = "pointer";
+          isHoveredRef.current = true;
+          if (typeof document !== "undefined") {
+            document.body.style.cursor = "pointer";
+          }
         }}
         onPointerOut={() => {
-          document.body.style.cursor = "auto";
+          isHoveredRef.current = false;
+          if (typeof document !== "undefined") {
+            document.body.style.cursor = "auto";
+          }
         }}
         dispose={null}
       />

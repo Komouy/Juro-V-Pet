@@ -24,6 +24,7 @@ import {
   getSharedInvisibleHitboxMaterial,
 } from "./scene/pangsitShopGeometries";
 import { JuroPovHands3D } from "./scene/JuroPovHands3D";
+import { PartnerPangsitChef3D } from "./scene/PartnerPangsitChef3D";
 import { HumanCustomerMesh } from "./scene/HumanCustomerMesh";
 import {
   InteractiveKitchenCounter3D,
@@ -129,6 +130,8 @@ const PangsitWorldContent: React.FC<
   hasWorkInProgress,
   onOpenRecipeBook,
   onReturnToValley,
+  partnerChef = null,
+  partnerSkinId,
 }) => {
   const sharedAssets = getSharedHumanAssets();
   const [, setIsCompactViewport] = useState(false);
@@ -193,10 +196,10 @@ const PangsitWorldContent: React.FC<
         onLabelChange={onCrosshairLabelChange}
       />
 
-      {/* Pencahayaan soft-clay hangat serasi dengan World Juro (tanpa pointLight berat di tier low) */}
-      <hemisphereLight args={["#FFF9EC", "#D9B38C", 1.08]} />
-      <directionalLight position={[6.5, 12.5, 8.5]} intensity={0.86} color="#FFF5E2" />
-      {tier !== "low" && (
+      {/* Pencahayaan soft-clay hangat serasi dengan World Juro (pointLight hanya di desktop high) */}
+      <hemisphereLight args={["#FFF9EC", "#D9B38C", tier === "high" ? 1.08 : 1.18]} />
+      <directionalLight position={[6.5, 12.5, 8.5]} intensity={tier === "high" ? 0.86 : 0.94} color="#FFF5E2" />
+      {tier === "high" && (
         <pointLight position={[0, 3.1, 1.4]} intensity={0.45} distance={9} color="#FDBA74" />
       )}
 
@@ -318,6 +321,13 @@ const PangsitWorldContent: React.FC<
         actionPulseNonce={actionPulseNonce}
         playerPoseRef={playerPoseRef}
       />
+
+      {partnerChef && (
+        <PartnerPangsitChef3D
+          partnerChef={partnerChef}
+          partnerSkinId={partnerSkinId}
+        />
+      )}
 
       {(() => {
         const cookedMethod =
