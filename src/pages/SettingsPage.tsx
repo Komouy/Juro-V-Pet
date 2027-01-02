@@ -212,16 +212,16 @@ export const SettingsPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="juro-page-body px-4 sm:px-6 pb-6 grid grid-cols-1 md:grid-cols-2 land-short:grid-cols-2 gap-4 sm:gap-5 land-short:gap-2.5 items-stretch">
+      <div className="juro-page-body px-4 sm:px-6 pb-6 land-short:pb-3 grid grid-cols-1 md:grid-cols-2 land-short:grid-cols-2 gap-4 sm:gap-5 land-short:gap-2.5 items-stretch">
         {/* Column 1: Profil & Pairing (Unified Cloud + 2P + Buku Harian) */}
-        <Card shadowOffset="sm" className="p-4 sm:p-5 h-full flex flex-col">
+        <Card shadowOffset="sm" className="p-4 sm:p-5 land-short:p-2.5 h-full flex flex-col">
           <CaregiverHubPanel />
         </Card>
 
         {/* Column 2: Nama Juro + Gaya Menu Interaksi + Volume Audio + Panduan & Reset */}
-        <div className="flex flex-col gap-4 sm:gap-5 h-full">
+        <div className="flex flex-col gap-4 sm:gap-5 land-short:gap-2.5 h-full">
           {/* Pet Name */}
-          <Card shadowOffset="sm" className="p-4 space-y-2.5">
+          <Card shadowOffset="sm" className="p-4 land-short:p-2.5 space-y-2.5 land-short:space-y-1.5">
             <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
               <RpgUserIcon size={15} />
               <span>Nama Juro</span>
@@ -250,7 +250,7 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Interaction Style */}
-          <Card shadowOffset="sm" className="p-4 space-y-3">
+          <Card shadowOffset="sm" className="p-4 land-short:p-2.5 space-y-3 land-short:space-y-2">
             <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
               <RpgGearIcon size={15} />
               <span>Gaya Menu Interaksi</span>
@@ -294,11 +294,11 @@ export const SettingsPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="pt-2.5 border-t border-[#3B2314]/15 space-y-2">
+            <div className="pt-2.5 land-short:pt-1.5 border-t border-[#3B2314]/15 space-y-2 land-short:space-y-1.5">
               <h3 className="font-sans text-[11px] font-bold uppercase text-[#5C3D23]">
                 Kualitas Grafis 3D
               </h3>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 land-short:grid-cols-2 gap-1.5">
                 {(
                   [
                     { id: "auto", label: "Otomatis" },
@@ -328,7 +328,7 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Audio & Volume Sliders */}
-          <Card shadowOffset="sm" className="p-4 space-y-3">
+          <Card shadowOffset="sm" className="p-4 land-short:p-2.5 space-y-3 land-short:space-y-2">
             <div className="flex items-center justify-between gap-2.5">
               <h2 className="font-sans text-xs font-bold uppercase text-charcoal flex items-center gap-2">
                 {soundEnabled ? (
@@ -409,7 +409,7 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Guide & Reset */}
-          <Card shadowOffset="sm" className="p-4 flex-1 flex flex-col justify-between gap-3.5">
+          <Card shadowOffset="sm" className="p-4 land-short:p-2.5 flex-1 flex flex-col justify-between gap-3.5 land-short:gap-2">
             {hydrationError && (
               <div
                 role="alert"
@@ -483,7 +483,7 @@ export const SettingsPage: React.FC = () => {
         {/* Full-width slim footer bar: Android App (.apk) */}
         <Card
           shadowOffset="sm"
-          className="md:col-span-2 p-4 flex flex-wrap items-center justify-between gap-3.5"
+          className="md:col-span-2 land-short:col-span-2 p-4 land-short:p-2.5 flex flex-wrap items-center justify-between gap-3.5 land-short:gap-2"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <RpgPhoneIcon size={18} />

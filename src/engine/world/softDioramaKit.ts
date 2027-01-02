@@ -160,6 +160,45 @@ export function mergeDioramaParts(parts: readonly DioramaPartSpec[]): THREE.Buff
 export type SoftClayFinish = "matte" | "ceramic" | "metal" | "emissiveWarm";
 
 const _sharedMaterials = new Map<SoftClayFinish, THREE.Material>();
+let _sharedClayGrainTex: THREE.CanvasTexture | null | undefined;
+
+/**
+ * Generates a subtle 128x128 procedural clay/wood tactile grain bump texture once.
+ * Gives soft-clay surfaces a cozy matte hand-sculpted feel with zero network fetch.
+ */
+export function getSharedClayGrainTexture(): THREE.CanvasTexture | null {
+  if (_sharedClayGrainTex !== undefined) return _sharedClayGrainTex;
+  if (typeof document === "undefined") {
+    _sharedClayGrainTex = null;
+    return null;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || typeof ctx.createImageData !== "function") {
+    _sharedClayGrainTex = null;
+    return null;
+  }
+  const img = ctx.createImageData(128, 128);
+  const data = img.data;
+  let seed = 1337;
+  for (let i = 0; i < data.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const n = 114 + ((seed >>> 24) & 31); // subtle 114..145 tactile grain
+    data[i] = n;
+    data[i + 1] = n;
+    data[i + 2] = n;
+    data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  _sharedClayGrainTex = tex;
+  return tex;
+}
 
 /**
  * Global singleton Soft Clay materials using vertex colors.
@@ -168,6 +207,8 @@ const _sharedMaterials = new Map<SoftClayFinish, THREE.Material>();
 export function getSharedSoftClayMaterial(finish: SoftClayFinish = "matte"): THREE.Material {
   const existing = _sharedMaterials.get(finish);
   if (existing) return existing;
+
+  const grainTex = finish === "matte" ? getSharedClayGrainTexture() : null;
 
   let mat: THREE.Material;
   if (finish === "ceramic") {
@@ -192,8 +233,9 @@ export function getSharedSoftClayMaterial(finish: SoftClayFinish = "matte"): THR
   } else {
     mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.78,
-      metalness: 0.02,
+      roughness: 0.9,
+      metalness: 0.0,
+      ...(grainTex ? { bumpMap: grainTex, bumpScale: 0.015 } : {}),
     });
   }
 

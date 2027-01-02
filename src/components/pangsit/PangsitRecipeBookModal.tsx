@@ -222,7 +222,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Buku Resep"
-        className="ui-wood-shell juro-modal-shell w-full max-w-lg land-short:max-w-2xl h-[min(430px,calc(100dvh-1.25rem))] land-short:h-[min(308px,calc(100dvh-1rem))] max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
+        className="ui-wood-shell juro-modal-shell w-full max-w-lg land-short:max-w-2xl h-[min(430px,calc(100dvh-1.25rem))] land-short:h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1.25rem)] flex flex-col rounded-[12px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Minimal Wood Header */}
@@ -249,7 +249,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
           onPointerMove={handlePaperPointerMove}
           onPointerUp={handlePaperPointerEnd}
           onPointerCancel={handlePaperPointerEnd}
-          className="ui-parchment-well m-2 rounded-[9px] flex-1 min-h-0 flex flex-col overflow-hidden cursor-grab active:cursor-grabbing"
+          className="ui-parchment-well m-2 land-short:m-1.5 rounded-[9px] flex-1 min-h-0 flex flex-col overflow-hidden cursor-grab active:cursor-grabbing"
           style={{ touchAction: "pan-y" }}
         >
           <div className="flex-1 min-h-0 overflow-hidden relative">
@@ -283,7 +283,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
                       <div
                         key={recipe.id}
                         title={isOrderedNow ? "Sedang dipesan" : undefined}
-                        className={`relative flex items-center gap-2 px-3 py-2 land-short:py-1.5 border-b border-[#3B2314]/15 ${
+                        className={`relative flex items-center gap-2 px-3 py-2 land-short:px-2.5 land-short:py-1.5 border-b border-[#3B2314]/15 ${
                           isLastOdd
                             ? "land-short:col-span-2"
                             : "land-short:odd:border-r land-short:odd:border-[#3B2314]/15"
@@ -439,7 +439,7 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
           </div>
 
           {/* Tactile Book Page-Turn Footer (Swipe or Click Page Edge) */}
-          <div className="shrink-0 px-3 py-1.5 border-t border-[#3B2314]/20 bg-[#EFE4CE]/70 flex items-center justify-between gap-2">
+          <div className="shrink-0 px-3 py-1.5 land-short:py-1 border-t border-[#3B2314]/20 bg-[#EFE4CE]/70 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => goToPage(0)}

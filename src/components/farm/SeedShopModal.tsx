@@ -360,8 +360,8 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
 
         <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 land-short:m-1.5 rounded-[9px] overflow-hidden">
         {/* Daily Botanical Request Strip (Dialogue stored in ?) */}
-        <div className="px-3 py-2 land-short:px-2.5 land-short:py-1.5 border-b border-[#3B2314]/15 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 land-short:space-y-1 shrink-0">
-          <div className="flex items-center justify-between gap-2">
+        <div className="px-3 py-2 land-short:px-2.5 land-short:py-1 border-b border-[#3B2314]/15 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 land-short:space-y-1 shrink-0">
+          <div className="flex items-center justify-between gap-2 land-short:hidden">
             <div className="flex items-center gap-2 min-w-0">
               <BibiFloraPortrait />
               <div className="min-w-0 flex items-center gap-1.5">
@@ -375,14 +375,17 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               Kios Lv.{floraLevel}
             </span>
           </div>
-          <div className="ui-shelf-card px-2.5 py-2 rounded-[8px] border border-[#3B2314]/65 bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] flex items-center justify-between gap-2">
+          <div className="ui-shelf-card px-2.5 py-2 land-short:px-2 land-short:py-1 rounded-[8px] border border-[#3B2314]/65 bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-[6px] border border-[#3B2314]/45 bg-[#EFE4CE] dark:bg-[#141210] flex items-center justify-center shrink-0">
-                <CropIllustration seedId={floraRequest.seedId} variant="crop" size={24} />
+              <div className="w-8 h-8 land-short:w-7 land-short:h-7 rounded-[6px] border border-[#3B2314]/45 bg-[#EFE4CE] dark:bg-[#141210] flex items-center justify-center shrink-0">
+                <CropIllustration seedId={floraRequest.seedId} variant="crop" size={22} />
               </div>
               <div className="min-w-0">
-                <div className="font-sans text-[11px] font-bold text-[#2D1A0E] dark:text-white truncate">
-                  {floraRequest.cropName} ×{floraRequest.qty}
+                <div className="font-sans text-[11px] font-bold text-[#2D1A0E] dark:text-white truncate flex items-center gap-1.5">
+                  <span className="truncate">{floraRequest.cropName} ×{floraRequest.qty}</span>
+                  <span className="hidden land-short:inline font-mono-hud text-[10px] font-bold text-[#5C3D23] shrink-0">
+                    · Lv.{floraLevel}
+                  </span>
                 </div>
                 <div className="font-mono-hud text-[10px] font-bold text-[#5C3D23] dark:text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
                   <span className="inline-flex items-center gap-0.5 text-[#2D1A0E] dark:text-neutral-200">
@@ -417,7 +420,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Icon-Only Equal-width Tab Switcher */}
-        <div className="px-3 py-2 land-short:px-2.5 land-short:py-1.5 border-b border-[#3B2314]/20 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-4 gap-2 land-short:gap-1.5 shrink-0">
+        <div className="px-3 py-2 land-short:px-2.5 land-short:py-1 border-b border-[#3B2314]/20 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-4 gap-2 land-short:gap-1.5 shrink-0">
           <button
             type="button"
             aria-label="Benih"
@@ -426,7 +429,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               soundEffects.playClick();
               setActiveTab("seeds");
             }}
-            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] land-short:min-h-[28px] py-1.5 land-short:py-1 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "seeds"
                 ? "bg-[#267347] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.4)]"
                 : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"
@@ -442,7 +445,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               soundEffects.playClick();
               setActiveTab("veggies");
             }}
-            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] land-short:min-h-[28px] py-1.5 land-short:py-1 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "veggies"
                 ? "bg-[#267347] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.4)]"
                 : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"
@@ -458,7 +461,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               soundEffects.playClick();
               setActiveTab("crops");
             }}
-            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] land-short:min-h-[28px] py-1.5 land-short:py-1 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "crops"
                 ? "bg-[#E86A17] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.4)]"
                 : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"
@@ -474,7 +477,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
               soundEffects.playClick();
               setActiveTab("upgrade");
             }}
-            className={`rpg-slot min-h-[34px] py-1.5 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
+            className={`rpg-slot min-h-[34px] land-short:min-h-[28px] py-1.5 land-short:py-1 rounded-[7px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
               activeTab === "upgrade"
                 ? "bg-[#7E4F2B] text-white border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1.5px_0_rgba(36,20,9,0.4)]"
                 : "bg-[#FAF3E3] dark:bg-[#1C1917] text-[#4F3520] dark:text-neutral-300 border-[#3B2314]/40 hover:border-[#3B2314]"

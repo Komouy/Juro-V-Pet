@@ -10,6 +10,7 @@ import {
 } from "../../engine/world/graphicsProfile";
 import {
   createSoftBoxGeometry,
+  getSharedClayGrainTexture,
   getSharedSoftClayMaterial,
 } from "../../engine/world/softDioramaKit";
 import { useUIStore } from "../../stores/uiStore";
@@ -66,7 +67,13 @@ function getSharedPrepTopGeo(): THREE.BufferGeometry {
 let _sharedPrepTopMat: THREE.MeshStandardMaterial | null = null;
 function getSharedPrepTopMat(): THREE.MeshStandardMaterial {
   if (!_sharedPrepTopMat) {
-    _sharedPrepTopMat = new THREE.MeshStandardMaterial({ color: "#EAD0AA", roughness: 0.8 });
+    const grain = getSharedClayGrainTexture();
+    _sharedPrepTopMat = new THREE.MeshStandardMaterial({
+      color: "#EAD0AA",
+      roughness: 0.9,
+      metalness: 0.0,
+      ...(grain ? { bumpMap: grain, bumpScale: 0.014 } : {}),
+    });
   }
   return _sharedPrepTopMat;
 }

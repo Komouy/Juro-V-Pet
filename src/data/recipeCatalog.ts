@@ -321,7 +321,7 @@ export const RECIPE_CATALOG: CookingRecipe[] = [
       { kind: "crop", seedId: "ginger", qty: 1, label: "Jahe Hangat" },
       { kind: "crop", seedId: "chili", qty: 1, label: "Cabai Merah" },
     ],
-    sellPrice: 490,
+    sellPrice: 640,
     hungerRestore: 86,
     happinessRestore: 75,
     xpReward: 92,

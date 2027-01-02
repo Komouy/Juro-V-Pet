@@ -563,7 +563,196 @@ export function getCachedShopInteriorGeo(pangsitLevel: PangsitShopLevel): THREE.
     { geometry: track(createSoftBoxGeometry(7.6, 1.04, 0.84, 0.06, 2)), color: counterWood, position: [0, 0.52, -0.45], aoStrength: 0.24 },
     { geometry: track(createSoftBoxGeometry(7.82, 0.11, 1.0, 0.045, 2)), color: "#EAD0A8", position: [0, 1.06, -0.45], aoStrength: 0.14, topHighlight: 0.08 },
     { geometry: track(createSoftBoxGeometry(5.2, 1.0, 1.25, 0.06, 2)), color: counterWood, position: [0, 0.5, 1.48], aoStrength: 0.24 },
-    { geometry: track(createSoftBoxGeometry(1.34, 0.026, 0.88, 0.012, 2)), color: "#7E4C28", position: [-1.58, 1.032, 1.5], aoStrength: 0.18 }
+    { geometry: track(createSoftBoxGeometry(1.34, 0.026, 0.88, 0.012, 2)), color: "#7E4C28", position: [-1.58, 1.032, 1.5], aoStrength: 0.18 },
+
+    // Tikar anyaman hangat di belakang meja racik & garis papan lantai
+    { geometry: track(createSoftBoxGeometry(3.4, 0.028, 1.78, 0.012, 2)), color: "#C9A16B", position: [0, 0.036, 3.05], aoStrength: 0.14 },
+    { geometry: track(createSoftBoxGeometry(3.52, 0.022, 1.9, 0.01, 2)), color: "#8C4A22", position: [0, 0.031, 3.05], aoStrength: 0.18 },
+    { geometry: track(createSoftBoxGeometry(7.9, 0.012, 0.05, 0.004, 1)), color: "#5E351A", position: [0, 0.028, 0.55], aoStrength: 0.1 },
+    { geometry: track(createSoftBoxGeometry(7.9, 0.012, 0.05, 0.004, 1)), color: "#5E351A", position: [0, 0.028, 4.35], aoStrength: 0.1 },
+
+    // Karung tepung soft-clay & peti kayu bumbu di pojok kiri belakang
+    {
+      geometry: track(
+        createLatheVesselGeometry(
+          [
+            [0.001, 0],
+            [0.24, 0],
+            [0.28, 0.18],
+            [0.24, 0.42],
+            [0.11, 0.52],
+            [0.16, 0.6],
+            [0.001, 0.62],
+          ],
+          12
+        )
+      ),
+      color: "#EFE2CB",
+      position: [-3.32, 0.02, 4.82],
+      aoStrength: 0.24,
+    },
+    {
+      geometry: track(
+        createLatheVesselGeometry(
+          [
+            [0.001, 0],
+            [0.21, 0],
+            [0.25, 0.15],
+            [0.21, 0.36],
+            [0.09, 0.45],
+            [0.14, 0.52],
+            [0.001, 0.54],
+          ],
+          12
+        )
+      ),
+      color: "#E4D3B5",
+      position: [-2.82, 0.02, 4.94],
+      aoStrength: 0.24,
+    },
+    { geometry: track(createSoftBoxGeometry(0.68, 0.42, 0.56, 0.04, 2)), color: "#8C522B", position: [-3.38, 0.23, 4.18], aoStrength: 0.24 },
+    {
+      geometry: track(
+        createLatheVesselGeometry(
+          [
+            [0.001, 0],
+            [0.11, 0],
+            [0.15, 0.12],
+            [0.12, 0.24],
+            [0.06, 0.3],
+            [0.08, 0.34],
+            [0.001, 0.34],
+          ],
+          12
+        )
+      ),
+      color: "#B45309",
+      position: [-3.38, 0.44, 4.18],
+      aoStrength: 0.18,
+    },
+
+    // Klakat bambu pangsit 3 susun di ujung kiri meja depan
+    {
+      geometry: track(
+        createLatheVesselGeometry(
+          [
+            [0.001, 0],
+            [0.25, 0],
+            [0.26, 0.34],
+            [0.24, 0.37],
+            [0.18, 0.43],
+            [0.001, 0.45],
+          ],
+          16
+        )
+      ),
+      color: "#D9A96C",
+      position: [-3.2, 1.115, -0.45],
+      aoStrength: 0.2,
+    },
+    {
+      geometry: track(new THREE.TorusGeometry(0.262, 0.016, 7, 16)),
+      color: "#9E6B38",
+      position: [-3.2, 1.23, -0.45],
+      rotation: [Math.PI / 2, 0, 0],
+      aoStrength: 0.14,
+    },
+    {
+      geometry: track(new THREE.TorusGeometry(0.262, 0.016, 7, 16)),
+      color: "#9E6B38",
+      position: [-3.2, 1.35, -0.45],
+      rotation: [Math.PI / 2, 0, 0],
+      aoStrength: 0.14,
+    },
+    {
+      geometry: track(new THREE.SphereGeometry(0.042, 8, 6)),
+      color: "#7C4A27",
+      position: [-3.2, 1.58, -0.45],
+      aoStrength: 0.12,
+    },
+
+    // Tumpukan mangkuk keramik & tempat sumpit di ujung kanan meja depan
+    {
+      geometry: track(
+        createLatheVesselGeometry(
+          [
+            [0.001, 0],
+            [0.1, 0],
+            [0.16, 0.08],
+            [0.15, 0.1],
+            [0.16, 0.17],
+            [0.15, 0.19],
+            [0.16, 0.26],
+            [0.001, 0.24],
+          ],
+          14
+        )
+      ),
+      color: "#FAF3E3",
+      position: [3.12, 1.115, -0.42],
+      aoStrength: 0.18,
+    },
+    {
+      geometry: track(createTaperedLimbGeometry(0.072, 0.065, 0.18, 12)),
+      color: "#7C4A27",
+      position: [3.46, 1.205, -0.46],
+      aoStrength: 0.2,
+    },
+    {
+      geometry: track(createTaperedLimbGeometry(0.011, 0.008, 0.22, 6)),
+      color: "#E8C38E",
+      position: [3.44, 1.29, -0.46],
+      rotation: [0.08, 0, 0.12],
+      aoStrength: 0.1,
+    },
+    {
+      geometry: track(createTaperedLimbGeometry(0.011, 0.008, 0.22, 6)),
+      color: "#E8C38E",
+      position: [3.48, 1.29, -0.45],
+      rotation: [-0.06, 0, -0.14],
+      aoStrength: 0.1,
+    },
+
+    // Centong & spatula kayu tergantung di rak dinding belakang kanan
+    {
+      geometry: track(createTaperedLimbGeometry(0.018, 0.014, 0.34, 8)),
+      color: "#9A5B2F",
+      position: [2.12, 1.44, 5.34],
+      aoStrength: 0.16,
+    },
+    {
+      geometry: track(new THREE.SphereGeometry(0.055, 8, 6)),
+      color: "#7C4A27",
+      position: [2.12, 1.25, 5.34],
+      scale: [1, 0.55, 1],
+      aoStrength: 0.18,
+    },
+    {
+      geometry: track(createTaperedLimbGeometry(0.018, 0.014, 0.3, 8)),
+      color: "#9A5B2F",
+      position: [2.62, 1.46, 5.34],
+      aoStrength: 0.16,
+    },
+    {
+      geometry: track(createSoftBoxGeometry(0.09, 0.12, 0.02, 0.008, 1)),
+      color: "#7C4A27",
+      position: [2.62, 1.27, 5.34],
+      aoStrength: 0.18,
+    },
+
+    // Bangku kayu kecil di sisi kanan dinding dapur
+    {
+      geometry: track(createTaperedLimbGeometry(0.22, 0.18, 0.42, 12)),
+      color: "#8E4F27",
+      position: [3.48, 0.22, 2.55],
+      aoStrength: 0.24,
+    },
+    {
+      geometry: track(createLatheVesselGeometry([[0.001, 0], [0.27, 0], [0.27, 0.06], [0.001, 0.06]], 14)),
+      color: "#A36334",
+      position: [3.48, 0.42, 2.55],
+      aoStrength: 0.18,
+    }
   );
 
   const merged = mergeDioramaParts(parts);
