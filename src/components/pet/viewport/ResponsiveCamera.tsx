@@ -6,7 +6,7 @@ import * as THREE from "three";
 export type CameraMode = "follow" | "isometric" | "free";
 
 export interface PovTransitionTarget {
-  kind: "shop" | "mine";
+  kind: "shop" | "mine" | "npc_chat";
   lookAtX: number;
   lookAtY: number;
   lookAtZ: number;
@@ -103,6 +103,28 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
     }
 
     if (povTransition) {
+      if (povTransition.kind === "npc_chat") {
+        // Gentle subtle framing shift toward NPC without jarring zoom or locking
+        const focusX = THREE.MathUtils.lerp(targetPos.x, povTransition.lookAtX, 0.52);
+        const focusY = THREE.MathUtils.lerp(targetPos.y + 0.45, povTransition.lookAtY, 0.42);
+        const focusZ = THREE.MathUtils.lerp(targetPos.z, povTransition.lookAtZ, 0.52);
+        const lerpF = 1 - Math.exp(-Math.min(delta, 0.05) * 4.5);
+
+        const nextX = THREE.MathUtils.lerp(controls.target.x, focusX, lerpF);
+        const nextY = THREE.MathUtils.lerp(controls.target.y, focusY, lerpF);
+        const nextZ = THREE.MathUtils.lerp(controls.target.z, focusZ, lerpF);
+        const dx = nextX - controls.target.x;
+        const dy = nextY - controls.target.y;
+        const dz = nextZ - controls.target.z;
+
+        controls.target.set(nextX, nextY, nextZ);
+        state.camera.position.x += dx;
+        state.camera.position.y += dy;
+        state.camera.position.z += dz;
+        controls.update();
+        return;
+      }
+
       const toLandmarkX = povTransition.lookAtX - targetPos.x;
       const toLandmarkZ = povTransition.lookAtZ - targetPos.z;
       const dist = Math.hypot(toLandmarkX, toLandmarkZ);

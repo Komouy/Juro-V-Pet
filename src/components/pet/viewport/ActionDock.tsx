@@ -5,10 +5,8 @@ import { RpgSlot } from "../../ui/RpgSlot";
 import {
   RpgBackpackIcon,
   RpgBathIcon,
-  RpgChatIcon,
   RpgFoodIcon,
   RpgSleepIcon,
-  RpgSunWakeIcon,
   RpgToyIcon,
 } from "../../ui/JuroRpgIcons";
 
@@ -19,8 +17,6 @@ export interface ActionDockProps {
   onPet?: () => void;
   onToggleBackpack: () => void;
   isBackpackOpen: boolean;
-  onToggleChat: () => void;
-  isChatOpen: boolean;
   currentState: string;
   hunger: number;
   energy: number;
@@ -30,7 +26,7 @@ export interface ActionDockProps {
 }
 
 const DOCK_SLOT_CLASS =
-  "flex-col gap-0.5 min-w-[48px] sm:min-w-[54px] h-11 sm:h-12 px-1.5 py-1 land-short:min-w-[36px] land-short:h-8.5 land-short:px-1.5 land-short:py-0.5";
+  "flex-col gap-0.5 min-w-[50px] sm:min-w-[56px] h-11 sm:h-12 px-2 py-1 land-short:min-w-[40px] land-short:h-8.5 land-short:px-2 land-short:py-0.5";
 const DOCK_LABEL_CLASS =
   "font-sans text-[9px] sm:text-[10px] font-bold leading-none tracking-tight land-short:hidden";
 
@@ -40,8 +36,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
   onToggleSleep,
   onToggleBackpack,
   isBackpackOpen,
-  onToggleChat,
-  isChatOpen,
   currentState,
   totalFoodStock: _totalFoodStock,
 }) => {
@@ -101,18 +95,20 @@ export const ActionDock: React.FC<ActionDockProps> = ({
         </span>
       </RpgSlot>
 
-      <RpgSlot
-        active={isSleeping}
-        onClick={onToggleSleep}
-        aria-label={isSleeping ? "Bangunkan Juro" : "Tidurkan Juro"}
-        title={isSleeping ? "Bangun" : "Tidur"}
-        className={DOCK_SLOT_CLASS}
-      >
-        <span className="flex flex-col items-center gap-0.5">
-          {isSleeping ? <RpgSunWakeIcon size={20} /> : <RpgSleepIcon size={20} />}
-          <span className={DOCK_LABEL_CLASS}>{isSleeping ? "Bangun" : "Tidur"}</span>
-        </span>
-      </RpgSlot>
+      {!isSleeping && (
+        <RpgSlot
+          active={false}
+          onClick={onToggleSleep}
+          aria-label="Tidurkan Juro"
+          title="Tidur"
+          className={DOCK_SLOT_CLASS}
+        >
+          <span className="flex flex-col items-center gap-0.5">
+            <RpgSleepIcon size={20} />
+            <span className={DOCK_LABEL_CLASS}>Tidur</span>
+          </span>
+        </RpgSlot>
+      )}
 
       <RpgSlot
         active={isBackpackOpen}
@@ -127,19 +123,6 @@ export const ActionDock: React.FC<ActionDockProps> = ({
         <span className="flex flex-col items-center gap-0.5">
           <RpgBackpackIcon size={20} />
           <span className={DOCK_LABEL_CLASS}>Tas</span>
-        </span>
-      </RpgSlot>
-
-      <RpgSlot
-        active={isChatOpen}
-        onClick={onToggleChat}
-        aria-label="Chat Perawat"
-        title="Chat"
-        className={DOCK_SLOT_CLASS}
-      >
-        <span className="flex flex-col items-center gap-0.5">
-          <RpgChatIcon size={20} />
-          <span className={DOCK_LABEL_CLASS}>Chat</span>
         </span>
       </RpgSlot>
     </nav>

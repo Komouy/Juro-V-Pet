@@ -1,11 +1,17 @@
 import {
   FLORA_DAILY_DIALOGUES,
   FLORA_DAILY_REQUESTS,
+  FLORA_QUEST_THANK_YOU_LINES,
+  FLORA_SHOP_GREETINGS,
   KOKO_DAILY_NOTES,
   KOKO_DAILY_REQUESTS,
+  KOKO_QUEST_THANK_YOU_LINES,
+  KOKO_SHOP_GREETINGS,
   VISITOR_AFFINITY_TIERS,
+  VISITOR_BARTER_SPEECH,
   VISITOR_COMPLETED_DIALOGUES,
   VISITOR_DAILY_DIALOGUES,
+  VISITOR_SHOP_GREETINGS,
   type FloraDailyRequest,
   type KokoDailyRequest,
   type VisitorAffinityTier,
@@ -27,12 +33,50 @@ export function getFloraDailyDialogue(dateKey: string): string {
   return FLORA_DAILY_DIALOGUES[idx];
 }
 
-export function getFloraDailyRequest(dateKey: string, floraLevel = 1): FloraDailyRequest {
+export function getFloraShopGreeting(dateKey: string, completedCount = 0): string {
+  const safeCount = Number.isFinite(completedCount) ? Math.max(0, Math.floor(completedCount)) : 0;
+  const idx = (hashDateSeed(dateKey, "flora-greeting") + safeCount) % FLORA_SHOP_GREETINGS.length;
+  return FLORA_SHOP_GREETINGS[idx];
+}
+
+export function getFloraQuestThankYou(completedCount: number): string {
+  const safeCount = Number.isFinite(completedCount) ? Math.max(0, Math.floor(completedCount)) : 0;
+  return FLORA_QUEST_THANK_YOU_LINES[safeCount % FLORA_QUEST_THANK_YOU_LINES.length];
+}
+
+export function getFloraQuestSpeech(req: FloraDailyRequest): string {
+  return `Bibi lagi butuh ${req.qty} ${req.cropName} buat di rak kios. Ada simpanan?`;
+}
+
+function selectRotatingFromPool<T extends { id: string }>(
+  pool: T[],
+  dateKey: string,
+  salt: string,
+  completedCount: number
+): T {
+  const safeCount = Number.isFinite(completedCount) ? Math.max(0, Math.floor(completedCount)) : 0;
+  const baseIdx = hashDateSeed(dateKey, salt) % pool.length;
+  if (pool.length <= 1 || safeCount === 0) {
+    return pool[baseIdx];
+  }
+  // Cycle smoothly across the entire pool without repeating consecutive quests
+  const idx = (baseIdx + safeCount) % pool.length;
+  return pool[idx];
+}
+
+export function getRotatingFloraQuest(
+  dateKey: string,
+  floraLevel = 1,
+  completedCount = 0
+): FloraDailyRequest {
   const safeLevel = Number.isFinite(floraLevel) ? Math.max(1, Math.floor(floraLevel)) : 1;
   const eligible = FLORA_DAILY_REQUESTS.filter((r) => r.requiredFloraLevel <= safeLevel);
   const pool = eligible.length > 0 ? eligible : FLORA_DAILY_REQUESTS;
-  const idx = hashDateSeed(dateKey, "flora-request") % pool.length;
-  return pool[idx];
+  return selectRotatingFromPool(pool, dateKey, "flora-request", completedCount);
+}
+
+export function getFloraDailyRequest(dateKey: string, floraLevel = 1): FloraDailyRequest {
+  return getRotatingFloraQuest(dateKey, floraLevel, 0);
 }
 
 export function getKokoDailyNote(dateKey: string): string {
@@ -40,9 +84,36 @@ export function getKokoDailyNote(dateKey: string): string {
   return KOKO_DAILY_NOTES[idx];
 }
 
+export function getKokoShopGreeting(dateKey: string, completedCount = 0): string {
+  const safeCount = Number.isFinite(completedCount) ? Math.max(0, Math.floor(completedCount)) : 0;
+  const idx = (hashDateSeed(dateKey, "koko-greeting") + safeCount) % KOKO_SHOP_GREETINGS.length;
+  return KOKO_SHOP_GREETINGS[idx];
+}
+
+export function getKokoQuestThankYou(completedCount: number): string {
+  const safeCount = Number.isFinite(completedCount) ? Math.max(0, Math.floor(completedCount)) : 0;
+  return KOKO_QUEST_THANK_YOU_LINES[safeCount % KOKO_QUEST_THANK_YOU_LINES.length];
+}
+
+export function getKokoQuestSpeech(req: KokoDailyRequest): string {
+  if (req.itemKind === "fish") {
+    return `Pak Koko lagi cari ${req.qty} ${req.itemName} segar. Ada tangkapan?`;
+  }
+  if (req.itemKind === "crystal") {
+    return `Pak Koko lagi butuh ${req.qty} ${req.itemName} buat lentera warung. Boleh bantu?`;
+  }
+  return `Pak Koko lagi cari ${req.qty} ${req.itemName} hangat buat meja depan. Ada sisa?`;
+}
+
+export function getRotatingKokoQuest(
+  dateKey: string,
+  completedCount = 0
+): KokoDailyRequest {
+  return selectRotatingFromPool(KOKO_DAILY_REQUESTS, dateKey, "koko-request", completedCount);
+}
+
 export function getKokoDailyRequest(dateKey: string): KokoDailyRequest {
-  const idx = hashDateSeed(dateKey, "koko-request") % KOKO_DAILY_REQUESTS.length;
-  return KOKO_DAILY_REQUESTS[idx];
+  return getRotatingKokoQuest(dateKey, 0);
 }
 
 export function getVisitorDailyDialogue(
@@ -56,6 +127,18 @@ export function getVisitorDailyDialogue(
   const lines = VISITOR_DAILY_DIALOGUES[visitorId];
   const idx = hashDateSeed(dateKey, `visitor-${visitorId}`) % lines.length;
   return lines[idx];
+}
+
+export function getVisitorShopGreeting(visitorId: VisitorId, dateKey: string): string {
+  const lines = VISITOR_SHOP_GREETINGS[visitorId];
+  const idx = hashDateSeed(dateKey, `visitor-greeting-${visitorId}`) % lines.length;
+  return lines[idx];
+}
+
+export function getVisitorBarterSpeech(visitorId: VisitorId, completedToday: boolean): string {
+  return completedToday
+    ? VISITOR_COMPLETED_DIALOGUES[visitorId]
+    : VISITOR_BARTER_SPEECH[visitorId];
 }
 
 export function resolveVisitorAffinityTier(tradeCount: number): VisitorAffinityTier {

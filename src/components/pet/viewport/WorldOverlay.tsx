@@ -1,13 +1,17 @@
-import React, { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   bindWorldOverlayDom,
+  clampProjectedOverlayCoords,
+  DEFAULT_WORLD_OVERLAY_CLAMP_MARGIN,
   getWorldOverlayEntry,
   getWorldOverlaysSnapshot,
   removeWorldOverlay,
   subscribeWorldOverlays,
   upsertWorldOverlay,
+  type WorldOverlayClampMargin,
+  type WorldOverlayEntry,
 } from "./worldOverlayStore";
 
 const _worldPos = new THREE.Vector3();
@@ -18,6 +22,13 @@ export interface WorldOverlayProps {
   id?: string;
   position: [number, number, number];
   zIndex?: number;
+  /** Clamp projected 2D position inside safe viewport edges instead of hiding at screen borders. */
+  clampToViewport?: boolean;
+  clampMargin?: WorldOverlayClampMargin;
+  /** Horizontal anchor alignment relative to the projected 3D point (default: "center"). */
+  align?: "center" | "left" | "right";
+  /** Render in a fixed 2D HUD zone instead of 3D projection (used for reliable mobile touch cards). */
+  fixedClassName?: string;
   children: React.ReactNode;
 }
 
@@ -29,6 +40,10 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
   id,
   position,
   zIndex = 20,
+  clampToViewport = false,
+  clampMargin = DEFAULT_WORLD_OVERLAY_CLAMP_MARGIN,
+  align = "center",
+  fixedClassName,
   children,
 }) => {
   const autoId = useId();
@@ -48,9 +63,9 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
   });
 
   useEffect(() => {
-    upsertWorldOverlay(overlayId, zIndex, children);
+    upsertWorldOverlay(overlayId, zIndex, children, fixedClassName);
     lastMotionRef.current.w = 0;
-  }, [overlayId, zIndex, children]);
+  }, [overlayId, zIndex, children, fixedClassName]);
 
   useEffect(() => {
     return () => {
@@ -59,6 +74,7 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
   }, [overlayId]);
 
   useFrame((state) => {
+    if (fixedClassName) return;
     const entry = getWorldOverlayEntry(overlayId);
     const domEl = entry?.domEl;
     const anchor = anchorRef.current;
@@ -98,25 +114,32 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
     const inFront = _camToObj.dot(_camDir) > 0;
 
     _worldPos.project(cam);
-    const sx = (_worldPos.x * 0.5 + 0.5) * state.size.width;
-    const sy = (-_worldPos.y * 0.5 + 0.5) * state.size.height;
-    const inBounds =
-      inFront &&
-      _worldPos.z >= -1 &&
-      _worldPos.z <= 1 &&
-      sx >= -160 &&
-      sx <= state.size.width + 160 &&
-      sy >= -120 &&
-      sy <= state.size.height + 120;
+    const rawSx = (_worldPos.x * 0.5 + 0.5) * state.size.width;
+    const rawSy = (-_worldPos.y * 0.5 + 0.5) * state.size.height;
+    const clamped = clampToViewport
+      ? clampProjectedOverlayCoords(rawSx, rawSy, state.size.width, state.size.height, clampMargin)
+      : { sx: rawSx, sy: rawSy };
+    const sx = clamped.sx;
+    const sy = clamped.sy;
+    const inBounds = clampToViewport
+      ? inFront && _worldPos.z <= 1.05
+      : inFront &&
+        _worldPos.z >= -1 &&
+        _worldPos.z <= 1 &&
+        sx >= -160 &&
+        sx <= state.size.width + 160 &&
+        sy >= -120 &&
+        sy <= state.size.height + 120;
 
     const desiredVisibility = inBounds ? "visible" : "hidden";
+    const alignX = align === "right" ? "-100%" : align === "left" ? "0%" : "-50%";
     if (
       inBounds !== entry.lastVisible ||
       domEl.style.visibility !== desiredVisibility ||
       Math.abs(sx - entry.lastX) > 0.5 ||
       Math.abs(sy - entry.lastY) > 0.5
     ) {
-      domEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      domEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(${alignX}, -50%)`;
       domEl.style.visibility = desiredVisibility;
       entry.lastX = sx;
       entry.lastY = sy;
@@ -125,6 +148,32 @@ export const WorldOverlay: React.FC<WorldOverlayProps> = ({
   });
 
   return <group ref={anchorRef} position={position} />;
+};
+
+const WorldOverlayItem: React.FC<{ entry: WorldOverlayEntry }> = ({ entry }) => {
+  const handleRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      bindWorldOverlayDom(entry.id, el);
+    },
+    [entry.id]
+  );
+
+  return (
+    <div
+      ref={handleRef}
+      className={
+        entry.fixedClassName
+          ? `pointer-events-none ${entry.fixedClassName}`
+          : "absolute top-0 left-0 pointer-events-none"
+      }
+      style={{
+        zIndex: entry.zIndex,
+        willChange: entry.fixedClassName ? undefined : "transform",
+      }}
+    >
+      {entry.content}
+    </div>
+  );
 };
 
 /**
@@ -141,17 +190,7 @@ export const WorldOverlayHost: React.FC = () => {
   return (
     <>
       {entries.map((entry) => (
-        <div
-          key={entry.id}
-          ref={(el) => bindWorldOverlayDom(entry.id, el)}
-          className="absolute top-0 left-0 pointer-events-none"
-          style={{
-            zIndex: entry.zIndex,
-            willChange: "transform",
-          }}
-        >
-          {entry.content}
-        </div>
+        <WorldOverlayItem key={entry.id} entry={entry} />
       ))}
     </>
   );

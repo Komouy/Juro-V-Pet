@@ -6,7 +6,6 @@ import * as THREE from "three";
 import { FishingModal } from "../src/components/fishing/FishingModal";
 import { CampfireCookingModal } from "../src/components/cooking/CampfireCookingModal";
 import { SeedShopModal } from "../src/components/farm/SeedShopModal";
-import { LandmarkActionMenuCard } from "../src/components/pet/viewport/LandmarkActionMenuCard";
 import { usePetSpeech } from "../src/components/pet/viewport/usePetSpeech";
 import { usePetStore } from "../src/stores/petStore";
 import { useFarmStore } from "../src/stores/farmStore";
@@ -255,30 +254,11 @@ describe("Tahap 1 Bug Fixes Regression Suite", () => {
     expect(spring.position.z).toBeCloseTo(slotB.z, 3);
   });
 
-  it("renders Bibi Flora action card and portals SeedShopModal above 3D Html layers", () => {
+  it("portals SeedShopModal cleanly above 3D Html layers", () => {
     useGameStore.setState({ coins: 200 });
-    const onAction = vi.fn();
     const onClose = vi.fn();
 
-    render(
-      <>
-        <LandmarkActionMenuCard
-          menuId="bibi-flora"
-          headerIcon={<span>Ikon</span>}
-          title="Bibi Flora"
-          closeLabel="Tutup menu Bibi Flora"
-          onClose={onClose}
-          actionIcon={<span>Benih</span>}
-          actionLabel="Kios Benih"
-          actionColorClass="bg-emerald-600 text-white"
-          onAction={onAction}
-        />
-        <SeedShopModal isOpen={true} onClose={onClose} />
-      </>
-    );
-
-    fireEvent.click(screen.getByText("Kios Benih"));
-    expect(onAction).toHaveBeenCalledTimes(1);
+    render(<SeedShopModal isOpen={true} onClose={onClose} />);
 
     const dialog = screen.getByRole("dialog", { name: /Kios Benih Bibi Flora/i });
     expect(dialog.parentElement).toBe(document.body);

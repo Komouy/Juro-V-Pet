@@ -14,6 +14,8 @@ import {
 import { getFarmPlotWorldPos, groundHeightAt } from "../../engine/world/mapTerrain";
 import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
+import { useUIStore } from "../../stores/uiStore";
+import { triggerHaptic } from "../../utils/haptics";
 import {
   RpgCheckIcon,
   RpgCloseIcon,
@@ -56,9 +58,13 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
   const seedInventory = useFarmStore((s) => s.seedInventory);
   const plantSeed = useFarmStore((s) => s.plantSeed);
   const waterPlot = useFarmStore((s) => s.waterPlot);
+  const waterAllDryPlots = useFarmStore((s) => s.waterAllDryPlots);
   const harvestPlot = useFarmStore((s) => s.harvestPlot);
+  const harvestAllReadyPlots = useFarmStore((s) => s.harvestAllReadyPlots);
   const unlockExtraPlot = useFarmStore((s) => s.unlockExtraPlot);
   const coins = useGameStore((s) => s.coins);
+  const farmGuideStep = useUIStore((s) => s.minigameGuides.farm);
+  const advanceMinigameGuide = useUIStore((s) => s.advanceMinigameGuide);
   const [localNowMs, setLocalNowMs] = useState(() => nowMsProp ?? Date.now());
 
   const plot = plotId !== null ? plots[plotId] : undefined;
@@ -106,19 +112,38 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
   const progressPct = Math.round(computeGrowthProgress(plot, seed, nowMs) * 100);
   const remainingMs = computeRemainingMs(plot, seed, nowMs);
   const ownedSeeds = SEED_CATALOG.filter((s) => (seedInventory[s.id] ?? 0) > 0);
+  const nudgePlant = isUnlocked && farmGuideStep === 0 && stage === "empty" && ownedSeeds.length > 0;
+  const nudgeWater =
+    isUnlocked && farmGuideStep === 1 && (stage === "sprout" || stage === "growing") && !plot.watered;
+  const nudgeHarvest = isUnlocked && farmGuideStep === 2 && stage === "ready";
+
+  let readyPlotCount = 0;
+  let dryGrowingPlotCount = 0;
+  for (let i = 0; i < unlockedPlotCount; i++) {
+    const p = plots[i];
+    if (!p || !p.seedId) continue;
+    const pSpec = getSeedById(p.seedId);
+    const pStage = computePlotStage(p, pSpec, nowMs);
+    if (pStage === "ready") readyPlotCount += 1;
+    else if ((pStage === "sprout" || pStage === "growing") && !p.watered) {
+      dryGrowingPlotCount += 1;
+    }
+  }
 
   return (
     <WorldOverlay
       id={`farm-plot-${plotId}`}
       position={[worldPos.x, baseY + 1.45, worldPos.z]}
       zIndex={85}
+      clampToViewport={true}
     >
-      <div
-        data-farm-plot-menu="true"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-        className="animate-tray-enter pointer-events-auto select-none inline-flex items-center gap-1.5 p-1.5 rounded-[10px] max-w-[calc(100vw-1.5rem)] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/80 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,0_2.5px_0_rgba(36,20,9,0.45)]"
-      >
+      <div className="flex flex-col items-center gap-1.5">
+        <div
+          data-farm-plot-menu="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="ui-panel-parchment animate-keycap-settle pointer-events-auto select-none inline-flex items-center gap-1.5 p-1.5 rounded-[10px] max-w-[calc(100vw-1.5rem)]"
+        >
         {!isUnlocked ? (
           <button
             type="button"
@@ -154,17 +179,23 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
             </button>
           ) : (
             <div className="flex items-center gap-1.5 max-w-[230px] overflow-x-auto">
-              {ownedSeeds.map((s) => (
+              {ownedSeeds.map((s, idx) => (
                 <button
                   key={s.id}
                   type="button"
+                  data-visual-cue={nudgePlant && idx === 0 ? "target-nudge" : undefined}
                   onClick={() => {
                     plantSeed(plotId, s.id as SeedId, { isRaining, isNight, nowMs });
+                    advanceMinigameGuide("farm", 0, 3);
                     onClose();
                   }}
                   aria-label={`Tanam ${s.cropName}`}
                   title={s.cropName}
-                  className="console-btn-bevel relative shrink-0 w-12 h-12 rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] hover:border-[#E86A17] border-2 border-[#3B2314] dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer transition-colors"
+                  className={`ui-keycap relative shrink-0 w-12 h-12 land-short:w-10 land-short:h-10 rounded-[8px] bg-[#EFE4CE] hover:bg-[#FFF3DE] dark:bg-[#141210] hover:border-[#E86A17] inline-flex items-center justify-center cursor-pointer ${
+                    nudgePlant && idx === 0
+                      ? "ring-2 ring-[#E86A17]/80"
+                      : ""
+                  }`}
                 >
                   <CropIllustration seedId={s.id} variant="seed" size={26} />
                   <span className="font-mono-hud absolute bottom-0.5 right-0.5 min-w-[18px] h-[16px] px-1 rounded-[4px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[9px] font-bold leading-none inline-flex items-center justify-center">
@@ -175,18 +206,42 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
             </div>
           )
         ) : stage === "ready" ? (
-          <button
-            type="button"
-            onClick={() => {
-              harvestPlot(plotId, nowMs);
-              onClose();
-            }}
-            aria-label="Panen"
-            title="Panen"
-            className="console-btn-bevel w-11 h-11 rounded-[8px] bg-[#267347] hover:bg-[#1E5C38] text-white border-2 border-[#3B2314] shadow-[inset_0_2px_0_rgba(255,255,255,0.24),0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
-          >
-            <RpgCheckIcon size={18} />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-visual-cue={nudgeHarvest ? "target-nudge" : undefined}
+              onClick={() => {
+                harvestPlot(plotId, nowMs);
+                triggerHaptic("confirm");
+                advanceMinigameGuide("farm", 2, 3);
+                onClose();
+              }}
+              aria-label="Panen"
+              title="Panen"
+              className={`ui-keycap-sage w-11 h-11 land-short:w-10 land-short:h-10 rounded-[8px] inline-flex items-center justify-center cursor-pointer ${
+                nudgeHarvest ? "ring-2 ring-[#4ADE80]/85" : ""
+              }`}
+            >
+              <RpgCheckIcon size={18} />
+            </button>
+            {readyPlotCount >= 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  harvestAllReadyPlots(nowMs);
+                  triggerHaptic("success");
+                  advanceMinigameGuide("farm", 2, 3);
+                  onClose();
+                }}
+                aria-label="Panen Semua"
+                title="Panen Semua"
+                className="ui-keycap-sage h-11 land-short:h-10 px-2.5 rounded-[8px] font-sans text-[11px] font-extrabold uppercase whitespace-nowrap inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RpgCheckIcon size={14} />
+                <span>Semua</span>
+              </button>
+            )}
+          </div>
         ) : (
           <div className="flex items-center gap-2 px-1.5 py-0.5">
             {seed && <CropIllustration seedId={seed.id} variant="crop" size={22} />}
@@ -195,7 +250,7 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                 <span>{formatShortTime(remainingMs)}</span>
                 {plot.watered && <RpgDropletIcon size={11} />}
               </div>
-              <div className="relative w-full h-2 rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border-2 border-[#3B2314] overflow-hidden">
+              <div className="relative w-full h-2 rounded-[4px] bg-[#E2D4B8] dark:bg-[#141210] border border-[#3B2314]/75 overflow-hidden">
                 <div
                   className="h-full bg-[#267347] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
@@ -203,18 +258,42 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
               </div>
             </div>
             {!plot.watered && (
-              <button
-                type="button"
-                onClick={() => {
-                  waterPlot(plotId);
-                  onClose();
-                }}
-                aria-label="Siram tanaman"
-                title="Siram tanaman"
-                className="console-btn-bevel w-9 h-9 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-2 border-[#3B2314] shadow-[0_2px_0_#241409] inline-flex items-center justify-center cursor-pointer"
-              >
-                <RpgDropletIcon size={14} />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-visual-cue={nudgeWater ? "target-nudge" : undefined}
+                  onClick={() => {
+                    waterPlot(plotId);
+                    triggerHaptic("tap");
+                    advanceMinigameGuide("farm", 1, 3);
+                    onClose();
+                  }}
+                  aria-label="Siram tanaman"
+                  title="Siram tanaman"
+                  className={`ui-keycap w-9 h-9 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-[#1B537A] inline-flex items-center justify-center cursor-pointer ${
+                    nudgeWater ? "ring-2 ring-[#7DD3FC]/90" : ""
+                  }`}
+                >
+                  <RpgDropletIcon size={14} />
+                </button>
+                {dryGrowingPlotCount >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      waterAllDryPlots(nowMs);
+                      triggerHaptic("confirm");
+                      advanceMinigameGuide("farm", 1, 3);
+                      onClose();
+                    }}
+                    aria-label="Siram Semua"
+                    title="Siram Semua"
+                    className="ui-keycap h-9 px-2 rounded-[7px] bg-[#2473A8] hover:bg-[#1D5E8A] text-white border-[#1B537A] font-sans text-[10px] font-extrabold uppercase whitespace-nowrap inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RpgDropletIcon size={12} />
+                    <span>Semua</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -222,12 +301,13 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-8 h-8 rounded-[7px] border-2 border-[#3B2314]/50 hover:border-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] text-[#3B2314] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+          className="w-8 h-8 rounded-[7px] border border-[#3B2314]/50 hover:border-[#3B2314] bg-[#EFE4CE] hover:bg-[#E5D6B8] text-[#3B2314] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           aria-label="Tutup menu petak"
           title="Tutup"
         >
           <RpgCloseIcon size={13} />
         </button>
+        </div>
       </div>
     </WorldOverlay>
   );

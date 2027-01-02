@@ -77,6 +77,10 @@ function snapshotOf(state: DailyRitualPersistedState): DailyRitualPersistedState
     ritualStreak: state.ritualStreak,
     lastFullRitualDate: state.lastFullRitualDate,
     completedNpcRequests: [...state.completedNpcRequests],
+    npcQuestCounts: {
+      flora: state.npcQuestCounts?.flora ?? 0,
+      koko: state.npcQuestCounts?.koko ?? 0,
+    },
     visitorAffinity: { ...state.visitorAffinity },
     pangsitCustomerStats: Object.fromEntries(
       Object.entries(state.pangsitCustomerStats ?? {}).map(([k, v]) => [k, { ...v }])
@@ -100,6 +104,8 @@ export interface SocialRitualStoreState extends DailyRitualPersistedState {
   refreshForDate: (dateKey?: string) => void;
   hasCompletedNpcRequest: (npcId: SocialNpcId, dateKey?: string) => boolean;
   markNpcRequestCompleted: (npcId: SocialNpcId, dateKey?: string) => boolean;
+  getNpcQuestCount: (npcId: SocialNpcId) => number;
+  incrementNpcQuestCount: (npcId: SocialNpcId) => number;
   getVisitorAffinityCount: (visitorId: AffinityVisitorId) => number;
   incrementVisitorAffinity: (visitorId: AffinityVisitorId) => VisitorAffinityTier;
   getPangsitCustomerStat: (customerId: string) => PangsitCustomerAffinityStat;
@@ -157,6 +163,26 @@ export const useSocialRitualStore: UseBoundStore<StoreApi<SocialRitualStoreState
       saveState(next);
       set(next);
       return true;
+    },
+
+    getNpcQuestCount: (npcId) => {
+      return get().npcQuestCounts?.[npcId] ?? 0;
+    },
+
+    incrementNpcQuestCount: (npcId) => {
+      const state = get();
+      const nextCount = (state.npcQuestCounts?.[npcId] ?? 0) + 1;
+      const next: DailyRitualPersistedState = {
+        ...snapshotOf(state),
+        npcQuestCounts: {
+          flora: state.npcQuestCounts?.flora ?? 0,
+          koko: state.npcQuestCounts?.koko ?? 0,
+          [npcId]: nextCount,
+        },
+      };
+      saveState(next);
+      set(next);
+      return nextCount;
     },
 
     getVisitorAffinityCount: (visitorId) => {

@@ -17,11 +17,15 @@ import { notificationService } from "../../../services/notificationService";
 import { useGameStore } from "../../../stores/gameStore";
 import { usePetStore } from "../../../stores/petStore";
 import { useUIStore } from "../../../stores/uiStore";
-import { useCaregiverStore } from "../../../stores/caregiverStore";
 import { StatBars } from "./StatBars";
 import { MiniMap } from "./MiniMap";
 import { JuroAnalogJoystick } from "../../ui/JuroAnalogJoystick";
 import { setJuroAnalogInput } from "../../../features/character/analogInput";
+import {
+  resolveNearbyInteractable,
+  type NearbyInteractable,
+} from "../../../domain/world/nearbyInteractable";
+import { ContextActionButton } from "./ContextActionButton";
 
 export interface ViewportHUDProps {
   name: string;
@@ -34,10 +38,15 @@ export interface ViewportHUDProps {
   currentState: PetBehaviorState;
   showStatDetails: boolean;
   onToggleStatDetails: () => void;
+  onFocusJuro?: () => void;
   onOpenTray: (action: "food" | "toy" | "sleep" | "bath" | "backpack") => void;
   isScenePaused: boolean;
   isFishingOpen?: boolean;
   isActionTrayOpen?: boolean;
+  isNpcDialogueOpen?: boolean;
+  isSittingOnBench?: boolean;
+  isBouncingOnTrampoline?: boolean;
+  onTriggerNearbyAction?: (target: NearbyInteractable) => void;
   onAnalogEngage?: () => void;
   juroWorldPosRef: React.RefObject<THREE.Vector3>;
   juroYawRef: React.RefObject<number>;
@@ -46,14 +55,11 @@ export interface ViewportHUDProps {
   openJournal: () => void;
   pendingQuestsCount: number;
   partnerPet: PartnerPetState | null;
-  highlightSidebarCatch?: boolean;
-  forceSidebarOpenNonce?: number;
-  guideButtonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
 /**
  * Clean minimal HUD for the 3D valley viewport:
- * - Top-Left: Compact 4-stat bar (+ Partner Status pill when paired)
+ * - Top-Left: Compact 4-stat bar
  * - Middle-Left Edge: Slim collapsible `>` mini-sidebar containing Misi, Notifikasi, and Pengaturan
  * - Top-Right: Wallet + MiniMap only
  */
@@ -68,10 +74,15 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   currentState,
   showStatDetails,
   onToggleStatDetails,
+  onFocusJuro,
   onOpenTray,
   isScenePaused,
   isFishingOpen = false,
   isActionTrayOpen = false,
+  isNpcDialogueOpen = false,
+  isSittingOnBench = false,
+  isBouncingOnTrampoline = false,
+  onTriggerNearbyAction,
   onAnalogEngage,
   juroWorldPosRef,
   juroYawRef,
@@ -80,30 +91,60 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   openJournal,
   pendingQuestsCount: _pendingQuestsCount,
   partnerPet,
-  highlightSidebarCatch = false,
-  forceSidebarOpenNonce = 0,
-  guideButtonRef,
 }) => {
   const navigate = useNavigate();
   const coins = useGameStore((s) => s.coins);
   const diamonds = useGameStore((s) => s.crystals.diamond ?? 0);
   const actionMenuStyle = useUIStore((s) => s.actionMenuStyle);
   const isDockMode = actionMenuStyle === "dock";
-  const connectionState = useCaregiverStore((s) => s.connectionState);
-  const [sidebarOpen, setSidebarOpen] = useState(forceSidebarOpenNonce > 0);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [nearbyTarget, setNearbyTarget] = useState<NearbyInteractable | null>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
-  const lastForceOpenNonceRef = useRef(forceSidebarOpenNonce);
   const analogEngagedRef = useRef(false);
+  const nearbyIdRef = useRef<string | null>(null);
   const [notifEnabled, setNotifEnabled] = useState(() =>
     notificationService.isEnabled()
   );
 
+  const canPollNearby =
+    Boolean(onTriggerNearbyAction) &&
+    !isScenePaused &&
+    !isFishingOpen &&
+    !isActionTrayOpen &&
+    !isNpcDialogueOpen;
+
   useEffect(() => {
-    if (forceSidebarOpenNonce > 0 && forceSidebarOpenNonce !== lastForceOpenNonceRef.current) {
-      lastForceOpenNonceRef.current = forceSidebarOpenNonce;
-      setSidebarOpen(true);
-    }
-  }, [forceSidebarOpenNonce]);
+    if (!canPollNearby) return;
+    const sample = () => {
+      const pos = juroWorldPosRef.current;
+      if (!pos) return;
+      const next = resolveNearbyInteractable(pos.x, pos.z, {
+        previousId: nearbyIdRef.current,
+        isSleeping: currentState === "sleep",
+        isSittingOnBench,
+        isBouncingOnTrampoline,
+      });
+      const nextId = next?.id ?? null;
+      if (nextId !== nearbyIdRef.current) {
+        nearbyIdRef.current = nextId;
+        setNearbyTarget(next);
+      }
+    };
+    const initTimer = window.setTimeout(sample, 0);
+    const interval = window.setInterval(sample, 140);
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(interval);
+    };
+  }, [
+    canPollNearby,
+    juroWorldPosRef,
+    currentState,
+    isSittingOnBench,
+    isBouncingOnTrampoline,
+  ]);
+
+  const visibleNearbyTarget = canPollNearby ? nearbyTarget : null;
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -168,39 +209,8 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         currentState={currentState}
         showStatDetails={showStatDetails}
         onToggleStatDetails={onToggleStatDetails}
+        onFocusJuro={onFocusJuro}
         onOpenTray={onOpenTray}
-        belowBarContent={
-          partnerPet ? (() => {
-            const isReconnecting =
-              connectionState === "reconnecting" || connectionState === "connecting";
-            const isDisconnected = connectionState === "disconnected";
-            const dotClass = isDisconnected
-              ? "bg-neutral-400"
-              : isReconnecting
-              ? "bg-amber-400 animate-pulse"
-              : partnerPet.isOnline
-              ? "bg-emerald-500"
-              : "bg-amber-400";
-            const statusText = isDisconnected
-              ? "Terputus"
-              : isReconnecting
-              ? "Menyambung"
-              : partnerPet.isOnline
-              ? "Aktif"
-              : "Jeda";
-            return (
-              <div className="h-7.5 land-short:h-6 inline-flex items-center gap-1.5 px-2.5 land-short:px-2 rounded-[8px] land-short:rounded-[6px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.42)] max-w-[180px] land-short:max-w-[168px]">
-                <span
-                  className={`w-2 h-2 rounded-full border border-[#3B2314]/75 shrink-0 ${dotClass}`}
-                  aria-hidden="true"
-                />
-                <span className="font-mono-hud text-[10px] sm:text-[11px] land-short:text-[9px] font-bold text-[#2D1A0E] dark:text-neutral-100 truncate">
-                  {partnerPet.name} · Lv.{partnerPet.level} · {statusText}
-                </span>
-              </div>
-            );
-          })() : undefined
-        }
       />
 
       {/* Middle-Left Collapsible Mini Sidebar (Misi Harian, Notifikasi, Pengaturan) */}
@@ -210,19 +220,19 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
         className="absolute left-[env(safe-area-inset-left,0px)] top-1/2 -translate-y-1/2 z-30 pointer-events-auto flex items-center select-none"
       >
         {sidebarOpen && (
-          <div className="animate-sidebar-drawer-enter flex flex-col gap-2.5 land-short:gap-2 p-2.5 land-short:p-2 rounded-r-[11px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
+          <div className="animate-sidebar-drawer-enter flex flex-col gap-2.5 land-short:gap-2 p-2.5 land-short:p-2.5 rounded-r-[11px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
             <button
               type="button"
               onClick={() => {
                 setSidebarOpen(false);
                 openJournal();
               }}
-              className="rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
               title="Pratinjau Misi Harian & Pesanan, klaim di Papan Pengumuman"
               aria-label="Buka Misi Harian"
             >
               <span className="rpg-slot-icon inline-flex items-center">
-                <RpgQuestScrollIcon size={20} />
+                <RpgQuestScrollIcon size={21} />
               </span>
             </button>
 
@@ -231,18 +241,18 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
               onClick={handleToggleNotifications}
               title={notifEnabled ? "Matikan Notifikasi" : "Aktifkan Notifikasi"}
               aria-label={notifEnabled ? "Matikan Notifikasi" : "Aktifkan Notifikasi"}
-              className="rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
             >
               <span className="rpg-slot-icon relative inline-flex items-center justify-center">
                 <RpgBellIcon
-                  size={19}
+                  size={20}
                   className={notifEnabled ? "opacity-100" : "opacity-65"}
                 />
                 {!notifEnabled && (
                   <svg
                     viewBox="0 0 16 16"
-                    width={19}
-                    height={19}
+                    width={20}
+                    height={20}
                     className="absolute inset-0 m-auto pointer-events-none"
                     aria-hidden="true"
                   >
@@ -270,7 +280,6 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
             </button>
 
             <button
-              ref={guideButtonRef}
               data-sidebar-guide-btn="true"
               type="button"
               onClick={() => {
@@ -279,14 +288,12 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
                 useUIStore.getState().markIntroSeen();
                 useUIStore.getState().startValleyTour();
               }}
-              className={`rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer ${
-                highlightSidebarCatch ? "animate-sidebar-guide-catch" : ""
-              }`}
+              className="rpg-slot w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
               title="Buka Panduan Lembah"
               aria-label="Buka Panduan Lembah"
             >
               <span className="rpg-slot-icon inline-flex items-center">
-                <RpgPlayIcon size={19} />
+                <RpgPlayIcon size={20} />
               </span>
             </button>
 
@@ -299,10 +306,10 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
               }}
               title="Buka Pengaturan"
               aria-label="Buka Pengaturan"
-              className="rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
             >
               <span className="rpg-slot-icon inline-flex items-center">
-                <RpgGearIcon size={19} />
+                <RpgGearIcon size={20} />
               </span>
             </button>
           </div>
@@ -317,12 +324,12 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           aria-expanded={sidebarOpen}
           aria-label={sidebarOpen ? "Tutup menu samping" : "Buka menu samping"}
           title={sidebarOpen ? "Tutup menu" : "Menu cepat"}
-          className={`console-btn-bevel w-7 h-14 land-short:w-7 land-short:h-12 rounded-r-[9px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
+          className={`console-btn-bevel w-8 h-16 land-short:w-8 land-short:h-15 rounded-r-[9px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
             sidebarOpen ? "-ml-[1px]" : ""
-          } ${highlightSidebarCatch ? "animate-sidebar-catch border-[#E86A17]" : ""}`}
+          }`}
         >
           <RpgChevronRightIcon
-            size={16}
+            size={18}
             className={`transition-transform duration-150 ${sidebarOpen ? "rotate-180" : ""}`}
           />
         </button>
@@ -361,6 +368,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           isPaused={isScenePaused}
           juroWorldPosRef={juroWorldPosRef}
           juroYawRef={juroYawRef}
+          partnerPet={partnerPet}
           onNavigateToPoint={onNavigateToPoint}
           onActivateLandmarkPin={onActivateLandmarkPin}
         />
@@ -372,7 +380,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           ariaLabel="Analog Jalan Juro"
           positionClassName={
             isDockMode
-              ? "left-[max(2.25rem,calc(env(safe-area-inset-left)+1.75rem))] bottom-[max(5.5rem,calc(env(safe-area-inset-bottom)+5rem))] landscape:bottom-[max(1.85rem,calc(env(safe-area-inset-bottom)+1.5rem))]"
+              ? "left-[max(3.5rem,calc(env(safe-area-inset-left)+3rem))] bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5.5rem))] landscape:bottom-[max(2.75rem,calc(env(safe-area-inset-bottom)+2.35rem))]"
               : undefined
           }
           className={isActionTrayOpen ? "portrait:hidden" : ""}
@@ -388,6 +396,15 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
             }
             setJuroAnalogInput(x, y);
           }}
+        />
+      )}
+
+      {/* Tombol Aksi Kontekstual Jempol Kanan (muncul saat Juro dekat objek 3D) */}
+      {onTriggerNearbyAction && (
+        <ContextActionButton
+          target={visibleNearbyTarget}
+          isDockMode={isDockMode}
+          onActivate={onTriggerNearbyAction}
         />
       )}
     </>

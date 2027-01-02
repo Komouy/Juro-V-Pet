@@ -11,13 +11,10 @@ import {
   RpgMealBowlIcon,
   RpgPaletteIcon,
   RpgPickaxeIcon,
-  RpgQuestScrollIcon,
   RpgShopIcon,
   RpgToyIcon,
 } from "../components/ui/JuroRpgIcons";
 import { PixelSegmented } from "../components/ui/PixelSegmented";
-import { HelpHintPopover } from "../components/ui/HelpHintPopover";
-import { GameItemSvg } from "../components/items/GameItemSvg";
 import { CoinGainBadge, type CoinGainEvent } from "../components/ui/CoinGainBadge";
 import { ShopFoodTab } from "../components/shop/ShopFoodTab";
 import { ShopPantryTab } from "../components/shop/ShopPantryTab";
@@ -29,16 +26,7 @@ import { ShopWarungTab } from "../components/shop/ShopWarungTab";
 import { useGameStore } from "../stores/gameStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
 import { useValleyOrderStore } from "../stores/valleyOrderStore";
-import { useCookingStore } from "../stores/cookingStore";
-import { useSocialRitualStore } from "../stores/socialRitualStore";
 import { upgradeWarungPakKoko } from "../application/useCases/warungUseCases";
-import { fulfillKokoDailyRequest } from "../application/useCases/socialRitualUseCases";
-import { getLocalDateKey } from "../domain/pet/circadianSchedule";
-import {
-  evaluateKokoRequestStock,
-  getKokoDailyNote,
-  getKokoDailyRequest,
-} from "../domain/social/npcDailyEngine";
 import { getEffectiveCrystalSellPrice } from "../domain/economy/warungUpgrades";
 import {
   CRYSTAL_CATALOG,
@@ -50,29 +38,6 @@ import type { CareActionType } from "../types/caregiver";
 type ShopTab = "food" | "toy" | "pantry" | "skins" | "sell" | "tools" | "upgrade";
 
 const VALID_TABS: ShopTab[] = ["food", "toy", "pantry", "skins", "sell", "tools", "upgrade"];
-
-const SHOPKEEPER_GREETINGS: Record<ShopTab, string> = {
-  food: "Silakan pilih camilan hangat untuk menjaga energi Juro.",
-  toy: "Mainan pilihan siap membuat Juro semakin ceria di lembah.",
-  pantry: "Bahan dapur pangsit selalu segar setiap hari untuk jualan di Toko Pangsit.",
-  skins: "Coba warna tubuh dan topi baru agar penampilan Juro makin unik.",
-  sell: "Tunjukkan kristal hasil tambangmu, saya siap menukarnya dengan koin.",
-  tools: "Tingkatkan kekuatan beliung untuk menembus lapisan batu yang lebih dalam.",
-  upgrade: "Renovasi warung memberi diskon camilan dan bahan serta harga jual kristal lebih tinggi.",
-};
-
-const ShopkeeperPortrait: React.FC = () => (
-  <svg viewBox="0 0 40 40" width={36} height={36} className="shrink-0" aria-hidden="true">
-    <rect x="2" y="2" width="36" height="36" rx="6" fill="#EFE9DC" stroke="#18181B" strokeWidth="2" />
-    <ellipse cx="20" cy="24" rx="11.5" ry="9.5" fill="#FB923C" stroke="#18181B" strokeWidth="1.8" />
-    <path d="M12.5 27 C14 23, 26 23, 27.5 27 L27 33 L13 33 Z" fill="#FEF3C7" stroke="#18181B" strokeWidth="1.5" />
-    <path d="M11 16 C12 9.5, 28 9.5, 29 16 Z" fill="#15803D" stroke="#18181B" strokeWidth="1.8" />
-    <rect x="10" y="14.5" width="22" height="3" rx="1.5" fill="#166534" stroke="#18181B" strokeWidth="1.4" />
-    <circle cx="16" cy="21.5" r="1.6" fill="#18181B" />
-    <circle cx="24" cy="21.5" r="1.6" fill="#18181B" />
-    <path d="M17.5 24 Q20 26 22.5 24" fill="none" stroke="#18181B" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
 
 export const ShopPage: React.FC = () => {
   const navigate = useNavigate();
@@ -88,7 +53,6 @@ export const ShopPage: React.FC = () => {
   const {
     coins,
     crystals,
-    caughtFish,
     foodInventory,
     pantryInventory,
     ownedToys,
@@ -113,7 +77,6 @@ export const ShopPage: React.FC = () => {
     useShallow((s) => ({
       coins: s.coins,
       crystals: s.crystals,
-      caughtFish: s.caughtFish,
       foodInventory: s.foodInventory,
       pantryInventory: s.pantryInventory,
       ownedToys: s.ownedToys,
@@ -194,27 +157,6 @@ export const ShopPage: React.FC = () => {
   };
 
   const valleyPoints = useValleyOrderStore((s) => s.valleyPoints);
-  const cookedInventory = useCookingStore((s) => s.cookedInventory);
-  const completedNpcRequests = useSocialRitualStore((s) => s.completedNpcRequests);
-  const dateKey = getLocalDateKey();
-  const kokoNote = getKokoDailyNote(dateKey);
-  const kokoRequest = getKokoDailyRequest(dateKey);
-  const kokoRequestDone = completedNpcRequests.includes(`${dateKey}:koko`);
-  const kokoStock = evaluateKokoRequestStock(kokoRequest, {
-    cookedInventory,
-    caughtFish,
-    crystals,
-  });
-
-  const handleFulfillKokoRequest = () => {
-    const res = fulfillKokoDailyRequest(dateKey);
-    if (!res.ok) {
-      soundEffects.playError();
-      return;
-    }
-    triggerWalletPulse();
-    triggerCoinGain(res.coinsEarned);
-  };
 
   const totalCrystals = CRYSTAL_CATALOG.filter((c) => c.id !== "diamond").reduce(
     (acc, c) => acc + (crystals[c.id] ?? 0),
@@ -392,71 +334,6 @@ export const ShopPage: React.FC = () => {
       </div>
 
       <div className="juro-page-body px-4 sm:px-6 pb-5 sm:pb-6 space-y-4 sm:space-y-5">
-      <div className="ui-shelf-card px-3.5 py-3 rounded-[10px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_2px_0_rgba(36,20,9,0.38)] space-y-2.5">
-        <div className="flex items-center gap-3">
-          <div className="animate-ui-bob shrink-0">
-            <ShopkeeperPortrait />
-          </div>
-          <div className="min-w-0 flex-1 flex items-center gap-1.5">
-            <div className="font-sans text-xs font-bold uppercase tracking-wide text-[#2B190E] dark:text-white truncate">
-              Pak Koko · Penjaga Warung
-            </div>
-            <HelpHintPopover
-              label="Catatan Pak Koko"
-              text={`${SHOPKEEPER_GREETINGS[activeTab]} ${kokoNote}`}
-            />
-          </div>
-        </div>
-
-        <div className="pt-2.5 border-t border-[#3B2314]/15 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-[7px] bg-[#EFE4CE] border border-[#3B2314]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_0_rgba(36,20,9,0.35)] flex items-center justify-center shrink-0">
-              <GameItemSvg
-                kind={kokoRequest.itemKind}
-                itemId={kokoRequest.itemId}
-                size={25}
-              />
-            </div>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="font-sans text-[11px] font-bold text-[#2B190E] truncate">
-                Permintaan: {kokoRequest.itemName} ×{kokoRequest.qty}
-              </div>
-              <div className="font-mono-hud text-[10px] font-bold text-[#5C3D23] flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
-                <span className="inline-flex items-center gap-1 text-[#2B190E]">
-                  <RpgCoinIcon size={12} />
-                  <span>+{kokoRequest.rewardCoins}</span>
-                </span>
-                <span className="inline-flex items-center gap-1 text-juro-orange">
-                  <RpgQuestScrollIcon size={12} />
-                  <span>+{kokoRequest.rewardValleyPoints}P</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <GameItemSvg
-                    kind="food"
-                    itemId={kokoRequest.bonusFoodId}
-                    size={15}
-                  />
-                  <span>+{kokoRequest.bonusFoodQty} {kokoRequest.bonusFoodName}</span>
-                </span>
-              </div>
-            </div>
-          </div>
-          {kokoRequestDone ? (
-            <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
-              Selesai
-            </span>
-          ) : kokoStock.canFulfill ? (
-            <button
-              type="button"
-              onClick={handleFulfillKokoRequest}
-              className="rpg-slot shrink-0 px-3 py-1.5 rounded-[7px] font-sans text-[11px] font-bold uppercase whitespace-nowrap bg-[#E86A17] hover:bg-[#D45B0E] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1.5px_0_rgba(36,20,9,0.42)] cursor-pointer"
-            >
-              Kirim
-            </button>
-          ) : null}
-        </div>
-      </div>
-
       <div className="w-full flex items-stretch gap-2.5">
         <PixelSegmented
           mobileDropdown

@@ -108,8 +108,8 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
           </div>
         </div>
 
-        <div className="ui-parchment-well m-2 rounded-[9px] overflow-y-auto flex-1 min-h-0 flex flex-col">
-          <div className="divide-y divide-[#3B2314]/15">
+        <div className="ui-parchment-well m-2 rounded-[9px] overflow-y-auto overflow-x-hidden flex-1 min-h-0 flex flex-col">
+          <div className="grid grid-cols-1 land-short:grid-cols-2 divide-y land-short:divide-y-0 land-short:gap-1.5 land-short:p-2 divide-[#3B2314]/15">
             {PANGSIT_UPGRADE_TIERS.map((tier) => {
               const unlocked = pangsitLevel >= tier.level;
               const isCurrent = pangsitLevel === tier.level;
@@ -117,9 +117,9 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
               return (
                 <div
                   key={tier.level}
-                  className={`px-3 py-2.5 flex items-center justify-between gap-2.5 ${
+                  className={`px-3 py-2.5 land-short:px-2.5 land-short:py-2 land-short:rounded-[8px] land-short:border land-short:border-[#3B2314]/25 flex items-center justify-between gap-2.5 ${
                     isCurrent
-                      ? "bg-[#FFF7ED] border-l-4 border-l-[#E86A17]"
+                      ? "bg-[#FFF7ED] border-l-4 border-l-[#E86A17] land-short:border-[#E86A17]/75"
                       : !unlocked
                       ? "opacity-75"
                       : ""
@@ -159,10 +159,10 @@ export const PangsitUpgradeModal: React.FC<PangsitUpgradeModalProps> = ({
                 type="button"
                 disabled={!evaluation.canUpgrade}
                 onClick={handleUpgrade}
-                className={`w-full py-2 rounded-[7px] font-sans text-xs font-extrabold uppercase border-2 inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`w-full py-2 land-short:py-1.5 rounded-[7px] font-sans text-xs font-extrabold uppercase border inline-flex items-center justify-center gap-1.5 transition-colors ${
                   evaluation.canUpgrade
-                    ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314] shadow-[0_2px_0_#241409] cursor-pointer"
-                    : "bg-[#E7DCC7] text-[#8A735B] border-[#3B2314]/40 cursor-not-allowed"
+                    ? "bg-[#E86A17] hover:bg-[#D85E10] text-white border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] cursor-pointer"
+                    : "bg-[#E7DCC7] text-[#8A735B] border-[#3B2314]/35 cursor-not-allowed"
                 }`}
               >
                 {evaluation.canUpgrade ? (

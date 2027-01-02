@@ -10,6 +10,7 @@ export const INTRO_REDUCED_DURATION_SEC = 4.2;
 
 export const INTRO_POND_ORIGIN = { x: 9.5, y: -0.28, z: 9.5 } as const;
 export const INTRO_CENTER_TARGET = { x: 0, z: 0.2 } as const;
+export const INTRO_SHOP_STAGE_ORIGIN = { x: 0, y: 26, z: 0 } as const;
 
 export interface CelestialArcState {
   dayPhase: number;
@@ -48,6 +49,29 @@ export interface SlimeFormationState {
   morphProgress: number;
   faceReveal: number;
   welcomeHopY: number;
+}
+
+export interface PangsitAwakeningState {
+  /** Rattling intensity of the bamboo steamer lid before opening (0..1) */
+  lidWobble: number;
+  /** Progress of lid popping open and resting beside the steamer (0..1) */
+  lidOpen: number;
+  /** Burst of golden steam puffs when the lid pops open (0..1) */
+  steamBurst: number;
+  /** Juro rising gracefully from inside the bamboo steamer (0..1) */
+  juroRise: number;
+  /** Blinking awake reveal from closed eyes to wide sparkly eyes (0..1) */
+  eyeOpen: number;
+  /** Curious head turn yaw (radians) while looking around Toko Pangsit */
+  lookAroundYaw: number;
+  /** Anticipation squash before leaping out of the steamer (0..1) */
+  anticipationSquash: number;
+  /** Parabolic hop progress from steamer to wooden counter (0..1) */
+  hopProgress: number;
+  /** Joyful arm wave & greeting energy on the counter (0..1) */
+  greetEnergy: number;
+  /** Visibility of the elevated Toko Pangsit set before transitioning to the valley (1..0) */
+  stageVisibility: number;
 }
 
 function clamp01(v: number): number {
@@ -275,33 +299,99 @@ function sampleSpline3(
 }
 
 /**
- * Evaluates the cinematic camera trajectory from pond origin -> sky time-lapse sweep -> gameplay landing.
+ * Evaluates the cinematic camera trajectory inside the lantern-lit Toko Pangsit kitchen
+ * (steamer push-in -> lid pop orbit -> Juro awakening close-up -> hero hop -> valley landing).
  */
 export function evaluateIntroCamera(progress: number, isPortrait = false): IntroCameraPose {
   const p = clamp01(progress);
   const landing = getGameplayCameraLanding(isPortrait);
+  if (p >= 1) return landing;
+  const sy = INTRO_SHOP_STAGE_ORIGIN.y;
+  const zBoost = isPortrait ? 1.15 : 0;
 
-  const posWaypoints: ReadonlyArray<readonly [number, number, number]> = [
-    [15.4, 4.2, 15.8], // 1. Close-up framing the pond
-    [13.6, 4.6, 14.2], // 2. Pull back as droplets leap from pond
-    [7.2, 3.4, 8.8], // 3. Low hero angle showing sun & moon racing overhead
-    [5.8, 4.8, 7.2], // 4. Frame coalescing jelly core in meadow
-    landing.position, // 5. Exact gameplay landing pose
-  ];
+  // Phase 1..4 (0.00 -> 0.86): Inside the cozy Toko Pangsit kitchen stage
+  if (p < 0.86) {
+    const localP = clamp01(p / 0.86);
+    const posWaypoints: ReadonlyArray<readonly [number, number, number]> = [
+      [-1.85, sy + 2.05, 4.6 + zBoost], // 1. Dramatic warm establishing push-in
+      [-0.55, sy + 1.82, 3.35 + zBoost], // 2. Tight on rattling bamboo steamer
+      [1.35, sy + 2.25, 3.05 + zBoost], // 3. Arc right as lid pops & steam bursts
+      [0.45, sy + 1.72, 2.55 + zBoost], // 4. Intimate close-up as Juro blinks awake
+      [-0.35, sy + 1.85, 3.45 + zBoost], // 5. Hero framing as Juro hops onto counter & waves
+    ];
 
-  const lookWaypoints: ReadonlyArray<readonly [number, number, number]> = [
-    [INTRO_POND_ORIGIN.x, 0.15, INTRO_POND_ORIGIN.z],
-    [4.8, 1.5, 4.5],
-    [0.0, 2.4, -3.5], // Tilt toward horizon sky arc for celestial time-lapse
-    [INTRO_CENTER_TARGET.x, 0.9, INTRO_CENTER_TARGET.z],
-    landing.lookAt,
-  ];
+    const lookWaypoints: ReadonlyArray<readonly [number, number, number]> = [
+      [0, sy + 1.12, 0.1],
+      [0, sy + 1.18, 0.15],
+      [0, sy + 1.32, 0.25],
+      [0, sy + 1.38, 0.35],
+      [0, sy + 1.24, 0.95],
+    ];
 
-  // Smooth S-curve easing along timeline so start and landing settle gracefully
-  const eased = smoothstep(0, 1, p * 0.92 + Math.pow(p, 1.25) * 0.08);
+    const eased = smoothstep(0, 1, localP * 0.94 + Math.pow(localP, 1.15) * 0.06);
+    return {
+      position: sampleSpline3(posWaypoints, eased),
+      lookAt: sampleSpline3(lookWaypoints, eased),
+    };
+  }
+
+  // Phase 5 (0.86 -> 1.00): Seamless cinematic swoop down to exact Lembah Juro landing pose
+  const exitT = smoothstep(0.86, 1.0, p);
+  const exitStartPos: [number, number, number] = [-0.35, sy + 1.85, 3.45 + zBoost];
+  const exitStartLook: [number, number, number] = [0, sy + 1.24, 0.95];
+
   return {
-    position: sampleSpline3(posWaypoints, eased),
-    lookAt: sampleSpline3(lookWaypoints, eased),
+    position: [
+      lerpNumber(exitStartPos[0], landing.position[0], exitT),
+      lerpNumber(exitStartPos[1], landing.position[1], exitT),
+      lerpNumber(exitStartPos[2], landing.position[2], exitT),
+    ],
+    lookAt: [
+      lerpNumber(exitStartLook[0], landing.lookAt[0], exitT),
+      lerpNumber(exitStartLook[1], landing.lookAt[1], exitT),
+      lerpNumber(exitStartLook[2], landing.lookAt[2], exitT),
+    ],
+  };
+}
+
+/**
+ * Evaluates all animated milestones for Juro's Toko Pangsit bamboo-steamer awakening cutscene.
+ */
+export function evaluatePangsitAwakening(progress: number): PangsitAwakeningState {
+  const p = clamp01(progress);
+
+  const lidWobble =
+    smoothstep(0.05, 0.26, p) * (1 - smoothstep(0.27, 0.31, p));
+  const lidOpen = smoothstep(0.27, 0.42, p);
+  const steamBurst =
+    smoothstep(0.26, 0.34, p) * (1 - smoothstep(0.46, 0.62, p));
+  const juroRise = smoothstep(0.34, 0.52, p);
+  const eyeOpen = smoothstep(0.49, 0.60, p);
+
+  let lookAroundYaw = 0;
+  if (p > 0.56 && p < 0.70) {
+    const u = (p - 0.56) / 0.14;
+    lookAroundYaw = Math.sin(u * Math.PI * 2) * 0.34;
+  }
+
+  const anticipationSquash =
+    smoothstep(0.66, 0.70, p) * (1 - smoothstep(0.70, 0.73, p));
+  const hopProgress = smoothstep(0.70, 0.80, p);
+  const greetEnergy =
+    smoothstep(0.79, 0.83, p) * (1 - smoothstep(0.90, 0.96, p));
+  const stageVisibility = 1 - smoothstep(0.86, 0.95, p);
+
+  return {
+    lidWobble,
+    lidOpen,
+    steamBurst,
+    juroRise,
+    eyeOpen,
+    lookAroundYaw,
+    anticipationSquash,
+    hopProgress,
+    greetEnergy,
+    stageVisibility,
   };
 }
 

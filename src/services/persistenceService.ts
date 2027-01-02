@@ -69,6 +69,7 @@ import {
 } from "./persistence/saveRecordSanitizers";
 import { buildLocalSaveRecords, resetAllLocalStores } from "./persistence/storeSnapshot";
 import { buildExportSaveJson, importSaveJson } from "./persistence/saveTransfer";
+import { isRemoteCoopSyncSuppressed } from "../core/sync/coopSaveGuard";
 
 export type { AutoBackupInfo };
 export { sanitizeCaughtFish };
@@ -880,7 +881,7 @@ class PersistenceService {
 
   // Debounced auto-save (triggers 650ms after user actions settle)
   triggerDebouncedSave() {
-    if (!this.isHydrated || this.hydrationFailed) return;
+    if (!this.isHydrated || this.hydrationFailed || isRemoteCoopSyncSuppressed()) return;
 
     if (this.saveTimeout) {
       clearTimeout(this.saveTimeout);

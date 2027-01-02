@@ -97,8 +97,8 @@ export const PangsitPantryRestockModal: React.FC<PangsitPantryRestockModalProps>
           </div>
         </div>
 
-        <div className="ui-parchment-well m-2 p-3 rounded-[9px] flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-          <div className="grid grid-cols-2 land-short:grid-cols-4 gap-2.5 land-short:gap-1.5">
+        <div className="ui-parchment-well m-2 p-3 land-short:p-2 rounded-[9px] flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+          <div className="grid grid-cols-2 land-short:grid-cols-4 gap-2.5 land-short:gap-2">
             {SHOP_PANTRY_ITEMS.map((item) => {
               const stock = pantryInventory?.[item.id] ?? 0;
               const effectivePrice = getEffectiveConsumablePrice(item.price, warungLevel);
@@ -107,7 +107,7 @@ export const PangsitPantryRestockModal: React.FC<PangsitPantryRestockModalProps>
               return (
                 <div
                   key={item.id}
-                  className="relative flex flex-col items-center justify-between gap-2 p-2.5 rounded-[9px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.35)]"
+                  className="relative flex flex-col items-center justify-between gap-2 p-2.5 land-short:p-2 rounded-[9px] bg-[#FFF9ED] border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.35)]"
                 >
                   <span
                     title={`Stok tersedia: ${stock}`}

@@ -40,6 +40,7 @@ interface UseLandmarkInteractionsParams {
   setIsChatOpen: React.Dispatch<React.SetStateAction<boolean>>;
   closeJuroMenu: () => void;
   onCancelCustomWalk?: () => void;
+  onArriveAtShop?: () => void;
 }
 
 /**
@@ -62,6 +63,7 @@ export function useLandmarkInteractions({
   setIsChatOpen,
   closeJuroMenu,
   onCancelCustomWalk,
+  onArriveAtShop,
 }: UseLandmarkInteractionsParams) {
   const navigate = useNavigate();
   const currentState = usePetStore((s) => s.currentState);
@@ -234,6 +236,15 @@ export function useLandmarkInteractions({
           : { lookAtX: -14.2, lookAtY: 1.8, lookAtZ: -14.2 };
       const route: "/shop" | "/mine" = kind === "shop" ? "/shop" : "/mine";
 
+      if (kind === "shop" && onArriveAtShop) {
+        const curNow = juroWorldPosRef.current;
+        if (curNow && Math.hypot(curNow.x - entry.x, curNow.z - entry.z) <= 2.15) {
+          soundEffects.playPop();
+          onArriveAtShop();
+          return;
+        }
+      }
+
       povRouteRef.current = route;
       setPovTransition({ kind, ...look });
       setWalkCommand({ x: entry.x, z: entry.z, nonce: Date.now() });
@@ -241,7 +252,7 @@ export function useLandmarkInteractions({
       addLog(
         "interaction",
         kind === "shop"
-          ? "Juro berjalan menuju WARUNG untuk menemui penjual."
+          ? "Juro berjalan menuju WARUNG untuk menemui Pak Koko."
           : "Juro berjalan menuju Gerbang Tambang Kristal."
       );
 
@@ -264,7 +275,12 @@ export function useLandmarkInteractions({
         const isTimedOut = elapsed >= 15000;
         if ((elapsed >= 380 && dist <= 1.75) || isStalled || isTimedOut) {
           cancelPovTransition();
-          navigate(route);
+          if (kind === "shop" && onArriveAtShop) {
+            soundEffects.playPop();
+            onArriveAtShop();
+          } else {
+            navigate(route);
+          }
         }
       }, 100);
     },
@@ -282,17 +298,21 @@ export function useLandmarkInteractions({
       juroWorldPosRef,
       cancelPovTransition,
       navigate,
+      onArriveAtShop,
     ]
   );
 
   const skipPovTransition = useCallback(() => {
     const route = povRouteRef.current;
     cancelPovTransition();
-    if (route) {
+    if (route === "/shop" && onArriveAtShop) {
+      soundEffects.playPop();
+      onArriveAtShop();
+    } else if (route) {
       soundEffects.playClick();
       navigate(route);
     }
-  }, [cancelPovTransition, navigate]);
+  }, [cancelPovTransition, navigate, onArriveAtShop]);
 
   const handleOpenShopFromMap = useCallback(() => {
     startLandmarkPovTransition("shop");
@@ -594,7 +614,10 @@ export function useLandmarkInteractions({
       setIsPierMenuOpen(false);
 
       if (usePetStore.getState().currentState === "sleep") {
-        return;
+        wakeUp();
+        wakeCooldownUntilRef.current = Date.now() + 2500;
+        soundEffects.playWakeUp();
+        addLog("interaction", "Juro terbangun dan berjalan menuju tujuan.");
       }
 
       isHeadingToBedRef.current = false;
@@ -627,6 +650,9 @@ export function useLandmarkInteractions({
       isBouncingOnTrampoline,
       juroWorldPosRef,
       setWalkCommand,
+      wakeUp,
+      wakeCooldownUntilRef,
+      addLog,
     ]
   );
 

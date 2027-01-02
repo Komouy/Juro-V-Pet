@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { ItemIllustration } from "../../items/ItemIllustration";
+import type { JuroScreenTarget } from "../../../features/character/juroTypes";
 import {
   getDraggedIllustrationId,
   type DragBubbleItem,
@@ -63,36 +64,75 @@ export const WorldLoadingOverlay: React.FC = () => (
 interface DraggedItemGhostProps {
   dragVisual: DragVisualState | null;
   ghostRef: React.RefObject<HTMLDivElement | null>;
+  juroScreenPosRef?: React.RefObject<JuroScreenTarget>;
 }
 
 export const DraggedItemGhost: React.FC<DraggedItemGhostProps> = ({
   dragVisual,
   ghostRef,
+  juroScreenPosRef,
 }) => {
+  const dropRingRef = useRef<HTMLDivElement>(null);
+  const isDragging = Boolean(dragVisual?.moved);
+
+  useEffect(() => {
+    if (!isDragging || !juroScreenPosRef) return;
+    let rafId = 0;
+    const syncRing = () => {
+      const el = dropRingRef.current;
+      const target = juroScreenPosRef.current;
+      if (el && target) {
+        const ringRadius = Math.max(44, Math.min(96, target.radiusPx * 0.78));
+        el.style.left = `${target.x - ringRadius}px`;
+        el.style.top = `${target.y - ringRadius}px`;
+        el.style.width = `${ringRadius * 2}px`;
+        el.style.height = `${ringRadius * 2}px`;
+      }
+      rafId = window.requestAnimationFrame(syncRing);
+    };
+    syncRing();
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isDragging, juroScreenPosRef]);
+
   if (!dragVisual || !dragVisual.moved) return null;
+
   return (
-    <div
-      ref={ghostRef}
-      className="absolute top-0 left-0 z-40 pointer-events-none select-none will-change-transform"
-    >
-      <div
-        className={`transition-transform duration-150 ${
-          dragVisual.payload.kind === "bucket" && dragVisual.overJuro
-            ? "-rotate-6 scale-115"
-            : dragVisual.payload.kind === "soap" && dragVisual.overJuro
-            ? "rotate-12 scale-110"
-            : dragVisual.overJuro
-            ? "scale-120"
-            : "scale-105"
-        }`}
-      >
-        <ItemIllustration
-          id={getDraggedIllustrationId(dragVisual.payload)}
-          size={60}
-          className="drop-shadow-[3px_4px_0px_rgba(23,23,23,0.45)]"
+    <>
+      {juroScreenPosRef && (
+        <div
+          ref={dropRingRef}
+          data-testid="juro-drop-zone"
+          aria-hidden="true"
+          className={`pointer-events-none absolute z-30 rounded-full border-[1.5px] border-dashed transition-colors duration-150 ${
+            dragVisual.overJuro
+              ? "border-[#E86A17] bg-[#FDE68A]/22 scale-105"
+              : "border-[#FFFDF7]/80 bg-[#FFFDF7]/10 scale-100"
+          }`}
         />
+      )}
+      <div
+        ref={ghostRef}
+        className="absolute top-0 left-0 z-40 pointer-events-none select-none will-change-transform"
+      >
+        <div
+          className={`transition-transform duration-150 ${
+            dragVisual.payload.kind === "bucket" && dragVisual.overJuro
+              ? "-rotate-6 scale-115"
+              : dragVisual.payload.kind === "soap" && dragVisual.overJuro
+              ? "rotate-12 scale-110"
+              : dragVisual.overJuro
+              ? "scale-120"
+              : "scale-105"
+          }`}
+        >
+          <ItemIllustration
+            id={getDraggedIllustrationId(dragVisual.payload)}
+            size={60}
+            className="drop-shadow-[3px_4px_0px_rgba(23,23,23,0.45)]"
+          />
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

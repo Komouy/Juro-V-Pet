@@ -13,6 +13,8 @@ import {
 } from "./costumeRules";
 import { JuroFishingRod } from "./JuroFishingRod";
 import { JuroCaregiverNameplate } from "./JuroCaregiverNameplate";
+import { JuroEmoteBubble } from "./JuroEmoteBubble";
+import type { ActivePetEmote } from "../../domain/pet/emoteEngine";
 import type { JuroMouthShapes } from "./juroMouthShapes";
 import {
   SOAP_BUBBLES_DATA,
@@ -78,6 +80,7 @@ interface JuroCharacterMeshesProps {
     caregiverName: string;
     isOnline: boolean;
   } | null;
+  activeEmote?: ActivePetEmote | null;
   sleepZTexture: THREE.Texture | null;
   softShadowTexture: THREE.Texture | null;
   dizzyEyeTexture: THREE.Texture | null;
@@ -108,6 +111,7 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
   currentToyBeingPlayed,
   isFishingOnPier = false,
   caregiverNameplate = null,
+  activeEmote = null,
   sleepZTexture,
   softShadowTexture,
   dizzyEyeTexture,
@@ -542,6 +546,12 @@ export const JuroCharacterMeshes: React.FC<JuroCharacterMeshesProps> = React.mem
             hasHat={Boolean(activeHat && activeHat !== "hat-none")}
           />
         )}
+
+        <JuroEmoteBubble
+          emote={activeEmote}
+          hatId={activeHat}
+          hasHat={Boolean(activeHat && activeHat !== "hat-none")}
+        />
 
         <instancedMesh
           ref={refs.soapFoamInstRef}

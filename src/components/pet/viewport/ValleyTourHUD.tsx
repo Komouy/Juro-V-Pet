@@ -26,8 +26,6 @@ export interface ValleyTourHUDProps {
   onPrev: () => void;
   onNext: () => void;
   onSkip: () => void;
-  onAbsorbStart?: () => void;
-  targetButtonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
 const TOUR_ICONS: Record<
@@ -58,8 +56,6 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
   onPrev,
   onNext,
   onSkip,
-  onAbsorbStart,
-  targetButtonRef,
 }) => {
   const total = VALLEY_TOUR_STEPS.length;
   const safeIdx = Math.max(0, Math.min(total - 1, stepIndex));
@@ -67,97 +63,46 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
   const Icon = TOUR_ICONS[step.iconName];
   const isFirst = safeIdx === 0;
   const isLast = safeIdx === total - 1;
-  const cardRef = useRef<HTMLDivElement>(null);
-  const isAbsorbingRef = useRef(false);
-  const [absorbState, setAbsorbState] = useState<{
-    stepIndex: number;
-    dx: number;
-    dy: number;
-  } | null>(null);
-  const absorbVector = absorbState && absorbState.stepIndex === stepIndex ? absorbState : null;
+  const [isClosing, setIsClosing] = useState(false);
   const finishTimerRef = useRef<number | null>(null);
-  const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    isAbsorbingRef.current = false;
-  }, [stepIndex]);
 
   useEffect(() => {
     return () => {
       if (finishTimerRef.current !== null) {
         window.clearTimeout(finishTimerRef.current);
       }
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-      }
     };
   }, []);
 
-  const triggerAbsorbAndFinish = useCallback(
+  const triggerCleanClose = useCallback(
     (action: "skip" | "complete") => {
-      if (isAbsorbingRef.current) return;
-      isAbsorbingRef.current = true;
-      onAbsorbStart?.();
-
-      const card = cardRef.current;
-      const viewportW = typeof window !== "undefined" ? window.innerWidth : 1024;
-      const viewportH = typeof window !== "undefined" ? window.innerHeight : 768;
-      const cardRect = card?.getBoundingClientRect();
-      const cardCenterX = cardRect ? cardRect.left + cardRect.width * 0.5 : viewportW * 0.5;
-      const cardCenterY = cardRect ? cardRect.top + cardRect.height * 0.5 : viewportH - 140;
-
-      // Measure the newly opened sidebar Panduan button in the next frame (fallback to settled left-center slot)
-      rafRef.current = window.requestAnimationFrame(() => {
-        rafRef.current = null;
-        const targetEl =
-          targetButtonRef?.current ??
-          document.querySelector<HTMLButtonElement>('[data-sidebar-guide-btn="true"]');
-        // Use settled horizontal center (padding 10px + half w-11 22px = 32px) so mid-slide transform never offsets X
-        const targetX = 32;
-        const targetY = targetEl
-          ? targetEl.getBoundingClientRect().top + targetEl.getBoundingClientRect().height * 0.5
-          : viewportH * 0.5 + 22;
-
-        setAbsorbState({
-          stepIndex,
-          dx: targetX - cardCenterX,
-          dy: targetY - cardCenterY,
-        });
-
-        finishTimerRef.current = window.setTimeout(() => {
-          finishTimerRef.current = null;
-          isAbsorbingRef.current = false;
-          if (action === "skip") {
-            onSkip();
-          } else {
-            onNext();
-          }
-        }, 670);
-      });
+      if (isClosing) return;
+      setIsClosing(true);
+      finishTimerRef.current = window.setTimeout(() => {
+        finishTimerRef.current = null;
+        if (action === "skip") {
+          onSkip();
+        } else {
+          onNext();
+        }
+      }, 150);
     },
-    [stepIndex, onAbsorbStart, onSkip, onNext, targetButtonRef]
+    [isClosing, onSkip, onNext]
   );
 
   return (
     <div
-      ref={cardRef}
       role="dialog"
       aria-label={`Panduan Lembah: ${step.title}`}
       onPointerDown={(e) => e.stopPropagation()}
-      style={
-        absorbVector
-          ? ({
-              "--tour-dx": `${absorbVector.dx}px`,
-              "--tour-dy": `${absorbVector.dy}px`,
-            } as React.CSSProperties)
-          : undefined
-      }
       className={`${
-        absorbVector ? "pointer-events-none animate-tour-absorb" : "pointer-events-auto animate-tray-enter"
-      } ui-wood-shell absolute bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(468px,calc(100vw-1.5rem))] rounded-[14px] overflow-hidden select-none land-short:bottom-[max(0.5rem,env(safe-area-inset-bottom))] land-short:left-[calc(100%-max(0.75rem,env(safe-area-inset-right))-min(176px,22vw))] land-short:w-[min(352px,44vw)] land-short:max-h-[calc(100dvh-1rem)] land-short:overflow-y-auto`}
+        isClosing
+          ? "pointer-events-none opacity-0 translate-y-1.5"
+          : "pointer-events-auto animate-tray-enter opacity-100 translate-y-0"
+      } transition-all duration-150 ease-out ui-wood-shell absolute bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(468px,calc(100vw-1.5rem))] rounded-[14px] overflow-hidden select-none land-short:bottom-[max(0.5rem,env(safe-area-inset-bottom))] land-short:left-[calc(100%-max(0.75rem,env(safe-area-inset-right))-min(176px,22vw))] land-short:w-[min(352px,44vw)] land-short:max-h-[calc(100dvh-1rem)] land-short:overflow-y-auto`}
     >
       <div className="ui-wood-header px-3.5 py-2.5 land-short:px-2.5 land-short:py-1.5 flex items-center gap-2.5">
-        <div className="w-8 h-8 land-short:w-6 land-short:h-6 rounded-[6px] bg-[#5B3618] dark:bg-[#121216] border-2 border-[#3E2411] flex items-center justify-center shrink-0 text-[#FDE68A]">
+        <div className="w-8 h-8 land-short:w-6 land-short:h-6 rounded-[6px] bg-[#5B3618] dark:bg-[#121216] border border-[#3E2411]/80 flex items-center justify-center shrink-0 text-[#FDE68A]">
           <Icon size={18} />
         </div>
         <div className="min-w-0 flex-1">
@@ -176,14 +121,14 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
         <ValleyTourPreview stepId={step.iconName} />
 
         {/* Step progress dots + compact navigation controls */}
-        <div className="mt-3 land-short:mt-1.5 pt-2.5 land-short:pt-1.5 border-t-2 border-[#8B5A2B]/25 dark:border-[#232328] flex items-center justify-between gap-2">
+        <div className="mt-3 land-short:mt-1.5 pt-2.5 land-short:pt-1.5 border-t border-[#8B5A2B]/25 dark:border-[#232328] flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               soundEffects.playDismiss();
-              triggerAbsorbAndFinish("skip");
+              triggerCleanClose("skip");
             }}
-            className="relative z-10 pointer-events-auto touch-manipulation px-2.5 py-1.5 rounded-[5px] font-sans text-[11px] font-bold uppercase text-[#6B4B32] hover:text-[#2D1A0E] dark:text-neutral-400 dark:hover:text-white cursor-pointer"
+            className="relative z-10 pointer-events-auto touch-manipulation px-2.5 py-1.5 rounded-[6px] font-sans text-[11px] font-bold uppercase text-[#6B4B32] hover:text-[#2D1A0E] dark:text-neutral-400 dark:hover:text-white cursor-pointer"
           >
             Lewati
           </button>
@@ -208,11 +153,11 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  if (isAbsorbingRef.current) return;
+                  if (isClosing) return;
                   soundEffects.playClick();
                   onPrev();
                 }}
-                className="relative z-10 pointer-events-auto touch-manipulation rpg-slot px-2.5 py-1.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] text-[#2D1A0E] dark:text-white border-2 border-[#3E2411] dark:border-[#232328] shadow-[0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
+                className="relative z-10 pointer-events-auto touch-manipulation rpg-slot px-2.5 py-1.5 rounded-[6px] bg-[#FDFBF7] dark:bg-[#09090B] text-[#2D1A0E] dark:text-white border border-[#3E2411]/75 dark:border-[#232328] shadow-[0_1.5px_0_rgba(36,20,9,0.4)] font-sans text-[11px] font-bold uppercase cursor-pointer"
               >
                 Kembali
               </button>
@@ -220,15 +165,15 @@ export const ValleyTourHUD: React.FC<ValleyTourHUDProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (isAbsorbingRef.current) return;
+                if (isClosing) return;
                 soundEffects.playClick();
                 if (isLast) {
-                  triggerAbsorbAndFinish("complete");
+                  triggerCleanClose("complete");
                 } else {
                   onNext();
                 }
               }}
-              className="relative z-10 pointer-events-auto touch-manipulation rpg-slot px-3 py-1.5 rounded-[6px] bg-juro-orange hover:bg-[#EA580C] text-white border-2 border-[#3E2411] shadow-[0_2px_0_#241409] font-sans text-[11px] font-bold uppercase cursor-pointer"
+              className="relative z-10 pointer-events-auto touch-manipulation rpg-slot px-3 py-1.5 rounded-[6px] bg-juro-orange hover:bg-[#EA580C] text-white border border-[#3E2411]/80 shadow-[0_1.5px_0_rgba(36,20,9,0.45)] font-sans text-[11px] font-bold uppercase cursor-pointer"
             >
               {isLast ? "Selesai" : "Lanjut"}
             </button>

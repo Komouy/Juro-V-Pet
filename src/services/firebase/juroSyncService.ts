@@ -16,6 +16,11 @@ import type {
   PartnerMovementPayload,
   RoomSyncCallbacks,
 } from "../../ports/roomSyncPort";
+import {
+  sanitizePairEmoteInvite,
+  type ActivePetEmote,
+  type PairEmoteInvite,
+} from "../../domain/pet/emoteEngine";
 import { ActivityLogDeduplicator } from "../../core/sync/ActivityLogDeduplicator";
 
 export type SyncCallbacks = RoomSyncCallbacks;
@@ -467,7 +472,7 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         const partnerEntry = Object.entries(petsMap).find(([cgId]) => cgId !== myCaregiverId);
         const partner = partnerEntry ? partnerEntry[1] : null;
         const sig = partner
-          ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${Boolean(partner.isFishing)}|${Boolean(partner.isSittingOnBench)}|${Boolean(partner.isBouncingOnTrampoline)}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}|${hashMilestoneCounters(partner.milestoneCounters)}`
+          ? `${partner.lastUpdated}|${partner.isOnline}|${partner.ownerName}|${partner.name}|${partner.activeSkin}|${partner.activeHat}|${partner.currentState}|${partner.level}|${Boolean(partner.isFishing)}|${Boolean(partner.isSittingOnBench)}|${Boolean(partner.isBouncingOnTrampoline)}|${partner.activeEmote?.id ?? ""}:${partner.activeEmote?.nonce ?? ""}|${partner.position?.x?.toFixed(2) ?? ""}|${partner.position?.z?.toFixed(2) ?? ""}|${partner.yaw?.toFixed(2) ?? ""}|${hashMilestoneCounters(partner.milestoneCounters)}`
           : "null";
         if (sig === lastPartnerSignature) return;
         lastPartnerSignature = sig;
@@ -475,6 +480,18 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
       };
       rtdb.onValue(petsRef, petsCb, onError);
       this.subListeners.push({ target: petsRef, callback: petsCb });
+
+      // 3b. Sub-listener: Pair Emote Invites & Synchronized Accepts
+      const pairEmoteRef = rtdb.ref(db, `rooms/${cleanCode}/pairEmote`);
+      const pairEmoteCb = (snap: DataSnapshot) => {
+        if (!snap.exists()) {
+          callbacks.onPairEmoteInvite?.(null);
+          return;
+        }
+        callbacks.onPairEmoteInvite?.(sanitizePairEmoteInvite(snap.val()));
+      };
+      rtdb.onValue(pairEmoteRef, pairEmoteCb, onError);
+      this.subListeners.push({ target: pairEmoteRef, callback: pairEmoteCb });
 
       // 4. Sub-listener: Recent Activity Logs (capped at last 60 + ID deduplication)
       const logsQuery = rtdb.query(
@@ -577,28 +594,9 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
 
       if (updatedJuro.memories) {
         updates[`rooms/${cleanCode}/juro/memories`] = updatedJuro.memories;
+        updates[`rooms/${cleanCode}/juro/updatedByCaregiverId`] = caregiver.id;
+        updates[`rooms/${cleanCode}/juro/lastUpdated`] = rtdb.serverTimestamp();
       }
-
-      const sharedJuroFields: Array<keyof SharedJuroState> = [
-        "name",
-        "level",
-        "xp",
-        "xpToNextLevel",
-        "hunger",
-        "energy",
-        "cleanliness",
-        "happiness",
-        "affection",
-        "currentState",
-      ];
-      for (const field of sharedJuroFields) {
-        const val = updatedJuro[field];
-        if (val !== undefined) {
-          updates[`rooms/${cleanCode}/juro/${field}`] = val;
-        }
-      }
-      updates[`rooms/${cleanCode}/juro/updatedByCaregiverId`] = caregiver.id;
-      updates[`rooms/${cleanCode}/juro/lastUpdated`] = rtdb.serverTimestamp();
 
       await rtdb.update(rtdb.ref(db), sanitizeForFirebase(updates));
       return true;
@@ -713,6 +711,56 @@ export class JuroRealtimeSyncService implements IRoomSyncPort {
         updates[`${prefix}/isBouncingOnTrampoline`] = movement.isBouncingOnTrampoline;
       }
       await rtdb.update(rtdb.ref(db), sanitizeForFirebase(updates));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public async syncMyPetEmote(
+    roomCode: string,
+    caregiverId: string,
+    emote: ActivePetEmote | null
+  ): Promise<boolean> {
+    if (isDeviceOffline() || !this.isRtdbConnected) return false;
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode || !caregiverId) return false;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return false;
+    const { db, rtdb } = loaded;
+
+    try {
+      const prefix = `rooms/${cleanCode}/pets/${caregiverId}`;
+      await rtdb.update(
+        rtdb.ref(db),
+        sanitizeForFirebase({
+          [`${prefix}/activeEmote`]: emote,
+          [`${prefix}/lastUpdated`]: rtdb.serverTimestamp(),
+          [`${prefix}/isOnline`]: true,
+        })
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public async publishPairEmoteInvite(
+    roomCode: string,
+    invite: PairEmoteInvite | null
+  ): Promise<boolean> {
+    if (isDeviceOffline() || !this.isRtdbConnected) return false;
+    const cleanCode = sanitizeRoomCode(roomCode);
+    if (!cleanCode) return false;
+    const loaded = await loadFirebaseRtdb();
+    if (!loaded) return false;
+    const { db, rtdb } = loaded;
+
+    try {
+      await rtdb.set(
+        rtdb.ref(db, `rooms/${cleanCode}/pairEmote`),
+        invite ? sanitizeForFirebase(invite) : null
+      );
       return true;
     } catch {
       return false;

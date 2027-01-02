@@ -7,8 +7,10 @@ import { MemoryRouter } from "react-router-dom";
 import {
   getFloraDailyDialogue,
   getFloraDailyRequest,
+  getFloraQuestSpeech,
   getKokoDailyNote,
   getKokoDailyRequest,
+  getKokoQuestSpeech,
   getVisitorDailyDialogue,
   resolveVisitorAffinityTier,
 } from "../src/domain/social/npcDailyEngine";
@@ -36,6 +38,7 @@ import { DEFAULT_CRYSTALS, DEFAULT_FOOD_INVENTORY } from "../src/data/economyCat
 import { getLocalDateKey } from "../src/domain/pet/circadianSchedule";
 import { SeedShopModal } from "../src/components/farm/SeedShopModal";
 import { ShopPage } from "../src/pages/ShopPage";
+import { NpcShopDialogueOverlay } from "../src/components/social/NpcShopDialogueOverlay";
 import { VisitorTradeModal } from "../src/components/visitors/VisitorTradeModal";
 import { StatBars } from "../src/components/pet/viewport/StatBars";
 
@@ -90,17 +93,24 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
     vi.restoreAllMocks();
   });
 
-  it("rotates Bibi Flora dialogue deterministically and fulfills daily crop request without X/Y ratios", () => {
+  it("rotates Bibi Flora dialogue in RPG overlay, keeps SeedShopModal clean, and fulfills daily crop request without X/Y ratios", () => {
     const req = getFloraDailyRequest(today, 1);
     expect(getFloraDailyDialogue(today)).toBe(getFloraDailyDialogue(today));
 
     const { unmount } = render(<SeedShopModal isOpen={true} onClose={vi.fn()} />);
-    expect(screen.queryByText(getFloraDailyDialogue(today))).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Catatan Bibi Flora" }));
-    expect(screen.getByText(getFloraDailyDialogue(today))).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Kurang|Serahkan/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Catatan Bibi Flora" })).toBeNull();
     expect(document.body.textContent ?? "").not.toMatch(/\d+\s*\/\s*\d+/);
     unmount();
+
+    // Open in-world 3D speech bubble and choose Mengobrol
+    const { unmount: unmountDlg } = render(
+      <NpcShopDialogueOverlay npcId="flora" onOpenShop={vi.fn()} onClose={vi.fn()} />
+    );
+    fireEvent.click(screen.getByTestId("npc-dialogue-chat"));
+    expect(screen.getByText(getFloraQuestSpeech(req))).toBeTruthy();
+    expect(screen.getByTestId("npc-quest-fulfill-btn").textContent).toBe("-");
+    expect(document.body.textContent ?? "").not.toMatch(/\d+\s*\/\s*\d+/);
+    unmountDlg();
 
     // Provide enough harvested crop of the requested seed
     useFarmStore.setState((s) => ({
@@ -114,7 +124,8 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
         },
       },
     }));
-    render(<SeedShopModal isOpen={true} onClose={vi.fn()} />);
+    render(<NpcShopDialogueOverlay npcId="flora" onOpenShop={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("npc-dialogue-chat"));
     expect(screen.getByRole("button", { name: /^Serahkan$/i })).toBeTruthy();
     cleanup();
 
@@ -129,11 +140,11 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
       prevBonusSeed + req.bonusSeedQty
     );
 
-    // Cannot fulfill twice on the same day
+    // Cannot fulfill legacy one-shot daily request twice on the same day
     expect(fulfillFloraDailyRequest(today).ok).toBe(false);
   });
 
-  it("renders Pak Koko daily request in ShopPage while preserving greeting and fulfilling supply reward", () => {
+  it("moves Pak Koko quest into RPG dialogue Mengobrol while keeping ShopPage catalog clean", () => {
     const req = getKokoDailyRequest(today);
     if (req.itemKind === "dish") {
       useCookingStore.setState((s) => ({
@@ -149,21 +160,23 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
       }));
     }
 
-    const { rerender } = render(
+    const { unmount: unmountShop } = render(
       <MemoryRouter initialEntries={["/shop"]}>
         <ShopPage />
       </MemoryRouter>
     );
 
-    expect(screen.getByText("Pak Koko · Penjaga Warung")).toBeTruthy();
-    expect(screen.queryByText(/Warung Perintis/i)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Catatan Pak Koko" }));
-    expect(
-      screen.getByText(new RegExp("Silakan pilih camilan hangat untuk menjaga energi Juro\\."))
-    ).toBeTruthy();
-    expect(screen.getByText(new RegExp(getKokoDailyNote(today).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeTruthy();
+    expect(screen.queryByText("Pak Koko · Penjaga Warung")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Pesanan$/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Kirim$/i })).toBeNull();
+    unmountShop();
+
+    const { rerender } = render(
+      <NpcShopDialogueOverlay npcId="koko" onOpenShop={vi.fn()} onClose={vi.fn()} />
+    );
+    fireEvent.click(screen.getByTestId("npc-dialogue-chat"));
+    expect(screen.getByText(getKokoQuestSpeech(req))).toBeTruthy();
+    expect(getKokoDailyNote(today)).toBeTruthy();
+    expect(screen.getByTestId("npc-quest-fulfill-btn").textContent).toBe("-");
 
     // Stock the exact requested item
     if (req.itemKind === "dish") {
@@ -179,12 +192,8 @@ describe("Fase 4: Sosial NPC & Ritme Harian Juro", () => {
         crystals: { ...s.crystals, [req.itemId]: req.qty },
       }));
     }
-    rerender(
-      <MemoryRouter initialEntries={["/shop"]}>
-        <ShopPage />
-      </MemoryRouter>
-    );
-    expect(screen.getByRole("button", { name: /^Kirim$/i })).toBeTruthy();
+    rerender(<NpcShopDialogueOverlay npcId="koko" onOpenShop={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^Serahkan$/i })).toBeTruthy();
 
     const prevFood = useGameStore.getState().foodInventory[req.bonusFoodId] ?? 0;
     const res = fulfillKokoDailyRequest(today);

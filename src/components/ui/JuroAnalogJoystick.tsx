@@ -12,7 +12,7 @@ export interface JuroAnalogJoystickProps {
 }
 
 const DEFAULT_POSITION_CLASS =
-  "left-[max(2.25rem,calc(env(safe-area-inset-left)+1.75rem))] bottom-[max(2rem,calc(env(safe-area-inset-bottom)+1.65rem))] land-short:bottom-[max(1.85rem,calc(env(safe-area-inset-bottom)+1.5rem))]";
+  "left-[max(3.5rem,calc(env(safe-area-inset-left)+3rem))] bottom-[max(3.25rem,calc(env(safe-area-inset-bottom)+2.75rem))] land-short:left-[max(3.5rem,calc(env(safe-area-inset-left)+3rem))] land-short:bottom-[max(2.75rem,calc(env(safe-area-inset-bottom)+2.35rem))]";
 
 /**
  * Shared warm translucent circular analog joystick with Juro's dumpling thumbstick emblem.
@@ -124,20 +124,20 @@ export const JuroAnalogJoystick: React.FC<JuroAnalogJoystickProps> = ({
           resetAnalog();
         }
       }}
-      className={`absolute ${positionClassName} z-20 pointer-events-auto w-24 h-24 land-short:w-20 land-short:h-20 rounded-full bg-[#FAF3E3]/38 backdrop-blur-[2px] border border-[#3B2314]/55 shadow-[inset_0_2px_6px_rgba(36,20,9,0.18)] flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing ${className}`}
+      className={`absolute ${positionClassName} z-20 pointer-events-auto w-28 h-28 land-short:w-26 land-short:h-26 rounded-full bg-[#FAF3E3]/38 backdrop-blur-[2px] border border-[#3B2314]/55 shadow-[inset_0_2px_6px_rgba(36,20,9,0.18)] flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing ${className}`}
     >
-      <div className="w-16 h-16 land-short:w-14 land-short:h-14 rounded-full border border-dashed border-[#3B2314]/25 pointer-events-none" />
+      <div className="w-20 h-20 land-short:w-18 land-short:h-18 rounded-full border border-dashed border-[#3B2314]/25 pointer-events-none" />
       <div
         style={{
           transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
         }}
-        className={`absolute w-11 h-11 land-short:w-9 land-short:h-9 rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_0_rgba(36,20,9,0.38)] flex items-center justify-center pointer-events-none ${
+        className={`absolute w-13 h-13 land-short:w-12 land-short:h-12 rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_0_rgba(36,20,9,0.38)] flex items-center justify-center pointer-events-none ${
           isAnalogActive
             ? "bg-[#FFF3DE] border-[#E86A17]"
             : "bg-[#FAF3E3]/92 border-[#3B2314]/65 transition-transform duration-150 ease-out"
         }`}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M5.5 14.2C5.2 9.8 7.8 7.2 10.1 5.8C11.1 5 12.9 5 13.9 5.8C16.2 7.2 18.8 9.8 18.5 14.2C18.2 16.8 15.6 18 12 18C8.4 18 5.8 16.8 5.5 14.2Z"
             fill="#FFFBEB"

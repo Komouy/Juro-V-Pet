@@ -5,16 +5,12 @@ import {
   RpgClockIcon,
   RpgCloseIcon,
   RpgCoinIcon,
-  RpgFoodIcon,
   RpgHomeIcon,
   RpgLockIcon,
   RpgMealBowlIcon,
-  RpgQuestScrollIcon,
   RpgSproutIcon,
 } from "../ui/JuroRpgIcons";
-import { HelpHintPopover } from "../ui/HelpHintPopover";
 import { InteractiveShelfSlot } from "../ui/InteractiveShelfSlot";
-import { GameItemSvg } from "../items/GameItemSvg";
 import { CoinGainBadge, type CoinGainEvent } from "../ui/CoinGainBadge";
 import { CropIllustration } from "./CropIllustration";
 import {
@@ -29,18 +25,10 @@ import {
 import { calculateCropSellPrice } from "../../domain/farm/farmRules";
 import { evaluateFloraUpgrade } from "../../domain/farm/floraUpgrades";
 import { getNextRefreshMs } from "../../domain/farm/seedStockEngine";
-import { getLocalDateKey } from "../../domain/pet/circadianSchedule";
-import {
-  evaluateFloraRequestStock,
-  getFloraDailyDialogue,
-  getFloraDailyRequest,
-} from "../../domain/social/npcDailyEngine";
-import { fulfillFloraDailyRequest } from "../../application/useCases/socialRitualUseCases";
 import { upgradeBibiFloraKiosk } from "../../application/useCases/floraUpgradeUseCases";
 import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useValleyOrderStore } from "../../stores/valleyOrderStore";
-import { useSocialRitualStore } from "../../stores/socialRitualStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 
 export interface SeedShopModalProps {
@@ -63,20 +51,6 @@ function formatReadableDuration(ms: number): string {
   if (secs === 0) return `${mins} mnt`;
   return `${mins} mnt ${secs} dtk`;
 }
-
-const BibiFloraPortrait: React.FC = () => (
-  <svg viewBox="0 0 40 40" width={36} height={36} className="shrink-0" aria-hidden="true">
-    <rect x="2" y="2" width="36" height="36" rx="6" fill="#EFE9DC" stroke="#3E2411" strokeWidth="2" />
-    <ellipse cx="20" cy="24" rx="10.5" ry="9" fill="#FDEBD0" stroke="#3E2411" strokeWidth="1.8" />
-    <path d="M12 29 C14 25, 26 25, 28 29 L28 34 L12 34 Z" fill="#15803D" stroke="#3E2411" strokeWidth="1.5" />
-    <ellipse cx="20" cy="15.5" rx="14" ry="4" fill="#D97706" stroke="#3E2411" strokeWidth="1.6" />
-    <path d="M12 15.5 C13 9, 27 9, 28 15.5 Z" fill="#F59E0B" stroke="#3E2411" strokeWidth="1.6" />
-    <circle cx="27" cy="12" r="2.6" fill="#F43F5E" stroke="#3E2411" strokeWidth="1.2" />
-    <circle cx="16.5" cy="22" r="1.4" fill="#18181B" />
-    <circle cx="23.5" cy="22" r="1.4" fill="#18181B" />
-    <path d="M17.5 24.8 Q20 26.8 22.5 24.8" fill="none" stroke="#18181B" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
 
 const FloraKioskTierSvg: React.FC<{ level: FloraKioskLevel; active: boolean }> = ({
   level,
@@ -195,8 +169,6 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
   const buyDirectCrop = useFarmStore((s) => s.buyDirectCrop);
   const sellCrop = useFarmStore((s) => s.sellCrop);
   const sellAllCrops = useFarmStore((s) => s.sellAllCrops);
-  const feedCropToJuro = useFarmStore((s) => s.feedCropToJuro);
-  const completedNpcRequests = useSocialRitualStore((s) => s.completedNpcRequests);
 
   const [activeTab, setActiveTab] = useState<"seeds" | "veggies" | "crops" | "upgrade">("seeds");
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -238,21 +210,7 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
   const stock = getAvailableNpcStock(nowMs);
   const refreshMs = getNextRefreshMs(nowMs);
   const cropEntries = Object.values(cropInventory);
-  const dateKey = getLocalDateKey(nowMs);
-  const floraDialogue = getFloraDailyDialogue(dateKey);
-  const floraRequest = getFloraDailyRequest(dateKey, floraLevel);
   const floraEval = evaluateFloraUpgrade(floraLevel, coins, valleyPoints);
-  const floraDone = completedNpcRequests.includes(`${dateKey}:flora`);
-  const floraStock = evaluateFloraRequestStock(floraRequest, cropInventory);
-
-  const handleFulfillFloraRequest = () => {
-    const res = fulfillFloraDailyRequest(dateKey);
-    if (!res.ok) {
-      soundEffects.playError();
-      return;
-    }
-    triggerSaleFeedback(res.coinsEarned);
-  };
 
   const handleUpgradeFlora = () => {
     const res = upgradeBibiFloraKiosk();
@@ -359,66 +317,6 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
         </header>
 
         <div className="ui-parchment-well flex-1 min-h-0 flex flex-col m-2 land-short:m-1.5 rounded-[9px] overflow-hidden">
-        {/* Daily Botanical Request Strip (Dialogue stored in ?) */}
-        <div className="px-3 py-2 land-short:px-2.5 land-short:py-1 border-b border-[#3B2314]/15 bg-[#EFE4CE] dark:bg-[#161412] space-y-2 land-short:space-y-1 shrink-0">
-          <div className="flex items-center justify-between gap-2 land-short:hidden">
-            <div className="flex items-center gap-2 min-w-0">
-              <BibiFloraPortrait />
-              <div className="min-w-0 flex items-center gap-1.5">
-                <span className="font-sans text-xs font-extrabold uppercase text-[#2D1A0E] dark:text-white truncate">
-                  Permintaan Harian
-                </span>
-                <HelpHintPopover label="Catatan Bibi Flora" text={floraDialogue} />
-              </div>
-            </div>
-            <span className="font-mono-hud text-[11px] font-bold uppercase text-[#5C3D23] dark:text-[#FDE68A] shrink-0">
-              Kios Lv.{floraLevel}
-            </span>
-          </div>
-          <div className="ui-shelf-card px-2.5 py-2 land-short:px-2 land-short:py-1 rounded-[8px] border border-[#3B2314]/65 bg-[#FFF9ED] dark:bg-[#1C1917] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.38)] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 land-short:w-7 land-short:h-7 rounded-[6px] border border-[#3B2314]/45 bg-[#EFE4CE] dark:bg-[#141210] flex items-center justify-center shrink-0">
-                <CropIllustration seedId={floraRequest.seedId} variant="crop" size={22} />
-              </div>
-              <div className="min-w-0">
-                <div className="font-sans text-[11px] font-bold text-[#2D1A0E] dark:text-white truncate flex items-center gap-1.5">
-                  <span className="truncate">{floraRequest.cropName} ×{floraRequest.qty}</span>
-                  <span className="hidden land-short:inline font-mono-hud text-[10px] font-bold text-[#5C3D23] shrink-0">
-                    · Lv.{floraLevel}
-                  </span>
-                </div>
-                <div className="font-mono-hud text-[10px] font-bold text-[#5C3D23] dark:text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
-                  <span className="inline-flex items-center gap-0.5 text-[#2D1A0E] dark:text-neutral-200">
-                    <RpgCoinIcon size={11} />
-                    <span>+{floraRequest.rewardCoins}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 text-[#D85E10]">
-                    <RpgQuestScrollIcon size={11} />
-                    <span>+{floraRequest.rewardValleyPoints}P</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 min-w-0">
-                    <GameItemSvg kind="seed" itemId={floraRequest.bonusSeedId} size={15} />
-                    <span className="truncate">+{floraRequest.bonusSeedQty} {floraRequest.bonusSeedName}</span>
-                  </span>
-                </div>
-              </div>
-            </div>
-            {floraDone ? (
-              <span className="ui-plaque-done animate-ui-stamp shrink-0 px-2.5 py-1 rounded-[6px] font-sans text-[10px] font-bold uppercase whitespace-nowrap">
-                Selesai
-              </span>
-            ) : floraStock.canFulfill ? (
-              <button
-                type="button"
-                onClick={handleFulfillFloraRequest}
-                className="rpg-slot shrink-0 px-2.5 py-1 rounded-[7px] font-sans text-[10px] font-bold uppercase whitespace-nowrap bg-[#267347] hover:bg-[#1E5C38] text-white border border-[#3B2314]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1.5px_0_rgba(36,20,9,0.4)] cursor-pointer"
-              >
-                Serahkan
-              </button>
-            ) : null}
-          </div>
-        </div>
-
         {/* Icon-Only Equal-width Tab Switcher */}
         <div className="px-3 py-2 land-short:px-2.5 land-short:py-1 border-b border-[#3B2314]/20 dark:border-[#4A3628] bg-[#E8DCC4] dark:bg-[#141210] grid grid-cols-4 gap-2 land-short:gap-1.5 shrink-0">
           <button
@@ -724,13 +622,6 @@ export const SeedShopModal: React.FC<SeedShopModalProps> = ({ isOpen, onClose })
                       onAction={() => {
                         const earned = sellCrop(entry.key, 1);
                         triggerSaleFeedback(earned);
-                      }}
-                      secondaryAction={{
-                        ariaLabel: `Berikan ${displayName} ke Juro`,
-                        title: "Suapi Juro",
-                        icon: <RpgFoodIcon size={12} />,
-                        tone: "orange",
-                        onClick: () => feedCropToJuro(entry.key),
                       }}
                     />
                   );

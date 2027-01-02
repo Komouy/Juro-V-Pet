@@ -42,13 +42,37 @@ export interface VisitorAffinityTier {
 }
 
 export const FLORA_DAILY_DIALOGUES: string[] = [
-  "Embun pagi hari ini cukup lembap, cocok untuk menyemai bawang putih dan daun bawang segar.",
-  "Tanah kebun lembah sedang subur sekali. Jangan lupa siram tunas agar cepat panen untuk dapur pangsit.",
-  "Angin selatan membawa aroma segar dari ladang. Hasil panen bermutasi sangat diminati warga.",
-  "Cahaya siang ini hangat dan merata, waktu terbaik merawat sawi putih di barisan belakang.",
-  "Benih rempah pilihan baru saja tiba dari lereng timur. Periksa rak sebelum restok berikutnya.",
-  "Akar tanaman akan tumbuh lebih kuat bila rutin dirawat bersama di kebun lembah.",
-  "Malam nanti langit tampak jernih. Tanaman yang ditanam malam hari berpeluang bermutasi cahaya bulan.",
+  "Embun pagi ini lembut sekali, pas buat menyemai bawang di bedengan.",
+  "Tanah kebun lagi subur, Bibi senang melihat tunasnya cepat hijau.",
+  "Angin dari ladang membawa wangi daun segar sampai ke kios Bibi.",
+  "Matahari hari ini hangat, sawi di barisan belakang kelihatan segar.",
+  "Bibi baru merapikan bungkusan benih dari lereng timur tadi pagi.",
+  "Akar tanaman jadi lebih kuat kalau tiap hari sempat disiram pelan.",
+  "Malam nanti langitnya cerah, cocok buat menengok kebun sebentar.",
+];
+
+export const FLORA_SHOP_GREETINGS: string[] = [
+  "Hai, mampir ke kios Bibi? Mau lihat benih atau ngobrol sebentar?",
+  "Halo, kebun sedang adem hari ini. Ada yang lagi dicari di kios Bibi?",
+  "Senang kamu mampir. Mau pilih benih segar atau cerita sebentar sama Bibi?",
+];
+
+export const FLORA_QUEST_THANK_YOU_LINES: string[] = [
+  "Wah, segar sekali. Terima kasih ya, Bibi simpan baik-baik di rak.",
+  "Rapi sekali panennya. Makasih banyak sudah bantu kios Bibi.",
+  "Ini sangat menolong Bibi hari ini. Kalau sempat, nanti mampir lagi ya.",
+];
+
+export const KOKO_SHOP_GREETINGS: string[] = [
+  "Halo, silakan mampir ke warung Pak Koko. Mau belanja atau ngobrol dulu?",
+  "Hai, rak depan baru Pak Koko rapikan. Mau lihat dagangan atau bantu sebentar?",
+  "Senang lihat kamu datang. Mau cari bekal Juro atau ngobrol sama Pak Koko?",
+];
+
+export const KOKO_QUEST_THANK_YOU_LINES: string[] = [
+  "Sip, pas sekali buat stok warung Pak Koko. Makasih banyak ya!",
+  "Wah, ini yang Pak Koko cari dari tadi. Makasih sudah dibantu.",
+  "Mantap betul. Warung Pak Koko jadi makin siap buat warga lembah.",
 ];
 
 export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
@@ -60,9 +84,22 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     qty: 2,
     requiredFloraLevel: 1,
     rewardCoins: 72,
-    rewardValleyPoints: 20,
-    bonusSeedId: "cabbage",
-    bonusSeedName: "Benih Sawi Putih",
+    rewardValleyPoints: 30,
+    bonusSeedId: "scallion",
+    bonusSeedName: "Benih Daun Bawang",
+    bonusSeedQty: 1,
+  },
+  {
+    id: "flora-scallion-bundle",
+    title: "Ikatan Daun Bawang",
+    seedId: "scallion",
+    cropName: "Daun Bawang",
+    qty: 2,
+    requiredFloraLevel: 1,
+    rewardCoins: 80,
+    rewardValleyPoints: 32,
+    bonusSeedId: "carrot",
+    bonusSeedName: "Benih Wortel",
     bonusSeedQty: 1,
   },
   {
@@ -73,9 +110,9 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     qty: 2,
     requiredFloraLevel: 1,
     rewardCoins: 100,
-    rewardValleyPoints: 25,
-    bonusSeedId: "ginger",
-    bonusSeedName: "Benih Jahe",
+    rewardValleyPoints: 35,
+    bonusSeedId: "cabbage",
+    bonusSeedName: "Benih Sawi Putih",
     bonusSeedQty: 1,
   },
   {
@@ -85,10 +122,10 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     cropName: "Sawi Putih",
     qty: 1,
     requiredFloraLevel: 2,
-    rewardCoins: 105,
-    rewardValleyPoints: 30,
-    bonusSeedId: "rainbow-mushroom",
-    bonusSeedName: "Benih Jamur Pelangi",
+    rewardCoins: 98,
+    rewardValleyPoints: 42,
+    bonusSeedId: "ginger",
+    bonusSeedName: "Benih Jahe",
     bonusSeedQty: 1,
   },
   {
@@ -98,22 +135,48 @@ export const FLORA_DAILY_REQUESTS: FloraDailyRequest[] = [
     cropName: "Jahe Hangat",
     qty: 1,
     requiredFloraLevel: 3,
-    rewardCoins: 145,
-    rewardValleyPoints: 35,
+    rewardCoins: 140,
+    rewardValleyPoints: 50,
+    bonusSeedId: "rainbow-mushroom",
+    bonusSeedName: "Benih Jamur Pelangi",
+    bonusSeedQty: 1,
+  },
+  {
+    id: "flora-mushroom-basket",
+    title: "Keranjang Jamur Pelangi",
+    seedId: "rainbow-mushroom",
+    cropName: "Jamur Pelangi",
+    qty: 1,
+    requiredFloraLevel: 3,
+    rewardCoins: 242,
+    rewardValleyPoints: 55,
     bonusSeedId: "chili",
     bonusSeedName: "Benih Cabai Merah",
     bonusSeedQty: 1,
   },
+  {
+    id: "flora-chili-spice",
+    title: "Cabai Merah Pilihan",
+    seedId: "chili",
+    cropName: "Cabai Merah",
+    qty: 1,
+    requiredFloraLevel: 4,
+    rewardCoins: 330,
+    rewardValleyPoints: 65,
+    bonusSeedId: "garlic",
+    bonusSeedName: "Benih Bawang Putih",
+    bonusSeedQty: 2,
+  },
 ];
 
 export const KOKO_DAILY_NOTES: string[] = [
-  "Banyak pendaki mampir pagi ini mencari hidangan hangat sebelum menuju tambang.",
-  "Aroma api unggun dari pinggir lapangan terasa sampai ke etalase warung hari ini.",
-  "Stok susu hangat dan camilan baru saja saya tata rapi di rak depan.",
-  "Para pemancing berkata arus sungai cukup tenang untuk menangkap nila dan mas segar.",
-  "Kristal kuarsa dan amber dari lantai dangkal tetap laku keras untuk lentera lembah.",
-  "Semakin rapi warung ini direnovasi, semakin baik pula harga tukar hasil tambangmu.",
-  "Terima kasih sudah rutin menjaga Juro dan membantu persediaan warung tetap lengkap.",
+  "Banyak pendaki mampir pagi ini cari makanan hangat di warung Pak Koko.",
+  "Wangi api unggun dari pinggir lapangan sampai juga ke teras warung.",
+  "Susu hangat dan camilan baru saja Pak Koko susun rapi di meja depan.",
+  "Kata para pemancing, arus sungai lagi tenang buat cari ikan segar.",
+  "Kristal kuarsa dan amber masih dicari warga buat hiasan lentera lembah.",
+  "Makin ramai yang mampir ke lembah, makin hangat suasana warung Pak Koko.",
+  "Makasih ya sudah sering jagain Juro dan mampir ke warung Pak Koko.",
 ];
 
 export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
@@ -124,8 +187,8 @@ export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
     itemId: "roasted-garlic-skewers",
     itemName: "Bawang Panggang Harum",
     qty: 1,
-    rewardCoins: 60,
-    rewardValleyPoints: 25,
+    rewardCoins: 55,
+    rewardValleyPoints: 35,
     bonusFoodId: "warm-milk",
     bonusFoodName: "Susu Hangat Murni",
     bonusFoodQty: 1,
@@ -138,7 +201,7 @@ export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
     itemName: "Ikan Mas Lembah",
     qty: 1,
     rewardCoins: 52,
-    rewardValleyPoints: 25,
+    rewardValleyPoints: 35,
     bonusFoodId: "warm-milk",
     bonusFoodName: "Susu Hangat Murni",
     bonusFoodQty: 1,
@@ -150,8 +213,8 @@ export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
     itemId: "quartz",
     itemName: "Kristal Kuarsa",
     qty: 1,
-    rewardCoins: 55,
-    rewardValleyPoints: 25,
+    rewardCoins: 52,
+    rewardValleyPoints: 35,
     bonusFoodId: "melon-cubes",
     bonusFoodName: "Potongan Melon Embun",
     bonusFoodQty: 1,
@@ -163,8 +226,8 @@ export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
     itemId: "roasted-carrot",
     itemName: "Wortel Panggang",
     qty: 1,
-    rewardCoins: 76,
-    rewardValleyPoints: 30,
+    rewardCoins: 68,
+    rewardValleyPoints: 42,
     bonusFoodId: "melon-cubes",
     bonusFoodName: "Potongan Melon Embun",
     bonusFoodQty: 1,
@@ -177,7 +240,7 @@ export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
     itemName: "Ikan Nila Kristal",
     qty: 1,
     rewardCoins: 60,
-    rewardValleyPoints: 25,
+    rewardValleyPoints: 38,
     bonusFoodId: "warm-milk",
     bonusFoodName: "Susu Hangat Murni",
     bonusFoodQty: 1,
@@ -189,10 +252,23 @@ export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
     itemId: "amber",
     itemName: "Kristal Amber",
     qty: 1,
-    rewardCoins: 80,
-    rewardValleyPoints: 35,
+    rewardCoins: 76,
+    rewardValleyPoints: 48,
     bonusFoodId: "melon-cubes",
     bonusFoodName: "Potongan Melon Embun",
+    bonusFoodQty: 1,
+  },
+  {
+    id: "koko-cabbage-soup",
+    title: "Sup Sawi Penghangat",
+    itemKind: "dish",
+    itemId: "cabbage-warm-soup",
+    itemName: "Sup Sawi Hangat",
+    qty: 1,
+    rewardCoins: 84,
+    rewardValleyPoints: 50,
+    bonusFoodId: "warm-milk",
+    bonusFoodName: "Susu Hangat Murni",
     bonusFoodQty: 1,
   },
   {
@@ -203,9 +279,22 @@ export const KOKO_DAILY_REQUESTS: KokoDailyRequest[] = [
     itemName: "Ikan Bakar",
     qty: 1,
     rewardCoins: 72,
-    rewardValleyPoints: 40,
+    rewardValleyPoints: 55,
     bonusFoodId: "melon-cubes",
     bonusFoodName: "Potongan Melon Embun",
+    bonusFoodQty: 1,
+  },
+  {
+    id: "koko-ginger-tea",
+    title: "Teh Jahe Penjaga Warung",
+    itemKind: "dish",
+    itemId: "ginger-herb-tea",
+    itemName: "Teh Jahe Hangat",
+    qty: 1,
+    rewardCoins: 152,
+    rewardValleyPoints: 60,
+    bonusFoodId: "warm-milk",
+    bonusFoodName: "Susu Hangat Murni",
     bonusFoodQty: 1,
   },
 ];
@@ -229,9 +318,25 @@ export const VISITOR_DAILY_DIALOGUES: Record<VisitorId, string[]> = {
   ],
 };
 
+export const VISITOR_SHOP_GREETINGS: Record<VisitorId, string[]> = {
+  "lantern-fox": [
+    "Halo, lentera di dermaga masih hangat. Mau lihat ikan atau barter tangkapan?",
+    "Malam tenang sekali di tepi sungai. Mau beli ikan segar atau tukar sama Rubah?",
+  ],
+  "season-traveler": [
+    "Halo, habis melintasi bukit utara. Mau lihat ramuan atau barter bekal hangat?",
+    "Api unggun di sini hangat sekali. Mau cek ramuan atau tukar hidangan?",
+  ],
+};
+
+export const VISITOR_BARTER_SPEECH: Record<VisitorId, string> = {
+  "lantern-fox": "Ada satu ikan legendaris dari sungai? Tukar dengan berlian terang ini.",
+  "season-traveler": "Ada satu hidangan hangat buat bekal? Tukar dengan kristal zamrud ini.",
+};
+
 export const VISITOR_COMPLETED_DIALOGUES: Record<VisitorId, string> = {
-  "lantern-fox": "Tangkapan ini indah sekali. Lenteraku kembali terang, sampai jumpa besok.",
-  "season-traveler": "Masakan yang sangat menghangatkan badan. Semoga perjalananmu di lembah selalu menyenangkan.",
+  "lantern-fox": "Tangkapan ini indah sekali. Lentera kembali terang, sampai jumpa besok.",
+  "season-traveler": "Masakan yang sangat menghangatkan badan. Semoga perjalanan di lembah selalu menyenangkan.",
 };
 
 export const VISITOR_AFFINITY_TIERS: VisitorAffinityTier[] = [

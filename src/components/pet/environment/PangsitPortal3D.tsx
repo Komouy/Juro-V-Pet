@@ -270,7 +270,7 @@ export const PangsitPortal3D: React.FC<PangsitPortal3DProps> = React.memo(
               e.stopPropagation();
               onSelectPortal();
             }}
-            className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#FAF3E3] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] hover:border-[#E86A17] whitespace-nowrap select-none"
+            className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#FAF3E3] border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] whitespace-nowrap select-none"
           >
             <RpgSkilletIcon size={13} />
             <span className="font-sans text-[11px] font-extrabold text-[#2D1A0E] leading-none">

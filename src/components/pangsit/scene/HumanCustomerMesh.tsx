@@ -173,8 +173,18 @@ export const HumanCustomerMesh: React.FC<{
     const celebrateElapsedRef = useRef(0);
     const leaveElapsedRef = useRef(0);
     const stridePhaseRef = useRef(Math.abs(phaseSeed) * 2.1);
+    const [localTickMs, setLocalTickMs] = useState(() => nowMs);
 
-    const elapsedSec = Math.max(0, (nowMs - ticket.createdAtMs) / 1000);
+    useEffect(() => {
+      if (isLeaving || isCelebrating) return;
+      const timer = window.setInterval(() => {
+        setLocalTickMs(Date.now());
+      }, 1000);
+      return () => window.clearInterval(timer);
+    }, [isLeaving, isCelebrating]);
+
+    const effectiveNowMs = Math.max(nowMs, localTickMs);
+    const elapsedSec = Math.max(0, (effectiveNowMs - ticket.createdAtMs) / 1000);
     const remainingRatio = Math.max(
       0,
       Math.min(1, 1 - elapsedSec / Math.max(1, ticket.patienceSeconds))
@@ -694,18 +704,19 @@ export const HumanCustomerMesh: React.FC<{
           />
         )}
 
-        {/* Balon obrolan santai NPC di samping bahu/kepala pelanggan agar rapi & tidak menabrak kartu pesanan */}
+        {/* Balon obrolan santai NPC tumbuh keluar menjauhi wajah agar tidak menabrak kepala maupun kartu pesanan */}
         {!isLeaving && ambientLine && (
           <WorldOverlay
             id={`pangsit-cust-chat-${ticket.ticketId}`}
             position={[
-              position[0] + (position[0] < 0 ? -0.92 : 0.92),
-              position[1] + (isCelebrating ? 1.78 : 1.62),
+              position[0] + (position[0] < 0 ? -0.46 : 0.46),
+              position[1] + (isCelebrating ? 1.54 : 1.38),
               position[2],
             ]}
+            align={position[0] < 0 ? "right" : "left"}
             zIndex={33}
           >
-            <div className="animate-tray-enter pointer-events-none select-none relative max-w-[134px] px-2.5 py-1.5 rounded-[9px] bg-[#FFFDF7]/95 border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.3)] text-left">
+            <div className="animate-tray-enter pointer-events-none select-none relative max-w-[138px] px-2.5 py-1.5 rounded-[9px] bg-[#FFFDF7]/95 border border-[#3B2314]/65 shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(36,20,9,0.28)] text-left">
               <span
                 aria-hidden="true"
                 className={`absolute top-1/2 -translate-y-1/2 w-2 h-2 bg-[#FFFDF7] rotate-45 ${
@@ -724,7 +735,7 @@ export const HumanCustomerMesh: React.FC<{
         {isLeaving ? (
           <WorldOverlay
             id={`pangsit-cust-angry-${ticket.ticketId}`}
-            position={[position[0], position[1] + 2.08, position[2]]}
+            position={[position[0], position[1] + 2.14, position[2]]}
             zIndex={32}
           >
             <AngryCustomerBadgeSvg />
@@ -733,7 +744,7 @@ export const HumanCustomerMesh: React.FC<{
           recipe && (
             <WorldOverlay
               id={`pangsit-cust-${ticket.ticketId}`}
-              position={[position[0], position[1] + 2.04, position[2]]}
+              position={[position[0], position[1] + 2.14, position[2]]}
               zIndex={isReadyToServe ? 30 : 20}
             >
               <button

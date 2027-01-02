@@ -12,7 +12,9 @@ const PANGSIT_RECIPE_IDS = new Set<RecipeId>([
   "pangsit-kuah-bawang",
   "pangsit-goreng-renyah",
   "pangsit-kuah-ikan",
+  "pangsit-kuah-sawi",
   "pangsit-goreng-emas",
+  "pangsit-goreng-pedas",
   "pangsit-kuah-rempah",
   "pangsit-kuah-rahasia",
   "pangsit-goreng-rahasia",
@@ -301,6 +303,38 @@ const PangsitDishSvg: React.FC<{ id: RecipeId; size: number; className: string }
           strokeWidth="1.2"
         />
         <circle cx="11.5" cy="12.6" r="2.4" fill="#FBBF24" stroke="#FEF3C7" strokeWidth="1.1" />
+      </>
+    )}
+
+    {/* 9. Pangsit Kuah Sawi: Soft jade-leaf medallion + crisp cabbage leaf & warm dumpling */}
+    {id === "pangsit-kuah-sawi" && (
+      <>
+        <circle cx="18" cy="18.5" r="14.5" fill="#ECFCCB" stroke="#4D7C0F" strokeWidth="1.5" />
+        <path
+          d="M9 26.2 C5.6 18.8 8.8 9.2 16.5 8.2 C22.5 7.4 26.8 13.6 24.4 22.8 C22.8 27.6 13 29.4 9 26.2 Z"
+          fill="#4ADE80"
+          stroke={INK}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M14.2 25.4 C15.2 19.6 16.2 14.6 17.6 10.6" stroke="#FEFCE8" strokeWidth="2.1" strokeLinecap="round" />
+        <MiniPangsitShape cx={21.5} cy={22.2} fill="#FFFBEB" shade="#C89B5E" scale={1.38} />
+      </>
+    )}
+
+    {/* 10. Pangsit Goreng Pedas: Warm chili-amber medallion + crisp fried dumpling & bright red chili */}
+    {id === "pangsit-goreng-pedas" && (
+      <>
+        <circle cx="18" cy="18.5" r="14.5" fill="#FEE2E2" stroke="#DC2626" strokeWidth="1.5" />
+        <MiniPangsitShape cx={15.2} cy={19.6} fill="#F59E0B" shade="#9A3412" scale={1.65} />
+        <path
+          d="M17.2 26.8 C22.4 27.2 28.4 22.6 29.2 14.4 C27.2 12.6 24.4 13.8 23.2 16.8 C21.8 20.6 19.8 23.8 17.2 26.8 Z"
+          fill="#EF4444"
+          stroke={INK}
+          strokeWidth="1.45"
+          strokeLinejoin="round"
+        />
+        <path d="M27.6 13.6 C28.6 11.2 30.2 10.4 31.4 11" fill="none" stroke="#16A34A" strokeWidth="2.1" strokeLinecap="round" />
       </>
     )}
   </svg>

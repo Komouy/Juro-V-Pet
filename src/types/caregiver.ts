@@ -2,6 +2,7 @@ import type { CrystalId } from "../data/economyCatalog";
 import type { MilestoneCategoryId } from "../data/valleyMilestonesCatalog";
 import type { ValleyOrderPersistedState } from "../domain/economy/valleyOrders";
 import type { DailyRitualPersistedState } from "../domain/pet/dailyRitualEngine";
+import type { ActivePetEmote, PairEmoteInvite } from "../domain/pet/emoteEngine";
 import type { PetMemoryItem } from "../services/petMemoryService";
 
 /**
@@ -128,6 +129,7 @@ export interface PartnerPetState {
   isFishing?: boolean;
   isSittingOnBench?: boolean;
   isBouncingOnTrampoline?: boolean;
+  activeEmote?: ActivePetEmote | null;
   milestoneCounters?: Partial<Record<MilestoneCategoryId, number>>;
   lastUpdated: number;
 }
@@ -141,6 +143,7 @@ export interface JuroPairingRoomData {
   lastUpdatedAt: number;
   juro?: SharedJuroState;
   pets?: Record<string, PartnerPetState>;
+  pairEmote?: PairEmoteInvite | null;
   caregivers: {
     caregiver1: CaregiverProfile;
     caregiver2?: CaregiverProfile | null;

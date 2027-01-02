@@ -3,6 +3,7 @@ import {
   JURO_FISHING_PIER_POS,
   JURO_NOTICE_BOARD_POS,
   JURO_TRAMPOLINE_POS,
+  JURO_TRAMPOLINE_YELLOW_POS,
   LANDMARKS,
   groundHeightAt,
   walkableHeightAt,
@@ -55,26 +56,28 @@ export function buildLandmarkHitboxes(ctx: WorldBuildContext): THREE.Mesh[] {
     }
   }
 
-  const trampGy = groundHeightAt(JURO_TRAMPOLINE_POS.x, JURO_TRAMPOLINE_POS.z);
-  const trampHb = new THREE.Mesh(
-    trackGeo(
-      new THREE.CylinderGeometry(
-        1.05 * JURO_TRAMPOLINE_POS.scale,
-        1.05 * JURO_TRAMPOLINE_POS.scale,
-        0.58 * JURO_TRAMPOLINE_POS.scale,
-        10
-      )
-    ),
-    hitboxMat
-  );
-  trampHb.position.set(
-    JURO_TRAMPOLINE_POS.x,
-    trampGy + 0.36 * JURO_TRAMPOLINE_POS.scale,
-    JURO_TRAMPOLINE_POS.z
-  );
-  trampHb.userData.landmarkId = "trampoline";
-  rootGroup.add(trampHb);
-  landmarkHitboxes.push(trampHb);
+  const trampolineSpecs = [
+    { spec: JURO_TRAMPOLINE_POS, landmarkId: "trampoline" },
+    { spec: JURO_TRAMPOLINE_YELLOW_POS, landmarkId: "trampoline_yellow" },
+  ] as const;
+  for (const { spec, landmarkId } of trampolineSpecs) {
+    const trampGy = groundHeightAt(spec.x, spec.z);
+    const trampHb = new THREE.Mesh(
+      trackGeo(
+        new THREE.CylinderGeometry(
+          1.05 * spec.scale,
+          1.05 * spec.scale,
+          0.58 * spec.scale,
+          10
+        )
+      ),
+      hitboxMat
+    );
+    trampHb.position.set(spec.x, trampGy + 0.36 * spec.scale, spec.z);
+    trampHb.userData.landmarkId = landmarkId;
+    rootGroup.add(trampHb);
+    landmarkHitboxes.push(trampHb);
+  }
 
   const pierHb = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(6.3, 1.5, 2.85)),

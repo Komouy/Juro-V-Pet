@@ -25,6 +25,8 @@ import {
   RpgSproutIcon,
 } from "../../ui/JuroRpgIcons";
 import { clientPointToWorld, getMapLandmarkPins } from "./miniMapUtils";
+import type { PartnerPetState } from "../../../types/caregiver";
+import { triggerHaptic } from "../../../utils/haptics";
 
 const LandmarkPinSvg: React.FC<{ id: string }> = ({ id }) => {
   switch (id) {
@@ -80,6 +82,7 @@ export interface MiniMapProps {
   isPaused?: boolean;
   juroWorldPosRef?: React.RefObject<THREE.Vector3>;
   juroYawRef?: React.RefObject<number>;
+  partnerPet?: PartnerPetState | null;
   onNavigateToPoint?: (point: { x: number; z: number }) => void;
   onActivateLandmarkPin?: (pinId: string, target: { x: number; z: number }) => void;
 }
@@ -166,6 +169,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
   isPaused = false,
   juroWorldPosRef,
   juroYawRef,
+  partnerPet = null,
   onNavigateToPoint,
   onActivateLandmarkPin,
 }) => {
@@ -478,6 +482,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      triggerHaptic("tap");
                       navigateFromExpandedMap(pin.target, pin.id);
                     }}
                     style={{
@@ -491,11 +496,35 @@ export const MiniMap: React.FC<MiniMapProps> = ({
                     <LandmarkPinSvg id={pin.id} />
                   </button>
                 ))}
-            </div>
 
-            <p className="font-sans text-[11px] font-semibold text-[#5C3D23] dark:text-neutral-300 text-center">
-              Klik area peta atau lokasi untuk menggerakkan Juro.
-            </p>
+              {/* Partner Juro Pin (tap to walk toward partner in Pairing Mode) */}
+              {onNavigateToPoint &&
+                partnerPet?.isOnline &&
+                partnerPet.position &&
+                Number.isFinite(partnerPet.position.x) &&
+                Number.isFinite(partnerPet.position.z) && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic("confirm");
+                      navigateFromExpandedMap({
+                        x: partnerPet.position!.x,
+                        z: partnerPet.position!.z,
+                      });
+                    }}
+                    style={{
+                      left: `${((partnerPet.position.x + HALF_WORLD) / WORLD_SIZE) * 100}%`,
+                      top: `${((partnerPet.position.z + HALF_WORLD) / WORLD_SIZE) * 100}%`,
+                    }}
+                    title={`Hampiri ${partnerPet.ownerName || "Rekan"}`}
+                    aria-label={`Hampiri ${partnerPet.ownerName || "Rekan"}`}
+                    className="rpg-slot absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FB7185] hover:bg-[#F43F5E] text-white border border-[#3E2411]/85 shadow-[0_1.5px_0_rgba(36,20,9,0.5)] flex items-center justify-center cursor-pointer hover:scale-110"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#FFFDF7]" aria-hidden="true" />
+                  </button>
+                )}
+            </div>
           </div>
         </div>
       </div>
@@ -519,7 +548,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
             ref={miniCanvasRef}
             width={MINI_PX}
             height={MINI_PX}
-            className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] juro-minimap-canvas block"
+            className="w-[82px] h-[82px] sm:w-[90px] sm:h-[90px] juro-minimap-canvas block"
           />
           {/* Corner Radar Brackets */}
           <span aria-hidden="true" className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t border-l border-[#3E2411]/70" />

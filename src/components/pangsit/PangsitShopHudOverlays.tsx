@@ -15,6 +15,8 @@ import { PangsitMethodBadgeIcon } from "./PangsitIllustration";
 import { JuroAnalogJoystick } from "../ui/JuroAnalogJoystick";
 import { isTouchMobileDevice } from "../../utils/deviceInput";
 import type { PangsitCameraPreset, PangsitWalkInput } from "./PangsitShopScene3D";
+import type { PartnerPangsitChefState } from "../../ports/pangsitSyncPort";
+import { formatChefActivityLabel } from "../../domain/pangsit/pangsitCoopRules";
 
 export interface PangsitShopHudOverlaysProps {
   petName: string;
@@ -39,6 +41,7 @@ export interface PangsitShopHudOverlaysProps {
   onAnalogMove?: (x: number, y: number) => void;
   crosshairLabel?: string | null;
   isPointerLocked?: boolean;
+  partnerChef?: PartnerPangsitChefState | null;
 }
 
 /**
@@ -68,6 +71,7 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
   onAnalogMove,
   crosshairLabel = null,
   isPointerLocked = false,
+  partnerChef = null,
 }) => {
   const [showStatDetails, setShowStatDetails] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -128,7 +132,22 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <span className="relative h-8 land-short:h-7 inline-flex items-center gap-1 px-2.5 land-short:px-2 rounded-[7px] bg-[#3B2314] border border-[#D98B2B] shadow-[0_1.5px_0_rgba(36,20,9,0.45)] font-mono-hud text-xs land-short:text-[10px] font-bold text-[#FEF3C7]">
+          {partnerChef?.inShop && (
+            <span
+              data-testid="pangsit-partner-chef-badge"
+              className="h-8 land-short:h-8 inline-flex items-center gap-1.5 px-2.5 land-short:px-2 rounded-[7px] bg-[#FAF3E3]/95 border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.42)] font-sans text-[11px] land-short:text-[10px] font-bold text-[#2D1A0E] max-w-[165px]"
+            >
+              <span
+                className="w-2 h-2 rounded-full bg-emerald-500 border border-[#3B2314]/70 shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {partnerChef.name} · {formatChefActivityLabel(partnerChef.activity)}
+              </span>
+            </span>
+          )}
+
+          <span className="relative h-8 land-short:h-8 inline-flex items-center gap-1 px-2.5 land-short:px-2 rounded-[7px] bg-[#3B2314] border border-[#D98B2B] shadow-[0_1.5px_0_rgba(36,20,9,0.45)] font-mono-hud text-xs land-short:text-[11px] font-bold text-[#FEF3C7]">
             <RpgCoinIcon size={13} />
             {coins}
             <CoinGainBadge event={coinGain} />
@@ -142,9 +161,9 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
             }}
             title="Buku Resep"
             aria-label="Buka Buku Resep"
-            className={`${isMobileTouch ? "inline-flex" : "md:hidden inline-flex"} w-8 h-8 land-short:w-7 land-short:h-7 rounded-[7px] bg-[#FAF3E3] hover:bg-[#FFF7ED] border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.42)] items-center justify-center text-[#2D1A0E] cursor-pointer`}
+            className={`${isMobileTouch ? "inline-flex" : "md:hidden inline-flex"} w-8 h-8 land-short:w-8 land-short:h-8 rounded-[7px] bg-[#FAF3E3] hover:bg-[#FFF7ED] border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.42)] items-center justify-center text-[#2D1A0E] cursor-pointer`}
           >
-            <RpgBookIcon size={14} className="text-[#9A3412]" />
+            <RpgBookIcon size={15} className="text-[#9A3412]" />
           </button>
         </div>
       </div>
@@ -156,7 +175,7 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
         className="absolute left-[env(safe-area-inset-left,0px)] top-1/2 -translate-y-1/2 z-30 pointer-events-auto flex items-center select-none"
       >
         {sidebarOpen && (
-          <div className="animate-tray-enter flex flex-col gap-2.5 land-short:gap-2 p-2.5 land-short:p-2 rounded-r-[11px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
+          <div className="animate-tray-enter flex flex-col gap-2.5 land-short:gap-2 p-2.5 land-short:p-2.5 rounded-r-[11px] bg-[#FAF3E3] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)]">
             <button
               type="button"
               onClick={() => {
@@ -166,14 +185,14 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
               }}
               title="Warung Bahan Dasar"
               aria-label="Warung Bahan Dasar"
-              className={`rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] cursor-pointer ${
+              className={`rpg-slot w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] cursor-pointer ${
                 isAnyBasePantryEmpty
                   ? "bg-[#FFF3DE] border-[#E86A17] text-[#2D1A0E]"
                   : "bg-[#EFE4CE] hover:bg-[#FFF3DE] border-[#3B2314]/65 text-[#2D1A0E]"
               }`}
             >
               <span className="rpg-slot-icon inline-flex items-center justify-center">
-                <RpgShopIcon size={20} />
+                <RpgShopIcon size={21} />
               </span>
             </button>
 
@@ -186,7 +205,7 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
               }}
               title="Upgrade Kedai"
               aria-label="Upgrade Kedai"
-              className="rpg-slot relative w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+              className="rpg-slot relative w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
             >
               <span className="rpg-slot-icon inline-flex items-center justify-center">
                 <RpgShopUpgradeIcon size={22} />
@@ -205,7 +224,7 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
               }}
               title="Kembali ke Lembah Juro"
               aria-label="Kembali ke Lembah"
-              className="rpg-slot w-11 h-11 land-short:w-10 land-short:h-10 flex items-center justify-center rounded-[9px] bg-[#E86A17] hover:bg-[#D85E10] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,245,220,0.45),0_1.5px_0_rgba(36,20,9,0.45)] text-white cursor-pointer"
+              className="rpg-slot w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] bg-[#E86A17] hover:bg-[#D85E10] border border-[#3B2314]/75 shadow-[inset_0_1px_0_rgba(255,245,220,0.45),0_1.5px_0_rgba(36,20,9,0.45)] text-white cursor-pointer"
             >
               <span className="rpg-slot-icon inline-flex items-center justify-center">
                 <RpgValleyReturnIcon size={22} />
@@ -223,12 +242,12 @@ export const PangsitShopHudOverlays: React.FC<PangsitShopHudOverlaysProps> = ({
           aria-expanded={sidebarOpen}
           aria-label={sidebarOpen ? "Tutup menu samping" : "Buka menu samping"}
           title={sidebarOpen ? "Tutup menu" : "Menu kedai"}
-          className={`console-btn-bevel relative w-7 h-14 land-short:w-7 land-short:h-12 rounded-r-[9px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
+          className={`console-btn-bevel relative w-8 h-16 land-short:w-8 land-short:h-15 rounded-r-[9px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
             sidebarOpen ? "-ml-[1px]" : ""
           }`}
         >
           <RpgChevronRightIcon
-            size={16}
+            size={18}
             className={`transition-transform duration-150 ${sidebarOpen ? "rotate-180" : ""}`}
           />
         </button>

@@ -36,7 +36,9 @@ export type RecipeId =
   | "pangsit-kuah-bawang"
   | "pangsit-goreng-renyah"
   | "pangsit-kuah-ikan"
+  | "pangsit-kuah-sawi"
   | "pangsit-goreng-emas"
+  | "pangsit-goreng-pedas"
   | "pangsit-kuah-rempah"
   | "pangsit-kuah-rahasia"
   | "pangsit-goreng-rahasia";
@@ -247,6 +249,24 @@ export const RECIPE_CATALOG: CookingRecipe[] = [
     xpReward: 48,
   },
   {
+    id: "pangsit-kuah-sawi",
+    name: "Pangsit Kuah Sawi",
+    description: "Pangsit kuah bening gurih berpadu sawi putih renyah dan bawang putih harum.",
+    cookingMethod: "pangsit-pot",
+    heatProfile: "gentle",
+    pangsitMethod: "boil",
+    requiredPangsitLevel: 2,
+    pantrySteps: ["chicken", "egg", "tapioca", "seasoning"],
+    ingredients: [
+      { kind: "crop", seedId: "garlic", qty: 1, label: "Bawang Putih" },
+      { kind: "crop", seedId: "cabbage", qty: 1, label: "Sawi Putih" },
+    ],
+    sellPrice: 210,
+    hungerRestore: 54,
+    happinessRestore: 40,
+    xpReward: 46,
+  },
+  {
     id: "pangsit-goreng-emas",
     name: "Pangsit Goreng Ikan Emas",
     description: "Pangsit goreng garing beraroma bawang putih, daun bawang, dan ikan segar.",
@@ -264,6 +284,24 @@ export const RECIPE_CATALOG: CookingRecipe[] = [
     hungerRestore: 64,
     happinessRestore: 50,
     xpReward: 58,
+  },
+  {
+    id: "pangsit-goreng-pedas",
+    name: "Pangsit Goreng Pedas",
+    description: "Pangsit goreng renyah berbalut minyak cabai merah dan bawang putih gurih.",
+    cookingMethod: "pangsit-pot",
+    heatProfile: "sear",
+    pangsitMethod: "fry",
+    requiredPangsitLevel: 3,
+    pantrySteps: ["chicken", "egg", "tapioca", "seasoning"],
+    ingredients: [
+      { kind: "crop", seedId: "garlic", qty: 1, label: "Bawang Putih" },
+      { kind: "crop", seedId: "chili", qty: 1, label: "Cabai Merah" },
+    ],
+    sellPrice: 430,
+    hungerRestore: 62,
+    happinessRestore: 48,
+    xpReward: 56,
   },
   {
     id: "pangsit-kuah-rempah",

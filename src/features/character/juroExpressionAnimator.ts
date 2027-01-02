@@ -12,6 +12,7 @@ import {
   evaluatePersonalityState,
 } from "../../domain/cognition/personalityEngine";
 import { isStatAtOneBar } from "../../domain/pet/circadianSchedule";
+import type { EmoteId } from "../../data/emoteCatalog";
 import { shouldShowRainLeaf } from "./juroHelpers";
 import { FISHING_BOBBER_BASE_Y } from "./JuroFishingRod";
 import {
@@ -65,6 +66,7 @@ interface ExpressionParams {
   isFishingOnPier?: boolean;
   isBouncingOnTrampoline?: boolean;
   isSittingOnBench?: boolean;
+  activeEmoteId?: EmoteId | null;
 }
 
 /**
@@ -102,6 +104,7 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     isFishingOnPier = false,
     isBouncingOnTrampoline = false,
     isSittingOnBench = false,
+    activeEmoteId = null,
   } = params;
 
   const sleepBreath = Math.sin(t * 1.5);
@@ -200,13 +203,22 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   const isPlayingPlushDuck = isPlayingToy && currentToyBeingPlayed?.id === "plush-duck";
   const isPlayingSkateboard = isPlayingToy && currentToyBeingPlayed?.id === "mini-skateboard";
   const isPlayingSpinTop = isPlayingToy && currentToyBeingPlayed?.id === "spin-top";
+  const emoteId = !isSleeping && !isDizzy && !isEating ? activeEmoteId : null;
+  const isEmoteHappyEyes =
+    emoteId === "cheer" || emoteId === "pair-highfive" || emoteId === "pair-hug";
+  const isEmoteShy = emoteId === "shy";
+  const isEmoteSurprised = emoteId === "surprised";
+  const isEmoteGrumpy = emoteId === "grumpy";
+
   const isInteractingHappy = isPlayingToy && !isChasingBall && !isPlayingBubbles && !isPlayingSkateboard;
   const isHappyFace =
     !isSleeping &&
     !isDizzy &&
-    (isButterflyActive ||
-      isInteractingHappy ||
-      (currentState === "happy" && expression === "normal"));
+    (isEmoteHappyEyes ||
+      (!emoteId &&
+        (isButterflyActive ||
+          isInteractingHappy ||
+          (currentState === "happy" && expression === "normal"))));
 
   const blinkScaleY = isRinsingNow
     ? 0.16
@@ -276,7 +288,25 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       let targetEyeRotZ = -0.02;
       let targetCatchScale = 1.0;
 
-      if (expression === "tired") {
+      if (isEmoteSurprised) {
+        targetEyeX = 1.2;
+        targetEyeY = 1.34 + Math.sin(t * 14) * 0.03;
+        targetEyeZ = 0.6;
+        targetEyeRotZ = 0;
+        targetCatchScale = 1.45;
+      } else if (isEmoteGrumpy) {
+        targetEyeX = 1.16;
+        targetEyeY = 0.56 + Math.sin(t * 7) * 0.02;
+        targetEyeZ = 0.52;
+        targetEyeRotZ = 0.36;
+        targetCatchScale = 0.62;
+      } else if (isEmoteShy) {
+        targetEyeX = 1.08;
+        targetEyeY = 0.82 + Math.sin(t * 3.8) * 0.025;
+        targetEyeZ = 0.56;
+        targetEyeRotZ = -0.18;
+        targetCatchScale = 1.28 + Math.sin(t * 5) * 0.06;
+      } else if (expression === "tired") {
         // Gentle drowsy droop pulsing slowly with breathing
         const drowsyDip = Math.sin(t * 1.4) * 0.04;
         targetEyeX = 1.06;
@@ -407,17 +437,21 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
 
   // Mouths (aligned consistently at y = -0.06, z = 1.078)
   const isTiredMouth =
-    !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "tired";
+    !isSleeping && !isDizzy && !isEating && !isHappyFace && !emoteId && expression === "tired";
   const isHungryMouth =
-    !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "hungry";
+    !isSleeping &&
+    !isDizzy &&
+    !isEating &&
+    !isHappyFace &&
+    (isEmoteSurprised || (!emoteId && expression === "hungry"));
   const isPoutMouth =
     !isSleeping &&
     !isDizzy &&
     !isEating &&
     !isHappyFace &&
-    (expression === "angry" || expression === "dirty");
+    (isEmoteGrumpy || (!emoteId && (expression === "angry" || expression === "dirty")));
   const isBoredMouth =
-    !isSleeping && !isDizzy && !isEating && !isHappyFace && expression === "bored";
+    !isSleeping && !isDizzy && !isEating && !isHappyFace && !emoteId && expression === "bored";
   const isDefaultMouth =
     !isSleeping && !isDizzy && !isHungryMouth && !isPoutMouth && !isBoredMouth && !isTiredMouth;
 
@@ -438,8 +472,12 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       } else if (isDraggingFood) {
         refs.mouthGroupRef.current.scale.set(1.22, 1.35, 1);
         refs.mouthGroupRef.current.position.set(0, -0.065, 1.078);
+      } else if (isEmoteShy) {
+        refs.mouthGroupRef.current.scale.set(0.72, 0.78, 1);
+        refs.mouthGroupRef.current.position.set(0, -0.055, 1.078);
       } else if (isHappyFace || isBlowingBubbles || isPlayingBubbles) {
-        refs.mouthGroupRef.current.scale.set(1.18 + Math.sin(t * 8) * 0.08, 1.16, 1);
+        const happyWide = emoteId === "pair-highfive" ? 1.26 : 1.18;
+        refs.mouthGroupRef.current.scale.set(happyWide + Math.sin(t * 8) * 0.08, 1.18, 1);
         refs.mouthGroupRef.current.position.set(0, -0.06, 1.078);
       } else {
         refs.mouthGroupRef.current.scale.set(1, 1, 1);
@@ -466,18 +504,27 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   if (refs.hungryMouthGroupRef.current) {
     refs.hungryMouthGroupRef.current.visible = isHungryMouth;
     if (isHungryMouth) {
-      // Gentle slow pleading breath instead of jittering scale
-      const breath = Math.sin(t * 2.6);
-      refs.hungryMouthGroupRef.current.scale.set(1 - breath * 0.02, 1 + breath * 0.05, 1);
-      refs.hungryMouthGroupRef.current.position.set(0, -0.06, 1.078);
+      if (isEmoteSurprised) {
+        const gasp = Math.sin(t * 9) * 0.06;
+        refs.hungryMouthGroupRef.current.scale.set(1.18 + gasp, 1.28 + gasp, 1);
+        refs.hungryMouthGroupRef.current.position.set(0, -0.068, 1.078);
+      } else {
+        // Gentle slow pleading breath instead of jittering scale
+        const breath = Math.sin(t * 2.6);
+        refs.hungryMouthGroupRef.current.scale.set(1 - breath * 0.02, 1 + breath * 0.05, 1);
+        refs.hungryMouthGroupRef.current.position.set(0, -0.06, 1.078);
+      }
     }
   }
 
   if (refs.poutMouthGroupRef.current) {
     refs.poutMouthGroupRef.current.visible = isPoutMouth;
     if (isPoutMouth) {
-      const huff = expression === "angry" ? 1 + Math.sin(t * 6) * 0.04 : 1;
-      refs.poutMouthGroupRef.current.scale.set(huff, 1, 1);
+      const huff =
+        isEmoteGrumpy || expression === "angry"
+          ? 1.08 + Math.sin(t * 7.5) * 0.07
+          : 1;
+      refs.poutMouthGroupRef.current.scale.set(huff, isEmoteGrumpy ? 1.12 : 1, 1);
       refs.poutMouthGroupRef.current.position.set(0, -0.06, 1.078);
     }
   }
@@ -491,13 +538,24 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   }
 
   // Cheeks & Overlays (smoothly interpolated rosy dumpling blush)
-  const isAngry = !isSleeping && expression === "angry";
+  const isAngry = !isSleeping && (isEmoteGrumpy || (!emoteId && expression === "angry"));
+  const isDeepBlush = !isSleeping && (isEmoteShy || emoteId === "pair-hug");
   const cheekHex = isAngry
     ? 0xef4444
+    : isDeepBlush
+    ? 0xf472b6
     : isHappyFace || isBlowingBubbles || isPlayingBubbles
     ? 0xf48fa6
     : 0xf7a8b8;
-  const cheekOpacity = isAngry ? 0.64 : isHappyFace ? 0.58 : 0.44;
+  const cheekOpacity = isEmoteSurprised
+    ? 0.22
+    : isAngry
+    ? 0.74
+    : isDeepBlush
+    ? 0.84
+    : isHappyFace
+    ? 0.62
+    : 0.44;
   _targetCheekColor.setHex(cheekHex);
   const colorAlpha = 1 - Math.exp(-8.0 * Math.max(0, delta));
   if (refs.leftCheekMatRef.current) {
@@ -519,7 +577,13 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     );
   }
   if (refs.leftCheekGroupRef.current && refs.rightCheekGroupRef.current) {
-    const targetCheekScale = isAngry ? 1.24 : isHappyFace ? 1.08 : 1.0;
+    const targetCheekScale = isDeepBlush
+      ? 1.32 + Math.sin(t * 4.5) * 0.04
+      : isAngry
+      ? 1.28
+      : isHappyFace
+      ? 1.12
+      : 1.0;
     const nextCheekScale = dampExp(refs.leftCheekGroupRef.current.scale.x, targetCheekScale, 10.0, delta);
     refs.leftCheekGroupRef.current.scale.setScalar(nextCheekScale);
     refs.rightCheekGroupRef.current.scale.setScalar(nextCheekScale);
@@ -699,14 +763,32 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
   }
 
   if (refs.sweatDropRef.current) {
-    refs.sweatDropRef.current.visible = false;
+    refs.sweatDropRef.current.visible = isEmoteSurprised;
+    if (isEmoteSurprised) {
+      const slide = (t * 0.9) % 1;
+      refs.sweatDropRef.current.position.y = 0.46 - slide * 0.16;
+      refs.sweatDropRef.current.scale.setScalar(1.05 + Math.sin(slide * Math.PI) * 0.2);
+    }
   }
 
   if (refs.angerSteamGroupRef.current) {
-    const showSteam = !isSleeping && !isPlayingToy && expression === "angry";
+    const showSteam =
+      !isSleeping && !isPlayingToy && (isEmoteGrumpy || (!emoteId && expression === "angry"));
     refs.angerSteamGroupRef.current.visible = showSteam;
     if (showSteam) {
-      refs.angerSteamGroupRef.current.scale.setScalar(0.75 + Math.sin(t * 8) * 0.28);
+      refs.angerSteamGroupRef.current.scale.setScalar(0.88 + Math.sin(t * 9.5) * 0.3);
+    }
+  }
+
+  if (refs.heartBubbleRef.current && !isEating) {
+    const showEmoteHeart = emoteId === "cheer" || emoteId === "pair-hug";
+    if (showEmoteHeart) {
+      refs.heartBubbleRef.current.visible = true;
+      const bob = Math.sin(t * 4.5) * 0.08;
+      refs.heartBubbleRef.current.position.set(0, 1.38 + bob, 0.16);
+      refs.heartBubbleRef.current.scale.setScalar(1.02 + Math.sin(t * 6.5) * 0.12);
+    } else {
+      refs.heartBubbleRef.current.visible = false;
     }
   }
 

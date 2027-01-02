@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import React, { useRef } from "react";
-import { render, act, cleanup, fireEvent } from "@testing-library/react";
+import { render, act, cleanup } from "@testing-library/react";
 import { usePetSpeech } from "../src/components/pet/viewport/usePetSpeech";
-import { JuroChatModal } from "../src/components/pet/viewport/JuroChatModal";
 import { usePetStore } from "../src/stores/petStore";
 import { useCaregiverStore } from "../src/stores/caregiverStore";
 
@@ -105,38 +104,5 @@ describe("Solo Speech Bubble Chat", () => {
     expect(onWakePet).toHaveBeenCalledTimes(1);
     expect(speechApi!.speechBubble.visible).toBe(true);
     expect(speechApi!.speechBubble.text).toBe("Balasan untuk: bangun");
-  });
-
-  it("does not render JuroChatModal in Solo mode (when activeRoomCode is null)", () => {
-    const { container } = render(
-      <JuroChatModal isOpen={true} onClose={() => {}} />
-    );
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("defaults pairing chat to Perawat so Juro stays quiet unless called by name", async () => {
-    const recordActionSpy = vi.fn(async () => {});
-    useCaregiverStore.setState({
-      activeRoomCode: "JURO-1234",
-      myProfile: { id: "cg-1", name: "Dhavi", roleTitle: "Perawat 1" },
-      recordAction: recordActionSpy as never,
-    });
-
-    const { getByPlaceholderText, getByRole } = render(
-      <JuroChatModal isOpen={true} onClose={() => {}} />
-    );
-
-    const input = getByPlaceholderText("Mulai Mengobrol...");
-    await act(async () => {
-      fireEvent.change(input, { target: { value: "Halo sudah makan?" } });
-    });
-    await act(async () => {
-      fireEvent.submit(input.closest("form")!);
-    });
-
-    // Hanya pesan perawat yang tercatat, Juro tidak ikut menyela
-    expect(recordActionSpy).toHaveBeenCalledTimes(1);
-    expect(recordActionSpy).toHaveBeenCalledWith("message", "Halo sudah makan?");
-    expect(getByRole("button", { name: "Perawat" })).toBeTruthy();
   });
 });

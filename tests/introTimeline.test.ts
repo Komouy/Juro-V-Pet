@@ -3,8 +3,10 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   INTRO_DURATION_SEC,
+  INTRO_SHOP_STAGE_ORIGIN,
   evaluateCelestialArc,
   evaluateIntroCamera,
+  evaluatePangsitAwakening,
   evaluateSlimeFormation,
   evaluateTimeLapseAtmosphere,
   getGameplayCameraLanding,
@@ -54,15 +56,32 @@ describe("Intro 3D Cutscene Timeline & State", () => {
     expect(overClamped.sky).toBe(end.sky);
   });
 
-  it("sweeps intro camera from pond origin to exact gameplay landing pose", () => {
+  it("sweeps intro camera from Toko Pangsit stage to exact gameplay landing pose", () => {
     const startCam = evaluateIntroCamera(0, false);
     const endCam = evaluateIntroCamera(1, false);
     const landing = getGameplayCameraLanding(false);
 
-    expect(startCam.lookAt[0]).toBeCloseTo(9.5, 2);
-    expect(startCam.lookAt[2]).toBeCloseTo(9.5, 2);
+    expect(startCam.lookAt[1]).toBeGreaterThan(INTRO_SHOP_STAGE_ORIGIN.y);
     expect(endCam.position).toEqual(landing.position);
     expect(endCam.lookAt).toEqual(landing.lookAt);
+  });
+
+  it("animates Toko Pangsit bamboo steamer lid pop, Juro awakening, counter hop, and stage fade across [0, 1]", () => {
+    const rattling = evaluatePangsitAwakening(0.18);
+    const lidPopping = evaluatePangsitAwakening(0.35);
+    const waking = evaluatePangsitAwakening(0.58);
+    const hopping = evaluatePangsitAwakening(0.75);
+    const finished = evaluatePangsitAwakening(1.0);
+
+    expect(rattling.lidWobble).toBeGreaterThan(0.5);
+    expect(rattling.lidOpen).toBe(0);
+    expect(lidPopping.lidOpen).toBeGreaterThan(0.3);
+    expect(lidPopping.steamBurst).toBeGreaterThan(0.5);
+    expect(waking.juroRise).toBe(1);
+    expect(waking.eyeOpen).toBeGreaterThan(0.7);
+    expect(hopping.hopProgress).toBeGreaterThan(0.3);
+    expect(finished.hopProgress).toBe(1);
+    expect(finished.stageVisibility).toBe(0);
   });
 
   it("completes slime morphing and welcome hop cleanly across [0, 1]", () => {

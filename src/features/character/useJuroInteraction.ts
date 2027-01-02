@@ -21,8 +21,12 @@ interface UseJuroInteractionParams {
   dizzyRef: React.RefObject<{ buildup: number; timer: number; lastSoundAt: number; dragAge: number }>;
   setBehaviorState: (state: PetBehaviorState) => void;
   onPetClick?: (screenPos: { x: number; y: number }, tapCount?: number) => void;
+  onPetLongPress?: (screenPos: { x: number; y: number }) => void;
   onPetPointerDown?: () => void;
 }
+
+const LONG_PRESS_HOLD_MS = 420;
+const LONG_PRESS_MOVE_SLOP_PX = 12;
 
 /**
  * Handles pointer tap, rapid-tap dizzy trigger, and moving-tap fallback for Juro.
@@ -38,10 +42,23 @@ export function useJuroInteraction({
   dizzyRef,
   setBehaviorState,
   onPetClick,
+  onPetLongPress,
   onPetPointerDown,
 }: UseJuroInteractionParams) {
   const { camera, size } = useThree();
   const tapHistoryRef = useRef<number[]>([]);
+  const longPressTimerRef = useRef<number | null>(null);
+  const onPetLongPressRef = useRef(onPetLongPress);
+  useEffect(() => {
+    onPetLongPressRef.current = onPetLongPress;
+  }, [onPetLongPress]);
+
+  const clearLongPressTimer = useCallback(() => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
   const petPointerDownPosRef = useRef<{
     x: number;
     y: number;
@@ -125,9 +142,22 @@ export function useJuroInteraction({
     if (typeof window === "undefined") return;
     let fallbackTimer: number | null = null;
 
+    const onWindowPointerMove = (e: PointerEvent) => {
+      const down = petPointerDownPosRef.current;
+      if (!down || down.pointerId !== e.pointerId) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > LONG_PRESS_MOVE_SLOP_PX) {
+        clearLongPressTimer();
+      }
+    };
+
     const onWindowPointerUp = (e: PointerEvent) => {
       const down = petPointerDownPosRef.current;
-      if (!down || down.clicked || down.pointerId !== e.pointerId) return;
+      if (!down || down.pointerId !== e.pointerId) return;
+      clearLongPressTimer();
+      if (down.clicked) {
+        petPointerDownPosRef.current = null;
+        return;
+      }
 
       const dist = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       const elapsed = Date.now() - down.time;
@@ -148,18 +178,22 @@ export function useJuroInteraction({
 
     const onWindowPointerCancel = (e: PointerEvent) => {
       if (petPointerDownPosRef.current?.pointerId === e.pointerId) {
+        clearLongPressTimer();
         petPointerDownPosRef.current = null;
       }
     };
 
+    window.addEventListener("pointermove", onWindowPointerMove, { passive: true });
     window.addEventListener("pointerup", onWindowPointerUp, { passive: true });
     window.addEventListener("pointercancel", onWindowPointerCancel, { passive: true });
     return () => {
+      clearLongPressTimer();
       if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      window.removeEventListener("pointermove", onWindowPointerMove);
       window.removeEventListener("pointerup", onWindowPointerUp);
       window.removeEventListener("pointercancel", onWindowPointerCancel);
     };
-  }, []);
+  }, [clearLongPressTimer]);
 
   const handlePointerOver = useCallback((e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
@@ -178,7 +212,8 @@ export function useJuroInteraction({
     (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
       onPetPointerDown?.();
-      petPointerDownPosRef.current = {
+      clearLongPressTimer();
+      const pointerDownData = {
         x: e.nativeEvent.clientX,
         y: e.nativeEvent.clientY,
         time: Date.now(),
@@ -186,8 +221,26 @@ export function useJuroInteraction({
         isTouch: e.nativeEvent.pointerType === "touch",
         clicked: false,
       };
+      petPointerDownPosRef.current = pointerDownData;
+
+      if (
+        !isPartner &&
+        onPetLongPressRef.current &&
+        (e.nativeEvent.pointerType === "touch" || e.nativeEvent.button === 0)
+      ) {
+        longPressTimerRef.current = window.setTimeout(() => {
+          longPressTimerRef.current = null;
+          const activeDown = petPointerDownPosRef.current;
+          if (!activeDown || activeDown.pointerId !== pointerDownData.pointerId || activeDown.clicked) {
+            return;
+          }
+          activeDown.clicked = true;
+          soundEffects.playPop();
+          onPetLongPressRef.current?.({ x: activeDown.x, y: activeDown.y });
+        }, LONG_PRESS_HOLD_MS);
+      }
     },
-    [onPetPointerDown]
+    [onPetPointerDown, clearLongPressTimer, isPartner]
   );
 
   const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {

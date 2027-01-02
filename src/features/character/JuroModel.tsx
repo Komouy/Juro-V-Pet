@@ -34,6 +34,7 @@ import {
 } from "../../engine/world/mapTerrain";
 import { isBedtimeHour } from "../../utils/timeOfDay";
 import { isStatAtOneBar } from "../../domain/pet/circadianSchedule";
+import { isEmoteActiveAt } from "../../domain/pet/emoteEngine";
 import { buildJuroBodyGeometry } from "./juroBodyGeometry";
 import { getSharedMouthShapes } from "./juroMouthShapes";
 import { enqueueWalkPath, stepJuroMovementAndPhysics } from "./juroNavigation";
@@ -125,6 +126,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   walkCommand,
   onPetClick,
   onPetPointerDown,
+  onPetLongPress,
   juroWorldPosRef,
   juroYawRef,
   isHeadingToBedRef,
@@ -139,6 +141,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   isHeadingToPierRef,
   onFishingPierArrival,
   isFishingOnPier = false,
+  isInNpcDialogue = false,
   isBlowingBubbles = false,
   isDraggingFood = false,
   isRaining = false,
@@ -160,6 +163,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   partnerWalkTarget: _partnerWalkTarget,
   partnerYaw,
   partnerLastUpdated,
+  partnerEmote = null,
 }) => {
   const refs: JuroVisualRefs = {
     groupRef: useRef<THREE.Group>(null),
@@ -467,6 +471,18 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
   }, [isPartner, storeState, fsm]);
 
   useEffect(() => {
+    if (!isInNpcDialogue || isPartner) return;
+    waypointQueueRef.current = [];
+    jumpRef.current.active = false;
+    if (fsm.currentState !== "idle" && fsm.currentState !== "sleep") {
+      fsm.transitionTo("idle", true);
+      setBehaviorState("idle");
+    }
+    fsm.stateDuration = 999.0;
+    fsm.timeInState = 0;
+  }, [isInNpcDialogue, isPartner, fsm, setBehaviorState]);
+
+  useEffect(() => {
     if (!walkCommand || isPartner) return;
     if (lastHandledWalkNonceRef.current === walkCommand.nonce) return;
     lastHandledWalkNonceRef.current = walkCommand.nonce;
@@ -516,6 +532,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
     setBehaviorState,
     onPetClick,
     onPetPointerDown,
+    onPetLongPress,
   });
 
   const hasHat = Boolean(activeHat && activeHat !== "hat-none");
@@ -595,6 +612,16 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       fsm.stateDuration = 24.0;
       fsm.timeInState = 0;
     } else if (isFishingOnPier) {
+      if (fsm.currentState !== "idle") {
+        fsm.transitionTo("idle", true);
+        setBehaviorState("idle");
+      }
+      fsm.stateDuration = 999.0;
+      fsm.timeInState = 0;
+    } else if (isInNpcDialogue) {
+      if (waypointQueueRef.current.length > 0) {
+        waypointQueueRef.current.length = 0;
+      }
       if (fsm.currentState !== "idle") {
         fsm.transitionTo("idle", true);
         setBehaviorState("idle");
@@ -794,6 +821,14 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       });
     }
 
+    const rawActiveEmote = isPartner
+      ? partnerEmote
+      : useCaregiverStore.getState().localEmote;
+    const activeEmoteId =
+      rawActiveEmote && isEmoteActiveAt(rawActiveEmote, nowWallMs)
+        ? rawActiveEmote.id
+        : null;
+
     updateJuroExpressionsAndParticles({
       t,
       delta,
@@ -824,10 +859,12 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       isFishingOnPier,
       isBouncingOnTrampoline,
       isSittingOnBench,
+      activeEmoteId,
     });
   });
 
   const localPetName = usePetStore((s) => s.name);
+  const localActiveEmote = useCaregiverStore((s) => s.localEmote);
 
   return (
     <JuroCharacterMeshes
@@ -844,6 +881,7 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       isPlayingToy={!isPartner && storeState === "play" && Boolean(currentToyBeingPlayed)}
       currentToyBeingPlayed={isPartner ? null : currentToyBeingPlayed}
       isFishingOnPier={isFishingOnPier}
+      activeEmote={isPartner ? partnerEmote : localActiveEmote}
       caregiverNameplate={
         showCaregiverNameplate && caregiverName
           ? {

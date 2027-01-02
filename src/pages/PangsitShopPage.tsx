@@ -22,6 +22,15 @@ import { useFarmStore } from "../stores/farmStore";
 import { useGameStore } from "../stores/gameStore";
 import { usePetStore } from "../stores/petStore";
 import { useSocialRitualStore } from "../stores/socialRitualStore";
+import { useCaregiverStore } from "../stores/caregiverStore";
+import { useUIStore } from "../stores/uiStore";
+import {
+  CoopServeEventDeduplicator,
+  computeCoopPartnerBonus,
+  type PangsitChefActivity,
+} from "../domain/pangsit/pangsitCoopRules";
+import type { PartnerPangsitChefState } from "../ports/pangsitSyncPort";
+import { firebasePangsitSyncAdapter } from "../services/firebase/pangsitSyncAdapter";
 import { WorldOverlayHost } from "../components/pet/viewport/WorldOverlay";
 import {
   PangsitShopScene3D,
@@ -36,8 +45,10 @@ import { usePangsitCounterTokens } from "../components/pangsit/usePangsitCounter
 import { PangsitUpgradeModal } from "../components/pangsit/PangsitUpgradeModal";
 import { PangsitRecipeBookModal } from "../components/pangsit/PangsitRecipeBookModal";
 import { PangsitPantryRestockModal } from "../components/pangsit/PangsitPantryRestockModal";
+import { RobloxChatOverlay } from "../components/chat/RobloxChatOverlay";
 import type { CoinGainEvent } from "../components/ui/CoinGainBadge";
 import { soundEffects } from "../engine/audio/soundEffects";
+import { triggerHaptic } from "../utils/haptics";
 
 type WorkstationPhase =
   | "mixing"
@@ -80,6 +91,14 @@ export const PangsitShopPage: React.FC = () => {
     (s) => s.getUnlockedSecretPangsitRecipeIds
   );
 
+  const activeRoomCode = useCaregiverStore((s) => s.activeRoomCode);
+  const myProfile = useCaregiverStore((s) => s.myProfile);
+  const showToast = useUIStore((s) => s.showToast);
+
+  const [partnerChef, setPartnerChef] = useState<PartnerPangsitChefState | null>(null);
+  const serveDedupRef = useRef(new CoopServeEventDeduplicator(100));
+  const hasRemoteShopStateRef = useRef(false);
+
   const dateKey = useMemo(() => getLocalDateKey(), []);
   const waveOffsetRef = useRef(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -87,6 +106,10 @@ export const PangsitShopPage: React.FC = () => {
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [isRecipeBookOpen, setIsRecipeBookOpen] = useState(false);
   const [isPantryShopOpen, setIsPantryShopOpen] = useState(false);
+  const isAnyModalOpenRef = useRef(false);
+  useEffect(() => {
+    isAnyModalOpenRef.current = isUpgradeOpen || isRecipeBookOpen || isPantryShopOpen;
+  }, [isUpgradeOpen, isRecipeBookOpen, isPantryShopOpen]);
   const [cameraPreset, setCameraPreset] = useState<PangsitCameraPreset>("overview");
   const [cameraPresetNonce, setCameraPresetNonce] = useState(0);
   const [crosshairLabel, setCrosshairLabel] = useState<string | null>(null);
@@ -280,6 +303,125 @@ export const PangsitShopPage: React.FC = () => {
     ticketsRef.current = tickets;
   }, [tickets]);
 
+  const currentChefActivity: PangsitChefActivity = useMemo(() => {
+    if (liveCookingState.isCooking) return "cooking";
+    if (phase === "ready_to_serve") return "serving";
+    if (phase === "wrapping") return "wrapping";
+    if (phase === "mixing" && (mixingAddedKeys.length > 0 || chopState !== null || heldItem !== null)) {
+      return "mixing";
+    }
+    return "idle";
+  }, [chopState, heldItem, liveCookingState.isCooking, mixingAddedKeys.length, phase]);
+
+  // Mode Pairing Real-Time di Toko Pangsit: sinkronisasi tiket, kehadiran koki rekan, dan bonus kerja sama 40%
+  useEffect(() => {
+    if (!activeRoomCode || !myProfile?.id) {
+      setPartnerChef(null);
+      return;
+    }
+
+    const myId = myProfile.id;
+    const myName = myProfile.name || "Perawat";
+    hasRemoteShopStateRef.current = false;
+    serveDedupRef.current.reset();
+
+    const unsub = firebasePangsitSyncAdapter.subscribe(activeRoomCode, myId, {
+      onPartnerChef: (chef) => {
+        setPartnerChef(chef);
+      },
+      onShopState: (remoteState) => {
+        hasRemoteShopStateRef.current = true;
+        if (remoteState.updatedBy === myId) return;
+
+        waveOffsetRef.current = Math.max(waveOffsetRef.current, remoteState.waveOffset);
+
+        const ev = remoteState.lastServedEvent;
+        if (
+          ev &&
+          ev.servedByCaregiverId !== myId &&
+          serveDedupRef.current.markAndCheckIsNew(ev.eventId)
+        ) {
+          const bonus = computeCoopPartnerBonus(ev.coinsEarned);
+          if (bonus > 0) {
+            useGameStore.getState().addCoins(bonus, true);
+            soundEffects.playSuccess();
+            if (coinGainTimerRef.current !== null) {
+              window.clearTimeout(coinGainTimerRef.current);
+            }
+            setCoinGain({ id: Date.now() + Math.random(), amount: bonus });
+            coinGainTimerRef.current = window.setTimeout(() => {
+              setCoinGain(null);
+              coinGainTimerRef.current = null;
+            }, 1400);
+            showToast(`Bonus kerja sama +${bonus} koin dari ${ev.servedByName}`, "success");
+          }
+
+          celebratingIdsRef.current.add(ev.ticketId);
+          setCelebratingTicketId(ev.ticketId);
+          const swapTimer = window.setTimeout(() => {
+            celebratingIdsRef.current.delete(ev.ticketId);
+            setCelebratingTicketId((cur) => (cur === ev.ticketId ? null : cur));
+            ticketsRef.current = remoteState.tickets;
+            setTickets(remoteState.tickets);
+          }, 950);
+          swapTimersRef.current.push(swapTimer);
+          return;
+        }
+
+        ticketsRef.current = remoteState.tickets;
+        setTickets(remoteState.tickets);
+      },
+    });
+
+    void firebasePangsitSyncAdapter.syncChefPresence(activeRoomCode, {
+      caregiverId: myId,
+      name: myName,
+      inShop: true,
+      activity: "idle",
+      lastUpdated: Date.now(),
+    });
+
+    const seedTimer = window.setTimeout(() => {
+      if (!hasRemoteShopStateRef.current) {
+        void firebasePangsitSyncAdapter.publishTickets(
+          activeRoomCode,
+          myId,
+          ticketsRef.current,
+          waveOffsetRef.current
+        );
+      }
+    }, 1100);
+
+    const heartbeat = window.setInterval(() => {
+      void firebasePangsitSyncAdapter.syncChefPresence(activeRoomCode, {
+        caregiverId: myId,
+        name: myName,
+        inShop: true,
+        activity: currentChefActivity,
+        lastUpdated: Date.now(),
+      });
+    }, 25_000);
+
+    return () => {
+      window.clearTimeout(seedTimer);
+      window.clearInterval(heartbeat);
+      unsub();
+      void firebasePangsitSyncAdapter.leaveShop(activeRoomCode, myId);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRoomCode, myProfile?.id, myProfile?.name, showToast]);
+
+  useEffect(() => {
+    if (!activeRoomCode || !myProfile?.id) return;
+    void firebasePangsitSyncAdapter.syncChefPresence(activeRoomCode, {
+      caregiverId: myProfile.id,
+      name: myProfile.name || "Perawat",
+      inShop: true,
+      activity: currentChefActivity,
+      lastUpdated: Date.now(),
+    });
+  }, [activeRoomCode, currentChefActivity, myProfile?.id, myProfile?.name]);
+
   const stopCookLoop = useCallback(() => {
     if (cookRafRef.current !== null) {
       cancelAnimationFrame(cookRafRef.current);
@@ -328,8 +470,23 @@ export const PangsitShopPage: React.FC = () => {
   }, [recalculateFromTimestamp]);
 
   useEffect(() => {
+    let lastTickMs = Date.now();
     const tick = window.setInterval(() => {
       const currentNow = Date.now();
+      const dt = Math.max(0, currentNow - lastTickMs);
+      lastTickMs = currentNow;
+
+      // Pause customer patience decay while Recipe Book, Pantry Shop, or Upgrade modal is open
+      if (isAnyModalOpenRef.current) {
+        if (dt > 0 && ticketsRef.current.length > 0) {
+          const shifted = ticketsRef.current.map((t) => ({
+            ...t,
+            createdAtMs: t.createdAtMs + dt,
+          }));
+          ticketsRef.current = shifted;
+        }
+        return;
+      }
 
       const prevTickets = ticketsRef.current;
       const prevLeaving = leavingTicketsRef.current;
@@ -360,9 +517,9 @@ export const PangsitShopPage: React.FC = () => {
         setLeavingTickets(nextLeaving);
       }
 
-      // Throttle full-page + persistent Canvas shell UI clock ticks to 1s while keeping
-      // expiry warnings and angry-leave cleanup responsive at 300ms.
-      if (leavingChanged || finishedIds.size > 0 || currentNow - lastNowUiTickRef.current >= 1000) {
+      // Only re-render root page & 3D stage portal when ticket state actually changes;
+      // individual customer patience bars tick smoothly inside HumanCustomerMesh.
+      if (leavingChanged || finishedIds.size > 0) {
         lastNowUiTickRef.current = currentNow;
         setNowMs(currentNow);
       }
@@ -389,9 +546,17 @@ export const PangsitShopPage: React.FC = () => {
       const nextTickets = [...remaining, ...newcomers];
       ticketsRef.current = nextTickets;
       setTickets(nextTickets);
+      if (activeRoomCode && myProfile?.id) {
+        void firebasePangsitSyncAdapter.publishTickets(
+          activeRoomCode,
+          myProfile.id,
+          nextTickets,
+          nextWave
+        );
+      }
     }, 300);
     return () => window.clearInterval(tick);
-  }, [canCook, dateKey, pangsitLevel, unlockedSecrets]);
+  }, [activeRoomCode, canCook, dateKey, myProfile?.id, pangsitLevel, unlockedSecrets]);
 
   const tier = getPangsitTier(pangsitLevel);
   const cookZones = useMemo(() => {
@@ -480,24 +645,45 @@ export const PangsitShopPage: React.FC = () => {
         coinGainTimerRef.current = null;
       }, 1200);
 
+      const nextWave = waveOffsetRef.current + MAX_ACTIVE_TICKETS;
+      waveOffsetRef.current = nextWave;
+      const filtered = ticketsRef.current.filter((t) => t.ticketId !== ticket.ticketId);
+      const anyRemainingCookable = filtered.some((t) => canCook(t.recipeId));
+      const fresh = generateDailyPangsitQueue({
+        dateKey,
+        waveOffset: nextWave,
+        count: 1,
+        pangsitLevel,
+        unlockedSecretRecipeIds: getUnlockedSecretPangsitRecipeIds(),
+        excludeCustomerIds: filtered.map((t) => t.customerId),
+        guaranteeRecipeId: anyRemainingCookable ? undefined : "pangsit-ayam-klasik",
+        nowMs: Date.now(),
+      });
+      const nextTickets = [...filtered, ...fresh];
+
+      if (activeRoomCode && myProfile?.id) {
+        const eventId = `srv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        serveDedupRef.current.markAndCheckIsNew(eventId);
+        void firebasePangsitSyncAdapter.publishServeEvent(
+          activeRoomCode,
+          {
+            eventId,
+            ticketId: ticket.ticketId,
+            recipeId,
+            servedByCaregiverId: myProfile.id,
+            servedByName: myProfile.name || "Perawat",
+            coinsEarned: serveResult.coinsEarned,
+            quality,
+            timestamp: Date.now(),
+          },
+          nextTickets,
+          nextWave
+        );
+      }
+
       const swapTimer = window.setTimeout(() => {
         celebratingIdsRef.current.delete(ticket.ticketId);
         setCelebratingTicketId((cur) => (cur === ticket.ticketId ? null : cur));
-        const nextWave = waveOffsetRef.current + MAX_ACTIVE_TICKETS;
-        waveOffsetRef.current = nextWave;
-        const filtered = ticketsRef.current.filter((t) => t.ticketId !== ticket.ticketId);
-        const anyRemainingCookable = filtered.some((t) => canCook(t.recipeId));
-        const fresh = generateDailyPangsitQueue({
-          dateKey,
-          waveOffset: nextWave,
-          count: 1,
-          pangsitLevel,
-          unlockedSecretRecipeIds: getUnlockedSecretPangsitRecipeIds(),
-          excludeCustomerIds: filtered.map((t) => t.customerId),
-          guaranteeRecipeId: anyRemainingCookable ? undefined : "pangsit-ayam-klasik",
-          nowMs: Date.now(),
-        });
-        const nextTickets = [...filtered, ...fresh];
         ticketsRef.current = nextTickets;
         setTickets(nextTickets);
       }, CELEBRATE_SWAP_DURATION_MS);
@@ -506,9 +692,12 @@ export const PangsitShopPage: React.FC = () => {
       resetWorkstation();
     },
     [
+      activeRoomCode,
       canCook,
       dateKey,
       getUnlockedSecretPangsitRecipeIds,
+      myProfile?.id,
+      myProfile?.name,
       pangsitLevel,
       resetWorkstation,
       servePangsitOrder,
@@ -535,7 +724,18 @@ export const PangsitShopPage: React.FC = () => {
         soundEffects.playCookSizzle(0.6);
       }
 
+      let prevFrameNow = performance.now();
       const tick = (now: number) => {
+        const frameDt = Math.max(0, now - prevFrameNow);
+        prevFrameNow = now;
+
+        // Pause stove cooking progress while any Toko Pangsit modal is open
+        if (isAnyModalOpenRef.current) {
+          cookStartRef.current += frameDt;
+          cookRafRef.current = requestAnimationFrame(tick);
+          return;
+        }
+
         const elapsed = now - cookStartRef.current;
         const nextP = Math.min(1.22, elapsed / durationMs);
         cookProgressRef.current = nextP;
@@ -592,10 +792,13 @@ export const PangsitShopPage: React.FC = () => {
 
     if (quality === "perfect") {
       soundEffects.playCookComplete("istimewa");
+      triggerHaptic("success");
     } else if (quality === "normal") {
       soundEffects.playCookComplete("lezat");
+      triggerHaptic("confirm");
     } else {
       soundEffects.playWarning();
+      triggerHaptic("warning");
       setPendingPoorMethod(method);
     }
 
@@ -716,11 +919,14 @@ export const PangsitShopPage: React.FC = () => {
         // Sayuran dan ikan perlu dipotong dulu di papan sebelum masuk ke mangkuk adonan
         if (!heldItem.key.startsWith("pantry:") && !heldItem.isChopped) {
           soundEffects.playWarning();
+          triggerHaptic("warning");
+          showToast("Iris bahan di papan potong terlebih dahulu.", "info");
           flashIngredientHighlights([heldItem.key]);
           return;
         }
         pulseHand();
         soundEffects.playDrop();
+        triggerHaptic("tap");
         setMixingAddedKeys((prev) =>
           prev.includes(heldItem.key) ? prev : [...prev, heldItem.key]
         );
@@ -731,22 +937,27 @@ export const PangsitShopPage: React.FC = () => {
       // Cegah mengaduk adonan saat masih ada bahan yang sedang dipotong di papan
       if (chopState !== null) {
         soundEffects.playWarning();
+        triggerHaptic("warning");
         return;
       }
 
       if (matchedMixRecipe) {
         if (!canCook(matchedMixRecipe.id)) {
           soundEffects.playError();
+          triggerHaptic("warning");
           return;
         }
         pulseHand();
         soundEffects.playPop();
+        triggerHaptic("tap");
         const nextStir = mixingStirCount + 1;
         setMixingStirCount(nextStir);
         if (nextStir >= REQUIRED_STIRS) {
           soundEffects.playSuccess();
+          triggerHaptic("confirm");
           setCraftedRecipeId(matchedMixRecipe.id);
           setPhase("wrapping");
+          setHeldItem({ kind: "filling", label: "Isian Adonan" });
         }
         return;
       }
@@ -781,6 +992,7 @@ export const PangsitShopPage: React.FC = () => {
     mixingStirCount,
     phase,
     pulseHand,
+    showToast,
     wrapHasFilling,
   ]);
 
@@ -790,6 +1002,7 @@ export const PangsitShopPage: React.FC = () => {
       if (chopState.chops >= chopState.maxChops) return;
       pulseHand();
       soundEffects.playChop();
+      triggerHaptic("tap");
       const nextChops = chopState.chops + 1;
       const done = nextChops >= chopState.maxChops;
       const finishedItem = chopState;
@@ -843,6 +1056,7 @@ export const PangsitShopPage: React.FC = () => {
       if (heldItem?.kind === "filling" && !wrapHasFilling) {
         pulseHand();
         soundEffects.playDrop();
+        triggerHaptic("tap");
         setWrapHasFilling(true);
         setHeldItem(null);
         return;
@@ -850,11 +1064,14 @@ export const PangsitShopPage: React.FC = () => {
       if (wrapHasFilling && wrapFoldStep < 3) {
         pulseHand();
         soundEffects.playPop();
+        triggerHaptic("tap");
         const nextFold = wrapFoldStep + 1;
         setWrapFoldStep(nextFold);
         if (nextFold >= 3) {
           soundEffects.playSuccess();
+          triggerHaptic("confirm");
           setPhase("cooking");
+          setHeldItem({ kind: "raw_pangsit", label: "Pangsit Mentah" });
         }
         return;
       }
@@ -926,6 +1143,44 @@ export const PangsitShopPage: React.FC = () => {
     heldItem !== null ||
     chopState !== null;
 
+  const handleReleaseHeldItem = useCallback(() => {
+    soundEffects.playDismiss();
+    setHeldItem(null);
+  }, []);
+
+  const handleResetWorkstationAction = useCallback(() => {
+    if (!hasWorkInProgress) return;
+    soundEffects.playDismiss();
+    // Buang adonan/pangsit ke tong sampah akan menghapus bahan yang sudah terpakai (tanpa daur ulang)
+    const usedKeys: string[] = [...mixingAddedKeys];
+    if (chopState) usedKeys.push(chopState.key);
+    if (heldItem?.kind === "ingredient") usedKeys.push(heldItem.key);
+    if (craftedRecipeId && usedKeys.length === 0) {
+      consumePangsitIngredients(craftedRecipeId);
+    } else if (usedKeys.length > 0) {
+      consumePangsitIngredientKeys(usedKeys);
+    }
+    resetWorkstation();
+  }, [
+    chopState,
+    consumePangsitIngredients,
+    craftedRecipeId,
+    hasWorkInProgress,
+    heldItem,
+    mixingAddedKeys,
+    resetWorkstation,
+  ]);
+
+  const handleOpenRecipeBook = useCallback(() => {
+    soundEffects.playClick();
+    setIsRecipeBookOpen(true);
+  }, []);
+
+  const handleReturnToValley = useCallback(() => {
+    soundEffects.playDismiss();
+    navigate("/");
+  }, [navigate]);
+
   const isAnyBasePantryEmpty = PANGSIT_PANTRY_INGREDIENTS.some(
     (p) => (pantryInventory?.[p.id] ?? 0) <= 0
   );
@@ -983,33 +1238,11 @@ export const PangsitShopPage: React.FC = () => {
         onLiftCooked={handleLiftCooked}
         onDiscardPoor={handleDiscardPoor}
         onServePoor={handleServePoorPickup}
-        onReleaseHeldItem={() => {
-          soundEffects.playDismiss();
-          setHeldItem(null);
-        }}
+        onReleaseHeldItem={handleReleaseHeldItem}
         hasWorkInProgress={hasWorkInProgress}
-        onResetWorkstation={() => {
-          if (!hasWorkInProgress) return;
-          soundEffects.playDismiss();
-          // Buang adonan/pangsit ke tong sampah akan menghapus bahan yang sudah terpakai (tanpa daur ulang)
-          const usedKeys: string[] = [...mixingAddedKeys];
-          if (chopState) usedKeys.push(chopState.key);
-          if (heldItem?.kind === "ingredient") usedKeys.push(heldItem.key);
-          if (craftedRecipeId && usedKeys.length === 0) {
-            consumePangsitIngredients(craftedRecipeId);
-          } else if (usedKeys.length > 0) {
-            consumePangsitIngredientKeys(usedKeys);
-          }
-          resetWorkstation();
-        }}
-        onOpenRecipeBook={() => {
-          soundEffects.playClick();
-          setIsRecipeBookOpen(true);
-        }}
-        onReturnToValley={() => {
-          soundEffects.playDismiss();
-          navigate("/");
-        }}
+        onResetWorkstation={handleResetWorkstationAction}
+        onOpenRecipeBook={handleOpenRecipeBook}
+        onReturnToValley={handleReturnToValley}
       />
 
       <div
@@ -1042,6 +1275,13 @@ export const PangsitShopPage: React.FC = () => {
         onAnalogMove={handleAnalogMove}
         crosshairLabel={crosshairLabel}
         isPointerLocked={isPointerLocked}
+        partnerChef={partnerChef}
+      />
+
+      <RobloxChatOverlay
+        visible={!isUpgradeOpen && !isRecipeBookOpen && !isPantryShopOpen}
+        defaultOpen={false}
+        sceneLabel="Toko Pangsit"
       />
 
       <PangsitUpgradeModal isOpen={isUpgradeOpen} onClose={handleCloseUpgradeModal} />

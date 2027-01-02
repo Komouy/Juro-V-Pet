@@ -39,7 +39,7 @@ describe("Pre-Publish Audit Regressions", () => {
     cleanup();
   });
 
-  it("prevents ActionTray pointer tap from double-firing onDirectUse (only keyboard detail=0 triggers onClick)", () => {
+  it("requires dragging ActionTray items instead of auto-using on tap or keyboard click (shakes item instead)", () => {
     const onStartItemDrag = vi.fn();
     const onDirectUse = vi.fn();
     const food = SHOP_FOODS[0];
@@ -60,15 +60,18 @@ describe("Pre-Publish Audit Regressions", () => {
 
     const foodBtn = screen.getByRole("button", { name: `Berikan ${food.name}` });
 
-    // Real pointer tap emits pointerdown + click with detail = 1 -> only onStartItemDrag runs
-    fireEvent.pointerDown(foodBtn, { pointerId: 1, button: 0 });
-    fireEvent.click(foodBtn, { detail: 1 });
+    // Real pointer tap emits pointerdown + click with detail = 1 -> starts drag check, never auto-uses
+    fireEvent.pointerDown(foodBtn, { pointerId: 1, button: 0, clientX: 50, clientY: 50 });
+    fireEvent.pointerUp(foodBtn, { pointerId: 1, clientX: 52, clientY: 51 });
     expect(onStartItemDrag).toHaveBeenCalledTimes(1);
     expect(onDirectUse).toHaveBeenCalledTimes(0);
+    expect(
+      screen.getByRole("button", { name: `Berikan ${food.name}` }).getAttribute("data-item-shaking")
+    ).toBe("true");
 
-    // Keyboard activation (Enter/Space) emits click with detail = 0 -> triggers onDirectUse
-    fireEvent.click(foodBtn, { detail: 0 });
-    expect(onDirectUse).toHaveBeenCalledTimes(1);
+    // Keyboard activation (Enter/Space) also shakes instead of bypassing drag
+    fireEvent.click(screen.getByRole("button", { name: `Berikan ${food.name}` }), { detail: 0 });
+    expect(onDirectUse).toHaveBeenCalledTimes(0);
   });
 
   it("recovers AudioCore when AudioContext enters suspended or interrupted state", () => {

@@ -87,19 +87,18 @@ describe("Progressive Catalogs, Minimal Help Popover, Streak Removal & Juro Shad
     expect(useFarmStore.getState().floraLevel).toBe(2);
 
     render(<SeedShopModal isOpen={true} onClose={vi.fn()} />);
-    expect(screen.getByText("Kios Lv.2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Renovasi" }));
     expect(screen.getAllByText("Kios Tunas").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("removes Warung Perintis badge, removes Rentetan text from cooking/fishing, and hides long copy inside ?", () => {
+  it("removes Warung Perintis badge, removes Rentetan text from cooking/fishing, and keeps ShopPage focused on catalog", () => {
     const { unmount: unmountShop } = render(
       <MemoryRouter initialEntries={["/shop"]}>
         <ShopPage />
       </MemoryRouter>
     );
     expect(screen.queryByText(/LV\.1\s*·\s*WARUNG PERINTIS/i)).toBeNull();
-    expect(screen.getByRole("button", { name: "Catatan Pak Koko" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Catatan Pak Koko" })).toBeNull();
     // Tab Ramuan di Warung telah diganti menjadi tab Bahan (bahan pangsit)
     expect(screen.queryByRole("button", { name: /Ramuan/i })).toBeNull();
     expect(screen.getByRole("button", { name: /Bahan/i })).toBeTruthy();

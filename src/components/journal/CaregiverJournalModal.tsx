@@ -288,7 +288,7 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
         )}
 
         {/* Modal Body */}
-        <div className="p-3 overflow-y-auto space-y-2 flex-1">
+        <div className="p-3 land-short:p-2 overflow-y-auto overflow-x-hidden space-y-2 flex-1 min-h-0">
           {activeTab === "orders" ? (
             <ValleyOrdersPanel readOnly={!openedViaNoticeBoard} />
           ) : activeTab === "milestones" ? (
@@ -318,10 +318,10 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                   <div className="flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div
-                        className={`w-10 h-10 rounded-[7px] border-2 shrink-0 flex items-center justify-center ${
+                        className={`w-10 h-10 rounded-[7px] border shrink-0 flex items-center justify-center ${
                           isReadyToClaim
                             ? "bg-[#FBE3BE] dark:bg-amber-950/50 border-[#E86A17]"
-                            : "bg-[#EFE4CE] dark:bg-[#141210] border-[#3B2314]/75 dark:border-[#4A3628]"
+                            : "bg-[#EFE4CE] dark:bg-[#141210] border-[#3B2314]/65 dark:border-[#4A3628]"
                         }`}
                       >
                         <IconComponent size={20} />
@@ -447,10 +447,10 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
-                      className={`w-10 h-10 rounded-[7px] border-2 shrink-0 flex items-center justify-center ${
+                      className={`w-10 h-10 rounded-[7px] border shrink-0 flex items-center justify-center ${
                         quest.isCompleted && !quest.isClaimed
                           ? "bg-[#FBE3BE] dark:bg-amber-950/50 border-[#E86A17]"
-                          : "bg-[#EFE4CE] dark:bg-[#141210] border-[#3B2314]/75 dark:border-[#4A3628]"
+                          : "bg-[#EFE4CE] dark:bg-[#141210] border-[#3B2314]/65 dark:border-[#4A3628]"
                       }`}
                     >
                       <IconComponent size={20} />
@@ -547,12 +547,12 @@ export const CaregiverJournalModal: React.FC<CaregiverJournalModalProps> = ({
 
           {/* Interactive All-Clear Gift Chest */}
           <div
-            className={`mt-2 p-2.5 rounded-[8px] border-2 flex items-center justify-between gap-2.5 transition-colors ${
+            className={`mt-2 p-2.5 rounded-[8px] border flex items-center justify-between gap-2.5 transition-colors ${
               chestOpenedPop ? "animate-quest-pop" : ""
             } ${
               allQuestsClaimed && !isAllClearClaimed
-                ? "bg-[#FFF3DE] dark:bg-[#231E1A] border-[#E86A17] shadow-[0_3px_0_#9A3D08]"
-                : "bg-[#EFE4CE] dark:bg-[#141210] border-[#3B2314] dark:border-[#4A3628]"
+                ? "bg-[#FFF3DE] dark:bg-[#231E1A] border-[#E86A17] shadow-[0_1.5px_0_rgba(154,61,8,0.5)]"
+                : "bg-[#EFE4CE] dark:bg-[#141210] border-[#3B2314]/70 dark:border-[#4A3628]"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">

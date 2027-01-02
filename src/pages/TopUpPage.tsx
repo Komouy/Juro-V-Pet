@@ -17,13 +17,12 @@ interface DiamondConvertPackage {
   id: string;
   diamonds: number;
   coins: number;
-  bonusLabel?: string;
 }
 
 const DIAMOND_CONVERT_PACKAGES: readonly DiamondConvertPackage[] = [
   { id: "conv-1", diamonds: 1, coins: 800 },
-  { id: "conv-5", diamonds: 5, coins: 4200, bonusLabel: "+200 Koin" },
-  { id: "conv-15", diamonds: 15, coins: 13000, bonusLabel: "+1.000 Koin" },
+  { id: "conv-5", diamonds: 5, coins: 4200 },
+  { id: "conv-15", diamonds: 15, coins: 13000 },
 ];
 
 interface TopUpBundlePreview {
@@ -322,14 +321,6 @@ export const TopUpPage: React.FC = () => {
                       <span>{pkg.coins.toLocaleString("id-ID")}</span>
                     </span>
                   </div>
-
-                  {pkg.bonusLabel ? (
-                    <span className="self-start px-2 py-0.5 rounded-[6px] bg-[#FEF3C7] border border-[#D97706]/50 font-sans text-[10px] font-bold text-[#92400E]">
-                      {pkg.bonusLabel}
-                    </span>
-                  ) : (
-                    <span className="h-[18px]" aria-hidden="true" />
-                  )}
 
                   <button
                     type="button"

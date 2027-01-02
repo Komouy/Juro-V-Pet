@@ -7,6 +7,7 @@ import {
   RpgPaletteIcon,
 } from "./JuroRpgIcons";
 import { HelpHintPopover } from "./HelpHintPopover";
+import { triggerHaptic } from "../../utils/haptics";
 
 export type ShelfSlotFooter =
   | { kind: "coin"; amount: number }
@@ -135,12 +136,14 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
         return;
       }
       didHoldRepeatRef.current = true;
+      triggerHaptic("tap");
       onActionRef.current();
       holdIntervalRef.current = setInterval(() => {
         if (disabledRef.current || !onActionRef.current) {
           clearHoldTimers();
           return;
         }
+        triggerHaptic("tap");
         onActionRef.current();
       }, HOLD_INTERVAL_MS);
     }, HOLD_DELAY_MS);
@@ -160,6 +163,7 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
       didHoldRepeatRef.current = false;
       return;
     }
+    triggerHaptic("tap");
     onActionRef.current();
   };
 
@@ -211,7 +215,8 @@ export const InteractiveShelfSlot: React.FC<InteractiveShelfSlotProps> = ({
 
         {showOwned && (
           <span
-            className={`font-mono-hud absolute top-1.5 ${
+            key={`owned-${ownedCount}`}
+            className={`animate-keycap-settle font-mono-hud absolute top-1.5 ${
               secondaryAction ? "right-8" : "right-1.5"
             } min-w-[20px] h-[18px] px-1 rounded-[5px] border border-[#3B2314]/40 bg-[#EFE4CE] text-[#2D1A0E] text-[10px] font-bold leading-none inline-flex items-center justify-center`}
           >

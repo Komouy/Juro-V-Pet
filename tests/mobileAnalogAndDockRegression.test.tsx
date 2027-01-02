@@ -329,8 +329,6 @@ describe("Mobile Analog Speed & Bilah Bawah Non-Overlap Regressions", () => {
           onToggleSleep={vi.fn()}
           onToggleBackpack={vi.fn()}
           isBackpackOpen={false}
-          onToggleChat={vi.fn()}
-          isChatOpen={false}
           currentState="idle"
           hunger={80}
           energy={80}
@@ -356,12 +354,13 @@ describe("Mobile Analog Speed & Bilah Bawah Non-Overlap Regressions", () => {
     expect(dockNav.className).toContain("landscape:translate-x-0");
     expect(dockNav.className).toContain("landscape:right-");
 
-    // Verify ActionTray shares z-30 and bottom-right landscape alignment on touch devices
+    // Verify ActionTray stays z-30 and bottom-centered on mobile
     const soapButton = screen.getByRole("button", { name: "Sabun Busa" });
-    const trayRoot = soapButton.closest("div.absolute");
+    const trayRoot = soapButton.closest("[data-action-tray='true']");
     expect(trayRoot?.className).toContain("z-30");
-    expect(trayRoot?.className).toContain("landscape:left-auto");
-    expect(trayRoot?.className).toContain("landscape:right-");
+    expect(trayRoot?.className).toContain("left-1/2");
+    expect(trayRoot?.className).toContain("-translate-x-1/2");
+    expect(trayRoot?.className).not.toContain("landscape:left-auto");
 
     // Verify desktop (non-touch) keeps ActionDock centered
     cleanup();
@@ -374,8 +373,6 @@ describe("Mobile Analog Speed & Bilah Bawah Non-Overlap Regressions", () => {
           onToggleSleep={vi.fn()}
           onToggleBackpack={vi.fn()}
           isBackpackOpen={false}
-          onToggleChat={vi.fn()}
-          isChatOpen={false}
           currentState="idle"
           hunger={80}
           energy={80}
@@ -423,9 +420,9 @@ describe("Mobile Analog Speed & Bilah Bawah Non-Overlap Regressions", () => {
     const analog = screen.getByRole("application", { name: "Analog Jalan Juro" });
     expect(analog.getAttribute("data-juro-analog")).toBe("true");
     expect(analog.className).toContain("z-20");
-    expect(analog.className).toContain("bottom-[max(5.5rem");
-    expect(analog.className).toContain("landscape:bottom-[max(1.85rem");
-    expect(analog.className).toContain("left-[max(2.25rem");
+    expect(analog.className).toContain("bottom-[max(6rem");
+    expect(analog.className).toContain("landscape:bottom-[max(2.75rem");
+    expect(analog.className).toContain("left-[max(3.5rem");
 
     // Mock bounding rect & simulate continuous drag across multiple pointermove events
     vi.spyOn(analog, "getBoundingClientRect").mockReturnValue({

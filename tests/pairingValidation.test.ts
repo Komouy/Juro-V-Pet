@@ -81,7 +81,8 @@ describe("Pairing validators", () => {
 
     const snap = buildSharedJuroSnapshot();
     expect(snap.pangsitLevel).toBe(2);
-    expect(snap.pantryInventory?.chicken).toBe(4);
+    // Zone-1 personal pantry stock is intentionally excluded from shared world snapshot
+    expect(snap.pantryInventory).toBeUndefined();
 
     applyRemoteSharedJuroState(
       {
@@ -94,6 +95,7 @@ describe("Pairing validators", () => {
     );
     expect(useGameStore.getState().pangsitLevel).toBe(4);
     expect(useGameStore.getState().warungLevel).toBe(3);
+    expect(useGameStore.getState().pantryInventory.chicken).toBe(4);
 
     // Lower remote pangsitLevel must never downgrade local progress
     applyRemoteSharedJuroState(

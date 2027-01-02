@@ -24,6 +24,7 @@ export interface DailyRitualPersistedState {
   ritualStreak: number;
   lastFullRitualDate: string | null;
   completedNpcRequests: string[];
+  npcQuestCounts: Record<SocialNpcId, number>;
   visitorAffinity: Record<AffinityVisitorId, number>;
   pangsitCustomerStats: Record<string, PangsitCustomerAffinityStat>;
 }
@@ -42,6 +43,10 @@ export function createEmptyDailyRitualState(
     ritualStreak: 0,
     lastFullRitualDate: null,
     completedNpcRequests: [],
+    npcQuestCounts: {
+      flora: 0,
+      koko: 0,
+    },
     visitorAffinity: {
       "lantern-fox": 0,
       "season-traveler": 0,
@@ -139,6 +144,11 @@ export function sanitizeSocialRitualState(
       ).slice(-40)
     : [];
 
+  const rawNpcQuestCounts =
+    src.npcQuestCounts && typeof src.npcQuestCounts === "object"
+      ? (src.npcQuestCounts as Record<string, unknown>)
+      : {};
+
   const rawAffinity =
     src.visitorAffinity && typeof src.visitorAffinity === "object"
       ? (src.visitorAffinity as Record<string, unknown>)
@@ -171,6 +181,10 @@ export function sanitizeSocialRitualState(
     ritualStreak,
     lastFullRitualDate,
     completedNpcRequests,
+    npcQuestCounts: {
+      flora: safeAff(rawNpcQuestCounts.flora),
+      koko: safeAff(rawNpcQuestCounts.koko),
+    },
     visitorAffinity: {
       "lantern-fox": safeAff(rawAffinity["lantern-fox"]),
       "season-traveler": safeAff(rawAffinity["season-traveler"]),
@@ -224,6 +238,11 @@ export function mergeSocialRitualStates(
     .sort()
     .slice(-40);
 
+  const nextNpcQuestCounts: Record<SocialNpcId, number> = {
+    flora: Math.max(local.npcQuestCounts?.flora ?? 0, remote.npcQuestCounts?.flora ?? 0),
+    koko: Math.max(local.npcQuestCounts?.koko ?? 0, remote.npcQuestCounts?.koko ?? 0),
+  };
+
   const nextAffinity: Record<AffinityVisitorId, number> = {
     "lantern-fox": Math.max(
       local.visitorAffinity["lantern-fox"],
@@ -262,6 +281,7 @@ export function mergeSocialRitualStates(
     ritualStreak: nextStreak,
     lastFullRitualDate: nextLastFullDate,
     completedNpcRequests: nextNpcRequests,
+    npcQuestCounts: nextNpcQuestCounts,
     visitorAffinity: nextAffinity,
     pangsitCustomerStats: nextPangsitStats,
   };
@@ -274,6 +294,8 @@ export function mergeSocialRitualStates(
     merged.ritualStreak !== local.ritualStreak ||
     merged.lastFullRitualDate !== local.lastFullRitualDate ||
     merged.completedNpcRequests.length !== local.completedNpcRequests.length ||
+    merged.npcQuestCounts.flora !== (local.npcQuestCounts?.flora ?? 0) ||
+    merged.npcQuestCounts.koko !== (local.npcQuestCounts?.koko ?? 0) ||
     merged.visitorAffinity["lantern-fox"] !== local.visitorAffinity["lantern-fox"] ||
     merged.visitorAffinity["season-traveler"] !== local.visitorAffinity["season-traveler"] ||
     pangsitStatsChanged;

@@ -19,6 +19,7 @@ export interface ValleyVisitor3DProps {
   isPaused?: boolean;
   onSelectVisitor: (visitor: VisitorSpec) => void;
   openVisitorMenuId?: VisitorId | null;
+  hiddenLabelVisitorId?: VisitorId | null;
   onStartVisitorTrade?: (visitor: VisitorSpec) => void;
   onCloseVisitorMenu?: () => void;
 }
@@ -58,11 +59,13 @@ function getSharedVisitorAssets(): SharedVisitorAssets {
 const SingleVisitorMesh: React.FC<{
   visitor: VisitorSpec;
   isPaused?: boolean;
+  isLabelHidden?: boolean;
   onSelectVisitor: (visitor: VisitorSpec) => void;
 }> = React.memo(
   ({
     visitor,
     isPaused = false,
+    isLabelHidden = false,
     onSelectVisitor,
   }) => {
     const groupRef = useRef<THREE.Group>(null);
@@ -431,20 +434,22 @@ const SingleVisitorMesh: React.FC<{
           position={[visitor.position.x, groundY + nameplateOffsetY, visitor.position.z]}
           zIndex={12}
         >
-          <button
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectVisitor(visitor);
-            }}
-            className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FDFBF7] border-2 border-charcoal shadow-[0_2px_0_#18181B] hover:border-juro-orange whitespace-nowrap select-none"
-          >
-            {isLanternFox ? <RpgLanternFoxIcon size={13} /> : <RpgTravelerIcon size={13} />}
-            <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
-              {visitor.name}
-            </span>
-          </button>
+          {isLabelHidden ? null : (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectVisitor(visitor);
+              }}
+              className="pointer-events-auto cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[#FAF3E3] border border-[#3B2314]/70 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] hover:border-[#E86A17] whitespace-nowrap select-none"
+            >
+              {isLanternFox ? <RpgLanternFoxIcon size={13} /> : <RpgTravelerIcon size={13} />}
+              <span className="font-sans text-[11px] font-bold text-charcoal leading-none">
+                {visitor.name}
+              </span>
+            </button>
+          )}
         </WorldOverlay>
       </>
     );
@@ -460,6 +465,7 @@ export const ValleyVisitor3D: React.FC<ValleyVisitor3DProps> = React.memo(
   ({
     now,
     isPaused = false,
+    hiddenLabelVisitorId = null,
     onSelectVisitor,
   }) => {
     const visitors = useMemo(() => getActiveVisitorsForDate(now ?? new Date()), [now]);
@@ -470,6 +476,7 @@ export const ValleyVisitor3D: React.FC<ValleyVisitor3DProps> = React.memo(
             key={v.id}
             visitor={v}
             isPaused={isPaused}
+            isLabelHidden={hiddenLabelVisitorId === v.id}
             onSelectVisitor={onSelectVisitor}
           />
         ))}

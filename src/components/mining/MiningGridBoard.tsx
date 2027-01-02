@@ -33,6 +33,7 @@ export interface MiningGridBoardProps {
   boardShakePhase: 0 | 1 | 2;
   shakingTileId: number | null;
   flashTileId: number | null;
+  guidedTileId?: number | null;
   bursts: TileEffectBurst[];
   onDigTile: (tileId: number) => void;
 }
@@ -44,6 +45,7 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
   boardShakePhase,
   shakingTileId,
   flashTileId,
+  guidedTileId = null,
   bursts,
   onDigTile,
 }) => (
@@ -71,18 +73,26 @@ export const MiningGridBoard: React.FC<MiningGridBoardProps> = ({
         const isHeavyCracked = !tile.dug && hpRatio <= 0.45 && tile.maxHp >= 2;
         const isShaking = shakingTileId === tile.id;
         const isFlashing = flashTileId === tile.id;
+        const isGuided = guidedTileId === tile.id;
         const tileBursts = bursts.filter((b) => b.tileId === tile.id);
 
         return (
           <div key={tile.id} className="relative aspect-square">
             <button
               type="button"
+              data-visual-cue={isGuided ? "target-nudge" : undefined}
               onClick={() => onDigTile(tile.id)}
               className={`
                 relative w-full h-full rounded-[5px] border transition-colors duration-75 select-none
                 flex flex-col items-center justify-center overflow-hidden
                 ${getTileStyle(tile)}
-                ${isShaking ? "animate-mine-tile-shake" : "active:scale-95"}
+                ${
+                  isShaking
+                    ? "animate-mine-tile-shake"
+                    : isGuided
+                    ? "animate-ux-target-nudge ring-2 ring-[#FACC15]/85"
+                    : "active:scale-95"
+                }
               `}
                 aria-label={
                   tile.dug

@@ -53,7 +53,8 @@ export class FirebaseFarmSyncAdapter {
   public subscribe(
     roomCodeInput: string,
     myCaregiverId: string,
-    onRemoteUpdate: (remote: { plots: FarmPlotState[]; unlockedPlotCount: number }) => void
+    onRemoteUpdate: (remote: { plots: FarmPlotState[]; unlockedPlotCount: number }) => void,
+    onSnapshotObserved?: () => void
   ): () => void {
     this.unsubscribe();
     const cleanCode = sanitizeRoomCode(roomCodeInput);
@@ -68,7 +69,9 @@ export class FirebaseFarmSyncAdapter {
       const cb = (snap: DataSnapshot) => {
         if (!snap.exists()) return;
         const val = snap.val() as Partial<SharedFarmPayload> | null;
-        if (!val || val.updatedBy === myCaregiverId) return;
+        if (!val) return;
+        onSnapshotObserved?.();
+        if (val.updatedBy === myCaregiverId) return;
         const clean = sanitizeFarmSnapshot(val);
         onRemoteUpdate({
           plots: clean.plots,

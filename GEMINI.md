@@ -46,7 +46,7 @@ Desain antarmuka Juro Living mengusung gaya hangat craft-driven retro-cozy yang 
 3. **Hyper-Interaktif & Minim Teks**:
    - Utamakan interaksi langsung 1-ketuk (landmark 3D, `InteractiveShelfSlot` tekan-tahan, tab berbasis ikon, minigame sentuh langsung).
    - Jangan memasang ikon `?` berulang di dalam kartu grid item (misalnya kartu Benih atau Ramuan) karena memicu clutter dan overflow horizontal; cukup gunakan informasi ringkas atau `title`.
-   - Dilarang menampilkan tanda kurung `()` keterangan pada teks UI, badge status generik berulang (`SIAP`), atau kata `"Kurang"` pada tombol (gunakan `-`).
+   - Dilarang menampilkan tanda kurung `()` keterangan pada teks UI, badge status generik berulang (`SIAP`), pil/badge bonus berlatar warna pastel di dalam kartu (misalnya `bg-[#FEF3C7] border border-[#D97706]/50` untuk `+200 Koin`), atau kata `"Kurang"` pada tombol (gunakan `-`). Bila informasi bonus diperlukan, tampilkan sebagai teks ringkas polos tanpa kotak atau hilangkan jika jumlah total sudah jelas.
 4. **DILARANG MENGGUNAKAN IKON SPARKLE & EMOJI**:
    - Dilarang keras mengimpor `Sparkles` dari `lucide-react` maupun menyisipkan emoji Unicode di UI, kode sumber, komentar, log, atau respons AI.
 5. **DILARANG MENAMPILKAN RASIO PECAHAN `X/Y` PADA UI**:

@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Design Tokens — Cozy-RPG Surfaces, Motion Curves & Theme Variables
+   ========================================================================== */
+
+:root {
+  /* Motion curves */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-bounce-out: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Crafted wood & parchment materials */
+  --surface-wood-bg: #8A5832;
+  --surface-wood-border: #3B2314;
+  --surface-wood-shadow: 0 3px 0 rgba(36, 20, 9, 0.52),
+    inset 0 1px 0 rgba(255, 236, 204, 0.35);
+  --surface-wood-header-bg: linear-gradient(180deg, #7E4F2B 0%, #653C1D 100%);
+  --surface-wood-header-shadow: inset 0 1px 0 rgba(255, 236, 204, 0.28);
+
+  --surface-parchment-bg: #FAF3E3;
+  --surface-parchment-border: rgba(59, 35, 20, 0.75);
+  --surface-parchment-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+
+  /* Scrollbar tokens */
+  --scrollbar-firefox: rgba(118, 96, 76, 0.38) transparent;
+  --scrollbar-thumb: rgba(118, 96, 76, 0.35);
+  --scrollbar-thumb-hover: rgba(224, 112, 43, 0.72);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --surface-wood-bg: #2A1E16;
+  --surface-wood-border: #4A3628;
+  --surface-wood-shadow: 0 3px 0 rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --surface-wood-header-bg: linear-gradient(180deg, #33251B 0%, #241912 100%);
+  --surface-wood-header-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --surface-parchment-bg: #181513;
+  --surface-parchment-border: #4A3628;
+  --surface-parchment-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --scrollbar-firefox: #3A322C #141210;
+  --scrollbar-thumb: rgba(255, 245, 230, 0.18);
+  --scrollbar-thumb-hover: rgba(224, 112, 43, 0.78);
+}

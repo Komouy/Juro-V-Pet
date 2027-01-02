@@ -23,6 +23,7 @@ import { MiningSidebarPanels } from "../components/mining/MiningSidebarPanels";
 import { useGameStore } from "../stores/gameStore";
 import { useJournalStore } from "../stores/journalStore";
 import { useCaregiverStore } from "../stores/caregiverStore";
+import { useUIStore } from "../stores/uiStore";
 import { domainEvents } from "../core/events/domainEvents";
 import {
   CRYSTAL_CATALOG,
@@ -92,6 +93,9 @@ export const MiningPage: React.FC = () => {
   const [bursts, setBursts] = useState<TileEffectBurst[]>([]);
   const [highlightedCrystal, setHighlightedCrystal] = useState<CrystalId | null>(null);
 
+  const miningGuideStep = useUIStore((s) => s.minigameGuides.mining);
+  const advanceMinigameGuide = useUIStore((s) => s.advanceMinigameGuide);
+
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const boardShakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastDigAtRef = useRef(0);
@@ -139,6 +143,14 @@ export const MiningPage: React.FC = () => {
   const activePickaxe = getPickaxeTier(pickaxeLevel);
   const ladderRevealed = mineTiles.some((t) => t.dug && t.reward.kind === "ladder");
   const dugCount = mineTiles.filter((t) => t.dug).length;
+  const guidedTileId =
+    miningGuideStep === 0
+      ? (mineTiles.find((t) => !t.dug && t.rock === "dirt")?.id ??
+          mineTiles.find((t) => !t.dug)?.id ??
+          null)
+      : miningGuideStep === 1 && ladderRevealed
+      ? (mineTiles.find((t) => t.dug && t.reward.kind === "ladder")?.id ?? null)
+      : null;
 
   const nextStaminaMs =
     miningStamina < MAX_MINING_STAMINA
@@ -166,9 +178,10 @@ export const MiningPage: React.FC = () => {
     if (nextFloor === null) return;
     soundEffects.playStairs();
     useJournalStore.getState().triggerQuestProgress("mining");
+    advanceMinigameGuide("mining", 1, 3);
     setFloorTransitionKey((k) => k + 1);
     setBursts([]);
-  }, [descendMineFloor]);
+  }, [advanceMinigameGuide, descendMineFloor]);
 
   const handleResetOrJump = (targetFloor: number) => {
     const now = Date.now();
@@ -182,6 +195,7 @@ export const MiningPage: React.FC = () => {
       return;
     }
 
+    advanceMinigameGuide("mining", 2, 3);
     if (targetFloor > 1) {
       soundEffects.playBoing();
     } else {
@@ -216,6 +230,10 @@ export const MiningPage: React.FC = () => {
         soundEffects.playTired();
       }
       return;
+    }
+
+    if (miningGuideStep === 0) {
+      advanceMinigameGuide("mining", 0, 3);
     }
 
     setShakingTileId(tileId);
@@ -430,6 +448,7 @@ export const MiningPage: React.FC = () => {
               boardShakePhase={boardShakePhase}
               shakingTileId={shakingTileId}
               flashTileId={flashTileId}
+              guidedTileId={guidedTileId}
               bursts={bursts}
               onDigTile={handleDigTile}
             />
@@ -460,8 +479,13 @@ export const MiningPage: React.FC = () => {
                 {ladderRevealed && (
                   <button
                     type="button"
+                    data-visual-cue={miningGuideStep === 1 ? "target-nudge" : undefined}
                     onClick={handleDescendFloor}
-                    className="h-8 land-short:h-7 px-2.5 rounded-[7px] border border-[#3B2314]/65 bg-[#E86A17] hover:bg-[#D45B0E] text-white font-sans text-xs land-short:text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className={`h-8 land-short:h-7 px-2.5 rounded-[7px] border border-[#3B2314]/65 bg-[#E86A17] hover:bg-[#D45B0E] text-white font-sans text-xs land-short:text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      miningGuideStep === 1
+                        ? "animate-ux-target-nudge ring-2 ring-[#FACC15]/80"
+                        : ""
+                    }`}
                   >
                     <RpgArrowDownIcon size={13} />
                     <span>Turun Lt.{mineFloor + 1}</span>
@@ -469,10 +493,22 @@ export const MiningPage: React.FC = () => {
                 )}
                 <button
                   type="button"
+                  data-visual-cue={
+                    miningGuideStep === 2 && (canRerollFloor1 || ladderRevealed)
+                      ? "target-nudge"
+                      : undefined
+                  }
                   disabled={!canRerollFloor1 || resetCooldownSecs > 0 || miningStamina < MINE_RESET_COST}
                   onClick={() => handleResetOrJump(1)}
                   title={`Reset ke Lantai 1 (-${MINE_RESET_COST} stamina)`}
-                  className="h-8 land-short:h-7 px-2.5 rounded-[7px] border border-[#3B2314]/35 bg-transparent hover:bg-[#EFE4CE]/70 disabled:opacity-45 disabled:cursor-not-allowed text-[#4F3520] dark:text-neutral-300 font-sans text-xs land-short:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className={`h-8 land-short:h-7 px-2.5 rounded-[7px] border border-[#3B2314]/35 bg-transparent hover:bg-[#EFE4CE]/70 disabled:opacity-45 disabled:cursor-not-allowed text-[#4F3520] dark:text-neutral-300 font-sans text-xs land-short:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    miningGuideStep === 2 &&
+                    (canRerollFloor1 || ladderRevealed) &&
+                    resetCooldownSecs === 0 &&
+                    miningStamina >= MINE_RESET_COST
+                      ? "animate-ux-target-nudge ring-2 ring-[#E86A17]/65"
+                      : ""
+                  }`}
                 >
                   <RpgResetIcon size={13} />
                   <span>{resetCooldownSecs > 0 ? `${resetCooldownSecs}d` : "Reset"}</span>

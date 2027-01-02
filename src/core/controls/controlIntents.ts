@@ -2,7 +2,7 @@ import type { VisitorId } from "../../data/visitorCatalog";
 import {
   JURO_BED_SLOT_1,
   JURO_BENCH_SLOT_1,
-  JURO_CAMPFIRE_POS,
+  JURO_CAMPFIRE_ENTRY_POS,
   JURO_FISHING_PIER_POS,
   JURO_MINE_POS,
   JURO_NOTICE_BOARD_ENTRY_POS,
@@ -73,7 +73,7 @@ export function resolveLandmarkEntryPoint(
     case "fishing_pier":
       return { x: JURO_FISHING_PIER_POS.x, z: JURO_FISHING_PIER_POS.z };
     case "campfire":
-      return { x: JURO_CAMPFIRE_POS.x + 2.2, z: JURO_CAMPFIRE_POS.z };
+      return { x: JURO_CAMPFIRE_ENTRY_POS.x, z: JURO_CAMPFIRE_ENTRY_POS.z };
     case "seed_npc":
       return { x: JURO_SEED_NPC_ENTRY_POS.x, z: JURO_SEED_NPC_ENTRY_POS.z };
     case "notice_board":

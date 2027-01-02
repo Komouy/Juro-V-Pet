@@ -1,0 +1,237 @@
+/* ==========================================================================
+   Cozy-RPG Crafted Materials, Plaques & Tactile Interactive Controls
+   ========================================================================== */
+
+@layer components {
+  /* Tabular monospace readout for stats, counters & codes */
+  .font-mono-hud {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tactile Keycap Press (GPU-only) */
+  .console-btn-bevel {
+    transition: transform 110ms var(--ease-snappy),
+      box-shadow 110ms var(--ease-snappy),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .console-btn-bevel:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  /* Soft Cozy-RPG Slot Micro-Interactions (GPU-only) */
+  .rpg-slot {
+    transition: transform 160ms var(--ease-snappy),
+      box-shadow 160ms var(--ease-snappy),
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .rpg-slot:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+  }
+
+  .rpg-slot:active:not(:disabled) {
+    transform: translateY(1px) scale(0.975);
+  }
+
+  .rpg-slot-icon {
+    transition: transform 160ms var(--ease-snappy);
+  }
+
+  .rpg-slot:hover:not(:disabled) .rpg-slot-icon {
+    transform: scale(1.06);
+  }
+
+  /* Tactile Shelf Card Lift & Press */
+  .ui-shelf-card {
+    transition: transform 160ms var(--ease-snappy),
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .ui-shelf-card:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+
+  .ui-shelf-card:active {
+    transform: translate3d(0, 1px, 0);
+  }
+
+  /* Crafted Materials (Wood, Stone, Parchment, Brass, Awnings) */
+  .ui-wood-shell {
+    background-color: var(--surface-wood-bg);
+    border: 1.5px solid var(--surface-wood-border);
+    box-shadow: var(--surface-wood-shadow);
+  }
+
+  .ui-wood-header {
+    background: var(--surface-wood-header-bg);
+    border-bottom: 1.5px solid var(--surface-wood-border);
+    box-shadow: var(--surface-wood-header-shadow);
+  }
+
+  .ui-stone-header {
+    background: linear-gradient(180deg, #403934 0%, #2E2824 100%);
+    border-bottom: 1.5px solid #171412;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .ui-parchment-well {
+    background-color: var(--surface-parchment-bg);
+    border: 1.5px solid var(--surface-parchment-border);
+    box-shadow: var(--surface-parchment-shadow);
+  }
+
+  .ui-brass-rivet {
+    background: linear-gradient(180deg, #FDE047 0%, #D97706 65%, #92400E 100%);
+    border: 1.5px solid #3E2411;
+    box-shadow: 0 1px 0 rgba(24, 24, 27, 0.45);
+  }
+
+  .ui-awning-warung {
+    background: repeating-linear-gradient(
+      90deg,
+      #C2410C 0 22px,
+      #FDFBF7 22px 44px
+    );
+    border-bottom: 2px solid #3E2411;
+    box-shadow: inset 0 -2px 0 rgba(24, 24, 27, 0.16);
+  }
+
+  .ui-awning-flora {
+    background: repeating-linear-gradient(
+      90deg,
+      #15803D 0 20px,
+      #FEF3C7 20px 40px
+    );
+    border-bottom: 2px solid #14532D;
+    box-shadow: inset 0 -2px 0 rgba(20, 83, 45, 0.2);
+  }
+
+  .ui-bar-gloss {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(0, 0, 0, 0.1) 100%
+    );
+  }
+
+  /* Dense Cozy-RPG Status Plaques & Disabled Keycaps */
+  .ui-plaque-muted {
+    background-color: #E3D6BE;
+    border: 1px solid rgba(124, 96, 70, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    color: #5C4028;
+  }
+
+  .ui-plaque-locked {
+    background-color: #DDD0B7;
+    border: 1px solid rgba(92, 64, 40, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    color: #3B2314;
+  }
+
+  .ui-plaque-done {
+    background-color: #EFE0BE;
+    border: 1px solid rgba(38, 89, 56, 0.75);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+      0 1.5px 0 rgba(27, 66, 41, 0.4);
+    color: #1E5432;
+  }
+
+  /* Standardized Craft Keycaps & Parchment Panels (Physical Travel, Zero Idle Noise) */
+  .ui-panel-parchment {
+    background-color: var(--surface-parchment-bg);
+    border: 1px solid rgba(59, 35, 20, 0.75);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86),
+      0 2.5px 0 rgba(36, 20, 9, 0.42);
+  }
+
+  .dark .ui-panel-parchment {
+    background-color: #1C1917;
+    border-color: #4A3628;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 2.5px 0 rgba(0, 0, 0, 0.58);
+  }
+
+  .ui-keycap {
+    border: 1px solid rgba(59, 35, 20, 0.74);
+    background-color: #FFF9ED;
+    color: #2D1A0E;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 2px 0 rgba(36, 20, 9, 0.38);
+    transition: transform 110ms var(--ease-snappy),
+      box-shadow 110ms var(--ease-snappy),
+      background-color 140ms ease,
+      border-color 140ms ease;
+  }
+
+  .dark .ui-keycap {
+    border-color: #4A3628;
+    background-color: #231F1D;
+    color: #FEF3C7;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 2px 0 rgba(0, 0, 0, 0.55);
+  }
+
+  .ui-keycap:hover:not(:disabled) {
+    background-color: #EFE4CE;
+  }
+
+  .dark .ui-keycap:hover:not(:disabled) {
+    background-color: #2D2622;
+  }
+
+  .ui-keycap:active:not(:disabled) {
+    transform: translate3d(0, 1.5px, 0) scale(0.985);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+      0 0.5px 0 rgba(36, 20, 9, 0.38);
+  }
+
+  .ui-keycap-primary {
+    border: 1px solid rgba(59, 35, 20, 0.82);
+    background-color: #E86A17;
+    color: #FFFFFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 2px 0 rgba(36, 20, 9, 0.44);
+    transition: transform 110ms var(--ease-snappy),
+      box-shadow 110ms var(--ease-snappy),
+      background-color 140ms ease;
+  }
+
+  .ui-keycap-primary:hover:not(:disabled) {
+    background-color: #D45B0E;
+  }
+
+  .ui-keycap-primary:active:not(:disabled) {
+    transform: translate3d(0, 1.5px, 0) scale(0.985);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 0.5px 0 rgba(36, 20, 9, 0.44);
+  }
+
+  .ui-keycap-sage {
+    border: 1px solid rgba(59, 35, 20, 0.82);
+    background-color: #267347;
+    color: #FFFFFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 2px 0 rgba(36, 20, 9, 0.44);
+    transition: transform 110ms var(--ease-snappy),
+      box-shadow 110ms var(--ease-snappy),
+      background-color 140ms ease;
+  }
+
+  .ui-keycap-sage:hover:not(:disabled) {
+    background-color: #1E5C38;
+  }
+
+  .ui-keycap-sage:active:not(:disabled) {
+    transform: translate3d(0, 1.5px, 0) scale(0.985);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 0.5px 0 rgba(36, 20, 9, 0.44);
+  }
+}

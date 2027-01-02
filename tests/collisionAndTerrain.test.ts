@@ -10,6 +10,8 @@ import {
   JURO_BENCH_POS,
   JURO_BENCH_SLOT_1,
   JURO_BENCH_SLOT_2,
+  JURO_CAMPFIRE_ENTRY_POS,
+  JURO_CAMPFIRE_POS,
   JURO_TRAMPOLINE_POS,
   JURO_FISHING_PIER_POS,
   JURO_PIER_LANTERN_POS,
@@ -413,5 +415,19 @@ describe("Terrain & Object Collision Hull System", () => {
 
     // Stale pre-shift pier lantern obstacle coordinate is gone
     expect(MAP_OBSTACLES.some((o) => Math.hypot(o.x - 15.65, o.z - 20.35) < 0.1)).toBe(false);
+  });
+
+  it("keeps campfire entryPoint in LANDMARKS aligned with JURO_CAMPFIRE_ENTRY_POS on clear dry ground", () => {
+    const campfireLm = LANDMARKS.find((lm) => lm.id === "campfire");
+    expect(campfireLm).toBeDefined();
+    expect(campfireLm?.position).toEqual({ x: JURO_CAMPFIRE_POS.x, z: JURO_CAMPFIRE_POS.z });
+    expect(campfireLm?.entryPoint).toEqual({
+      x: JURO_CAMPFIRE_ENTRY_POS.x,
+      z: JURO_CAMPFIRE_ENTRY_POS.z,
+    });
+    expect(isWaterAt(JURO_CAMPFIRE_ENTRY_POS.x, JURO_CAMPFIRE_ENTRY_POS.z)).toBe(false);
+    expect(
+      isInsideObstacle(JURO_CAMPFIRE_ENTRY_POS.x, JURO_CAMPFIRE_ENTRY_POS.z, 0.45)
+    ).toBe(false);
   });
 });

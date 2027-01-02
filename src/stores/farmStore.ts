@@ -24,6 +24,7 @@ import {
   type FarmSnapshot,
   type HarvestedCropEntry,
 } from "../ports/farmSyncPort";
+import { runWithCoopSaveSuppressed } from "../core/sync/coopSaveGuard";
 import {
   emitFeedback,
   getActiveCaregiverId,
@@ -92,7 +93,60 @@ function loadInitialSnapshot(): FarmSnapshot {
   };
 }
 
+const SOLO_FARM_BACKUP_KEY = "juro_solo_farm_plots_backup_v1";
+
+interface SoloFarmPlotsBackup {
+  plots: FarmPlotState[];
+  unlockedPlotCount: number;
+}
+
+function readSoloFarmBackup(): SoloFarmPlotsBackup | null {
+  if (typeof window === "undefined" || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(SOLO_FARM_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SoloFarmPlotsBackup>;
+    if (!Array.isArray(parsed.plots) || parsed.plots.length !== TOTAL_FARM_PLOTS) {
+      return null;
+    }
+    const unlocked = Math.max(
+      INITIAL_UNLOCKED_PLOTS,
+      Math.min(TOTAL_FARM_PLOTS, parsed.unlockedPlotCount || INITIAL_UNLOCKED_PLOTS)
+    );
+    return { plots: parsed.plots, unlockedPlotCount: unlocked };
+  } catch {
+    return null;
+  }
+}
+
+function writeSoloFarmBackup(backup: SoloFarmPlotsBackup): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(SOLO_FARM_BACKUP_KEY, JSON.stringify(backup));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearSoloFarmBackup(): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(SOLO_FARM_BACKUP_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function persistFarmState(state: FarmSnapshot): void {
+  const backup = readSoloFarmBackup();
+  if (backup) {
+    localStorageFarmAdapter.saveSnapshot({
+      ...state,
+      plots: backup.plots,
+      unlockedPlotCount: backup.unlockedPlotCount,
+    });
+    return;
+  }
   localStorageFarmAdapter.saveSnapshot(state);
 }
 
@@ -114,6 +168,7 @@ function publishSharedPlots(state: FarmSnapshot): void {
 
 export interface FarmState extends FarmSnapshot {
   floraLevel: FloraKioskLevel;
+  isCoopFarmSession: boolean;
   setFloraLevel: (level: number) => void;
   refreshStockIfNeeded: (nowMs?: number) => void;
   getAvailableNpcStock: (nowMs?: number) => Record<SeedId, number>;
@@ -121,18 +176,24 @@ export interface FarmState extends FarmSnapshot {
   buyDirectCrop: (seedId: SeedId, qty?: number) => boolean;
   plantSeed: (plotId: number, seedId: SeedId, opts?: { isRaining?: boolean; isNight?: boolean; nowMs?: number }) => boolean;
   waterPlot: (plotId: number) => boolean;
+  waterAllDryPlots: (nowMs?: number) => number;
   waterAllPlotsForRain: () => void;
   harvestPlot: (plotId: number, nowMs?: number) => { seedId: SeedId; mutation: CropMutation } | null;
+  harvestAllReadyPlots: (nowMs?: number) => number;
   sellCrop: (cropKey: string, qty?: number) => number;
   sellAllCrops: () => number;
   feedCropToJuro: (cropKey: string) => boolean;
   consumeCropForRecipe: (seedId: string, qty: number) => boolean;
   unlockExtraPlot: () => boolean;
+  enterCoopFarmSession: () => void;
+  exitCoopFarmSession: () => void;
+  getSoloFarmSnapshotForPersistence: () => FarmSnapshot;
   applyRemotePlots: (remote: { plots: FarmPlotState[]; unlockedPlotCount: number }) => void;
   resetFarm: () => void;
 }
 
 const initial = loadInitialSnapshot();
+const initialBackup = readSoloFarmBackup();
 
 function snapshotOf(state: FarmState): FarmSnapshot {
   return {
@@ -149,6 +210,7 @@ function snapshotOf(state: FarmState): FarmSnapshot {
 export const useFarmStore = create<FarmState>((set, get) => ({
   ...initial,
   floraLevel: sanitizeFloraLevel(initial.floraLevel),
+  isCoopFarmSession: initialBackup !== null,
 
   setFloraLevel: (level) => {
     const nextLevel = sanitizeFloraLevel(level);
@@ -309,6 +371,33 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     return true;
   },
 
+  waterAllDryPlots: (nowMs = Date.now()) => {
+    const state = get();
+    const dryIds: number[] = [];
+    for (let i = 0; i < state.unlockedPlotCount; i++) {
+      const plot = state.plots[i];
+      if (!plot || !plot.seedId || plot.watered) continue;
+      const spec = getSeedById(plot.seedId);
+      const stage = computePlotStage(plot, spec, nowMs);
+      if (stage === "sprout" || stage === "growing") {
+        dryIds.push(plot.id);
+      }
+    }
+    if (dryIds.length === 0) return 0;
+    const drySet = new Set(dryIds);
+    const nextPlots = state.plots.map((p) =>
+      drySet.has(p.id) ? { ...p, watered: true } : p
+    );
+    const nextSnap = { ...snapshotOf(state), plots: nextPlots };
+    persistFarmState(nextSnap);
+    set({ plots: nextPlots });
+    publishSharedPlots(nextSnap);
+    for (const id of dryIds) {
+      onPlotWatered(id);
+    }
+    return dryIds.length;
+  },
+
   waterAllPlotsForRain: () => {
     const state = get();
     let changed = false;
@@ -365,6 +454,22 @@ export const useFarmStore = create<FarmState>((set, get) => ({
 
     onPlotHarvested(spec, mutation);
     return { seedId: spec.id, mutation };
+  },
+
+  harvestAllReadyPlots: (nowMs = Date.now()) => {
+    const state = get();
+    let count = 0;
+    for (let i = 0; i < state.unlockedPlotCount; i++) {
+      const plot = get().plots[i];
+      if (!plot || !plot.seedId) continue;
+      const spec = getSeedById(plot.seedId);
+      if (computePlotStage(plot, spec, nowMs) === "ready") {
+        if (get().harvestPlot(plot.id, nowMs)) {
+          count += 1;
+        }
+      }
+    }
+    return count;
   },
 
   sellCrop: (cropKey, qty = 1) => {
@@ -488,24 +593,81 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     return true;
   },
 
+  enterCoopFarmSession: () => {
+    const state = get();
+    if (state.isCoopFarmSession && readSoloFarmBackup() !== null) return;
+    writeSoloFarmBackup({
+      plots: state.plots,
+      unlockedPlotCount: state.unlockedPlotCount,
+    });
+    runWithCoopSaveSuppressed(() => {
+      set({ isCoopFarmSession: true });
+    });
+  },
+
+  exitCoopFarmSession: () => {
+    const backup = readSoloFarmBackup();
+    clearSoloFarmBackup();
+    if (!backup) {
+      if (get().isCoopFarmSession) {
+        runWithCoopSaveSuppressed(() => {
+          set({ isCoopFarmSession: false });
+        });
+      }
+      return;
+    }
+    const restoredSnap: FarmSnapshot = {
+      ...snapshotOf(get()),
+      plots: backup.plots,
+      unlockedPlotCount: backup.unlockedPlotCount,
+    };
+    persistFarmState(restoredSnap);
+    runWithCoopSaveSuppressed(() => {
+      set({
+        plots: backup.plots,
+        unlockedPlotCount: backup.unlockedPlotCount,
+        isCoopFarmSession: false,
+      });
+    });
+  },
+
+  getSoloFarmSnapshotForPersistence: () => {
+    const state = get();
+    const base = snapshotOf(state);
+    if (!state.isCoopFarmSession) return base;
+    const backup = readSoloFarmBackup();
+    if (!backup) return base;
+    return {
+      ...base,
+      plots: backup.plots,
+      unlockedPlotCount: backup.unlockedPlotCount,
+    };
+  },
+
   applyRemotePlots: (remote) => {
+    const state = get();
     const nextUnlocked = Math.max(
       INITIAL_UNLOCKED_PLOTS,
       Math.min(TOTAL_FARM_PLOTS, remote.unlockedPlotCount || INITIAL_UNLOCKED_PLOTS)
     );
-    const nextSnap: FarmSnapshot = {
-      ...snapshotOf(get()),
-      plots: remote.plots,
-      unlockedPlotCount: nextUnlocked,
-    };
-    persistFarmState(nextSnap);
-    set({
-      plots: remote.plots,
-      unlockedPlotCount: nextUnlocked,
+    if (!state.isCoopFarmSession) {
+      const nextSnap: FarmSnapshot = {
+        ...snapshotOf(state),
+        plots: remote.plots,
+        unlockedPlotCount: nextUnlocked,
+      };
+      persistFarmState(nextSnap);
+    }
+    runWithCoopSaveSuppressed(() => {
+      set({
+        plots: remote.plots,
+        unlockedPlotCount: nextUnlocked,
+      });
     });
   },
 
   resetFarm: () => {
+    clearSoloFarmBackup();
     const empty: FarmSnapshot = {
       plots: createInitialPlots(),
       unlockedPlotCount: INITIAL_UNLOCKED_PLOTS,
@@ -515,6 +677,6 @@ export const useFarmStore = create<FarmState>((set, get) => ({
       purchasedThisWindow: createEmptySeedMap(),
     };
     persistFarmState(empty);
-    set(empty);
+    set({ ...empty, isCoopFarmSession: false });
   },
 }));

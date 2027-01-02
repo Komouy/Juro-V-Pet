@@ -7,8 +7,8 @@ export interface IntroOverlayHUDProps {
 }
 
 /**
- * Pure visual retro console letterbox frame with a tactile Skip keycap during the 3D intro cutscene.
- * Contains zero subtitle text, emojis, or decorative icons per Juro anti-AI-slop standards.
+ * Sleek filmic letterbox frame with a tactile Skip keycap during the 3D Toko Pangsit
+ * awakening cutscene. Thin 1px warm-gold hairlines, safe-area aware, zero AI-slop.
  */
 export const IntroOverlayHUD: React.FC<IntroOverlayHUDProps> = ({ onSkip }) => {
   const handleSkip = () => {
@@ -18,21 +18,31 @@ export const IntroOverlayHUD: React.FC<IntroOverlayHUDProps> = ({ onSkip }) => {
 
   return (
     <div className="absolute inset-0 z-50 pointer-events-none select-none flex flex-col justify-between">
-      {/* Top letterbox bar */}
-      <div className="w-full h-9 sm:h-11 bg-[#18181B] border-b-2 border-[#27272A] flex items-center justify-end px-3 sm:px-5">
+      {/* Top cinematic letterbox bar */}
+      <div
+        style={{
+          paddingTop: "env(safe-area-inset-top)",
+          paddingRight: "max(0.85rem, env(safe-area-inset-right))",
+          paddingLeft: "max(0.85rem, env(safe-area-inset-left))",
+        }}
+        className="w-full min-h-[36px] sm:min-h-[44px] land-short:min-h-[34px] bg-[#160E09]/92 border-b border-[#F59E0B]/30 flex items-center justify-end py-1"
+      >
         <button
           type="button"
           onClick={handleSkip}
-          className="pointer-events-auto console-btn-bevel inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[38px] px-3 py-1 rounded-[4px] bg-[#FDFBF7] hover:bg-[#FFF6EB] text-[#18181B] border-2 border-[#18181B] shadow-[0_2px_0_#000000] font-sans text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors"
+          className="pointer-events-auto ui-keycap inline-flex items-center gap-1.5 min-h-[30px] sm:min-h-[34px] px-3 py-1 rounded-[7px] bg-[#FAF3E3] hover:bg-[#FFF7ED] text-[#2D1A0E] border border-[#3B2314]/80 font-sans text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors"
           aria-label="Lewati animasi pembuka"
         >
           <span>Lewati</span>
-          <RpgSkipIcon size={14} className="text-[#F97316]" />
+          <RpgSkipIcon size={13} className="text-[#E86A17]" />
         </button>
       </div>
 
-      {/* Bottom letterbox bar */}
-      <div className="w-full h-9 sm:h-11 bg-[#18181B] border-t-2 border-[#27272A]" />
+      {/* Bottom cinematic letterbox bar */}
+      <div
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="w-full min-h-[34px] sm:min-h-[44px] land-short:min-h-[30px] bg-[#160E09]/92 border-t border-[#F59E0B]/30"
+      />
     </div>
   );
 };

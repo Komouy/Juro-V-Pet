@@ -39,6 +39,8 @@ import {
   stepWanderLocomotion,
 } from "../src/features/character/navigation/hopMovement";
 import { resolveLandmarkSurfaceY } from "../src/features/character/navigation/walkPlanner";
+import { buildLandmarkHitboxes } from "../src/components/pet/environment/landmarks/valleyActivitiesBuilder";
+import type { WorldBuildContext } from "../src/components/pet/environment/worldBuilderTypes";
 import { useValleyOrderStore } from "../src/stores/valleyOrderStore";
 import { useMilestoneStore } from "../src/stores/milestoneStore";
 import { useGameStore } from "../src/stores/gameStore";
@@ -98,6 +100,43 @@ describe("Spatial Invariants & Architectural Port Verification", () => {
       );
       expect(yellowTrampolineGround).toBeGreaterThanOrEqual(BASE_GROUND_Y - 0.1);
       expect(isWaterAt(JURO_TRAMPOLINE_YELLOW_POS.x, JURO_TRAMPOLINE_YELLOW_POS.z)).toBe(false);
+    });
+
+    it("creates aligned raycast hitboxes for both red and yellow mushroom trampolines", () => {
+      const rootGroup = new THREE.Group();
+      const disposables: Array<{ dispose: () => void }> = [];
+      const ctx = {
+        rootGroup,
+        trackGeo: <T extends THREE.BufferGeometry>(g: T): T => {
+          disposables.push(g);
+          return g;
+        },
+        trackMat: <T extends THREE.Material>(m: T): T => {
+          disposables.push(m);
+          return m;
+        },
+      } as unknown as WorldBuildContext;
+
+      try {
+        const hitboxes = buildLandmarkHitboxes(ctx);
+        const redHb = hitboxes.find((h) => h.userData.landmarkId === "trampoline");
+        const yellowHb = hitboxes.find((h) => h.userData.landmarkId === "trampoline_yellow");
+
+        expect(redHb).toBeDefined();
+        expect(yellowHb).toBeDefined();
+        expect(redHb?.position.x).toBeCloseTo(JURO_TRAMPOLINE_POS.x, 3);
+        expect(redHb?.position.z).toBeCloseTo(JURO_TRAMPOLINE_POS.z, 3);
+        expect(yellowHb?.position.x).toBeCloseTo(JURO_TRAMPOLINE_YELLOW_POS.x, 3);
+        expect(yellowHb?.position.z).toBeCloseTo(JURO_TRAMPOLINE_YELLOW_POS.z, 3);
+        expect(yellowHb?.position.y).toBeCloseTo(
+          getTerrainHeightAt(JURO_TRAMPOLINE_YELLOW_POS.x, JURO_TRAMPOLINE_YELLOW_POS.z) +
+            0.36 * JURO_TRAMPOLINE_YELLOW_POS.scale,
+          3
+        );
+      } finally {
+        for (const d of disposables) d.dispose();
+        rootGroup.clear();
+      }
     });
 
     it("ensures scenic wander waypoints never spawn inside solid obstacles", () => {

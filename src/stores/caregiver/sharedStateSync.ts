@@ -9,9 +9,11 @@ import { useFarmStore } from "../farmStore";
 import { useMilestoneStore } from "../milestoneStore";
 import { useValleyOrderStore } from "../valleyOrderStore";
 import { useSocialRitualStore } from "../socialRitualStore";
-import { sanitizeWarungLevel } from "../../domain/economy/warungUpgrades";
-import { sanitizePangsitLevel } from "../../data/pangsitUpgradeCatalog";
-import { sanitizeFloraLevel } from "../../domain/farm/floraUpgrades";
+import { mergeMonotonicWorldProgress } from "../../domain/sync/hybridSyncPolicy";
+import {
+  isPartnerPresenceFresh,
+  sanitizeActivePetEmote,
+} from "../../domain/pet/emoteEngine";
 import { getPetMemories, syncAndMergeMemories } from "../../services/petMemoryService";
 
 export interface LocalLandmarkActivityFlags {
@@ -20,33 +22,21 @@ export interface LocalLandmarkActivityFlags {
   isBouncingOnTrampoline: boolean;
 }
 
+/**
+ * Builds Zone 2 (Shared World Progress) snapshot for `rooms/{code}/juro`.
+ * Intentionally excludes Zone 1 personal pet vitals, coins, crystals, fish,
+ * food, potions, pantry, and active equipped cosmetics so dual-pet players
+ * never overwrite each other's personal state.
+ */
 export function buildSharedJuroSnapshot(): Partial<SharedJuroState> {
-  const pet = usePetStore.getState();
   const game = useGameStore.getState();
   const ordersState = useValleyOrderStore.getState();
   const milestoneState = useMilestoneStore.getState();
 
   return {
-    hunger: pet.hunger,
-    energy: pet.energy,
-    cleanliness: pet.cleanliness,
-    happiness: pet.happiness,
-    affection: pet.affection,
-    level: pet.level,
-    xp: pet.xp,
-    xpToNextLevel: pet.xpToNextLevel,
-    currentState: pet.currentState,
-    coins: game.coins,
-    crystals: game.crystals,
-    caughtFish: game.caughtFish,
-    foodInventory: game.foodInventory,
-    potionInventory: game.potionInventory,
-    pantryInventory: game.pantryInventory,
-    ownedToys: game.ownedToys,
-    activeSkin: game.activeSkin,
     unlockedSkins: game.unlockedSkins,
-    activeHat: game.activeHat,
     unlockedHats: game.unlockedHats,
+    ownedToys: game.ownedToys,
     deepestFloor: game.deepestFloor,
     pickaxeLevel: game.pickaxeLevel,
     warungLevel: game.warungLevel,
@@ -61,6 +51,35 @@ export function buildSharedJuroSnapshot(): Partial<SharedJuroState> {
     claimedMilestoneTiers: milestoneState.claimedTierIds,
     socialRitual: useSocialRitualStore.getState().getPersistedSnapshot(),
     memories: getPetMemories(),
+  };
+}
+
+/**
+ * Builds the initial room seed when creating a brand-new Pairing room.
+ * Includes pet identity metadata for backwards compatibility while keeping
+ * live updates strictly Zone-2 scoped.
+ */
+export function buildInitialRoomSharedState(): SharedJuroState {
+  const pet = usePetStore.getState();
+  const game = useGameStore.getState();
+  const worldProgress = buildSharedJuroSnapshot();
+
+  return {
+    name: pet.name,
+    level: pet.level,
+    xp: pet.xp,
+    xpToNextLevel: pet.xpToNextLevel,
+    hunger: pet.hunger,
+    energy: pet.energy,
+    happiness: pet.happiness,
+    cleanliness: pet.cleanliness,
+    affection: pet.affection,
+    currentState: pet.currentState,
+    activeSkin: game.activeSkin,
+    activeHat: game.activeHat,
+    coins: game.coins,
+    ...worldProgress,
+    lastUpdated: Date.now(),
   };
 }
 
@@ -94,50 +113,91 @@ export function buildLocalPartnerPetState(
   };
 }
 
+function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+/**
+ * Applies Zone 2 (Shared World Progress) monotonically from Firebase into
+ * local stores. Identical rules are used for both initial `joinRoom` and
+ * ongoing realtime updates; Zone 1 personal pet & economy are never touched.
+ */
 export function applyRemoteSharedJuroState(
   incoming: SharedJuroState,
-  myProfileId: string
+  myProfileId: string,
+  options?: { allowSameCaregiver?: boolean }
 ): void {
   if (incoming.memories && Array.isArray(incoming.memories)) {
     syncAndMergeMemories(incoming.memories);
   }
-  if (incoming.updatedByCaregiverId && incoming.updatedByCaregiverId !== myProfileId) {
-    useGameStore.setState((prev) => ({
-      unlockedSkins: Array.from(
-        new Set([...(prev.unlockedSkins || []), ...(incoming.unlockedSkins || [])])
-      ),
-      unlockedHats: Array.from(
-        new Set([...(prev.unlockedHats || []), ...(incoming.unlockedHats || [])])
-      ),
-      ownedToys: Array.from(
-        new Set([...(prev.ownedToys || []), ...(incoming.ownedToys || [])])
-      ),
-      deepestFloor: Math.max(prev.deepestFloor ?? 1, incoming.deepestFloor ?? 1),
-      pickaxeLevel: Math.max(prev.pickaxeLevel ?? 1, incoming.pickaxeLevel ?? 1),
-      warungLevel: sanitizeWarungLevel(
-        Math.max(prev.warungLevel ?? 1, incoming.warungLevel ?? 1)
-      ),
-      pangsitLevel: sanitizePangsitLevel(
-        Math.max(prev.pangsitLevel ?? 1, incoming.pangsitLevel ?? 1)
-      ),
-    }));
 
-    if (incoming.floraLevel !== undefined) {
-      const farm = useFarmStore.getState();
-      const mergedFlora = sanitizeFloraLevel(Math.max(farm.floraLevel ?? 1, incoming.floraLevel));
-      if (mergedFlora !== farm.floraLevel) {
-        farm.setFloraLevel(mergedFlora);
-      }
+  const isSelfEcho =
+    !options?.allowSameCaregiver &&
+    Boolean(incoming.updatedByCaregiverId) &&
+    incoming.updatedByCaregiverId === myProfileId;
+  if (isSelfEcho) return;
+
+  const game = useGameStore.getState();
+  const farm = useFarmStore.getState();
+  const merged = mergeMonotonicWorldProgress(
+    {
+      unlockedSkins: game.unlockedSkins,
+      unlockedHats: game.unlockedHats,
+      ownedToys: game.ownedToys,
+      deepestFloor: game.deepestFloor,
+      pickaxeLevel: game.pickaxeLevel,
+      warungLevel: game.warungLevel,
+      pangsitLevel: game.pangsitLevel,
+      floraLevel: farm.floraLevel,
+    },
+    {
+      unlockedSkins: incoming.unlockedSkins,
+      unlockedHats: incoming.unlockedHats,
+      ownedToys: incoming.ownedToys,
+      deepestFloor: incoming.deepestFloor,
+      pickaxeLevel: incoming.pickaxeLevel,
+      warungLevel: incoming.warungLevel,
+      pangsitLevel: incoming.pangsitLevel,
+      floraLevel: incoming.floraLevel,
     }
-    if (incoming.valleyOrders) {
-      useValleyOrderStore.getState().mergeRemoteOrders(incoming.valleyOrders);
-    }
-    if (incoming.claimedMilestoneTiers) {
-      useMilestoneStore.getState().mergeClaimedTiers(incoming.claimedMilestoneTiers);
-    }
-    if (incoming.socialRitual) {
-      useSocialRitualStore.getState().mergeRemoteSocialRitual(incoming.socialRitual);
-    }
+  );
+
+  const gameChanged =
+    !sameStringArray(game.unlockedSkins ?? [], merged.unlockedSkins) ||
+    !sameStringArray(game.unlockedHats ?? [], merged.unlockedHats) ||
+    !sameStringArray(game.ownedToys ?? [], merged.ownedToys) ||
+    (game.deepestFloor ?? 1) !== merged.deepestFloor ||
+    (game.pickaxeLevel ?? 1) !== merged.pickaxeLevel ||
+    (game.warungLevel ?? 1) !== merged.warungLevel ||
+    (game.pangsitLevel ?? 1) !== merged.pangsitLevel;
+
+  if (gameChanged) {
+    useGameStore.setState({
+      unlockedSkins: merged.unlockedSkins,
+      unlockedHats: merged.unlockedHats,
+      ownedToys: merged.ownedToys,
+      deepestFloor: merged.deepestFloor,
+      pickaxeLevel: merged.pickaxeLevel,
+      warungLevel: merged.warungLevel,
+      pangsitLevel: merged.pangsitLevel,
+    });
+  }
+
+  if (merged.floraLevel !== farm.floraLevel) {
+    farm.setFloraLevel(merged.floraLevel);
+  }
+  if (incoming.valleyOrders) {
+    useValleyOrderStore.getState().mergeRemoteOrders(incoming.valleyOrders);
+  }
+  if (incoming.claimedMilestoneTiers) {
+    useMilestoneStore.getState().mergeClaimedTiers(incoming.claimedMilestoneTiers);
+  }
+  if (incoming.socialRitual) {
+    useSocialRitualStore.getState().mergeRemoteSocialRitual(incoming.socialRitual);
   }
 }
 
@@ -171,6 +231,17 @@ export function sanitizeIncomingPartnerPet(
       ? incoming.ownerName.trim()
       : prev?.ownerName || "Perawat";
 
+  const safeLastUpdated =
+    typeof incoming.lastUpdated === "number" && Number.isFinite(incoming.lastUpdated)
+      ? incoming.lastUpdated
+      : prev?.lastUpdated ?? Date.now();
+
+  const effectiveOnline = isPartnerPresenceFresh(
+    Boolean(incoming.isOnline),
+    safeLastUpdated,
+    Date.now()
+  );
+
   return {
     ...(prev ?? {}),
     ...incoming,
@@ -182,11 +253,9 @@ export function sanitizeIncomingPartnerPet(
     currentState: incoming.currentState || prev?.currentState || "idle",
     activeSkin: incoming.activeSkin || prev?.activeSkin || "classic-orange",
     activeHat: incoming.activeHat ?? prev?.activeHat ?? "hat-none",
-    isOnline: Boolean(incoming.isOnline),
-    lastUpdated:
-      typeof incoming.lastUpdated === "number" && Number.isFinite(incoming.lastUpdated)
-        ? incoming.lastUpdated
-        : prev?.lastUpdated ?? Date.now(),
+    activeEmote: sanitizeActivePetEmote(incoming.activeEmote),
+    isOnline: effectiveOnline,
+    lastUpdated: safeLastUpdated,
     position: validPos,
   };
 }
@@ -205,6 +274,8 @@ export function hasPartnerPetMetaChanged(
     prev?.level !== next?.level ||
     Boolean(prev?.isFishing) !== Boolean(next?.isFishing) ||
     Boolean(prev?.isSittingOnBench) !== Boolean(next?.isSittingOnBench) ||
-    Boolean(prev?.isBouncingOnTrampoline) !== Boolean(next?.isBouncingOnTrampoline)
+    Boolean(prev?.isBouncingOnTrampoline) !== Boolean(next?.isBouncingOnTrampoline) ||
+    prev?.activeEmote?.id !== next?.activeEmote?.id ||
+    prev?.activeEmote?.nonce !== next?.activeEmote?.nonce
   );
 }

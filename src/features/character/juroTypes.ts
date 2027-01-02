@@ -1,6 +1,7 @@
 import type React from "react";
 import type * as THREE from "three";
 import type { PetBehaviorState } from "../../types/pet";
+import type { ActivePetEmote } from "../../domain/pet/emoteEngine";
 
 // Well-proportioned chibi storybook scale matching valley landmarks, bridge and furniture
 export const JURO_BASE_SCALE = 1.05;
@@ -87,6 +88,7 @@ export interface JuroModelProps {
   juroScreenPosRef?: React.RefObject<JuroScreenTarget>;
   walkCommand?: WalkCommand | null;
   onPetClick?: (screenPos: { x: number; y: number }, tapCount?: number) => void;
+  onPetLongPress?: (screenPos: { x: number; y: number }) => void;
   onPetPointerDown?: () => void;
   juroWorldPosRef?: React.RefObject<THREE.Vector3>;
   juroYawRef?: React.RefObject<number>;
@@ -102,6 +104,7 @@ export interface JuroModelProps {
   isHeadingToPierRef?: React.RefObject<boolean>;
   onFishingPierArrival?: () => void;
   isFishingOnPier?: boolean;
+  isInNpcDialogue?: boolean;
   isBlowingBubbles?: boolean;
   isDraggingFood?: boolean;
   isRaining?: boolean;
@@ -124,6 +127,7 @@ export interface JuroModelProps {
   partnerWalkTarget?: { x: number; z: number } | null;
   partnerYaw?: number;
   partnerLastUpdated?: number;
+  partnerEmote?: ActivePetEmote | null;
 }
 
 export interface JumpState {

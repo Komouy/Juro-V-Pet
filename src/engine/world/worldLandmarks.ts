@@ -374,6 +374,11 @@ export const JURO_CAMPFIRE_POS = {
   label: "Api Unggun",
 } as const;
 
+export const JURO_CAMPFIRE_ENTRY_POS = {
+  x: Number((JURO_CAMPFIRE_POS.x + 2.3).toFixed(2)),
+  z: JURO_CAMPFIRE_POS.z,
+} as const;
+
 const noticeBoardWorld = farmLocalToWorld(
   SEED_NPC_LOCAL_OFFSET.x + 2.95,
   SEED_NPC_LOCAL_OFFSET.z

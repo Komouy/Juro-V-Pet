@@ -110,6 +110,14 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
     const updatedGlowMatsRef = useRef<Set<THREE.Material>>(new Set());
     const ambientFrameAccumRef = useRef(0);
     const isLowTier = graphicsProfile?.tier === "low";
+    const isMobileTouch =
+      typeof window !== "undefined" &&
+      ((typeof navigator !== "undefined" && (navigator.maxTouchPoints ?? 0) > 0) ||
+        window.innerWidth < 768);
+    // Throttle background ambient animations (koi, ducks, lanterns) to 30Hz on mobile low/balanced
+    // tiers while keeping Juro, camera, and input controls at full 60Hz.
+    const throttleAmbient30Hz =
+      isLowTier || (isMobileTouch && graphicsProfile?.tier === "balanced");
 
     const shadowsEnabled = graphicsProfile?.shadowsEnabled ?? true;
     const rainCount = graphicsProfile?.rainCount ?? 200;
@@ -313,7 +321,7 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
       }
       if (isPaused || !worldRef.current) return;
       let dt = Math.min(delta, 0.1);
-      if (isLowTier && !introActive) {
+      if (throttleAmbient30Hz && !introActive) {
         ambientFrameAccumRef.current += dt;
         if (ambientFrameAccumRef.current < 1 / 30) return;
         dt = Math.min(ambientFrameAccumRef.current, 0.1);

@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { RpgCloseIcon, RpgFishIcon } from "../ui/JuroRpgIcons";
+import { VisualActionCue } from "../ui/VisualActionCue";
+import { useUIStore } from "../../stores/uiStore";
 import {
   CAST_MEDIUM_MIN,
   CAST_SWEET_MAX,
@@ -82,6 +84,22 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
   const isCastOver = stage === "charging" && isCastOvercast(castPower);
   const castPowerPct = stage === "charging" ? Math.round(castPower * 100) : 0;
 
+  const fishingGuideStep = useUIStore((s) => s.minigameGuides.fishing);
+  const advanceMinigameGuide = useUIStore((s) => s.advanceMinigameGuide);
+
+  useEffect(() => {
+    if (fishingGuideStep === 0 && (stage === "waiting" || stage === "bite")) {
+      advanceMinigameGuide("fishing", 0, 3);
+    } else if (fishingGuideStep === 1 && stage === "reeling") {
+      advanceMinigameGuide("fishing", 1, 3);
+    } else if (fishingGuideStep === 2 && (stage === "caught" || stage === "missed")) {
+      advanceMinigameGuide("fishing", 2, 3);
+    }
+  }, [advanceMinigameGuide, fishingGuideStep, stage]);
+
+  const showCastCue = stage === "ready" || stage === "charging";
+  const showReelCue = stage === "reeling";
+
   return (
     <div
       className="absolute inset-0 z-40 pointer-events-none select-none"
@@ -132,18 +150,28 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
 
           <div className="pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 bottom-[max(5.5rem,calc(env(safe-area-inset-bottom)+24%))] w-[min(176px,calc(100%-2rem))]">
             <div className="relative flex flex-col items-center gap-2">
-              <div
-                className={`w-10 h-10 rounded-full border flex items-center justify-center transition-transform ${
-                  stage === "charging"
-                    ? isCastSweet
-                      ? "scale-105 bg-[#2F855A] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
-                      : isCastOver
-                      ? "scale-105 bg-[#C84B50] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
-                      : "scale-105 bg-[#2473A8] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
-                    : "bg-[#E86A17] text-white border-[#3B2314]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_rgba(36,20,9,0.45)]"
-                }`}
-              >
-                <RpgFishIcon size={20} />
+              <div className="relative w-10 h-10 flex items-center justify-center">
+                {showCastCue && (
+                  <VisualActionCue
+                    variant="hold-ring"
+                    overlay
+                    showDot={false}
+                    active={stage === "charging"}
+                  />
+                )}
+                <div
+                  className={`relative z-10 w-10 h-10 rounded-full border flex items-center justify-center transition-transform ${
+                    stage === "charging"
+                      ? isCastSweet
+                        ? "scale-105 bg-[#2F855A] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
+                        : isCastOver
+                        ? "scale-105 bg-[#C84B50] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
+                        : "scale-105 bg-[#2473A8] text-white border-[#3B2314]/85 shadow-[0_2px_0_rgba(36,20,9,0.45)]"
+                      : "bg-[#E86A17] text-white border-[#3B2314]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_rgba(36,20,9,0.45)]"
+                  }`}
+                >
+                  <RpgFishIcon size={20} />
+                </div>
               </div>
 
               {/* Cast Depth Power Meter */}
@@ -216,9 +244,9 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
       {/* STAGE: WAITING & BITE ("!") — Centered bobber with floating exclamation */}
       {(stage === "waiting" || stage === "bite") && (
         <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center select-none">
-          <div className="relative flex items-center justify-center">
+          <div className="relative w-20 h-20 flex items-center justify-center">
             {stage === "bite" && (
-              <div className="absolute bottom-full mb-1 px-2.5 py-0.5 rounded-[7px] bg-[#F2C94C] border border-[#3B2314]/85 shadow-[0_2px_0_#241409] animate-bounce">
+              <div className="animate-ui-stamp absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2.5 py-0.5 rounded-[7px] bg-[#F2C94C] border border-[#3B2314]/85 shadow-[0_2px_0_#241409]">
                 <span className="font-sans text-lg font-extrabold text-[#2E241D] leading-none block">
                   !
                 </span>
@@ -261,12 +289,13 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
           </div>
 
           {/* Landscape pendek: bar menarik mendatar agar tidak menutupi layar */}
-          <div
-            data-testid="fishing-reel-horizontal"
-            className={`hidden land-short:flex flex-col gap-1.5 w-[min(300px,62vw)] p-1.5 rounded-[9px] bg-[#DFC397] border border-[#6C492B] shadow-[0_2px_0_rgba(78,47,20,0.42)] transition-transform duration-75 ${
-              isLowTensionDanger ? "translate-x-[2px]" : ""
-            }`}
-          >
+          <div className="hidden land-short:flex items-center gap-2">
+            <div
+              data-testid="fishing-reel-horizontal"
+              className={`flex flex-col gap-1.5 w-[min(300px,62vw)] p-1.5 rounded-[9px] bg-[#DFC397] border border-[#6C492B] shadow-[0_2px_0_rgba(78,47,20,0.42)] transition-transform duration-75 ${
+                isLowTensionDanger ? "translate-x-[2px]" : ""
+              }`}
+            >
             <div className="relative h-9 rounded-[4px] border border-[#3E240B] bg-gradient-to-r from-[#6DB8F2] via-[#3A84D6] to-[#1D4E89] overflow-hidden">
               <div
                 style={{ left: `${simView.barBottom * 100}%`, width: `${simView.barHeight * 100}%` }}
@@ -304,9 +333,14 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 className={`h-full rounded-[2px] transition-colors duration-100 ${progressBarColor}`}
               />
             </div>
+            </div>
+            {showReelCue && (
+              <VisualActionCue variant="reel-oscillate" orientation="horizontal" />
+            )}
           </div>
+          <div className="land-short:hidden flex items-center gap-2.5">
           <div
-            className={`relative land-short:hidden flex items-end gap-1.5 p-2 rounded-[10px] bg-[#DFC397] border border-[#6C492B] shadow-[0_8px_20px_-8px_rgba(46,36,29,0.34),0_2px_0_rgba(78,47,20,0.42)] transition-transform duration-75 ${
+            className={`relative flex items-end gap-1.5 p-2 rounded-[10px] bg-[#DFC397] border border-[#6C492B] shadow-[0_8px_20px_-8px_rgba(46,36,29,0.34),0_2px_0_rgba(78,47,20,0.42)] transition-transform duration-75 ${
               isLowTensionDanger ? "translate-x-[2px]" : ""
             }`}
           >
@@ -407,6 +441,10 @@ const FishingOverlayContent: React.FC<{ onClose: () => void; isDockMode: boolean
                 />
               </div>
             </div>
+          </div>
+          {showReelCue && (
+            <VisualActionCue variant="reel-oscillate" orientation="vertical" />
+          )}
           </div>
         </div>
       )}

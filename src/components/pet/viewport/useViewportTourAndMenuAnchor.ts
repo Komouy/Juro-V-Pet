@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect } from "react";
 import type React from "react";
 import type { JuroScreenTarget } from "../../../features/character/JuroModel";
 import { VALLEY_TOUR_STEPS } from "../../../data/valleyTourSteps";
@@ -45,12 +45,6 @@ export function useViewportTourAndMenuAnchor({
   juroScreenPosRef,
   lastJuroPointerDownAtRef,
 }: UseViewportTourAndMenuAnchorParams) {
-  const [highlightSidebarCatch, setHighlightSidebarCatch] = useState(false);
-  const [isTourAbsorbing, setIsTourAbsorbing] = useState(false);
-  const [forceSidebarOpenNonce, setForceSidebarOpenNonce] = useState(0);
-  const guideButtonRef = useRef<HTMLButtonElement | null>(null);
-  const sidebarCatchTimerRef = useRef<number | null>(null);
-
   const handleFinishIntro = useCallback(() => {
     markIntroSeen();
     if (!hasSeenValleyTour) {
@@ -64,39 +58,17 @@ export function useViewportTourAndMenuAnchor({
     }
   }, [hasSeenIntro, hasSeenValleyTour, isValleyTourActive, startValleyTour]);
 
-  useEffect(() => {
-    return () => {
-      if (sidebarCatchTimerRef.current !== null) {
-        window.clearTimeout(sidebarCatchTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleTourAbsorbStart = useCallback(() => {
-    setIsTourAbsorbing(true);
-    setForceSidebarOpenNonce((n) => n + 1);
-  }, []);
-
-  const handleFinishTourWithCatch = useCallback(() => {
+  const handleFinishTour = useCallback(() => {
     finishValleyTour();
-    setIsTourAbsorbing(false);
-    setHighlightSidebarCatch(true);
-    if (sidebarCatchTimerRef.current !== null) {
-      window.clearTimeout(sidebarCatchTimerRef.current);
-    }
-    sidebarCatchTimerRef.current = window.setTimeout(() => {
-      sidebarCatchTimerRef.current = null;
-      setHighlightSidebarCatch(false);
-    }, 560);
   }, [finishValleyTour]);
 
-  const handleNextTourStepWithCatch = useCallback(() => {
+  const handleNextTourStep = useCallback(() => {
     if (valleyTourStep >= VALLEY_TOUR_STEPS.length - 1) {
-      handleFinishTourWithCatch();
+      handleFinishTour();
     } else {
       nextValleyTourStep();
     }
-  }, [valleyTourStep, handleFinishTourWithCatch, nextValleyTourStep]);
+  }, [valleyTourStep, handleFinishTour, nextValleyTourStep]);
 
   // Keep Juro Context Menu anchored above Juro's head without per-frame layout thrashing
   useEffect(() => {
@@ -192,13 +164,8 @@ export function useViewportTourAndMenuAnchor({
   }, [juroMenuOpen, actionMenuStyle, closeJuroMenu, juroMenuRef, lastJuroPointerDownAtRef]);
 
   return {
-    highlightSidebarCatch,
-    isTourAbsorbing,
-    forceSidebarOpenNonce,
-    guideButtonRef,
     handleFinishIntro,
-    handleTourAbsorbStart,
-    handleFinishTourWithCatch,
-    handleNextTourStepWithCatch,
+    handleFinishTour,
+    handleNextTourStep,
   };
 }

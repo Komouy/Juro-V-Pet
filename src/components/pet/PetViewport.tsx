@@ -14,15 +14,21 @@ import { useUIStore } from "../../stores/uiStore";
 import { useCaregiverStore } from "../../stores/caregiverStore";
 import { SHOP_FOODS } from "../../data/economyCatalog";
 import { soundEffects } from "../../engine/audio/soundEffects";
+import { triggerHaptic } from "../../utils/haptics";
 import { useJournalStore } from "../../stores/journalStore";
 import { type CameraMode } from "./viewport/ResponsiveCamera";
 import { ViewportHUD } from "./viewport/ViewportHUD";
 import { ViewportModals } from "./viewport/ViewportModals";
 import { ActionTray } from "./viewport/ActionTray";
 import { ActionDock } from "./viewport/ActionDock";
-import { PairingChatOverlay } from "./viewport/PairingChatOverlay";
+import { RobloxChatOverlay } from "../chat/RobloxChatOverlay";
+import type { DialogueSpeakerId } from "../social/NpcShopDialogueOverlay";
+import type { NearbyInteractable } from "../../domain/world/nearbyInteractable";
+import type { PovTransitionTarget } from "./viewport/ResponsiveCamera";
 import { JuroContextMenu } from "./viewport/JuroContextMenu";
 import { JuroSpeechBubble } from "./viewport/JuroSpeechBubble";
+import { EmotePickerOverlay, PairEmoteInviteToast } from "./viewport/EmotePickerOverlay";
+import type { EmoteId } from "../../data/emoteCatalog";
 import { WorldOverlayHost } from "./viewport/WorldOverlay";
 import { FloatingFeedbackLayer } from "./viewport/FloatingFeedbackLayer";
 import { useFloatingFeedbackStore } from "../../stores/floatingFeedbackStore";
@@ -36,6 +42,10 @@ import {
 import {
   JURO_CAMPFIRE_POS,
   JURO_SEED_NPC_ENTRY_POS,
+  JURO_SEED_NPC_POS,
+  JURO_VISITOR_FOX_POS,
+  JURO_VISITOR_TRAVELER_POS,
+  groundHeightAt,
 } from "../../engine/world/mapTerrain";
 import { IntroOverlayHUD } from "./viewport/IntroOverlayHUD";
 
@@ -131,10 +141,27 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const nextValleyTourStep = useUIStore((s) => s.nextValleyTourStep);
   const prevValleyTourStep = useUIStore((s) => s.prevValleyTourStep);
   const finishValleyTour = useUIStore((s) => s.finishValleyTour);
-  const hasRegisteredName = useCaregiverStore((s) => s.hasRegisteredName);
-  const activeRoomCode = useCaregiverStore((s) => s.activeRoomCode);
-  const isPaired = Boolean(activeRoomCode);
-  const partnerPet = useCaregiverStore((s) => s.partnerPet);
+  const {
+    hasRegisteredName,
+    partnerPet,
+    activeRoomCode,
+    localEmote,
+    incomingPairInvite,
+    triggerEmote,
+    acceptPairEmoteInvite,
+    dismissPairEmoteInvite,
+  } = useCaregiverStore(
+    useShallow((s) => ({
+      hasRegisteredName: s.hasRegisteredName,
+      partnerPet: s.partnerPet,
+      activeRoomCode: s.activeRoomCode,
+      localEmote: s.localEmote,
+      incomingPairInvite: s.incomingPairInvite,
+      triggerEmote: s.triggerEmote,
+      acceptPairEmoteInvite: s.acceptPairEmoteInvite,
+      dismissPairEmoteInvite: s.dismissPairEmoteInvite,
+    }))
+  );
   const openJournal = useJournalStore((s) => s.openJournal);
   const openJournalPreview = useCallback(() => {
     openJournal("daily", false);
@@ -164,12 +191,18 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
 
   const [activeTray, setActiveTray] = useState<ActiveTray>("none");
   const [showStatDetails, setShowStatDetails] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(null);
+  const [emoteMenu, setEmoteMenu] = useState<{ open: boolean; x: number; y: number }>({
+    open: false,
+    x: 0,
+    y: 0,
+  });
+  const noopSetChatOpen = useCallback<React.Dispatch<React.SetStateAction<boolean>>>(() => {}, []);
   const [isBackpackOpen, setIsBackpackOpen] = useState(false);
   const [isSeedShopOpen, setIsSeedShopOpen] = useState(false);
+  const [activeNpcDialogue, setActiveNpcDialogue] = useState<DialogueSpeakerId | null>(null);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
   const [activeVisitor, setActiveVisitor] = useState<VisitorSpec | null>(null);
+  const [visitorInitialTab, setVisitorInitialTab] = useState<"trade" | "potions" | "fish">("trade");
   const [isWorldReady, setIsWorldReady] = useState(false);
   const handleWorldReady = useCallback(() => {
     setIsWorldReady(true);
@@ -200,12 +233,39 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
 
   const handleCloseCampfire = useCallback(() => setIsCampfireOpen(false), []);
   const handleCloseSeedShop = useCallback(() => setIsSeedShopOpen(false), []);
+  const handleCloseNpcDialogue = useCallback(() => setActiveNpcDialogue(null), []);
+  const handleOpenFloraDialogue = useCallback(() => {
+    setWalkCommand(null);
+    setActiveNpcDialogue("flora");
+  }, []);
+  const handleOpenKokoDialogue = useCallback(() => {
+    setWalkCommand(null);
+    setActiveNpcDialogue("koko");
+  }, []);
+  const handleOpenVisitorDialogue = useCallback((visitor: VisitorSpec) => {
+    setWalkCommand(null);
+    setActiveNpcDialogue(visitor.id);
+  }, []);
+  const handleOpenShopFromNpcDialogue = useCallback(
+    (npcId: DialogueSpeakerId) => {
+      setActiveNpcDialogue(null);
+      if (npcId === "flora") {
+        setIsSeedShopOpen(true);
+      } else if (npcId === "koko") {
+        navigate("/shop");
+      } else {
+        const visitor = VISITOR_CATALOG.find((v) => v.id === npcId) ?? null;
+        if (visitor) {
+          setVisitorInitialTab(npcId === "lantern-fox" ? "fish" : "potions");
+          setActiveVisitor(visitor);
+        }
+      }
+    },
+    [navigate]
+  );
   const handleCloseVisitor = useCallback(() => setActiveVisitor(null), []);
   const handleCloseBackpack = useCallback(() => setIsBackpackOpen(false), []);
-  const handleOpenSeedShop = useCallback(() => setIsSeedShopOpen(true), []);
   const handleOpenCampfire = useCallback(() => setIsCampfireOpen(true), []);
-  const handleCloseChat = useCallback(() => setIsChatOpen(false), []);
-  const handleConsumePendingChat = useCallback(() => setPendingChatMessage(null), []);
 
   const {
     now,
@@ -242,14 +302,9 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   }, []);
 
   const {
-    highlightSidebarCatch,
-    isTourAbsorbing,
-    forceSidebarOpenNonce,
-    guideButtonRef,
     handleFinishIntro,
-    handleTourAbsorbStart,
-    handleFinishTourWithCatch,
-    handleNextTourStepWithCatch,
+    handleFinishTour,
+    handleNextTourStep,
   } = useViewportTourAndMenuAnchor({
     hasSeenIntro,
     markIntroSeen,
@@ -347,7 +402,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       } else {
         setShowStatDetails(false);
         setActiveTray("none");
-        setIsChatOpen(true);
         soundEffects.playPop();
       }
     },
@@ -369,10 +423,11 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     now,
     onPetClick: handlePetClick,
     onCancelCustomWalk: handleCancelCustomWalk,
+    onArriveAtShop: handleOpenKokoDialogue,
     setWalkCommand,
     setActiveTray,
     setShowStatDetails,
-    setIsChatOpen,
+    setIsChatOpen: noopSetChatOpen,
     closeJuroMenu,
   });
 
@@ -390,13 +445,13 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     setWalkCommand,
     setActiveTray,
     setShowStatDetails,
-    setIsChatOpen,
+    setIsChatOpen: noopSetChatOpen,
     closeJuroMenu,
     prepareForCustomWalkRef,
     closeBuiltInLandmarkMenus,
-    onOpenSeedShop: handleOpenSeedShop,
+    onOpenSeedShop: handleOpenFloraDialogue,
     onOpenCampfire: handleOpenCampfire,
-    onOpenVisitor: setActiveVisitor,
+    onOpenVisitor: handleOpenVisitorDialogue,
     onEnterPangsitShop: handleEnterPangsitShop,
   });
 
@@ -442,6 +497,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     (pt: { x: number; z: number }) => {
       cancelPendingFarmWalk();
       closeAllNpcAndCampfireMenus();
+      setActiveNpcDialogue(null);
       landmarks.handleGroundClick(pt);
     },
     [cancelPendingFarmWalk, closeAllNpcAndCampfireMenus, landmarks]
@@ -450,6 +506,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const handleAnalogEngage = useCallback(() => {
     cancelPendingFarmWalk();
     closeAllNpcAndCampfireMenus();
+    setActiveNpcDialogue(null);
     closeJuroMenu();
     setShowStatDetails(false);
     landmarks.prepareForCustomWalk();
@@ -459,6 +516,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     (pinId: string, target: { x: number; z: number }) => {
       cancelPendingFarmWalk();
       closeAllNpcAndCampfireMenus();
+      setActiveNpcDialogue(null);
       if (pinId === "cafe") {
         landmarks.handleOpenShopFromMap();
       } else if (pinId === "tunnel") {
@@ -527,12 +585,74 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     landmarks.handleFishingPierClick();
   }, [closeAllNpcAndCampfireMenus, landmarks]);
 
+  const handleTriggerNearbyAction = useCallback(
+    (target: NearbyInteractable) => {
+      cancelPendingFarmWalk();
+      closeAllNpcAndCampfireMenus();
+      setActiveNpcDialogue(null);
+      switch (target.kind) {
+        case "shop":
+          landmarks.handleOpenShopFromMap();
+          break;
+        case "seed_npc":
+          handleStartSeedShop();
+          break;
+        case "campfire":
+          handleStartCampfire();
+          break;
+        case "fishing_pier":
+          landmarks.handleFishingPierClick();
+          break;
+        case "mine":
+          landmarks.handleOpenMineFromMap();
+          break;
+        case "notice_board":
+          handleStartNoticeBoard();
+          break;
+        case "pangsit_portal":
+          handleStartPangsitPortal();
+          break;
+        case "farm_plot":
+          if (typeof target.plotId === "number") {
+            handleFarmPlotClick(target.plotId);
+          }
+          break;
+        case "bed":
+          landmarks.handleBedClick();
+          break;
+        case "bench":
+          landmarks.handleBenchClick();
+          break;
+        case "trampoline":
+          landmarks.handleTrampolineClick(target.trampolineKind ?? "red");
+          break;
+        case "visitor": {
+          const visitor = VISITOR_CATALOG.find((v) => v.id === target.visitorId);
+          if (visitor) {
+            handleStartVisitorTrade(visitor);
+          }
+          break;
+        }
+      }
+    },
+    [
+      cancelPendingFarmWalk,
+      closeAllNpcAndCampfireMenus,
+      landmarks,
+      handleStartSeedShop,
+      handleStartCampfire,
+      handleStartNoticeBoard,
+      handleStartPangsitPortal,
+      handleFarmPlotClick,
+      handleStartVisitorTrade,
+    ]
+  );
+
   const handleToggleStatDetails = useCallback(() => {
     setShowStatDetails((prev) => !prev);
   }, []);
 
   const handleCloseChatAndMenu = useCallback(() => {
-    setIsChatOpen(false);
     closeJuroMenu();
   }, [closeJuroMenu]);
 
@@ -555,7 +675,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     isBouncingOnTrampoline: landmarks.isBouncingOnTrampoline,
     isDizzyRef,
     bathStateRef,
-    isChatOpen: isPaired && isChatOpen,
+    isChatOpen: false,
     isMenuOpen: juroMenu.open,
     isFishingOpen: landmarks.isFishingOpen,
     onCloseChatAndMenu: handleCloseChatAndMenu,
@@ -566,41 +686,10 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
   const {
     speechBubble,
     hideSpeechBubble,
-    replyToUserMessage,
     showDirectSpeech,
     triggerInteractionSpeech,
   } = speech;
 
-  const handleSendDirectMessage = useCallback(
-    async (msg: string) => {
-      const trimmed = msg.trim();
-      if (!trimmed) return;
-      if (!isPaired) {
-        await replyToUserMessage(trimmed);
-        return;
-      }
-
-      const roomAtSend = activeRoomCode;
-      await useCaregiverStore.getState().recordAction("message", trimmed);
-
-      // Pada mode pairing, Juro hanya ikut membalas bila dipanggil langsung agar tidak cerewet
-      const cleanPet = (name || "Juro").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const calledPet =
-        trimmed.startsWith("@") ||
-        new RegExp(`(?:^|[\\s@,!?.])(?:${cleanPet}|juro)(?:$|[\\s,!?.])`, "i").test(trimmed);
-      if (!calledPet) {
-        return;
-      }
-
-      const reply = await replyToUserMessage(trimmed);
-      if (reply && roomAtSend && useCaregiverStore.getState().activeRoomCode === roomAtSend) {
-        await useCaregiverStore
-          .getState()
-          .recordAction("message", reply, undefined, `pet_reply:${name}`);
-      }
-    },
-    [isPaired, activeRoomCode, name, replyToUserMessage]
-  );
   useEffect(() => {
     hideSpeechRef.current = hideSpeechBubble;
     isFishingOpenRef.current = landmarks.isFishingOpen;
@@ -683,7 +772,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
       !isSeedNpcMenuOpen &&
       openVisitorMenuId === null &&
       !speechBubble.visible &&
-      !isChatOpen &&
       !juroMenu.open
     ) {
       return;
@@ -696,7 +784,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         landmarks.setIsTrampolineMenuOpen(false);
         landmarks.setIsPierMenuOpen(false);
         closeAllNpcAndCampfireMenus();
-        setIsChatOpen(false);
         closeJuroMenu();
         hideSpeechBubble();
       }
@@ -713,16 +800,41 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     closeAllNpcAndCampfireMenus,
     speechBubble.visible,
     hideSpeechBubble,
-    isChatOpen,
     juroMenu.open,
     closeJuroMenu,
   ]);
+
+  const closeEmoteMenu = useCallback(() => {
+    setEmoteMenu((prev) => (prev.open ? { ...prev, open: false } : prev));
+  }, []);
+
+  const openEmoteMenuAt = useCallback(
+    (pos: { x: number; y: number }) => {
+      closeJuroMenu();
+      setActiveTray("none");
+      setShowStatDetails(false);
+      setEmoteMenu({ open: true, x: pos.x, y: pos.y });
+    },
+    [closeJuroMenu]
+  );
+
+  const handleSelectEmote = useCallback(
+    (emoteId: EmoteId) => {
+      triggerEmote(emoteId);
+    },
+    [triggerEmote]
+  );
+
+  const handleAcceptPairEmote = useCallback(() => {
+    acceptPairEmoteInvite();
+  }, [acceptPairEmoteInvite]);
 
   const dismissMenusOnDrag = useCallback(() => {
     closeBuiltInLandmarkMenus();
     closeAllNpcAndCampfireMenus();
     closeJuroMenu();
-  }, [closeBuiltInLandmarkMenus, closeAllNpcAndCampfireMenus, closeJuroMenu]);
+    closeEmoteMenu();
+  }, [closeBuiltInLandmarkMenus, closeAllNpcAndCampfireMenus, closeJuroMenu, closeEmoteMenu]);
 
   const {
     isCameraDragActive,
@@ -796,7 +908,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         case "backpack":
           soundEffects.playPop();
           setActiveTray("none");
-          setIsChatOpen(false);
           setIsBackpackOpen(true);
           break;
       }
@@ -810,21 +921,98 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
     !isDraggingPet &&
     !dragSystem.isDraggingTool &&
     !landmarks.isFishingOpen;
+
+  const activePovTransition: PovTransitionTarget | null =
+    landmarks.povTransition ??
+    (activeNpcDialogue === "flora"
+      ? {
+          kind: "npc_chat",
+          lookAtX: JURO_SEED_NPC_POS.x,
+          lookAtY: groundHeightAt(JURO_SEED_NPC_POS.x, JURO_SEED_NPC_POS.z) + 1.8,
+          lookAtZ: JURO_SEED_NPC_POS.z,
+        }
+      : activeNpcDialogue === "koko"
+      ? {
+          kind: "npc_chat",
+          lookAtX: 14.77,
+          lookAtY: groundHeightAt(14.2, 1.7) + 1.8,
+          lookAtZ: -0.3,
+        }
+      : activeNpcDialogue === "lantern-fox"
+      ? {
+          kind: "npc_chat",
+          lookAtX: JURO_VISITOR_FOX_POS.x,
+          lookAtY: groundHeightAt(JURO_VISITOR_FOX_POS.x, JURO_VISITOR_FOX_POS.z) + 1.4,
+          lookAtZ: JURO_VISITOR_FOX_POS.z,
+        }
+      : activeNpcDialogue === "season-traveler"
+      ? {
+          kind: "npc_chat",
+          lookAtX: JURO_VISITOR_TRAVELER_POS.x,
+          lookAtY:
+            groundHeightAt(JURO_VISITOR_TRAVELER_POS.x, JURO_VISITOR_TRAVELER_POS.z) + 1.7,
+          lookAtZ: JURO_VISITOR_TRAVELER_POS.z,
+        }
+      : null);
   const isScenePaused =
     isPaused ||
     isTabHidden ||
     isBackpackOpen ||
     isSeedShopOpen ||
     isCampfireOpen ||
-    isChatOpen ||
     activeVisitor !== null;
   const isSeedNpcLabelHidden =
     landmarks.isFishingOpen ||
     isBackpackOpen ||
     isCampfireOpen ||
     isSeedShopOpen ||
+    activeNpcDialogue !== null ||
     activeVisitor !== null;
   const hasPersistentStage = useHasPersistentWebGLStage();
+
+  // Desktop right-click anywhere on the 3D world canvas opens the Emote picker at cursor
+  useEffect(() => {
+    if (
+      isScenePaused ||
+      isIntroActive ||
+      isValleyTourActive ||
+      landmarks.isFishingOpen ||
+      activeNpcDialogue !== null
+    ) {
+      return;
+    }
+    const onWindowContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const isCanvas = tag === "CANVAS";
+      const isInsideViewport = Boolean(containerRef.current?.contains(target));
+      if (!isCanvas && !isInsideViewport) return;
+      e.preventDefault();
+      soundEffects.playPop();
+      openEmoteMenuAt({ x: e.clientX, y: e.clientY });
+    };
+    window.addEventListener("contextmenu", onWindowContextMenu);
+    return () => window.removeEventListener("contextmenu", onWindowContextMenu);
+  }, [
+    isScenePaused,
+    isIntroActive,
+    isValleyTourActive,
+    landmarks.isFishingOpen,
+    activeNpcDialogue,
+    openEmoteMenuAt,
+  ]);
+
+  const handleFocusJuroCamera = useCallback(() => {
+    const controls = controlsRef.current;
+    const pos = juroWorldPosRef.current;
+    if (!controls || !pos) return;
+    controls.target.set(pos.x, pos.y + 0.35, pos.z);
+    controls.update();
+    soundEffects.playPop();
+    triggerHaptic("tap");
+  }, []);
 
   return (
     <div
@@ -834,7 +1022,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
         hasPersistentStage ? "pointer-events-none" : ""
       } ${isDraggingPet ? "cursor-grabbing" : "cursor-default"}`}
     >
-      {!isIntroActive && (!isValleyTourActive || isTourAbsorbing) && (
+      {!isIntroActive && !isValleyTourActive && (
         <ViewportHUD
           name={name}
           level={level}
@@ -846,10 +1034,15 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           currentState={currentState}
           showStatDetails={showStatDetails}
           onToggleStatDetails={handleToggleStatDetails}
+          onFocusJuro={handleFocusJuroCamera}
           onOpenTray={handleMenuAction}
           isScenePaused={isScenePaused}
           isFishingOpen={landmarks.isFishingOpen}
           isActionTrayOpen={activeTray !== "none"}
+          isNpcDialogueOpen={activeNpcDialogue !== null || selectedFarmPlotId !== null}
+          isSittingOnBench={landmarks.isSittingOnBench}
+          isBouncingOnTrampoline={landmarks.isBouncingOnTrampoline}
+          onTriggerNearbyAction={handleTriggerNearbyAction}
           onAnalogEngage={handleAnalogEngage}
           juroWorldPosRef={juroWorldPosRef}
           juroYawRef={juroYawRef}
@@ -858,9 +1051,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           openJournal={openJournalPreview}
           pendingQuestsCount={pendingQuestsCount}
           partnerPet={partnerPet}
-          highlightSidebarCatch={highlightSidebarCatch}
-          forceSidebarOpenNonce={forceSidebarOpenNonce}
-          guideButtonRef={guideButtonRef}
         />
       )}
 
@@ -873,7 +1063,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onIntroComplete={handleFinishIntro}
           isValleyTourActive={isValleyTourActive}
           valleyTourStep={valleyTourStep}
-          povTransition={landmarks.povTransition}
+          povTransition={activePovTransition}
           onAdaptiveDowngrade={graphicsQuality === "auto" ? handleAdaptiveDowngrade : undefined}
           setIsSoftwareGl={setIsSoftwareGl}
           activePalette={activePalette}
@@ -946,9 +1136,13 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           onStartSeedShop={handleStartSeedShop}
           onCloseSeedNpcMenu={handleCloseSeedNpcMenu}
           isSeedNpcLabelHidden={isSeedNpcLabelHidden}
+          activeNpcDialogue={activeNpcDialogue}
+          onOpenShopFromNpcDialogue={handleOpenShopFromNpcDialogue}
+          onCloseNpcDialogue={handleCloseNpcDialogue}
           onDraggingPetChange={handleDraggingPetChange}
           onPetClick={handlePetClick}
           onPetPointerDown={handlePetPointerDown}
+          onPetLongPress={openEmoteMenuAt}
             onWorldReady={handleWorldReady}
           />
         </Suspense>
@@ -963,15 +1157,17 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           <ValleyTourHUD
             stepIndex={valleyTourStep}
             onPrev={prevValleyTourStep}
-            onNext={handleNextTourStepWithCatch}
-            onSkip={handleFinishTourWithCatch}
-            onAbsorbStart={handleTourAbsorbStart}
-            targetButtonRef={guideButtonRef}
+            onNext={handleNextTourStep}
+            onSkip={handleFinishTour}
           />
         </Suspense>
       ) : (
         <>
-          <DraggedItemGhost dragVisual={dragSystem.dragVisual} ghostRef={ghostRef} />
+          <DraggedItemGhost
+            dragVisual={dragSystem.dragVisual}
+            ghostRef={ghostRef}
+            juroScreenPosRef={juroScreenPosRef}
+          />
 
           <ActionTray
             activeTray={activeTray}
@@ -989,23 +1185,15 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             <ActionDock
               activeTray={activeTray}
               onSelectTray={(tray) => {
-                setIsChatOpen(false);
                 setIsBackpackOpen(false);
                 setActiveTray((prev) => (prev === tray ? "none" : tray));
               }}
               onToggleSleep={landmarks.handleToggleSleep}
               onToggleBackpack={() => {
                 setActiveTray("none");
-                setIsChatOpen(false);
                 setIsBackpackOpen((prev) => !prev);
               }}
               isBackpackOpen={isBackpackOpen}
-              onToggleChat={() => {
-                setActiveTray("none");
-                setIsBackpackOpen(false);
-                setIsChatOpen((prev) => !prev);
-              }}
-              isChatOpen={isChatOpen}
               currentState={currentState}
               hunger={hunger}
               energy={energy}
@@ -1015,10 +1203,20 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             />
           )}
 
-          {/* Live Pairing Chat Feed (Transparan Glassmorphism Kiri Bawah) */}
-          <PairingChatOverlay
-            visible={!isChatOpen && !landmarks.isFishingOpen && !isBackpackOpen && activeTray === "none"}
-            isDockMode={actionMenuStyle === "dock"}
+          {/* Obrolan Transparan Gaya Roblox (Kiri Atas di Bawah Bar Stat, Buka/Tutup) */}
+          <RobloxChatOverlay
+            visible={
+              !landmarks.isFishingOpen &&
+              !isBackpackOpen &&
+              !isSeedShopOpen &&
+              !isCampfireOpen &&
+              activeNpcDialogue === null &&
+              activeVisitor === null &&
+              !isValleyTourActive
+            }
+            defaultOpen={false}
+            sceneLabel="Lembah Juro"
+            onJuroReply={showDirectSpeech}
           />
 
           {actionMenuStyle === "floating" && (
@@ -1030,27 +1228,6 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               currentState={currentState}
               totalFoodStock={totalFoodStock}
               onAction={handleMenuAction}
-              onSendMessage={(msg) => {
-                soundEffects.playPop();
-                closeJuroMenu();
-                setShowStatDetails(false);
-                setActiveTray("none");
-                setIsBackpackOpen(false);
-                void handleSendDirectMessage(msg);
-              }}
-              onOpenChat={
-                isPaired
-                  ? () => {
-                      soundEffects.playPop();
-                      closeJuroMenu();
-                      setShowStatDetails(false);
-                      setActiveTray("none");
-                      setIsBackpackOpen(false);
-                      setIsChatOpen(true);
-                    }
-                  : undefined
-              }
-              isChatLoading={speechBubble.isLoading}
               menuRef={juroMenuRef}
               tailRef={tailRef}
             />
@@ -1063,6 +1240,7 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
               !isBackpackOpen &&
               !isCampfireOpen &&
               !isSeedShopOpen &&
+              activeNpcDialogue === null &&
               !activeVisitor
             }
             text={speechBubble.text}
@@ -1072,6 +1250,22 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
             isDockMode={actionMenuStyle === "dock"}
             onClose={hideSpeechBubble}
             petName={name}
+          />
+
+          <EmotePickerOverlay
+            open={emoteMenu.open}
+            anchorPos={{ x: emoteMenu.x, y: emoteMenu.y }}
+            isPaired={Boolean(activeRoomCode)}
+            isPartnerOnline={Boolean(partnerPet?.isOnline)}
+            activeEmoteId={localEmote?.id ?? null}
+            onSelectEmote={handleSelectEmote}
+            onClose={closeEmoteMenu}
+          />
+
+          <PairEmoteInviteToast
+            invite={incomingPairInvite}
+            onAccept={handleAcceptPairEmote}
+            onDismiss={dismissPairEmoteInvite}
           />
 
           <WorldOverlayHost />
@@ -1087,25 +1281,14 @@ export const PetViewport: React.FC<PetViewportProps> = ({ isPaused = false }) =>
           />
 
           <ViewportModals
-            petName={name}
             actionMenuStyle={actionMenuStyle}
-            isPaired={isPaired}
             hasRegisteredName={hasRegisteredName}
-            isChatOpen={isChatOpen}
-            onCloseChat={handleCloseChat}
-            pendingChatMessage={pendingChatMessage}
-            onConsumePendingChatMessage={handleConsumePendingChat}
-            onLocalPetReply={showDirectSpeech}
-            isSpeechLoading={speechBubble.isLoading}
-            onSendSoloMessage={(msg) => {
-              setIsChatOpen(false);
-              void handleSendDirectMessage(msg);
-            }}
             isSeedShopOpen={isSeedShopOpen}
             onCloseSeedShop={handleCloseSeedShop}
             isCampfireOpen={isCampfireOpen}
             onCloseCampfire={handleCloseCampfire}
             activeVisitor={activeVisitor}
+            visitorInitialTab={visitorInitialTab}
             onCloseVisitor={handleCloseVisitor}
             isFishingOpen={landmarks.isFishingOpen}
             onCloseFishing={landmarks.handleCloseFishing}

@@ -210,9 +210,9 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
         /<group\b[^>]*\bdispose=\{null\}/s
       );
 
-      // Walk opening <mesh ...> and <points ...> tags while tracking JSX braces and quotes
+      // Walk opening R3F object tags while tracking JSX braces and quotes
       // so `=>` inside event handlers never prematurely terminates a self-closing tag.
-      for (const tagName of ["<mesh", "<points"]) {
+      for (const tagName of ["<mesh", "<points", "<instancedMesh", "<group", "<line", "<sprite"]) {
         let idx = 0;
         while ((idx = src.indexOf(tagName, idx)) !== -1) {
           const nextChar = src[idx + tagName.length] ?? "";

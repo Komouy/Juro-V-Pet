@@ -7,6 +7,7 @@ import { CaregiverHubPanel } from "../components/caregiver/CaregiverHubModal";
 import { usePetStore } from "../stores/petStore";
 import { useUIStore } from "../stores/uiStore";
 import { soundEffects } from "../engine/audio/soundEffects";
+import { triggerHaptic } from "../utils/haptics";
 import { persistenceService } from "../services/persistenceService";
 import {
   RpgAlertIcon,
@@ -39,10 +40,12 @@ export const SettingsPage: React.FC = () => {
   const graphicsQuality = useUIStore((s) => s.graphicsQuality);
   const setGraphicsQuality = useUIStore((s) => s.setGraphicsQuality);
   const soundEnabled = useUIStore((s) => s.soundEnabled);
+  const hapticsEnabled = useUIStore((s) => s.hapticsEnabled);
   const masterVolume = useUIStore((s) => s.masterVolume);
   const bgmVolume = useUIStore((s) => s.bgmVolume);
   const sfxVolume = useUIStore((s) => s.sfxVolume);
   const toggleSound = useUIStore((s) => s.toggleSound);
+  const toggleHaptics = useUIStore((s) => s.toggleHaptics);
   const setMasterVolume = useUIStore((s) => s.setMasterVolume);
   const setBgmVolume = useUIStore((s) => s.setBgmVolume);
   const setSfxVolume = useUIStore((s) => s.setSfxVolume);
@@ -405,6 +408,30 @@ export const SettingsPage: React.FC = () => {
                   </span>
                 </div>
               ))}
+            </div>
+
+            <div className="pt-2.5 border-t border-[#3B2314]/15 flex items-center justify-between gap-2.5">
+              <span className="font-sans text-xs font-bold uppercase text-[#5C3D23]">
+                Getaran Sentuh
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hapticsEnabled}
+                onClick={() => {
+                  toggleHaptics();
+                  const nextOn = !hapticsEnabled;
+                  soundEffects.playToggle(nextOn);
+                  if (nextOn) triggerHaptic("confirm");
+                }}
+                className={`console-btn-bevel px-3 py-1 min-h-[30px] rounded-[7px] border cursor-pointer font-sans text-[11px] font-bold uppercase transition-colors ${
+                  hapticsEnabled
+                    ? "bg-[#FFF0DC] border-[#E86A17] text-[#B94D0C] shadow-[inset_0_1px_0_#FFFFFF,0_1.5px_0_rgba(154,61,8,0.45)]"
+                    : "bg-[#EFE4CE] border-[#3B2314]/60 text-[#5C3D23] hover:border-[#3B2314]"
+                }`}
+              >
+                {hapticsEnabled ? "Aktif" : "Nonaktif"}
+              </button>
             </div>
           </Card>
 

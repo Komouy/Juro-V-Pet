@@ -21,7 +21,7 @@ import { usePetStore } from "../src/stores/petStore";
 import {
   JURO_BED_SLOT_1,
   JURO_BENCH_SLOT_1,
-  JURO_CAMPFIRE_POS,
+  JURO_CAMPFIRE_ENTRY_POS,
   JURO_SEED_NPC_ENTRY_POS,
   JURO_SHOP_POS,
   JURO_TRAMPOLINE_POS,
@@ -71,6 +71,10 @@ describe("Fase 1: Control Intents, Expandable Map, and Instant Landmark UX", () 
       x: JURO_SEED_NPC_ENTRY_POS.x,
       z: JURO_SEED_NPC_ENTRY_POS.z,
     });
+    expect(resolveLandmarkEntryPoint("campfire")).toEqual({
+      x: JURO_CAMPFIRE_ENTRY_POS.x,
+      z: JURO_CAMPFIRE_ENTRY_POS.z,
+    });
     const plot0 = resolveFarmPlotEntryPoint(0);
     expect(Math.hypot(plot0.x, plot0.z)).toBeLessThanOrEqual(WALKABLE_RADIUS);
   });
@@ -108,8 +112,8 @@ describe("Fase 1: Control Intents, Expandable Map, and Instant Landmark UX", () 
     expect(interactRes).toEqual({ walked: true, triggeredAction: true });
     expect(onImmediate).toHaveBeenCalledTimes(1);
     expect(onWalkLandmark).toHaveBeenCalledWith(
-      JURO_CAMPFIRE_POS.x + 2.2,
-      JURO_CAMPFIRE_POS.z,
+      JURO_CAMPFIRE_ENTRY_POS.x,
+      JURO_CAMPFIRE_ENTRY_POS.z,
       expect.any(Number)
     );
   });
@@ -150,7 +154,7 @@ describe("Fase 1: Control Intents, Expandable Map, and Instant Landmark UX", () 
 
     // Simulate Juro arriving near Campfire
     act(() => {
-      juroWorldPosRef.current.set(JURO_CAMPFIRE_POS.x + 2.2, 0, JURO_CAMPFIRE_POS.z);
+      juroWorldPosRef.current.set(JURO_CAMPFIRE_ENTRY_POS.x, 0, JURO_CAMPFIRE_ENTRY_POS.z);
       vi.advanceTimersByTime(100);
     });
     expect(onOpenCampfire).toHaveBeenCalledTimes(1);

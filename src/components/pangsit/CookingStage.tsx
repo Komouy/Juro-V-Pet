@@ -297,7 +297,7 @@ export const CookingStage: React.FC<CookingStageProps> = ({
             type="button"
             data-testid="cook-lift-btn"
             onClick={handleLift}
-            className="h-12 px-3 rounded-[8px] bg-[#16A34A] hover:bg-[#15803D] text-white border-2 border-[#3B2314] shadow-[0_3px_0_#14532D] font-sans text-xs font-extrabold uppercase cursor-pointer"
+            className="h-12 px-3 rounded-[8px] bg-[#16A34A] hover:bg-[#15803D] text-white border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(20,83,45,0.65)] font-sans text-xs font-extrabold uppercase cursor-pointer"
           >
             Angkat Sekarang
           </button>
@@ -307,11 +307,11 @@ export const CookingStage: React.FC<CookingStageProps> = ({
       {phase === "poor-decision" && (
         <div
           data-testid="pangsit-poor-decision"
-          className="p-2.5 rounded-[8px] bg-[#FEF2F2] border-2 border-[#B91C1C] flex flex-col sm:flex-row items-center justify-between gap-2.5"
+          className="p-2.5 rounded-[8px] bg-[#FEF2F2] border border-[#B91C1C]/80 flex flex-col sm:flex-row items-center justify-between gap-2.5"
         >
           <div>
             <p className="text-xs font-extrabold text-[#991B1B]">
-              {selectedMethod === "boil" ? "Pangsit Kurang Pas" : "Pangsit Gosong / Mentah"}
+              {selectedMethod === "boil" ? "Pangsit Belum Pas" : "Pangsit Gosong"}
             </p>
             <p className="text-[11px] font-semibold text-[#7F1D1D]">
               Ulangi racikan atau tetap sajikan dengan bayaran separuh.
@@ -325,7 +325,7 @@ export const CookingStage: React.FC<CookingStageProps> = ({
                 soundEffects.playDismiss();
                 onDiscardAndRetry();
               }}
-              className="px-3 py-1.5 rounded-[7px] bg-[#FAF3E3] hover:bg-[#EFE4CE] text-[#2D1A0E] border-2 border-[#3B2314] shadow-[0_2px_0_#241409] text-xs font-extrabold uppercase cursor-pointer"
+              className="px-3 py-1.5 rounded-[7px] bg-[#FAF3E3] hover:bg-[#EFE4CE] text-[#2D1A0E] border border-[#3B2314]/75 shadow-[0_1.5px_0_rgba(36,20,9,0.4)] text-xs font-extrabold uppercase cursor-pointer"
             >
               Buang &amp; Ulang
             </button>

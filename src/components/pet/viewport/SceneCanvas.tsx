@@ -21,8 +21,19 @@ import { StorybookSky } from "../environment/StorybookSky";
 import { ValleyAmbienceFX } from "../environment/ValleyAmbienceFX";
 import { ValleyVisitor3D } from "../environment/ValleyVisitor3D";
 import { BibiFloraNPC } from "../environment/BibiFloraNPC";
+import { WorldOverlay } from "./WorldOverlay";
+import {
+  NpcShopDialogueOverlay,
+  type DialogueSpeakerId,
+} from "../../social/NpcShopDialogueOverlay";
+import {
+  JURO_SEED_NPC_POS,
+  JURO_VISITOR_FOX_POS,
+  JURO_VISITOR_TRAVELER_POS,
+  groundHeightAt,
+} from "../../../engine/world/mapTerrain";
 import { PangsitPortal3D } from "../environment/PangsitPortal3D";
-import { ProximityLandmarkNavCards } from "./ProximityLandmarkNavCards";
+import { GroundWalkRing } from "../environment/GroundWalkRing";
 import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 const IntroCutsceneScene = lazy(() =>
   import("../../../features/intro/IntroCutsceneScene").then((m) => ({
@@ -119,9 +130,13 @@ interface SceneCanvasProps {
   onStartSeedShop?: () => void;
   onCloseSeedNpcMenu?: () => void;
   isSeedNpcLabelHidden?: boolean;
+  activeNpcDialogue?: DialogueSpeakerId | null;
+  onOpenShopFromNpcDialogue?: (npcId: DialogueSpeakerId) => void;
+  onCloseNpcDialogue?: () => void;
   onDraggingPetChange: (dragging: boolean) => void;
   onPetClick: (screenPos?: { x: number; y: number }, tapCount?: number) => void;
   onPetPointerDown: () => void;
+  onPetLongPress?: (screenPos: { x: number; y: number }) => void;
   isIntroPlaying?: boolean;
   onIntroComplete?: () => void;
   isValleyTourActive?: boolean;
@@ -141,9 +156,23 @@ const IntroAtmosphereDriver: React.FC<{
   hemiLightRef: React.RefObject<THREE.HemisphereLight | null>;
   sunLightRef: React.RefObject<THREE.DirectionalLight | null>;
   fillLightRef: React.RefObject<THREE.DirectionalLight | null>;
-}> = ({ introProgressRef, bgColorRef, fogRef, hemiLightRef, sunLightRef, fillLightRef }) => {
+  outdoorGroupRef: React.RefObject<THREE.Group | null>;
+}> = ({
+  introProgressRef,
+  bgColorRef,
+  fogRef,
+  hemiLightRef,
+  sunLightRef,
+  fillLightRef,
+  outdoorGroupRef,
+}) => {
   useFrame(() => {
-    const atmo = evaluateTimeLapseAtmosphere(introProgressRef.current);
+    const p = introProgressRef.current;
+    if (outdoorGroupRef.current) {
+      // Cull 400+ valley meshes while camera is inside the enclosed Toko Pangsit intro stage
+      outdoorGroupRef.current.visible = p >= 0.84;
+    }
+    const atmo = evaluateTimeLapseAtmosphere(p);
     bgColorRef.current?.set(atmo.sky);
     if (fogRef.current) {
       fogRef.current.color.set(atmo.sky);
@@ -369,9 +398,13 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   onStartSeedShop,
   onCloseSeedNpcMenu,
   isSeedNpcLabelHidden = false,
+  activeNpcDialogue = null,
+  onOpenShopFromNpcDialogue,
+  onCloseNpcDialogue,
   onDraggingPetChange,
   onPetClick,
   onPetPointerDown,
+  onPetLongPress,
   isIntroPlaying = false,
   onIntroComplete,
   isValleyTourActive = false,
@@ -385,6 +418,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const sunLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
+  const outdoorGroupRef = useRef<THREE.Group>(null);
   const activeRoomCode = useCaregiverStore((s) => s.activeRoomCode);
   const myCaregiverName = useCaregiverStore((s) => s.myProfile?.name ?? "");
   const livePartnerPet = usePartnerPetStore((s) => s.partnerPet);
@@ -571,6 +605,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
             hemiLightRef={hemiLightRef}
             sunLightRef={sunLightRef}
             fillLightRef={fillLightRef}
+            outdoorGroupRef={outdoorGroupRef}
           />
         )}
 
@@ -641,46 +676,48 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           intensity={activePalette.fillIntensity}
         />
 
-        <OutdoorEnvironment
-          theme={activeTheme}
-          weather={normalizedWeather}
-          isRaining={isRaining}
-          isPaused={isPaused}
-          graphicsProfile={graphicsProfile}
-          introActive={isIntroPlaying}
-          introProgressRef={introProgressRef}
-          onOpenShop={isIntroPlaying ? undefined : onOpenShop}
-          onOpenMine={isIntroPlaying ? undefined : onOpenMine}
-          onOpenNoticeBoard={isIntroPlaying ? undefined : onOpenNoticeBoard}
-          isCampfireMenuOpen={!isIntroPlaying && isCampfireMenuOpen}
-          onOpenCampfire={isIntroPlaying ? undefined : onOpenCampfire}
-          onStartCampfire={onStartCampfire}
-          onCloseCampfireMenu={onCloseCampfireMenu}
-          onBedClick={isIntroPlaying ? undefined : onBedClick}
-          isBenchMenuOpen={!isIntroPlaying && isBenchMenuOpen}
-          onBenchClick={isIntroPlaying ? undefined : onBenchClick}
-          onSitOnBench={onSitOnBench}
-          onStandFromBench={onStandFromBench}
-          onCloseBenchMenu={onCloseBenchMenu}
-          isSittingOnBench={isSittingOnBench}
-          isTrampolineMenuOpen={!isIntroPlaying && isTrampolineMenuOpen}
-          onTrampolineClick={isIntroPlaying ? undefined : onTrampolineClick}
-          onStartBounce={onStartBounce}
-          onStopBounce={onStopBounce}
-          onCloseTrampolineMenu={onCloseTrampolineMenu}
-          isBouncingOnTrampoline={isBouncingOnTrampoline}
-          isPierMenuOpen={!isIntroPlaying && isPierMenuOpen && !isFishingOnPier}
-          onFishingPierClick={isIntroPlaying ? undefined : onFishingPierClick}
-          onStartFishing={onStartFishing}
-          onClosePierMenu={onClosePierMenu}
-          onGroundClick={isIntroPlaying || isFishingOnPier ? undefined : onGroundClick}
-          selectedFarmPlotId={isIntroPlaying ? null : selectedFarmPlotId}
-          onFarmPlotClick={isIntroPlaying ? undefined : onFarmPlotClick}
-          onCloseFarmPlotMenu={onCloseFarmPlotMenu}
-          onSeedNpcClick={isIntroPlaying ? undefined : onSeedNpcClick}
-          onStartSeedShop={onStartSeedShop}
-          onWorldReady={onWorldReady}
-        />
+        <group ref={outdoorGroupRef} visible={!isIntroPlaying}>
+          <OutdoorEnvironment
+            theme={activeTheme}
+            weather={normalizedWeather}
+            isRaining={isRaining}
+            isPaused={isPaused || isIntroPlaying}
+            graphicsProfile={graphicsProfile}
+            introActive={isIntroPlaying}
+            introProgressRef={introProgressRef}
+            onOpenShop={isIntroPlaying ? undefined : onOpenShop}
+            onOpenMine={isIntroPlaying ? undefined : onOpenMine}
+            onOpenNoticeBoard={isIntroPlaying ? undefined : onOpenNoticeBoard}
+            isCampfireMenuOpen={!isIntroPlaying && isCampfireMenuOpen}
+            onOpenCampfire={isIntroPlaying ? undefined : onOpenCampfire}
+            onStartCampfire={onStartCampfire}
+            onCloseCampfireMenu={onCloseCampfireMenu}
+            onBedClick={isIntroPlaying ? undefined : onBedClick}
+            isBenchMenuOpen={!isIntroPlaying && isBenchMenuOpen}
+            onBenchClick={isIntroPlaying ? undefined : onBenchClick}
+            onSitOnBench={onSitOnBench}
+            onStandFromBench={onStandFromBench}
+            onCloseBenchMenu={onCloseBenchMenu}
+            isSittingOnBench={isSittingOnBench}
+            isTrampolineMenuOpen={!isIntroPlaying && isTrampolineMenuOpen}
+            onTrampolineClick={isIntroPlaying ? undefined : onTrampolineClick}
+            onStartBounce={onStartBounce}
+            onStopBounce={onStopBounce}
+            onCloseTrampolineMenu={onCloseTrampolineMenu}
+            isBouncingOnTrampoline={isBouncingOnTrampoline}
+            isPierMenuOpen={!isIntroPlaying && isPierMenuOpen && !isFishingOnPier}
+            onFishingPierClick={isIntroPlaying ? undefined : onFishingPierClick}
+            onStartFishing={onStartFishing}
+            onClosePierMenu={onClosePierMenu}
+            onGroundClick={isIntroPlaying || isFishingOnPier ? undefined : onGroundClick}
+            selectedFarmPlotId={isIntroPlaying ? null : selectedFarmPlotId}
+            onFarmPlotClick={isIntroPlaying ? undefined : onFarmPlotClick}
+            onCloseFarmPlotMenu={onCloseFarmPlotMenu}
+            onSeedNpcClick={isIntroPlaying ? undefined : onSeedNpcClick}
+            onStartSeedShop={onStartSeedShop}
+            onWorldReady={onWorldReady}
+          />
+        </group>
 
         {!isIntroPlaying && onSeedNpcClick && (
           <BibiFloraNPC
@@ -694,11 +731,60 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           />
         )}
 
+        {!isIntroPlaying &&
+          activeNpcDialogue &&
+          onOpenShopFromNpcDialogue &&
+          onCloseNpcDialogue && (
+            <WorldOverlay
+              id="npc-dialogue-bubble"
+              position={
+                activeNpcDialogue === "flora"
+                  ? [
+                      JURO_SEED_NPC_POS.x,
+                      groundHeightAt(JURO_SEED_NPC_POS.x, JURO_SEED_NPC_POS.z) + 3.25,
+                      JURO_SEED_NPC_POS.z,
+                    ]
+                  : activeNpcDialogue === "koko"
+                  ? [14.77, groundHeightAt(14.2, 1.7) + 3.15, -0.3]
+                  : activeNpcDialogue === "lantern-fox"
+                  ? [
+                      JURO_VISITOR_FOX_POS.x,
+                      groundHeightAt(JURO_VISITOR_FOX_POS.x, JURO_VISITOR_FOX_POS.z) + 2.35,
+                      JURO_VISITOR_FOX_POS.z,
+                    ]
+                  : [
+                      JURO_VISITOR_TRAVELER_POS.x,
+                      groundHeightAt(
+                        JURO_VISITOR_TRAVELER_POS.x,
+                        JURO_VISITOR_TRAVELER_POS.z
+                      ) + 2.95,
+                      JURO_VISITOR_TRAVELER_POS.z,
+                    ]
+              }
+              zIndex={90}
+              clampToViewport={true}
+            >
+              <NpcShopDialogueOverlay
+                npcId={activeNpcDialogue}
+                onOpenShop={onOpenShopFromNpcDialogue}
+                onClose={onCloseNpcDialogue}
+              />
+            </WorldOverlay>
+          )}
+
         {!isIntroPlaying && onSelectVisitor && (
           <ValleyVisitor3D
             isPaused={isPaused}
             onSelectVisitor={onSelectVisitor}
             openVisitorMenuId={openVisitorMenuId}
+            hiddenLabelVisitorId={
+              isSeedNpcLabelHidden
+                ? null
+                : activeNpcDialogue === "lantern-fox" ||
+                  activeNpcDialogue === "season-traveler"
+                ? activeNpcDialogue
+                : null
+            }
             onStartVisitorTrade={onStartVisitorTrade}
             onCloseVisitorMenu={onCloseVisitorMenu}
           />
@@ -715,26 +801,6 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           />
         )}
 
-        {!isIntroPlaying && (
-          <ProximityLandmarkNavCards
-            juroWorldPosRef={juroWorldPosRef}
-            isHidden={isPaused || isValleyTourActive || Boolean(povTransition) || isSeedNpcLabelHidden}
-            isFishingOnPier={isFishingOnPier}
-            isBouncingOnTrampoline={isBouncingOnTrampoline}
-            selectedFarmPlotId={selectedFarmPlotId}
-            onOpenShop={onOpenShop}
-            onStartSeedShop={onStartSeedShop}
-            onStartBounce={onStartBounce}
-            onStopBounce={onStopBounce}
-            onStartCampfire={onStartCampfire}
-            onStartFishing={onStartFishing}
-            onFarmPlotClick={onFarmPlotClick}
-            onStartPangsitPortal={onStartPangsitPortal}
-            onOpenMine={onOpenMine}
-            onBedClick={onBedClick}
-          />
-        )}
-
         {isIntroPlaying ? (
           <IntroCutsceneScene
             introProgressRef={introProgressRef}
@@ -746,6 +812,8 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           />
         ) : (
           <>
+            <GroundWalkRing walkCommand={walkCommand} />
+
             <JuroModel
               onDraggingChange={onDraggingPetChange}
               bathStateRef={bathStateRef}
@@ -755,6 +823,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               walkCommand={walkCommand}
               onPetClick={onPetClick}
               onPetPointerDown={onPetPointerDown}
+              onPetLongPress={onPetLongPress}
               isHeadingToBedRef={isHeadingToBedRef}
               onBedArrival={onBedArrival}
               isHeadingToBenchRef={isHeadingToBenchRef}
@@ -767,6 +836,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               isHeadingToPierRef={isHeadingToPierRef}
               onFishingPierArrival={onFishingPierArrival}
               isFishingOnPier={isFishingOnPier}
+              isInNpcDialogue={Boolean(activeNpcDialogue)}
               isRaining={isRaining}
               isDizzyRef={isDizzyRef}
               level={level}
@@ -815,6 +885,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
                     : 0
                 }
                 partnerLastUpdated={activePartnerPet.lastUpdated}
+                partnerEmote={activePartnerPet.activeEmote ?? null}
                 initialPosition={JURO_BED_SLOT_2}
                 partnerName={
                   typeof activePartnerPet.name === "string" && activePartnerPet.name.trim()
@@ -840,7 +911,11 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
 
             <OrbitControls
               ref={controlsRef}
-              enabled={orbitEnabled && !isValleyTourActive && !povTransition}
+              enabled={
+                orbitEnabled &&
+                !isValleyTourActive &&
+                (!povTransition || povTransition.kind === "npc_chat")
+              }
               enablePan={cameraMode === "free"}
               enableZoom={true}
               enableRotate={cameraMode !== "isometric"}

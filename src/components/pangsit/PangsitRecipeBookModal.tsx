@@ -72,16 +72,13 @@ const SWIPE_THRESHOLD_PX = 44;
 
 const BookIngredientChip: React.FC<{
   title: string;
-  lacking: boolean;
   qty?: number;
   children: React.ReactNode;
-}> = ({ title, lacking, qty = 1, children }) => (
+}> = ({ title, qty = 1, children }) => (
   <span
     title={title}
     aria-label={title}
-    className={`relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border ${
-      lacking ? "border-[#B91C1C]/70 bg-[#FEE2E2]" : "border-[#3B2314]/35 bg-[#FAF3E3]"
-    }`}
+    className="relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border border-[#3B2314]/35 bg-[#FAF3E3]"
   >
     {children}
     {qty > 1 && (
@@ -321,33 +318,23 @@ export const PangsitRecipeBookModal: React.FC<PangsitRecipeBookModalProps> = ({
                                   <BookIngredientChip
                                     key={`${recipe.id}-base-${item.id}`}
                                     title={getBookPantryLabel(item.id, item.name)}
-                                    lacking={(pantryInventory?.[item.id] ?? 0) <= 0}
                                   >
                                     <ItemIllustration id={item.illustrationId} size={16} />
                                   </BookIngredientChip>
                                 ))
-                              : recipe.ingredients.map((ing, idx) => {
-                                  const available =
-                                    ing.kind === "any_fish"
-                                      ? countAvailableFish()
-                                      : ing.seedId
-                                      ? countAvailableCrop(ing.seedId)
-                                      : 0;
-                                  return (
-                                    <BookIngredientChip
-                                      key={`${recipe.id}-ing-${idx}`}
-                                      title={getBookIngredientLabel(ing.kind, ing.label)}
-                                      lacking={available < ing.qty}
-                                      qty={ing.qty}
-                                    >
-                                      {ing.kind === "any_fish" ? (
-                                        <GameItemSvg kind="fish" itemId="river-carp" size={16} />
-                                      ) : ing.seedId ? (
-                                        <GameItemSvg kind="crop" itemId={ing.seedId} size={16} />
-                                      ) : null}
-                                    </BookIngredientChip>
-                                  );
-                                })}
+                              : recipe.ingredients.map((ing, idx) => (
+                                  <BookIngredientChip
+                                    key={`${recipe.id}-ing-${idx}`}
+                                    title={getBookIngredientLabel(ing.kind, ing.label)}
+                                    qty={ing.qty}
+                                  >
+                                    {ing.kind === "any_fish" ? (
+                                      <GameItemSvg kind="fish" itemId="river-carp" size={16} />
+                                    ) : ing.seedId ? (
+                                      <GameItemSvg kind="crop" itemId={ing.seedId} size={16} />
+                                    ) : null}
+                                  </BookIngredientChip>
+                                ))}
                           </div>
                         </div>
                         <div className="shrink-0 flex items-center">

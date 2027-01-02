@@ -40,6 +40,7 @@ import {
 
 export interface VisitorTradeModalProps {
   visitor: VisitorSpec | null;
+  initialTab?: "trade" | "potions" | "fish";
   onClose: () => void;
 }
 
@@ -94,12 +95,13 @@ const VisitorArt: React.FC<{ id: VisitorSpec["id"] }> = ({ id }) => {
  */
 export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
   visitor,
+  initialTab = "trade",
   onClose,
 }) => {
   const [tabState, setTabState] = useState<{
     visitorId: string | null;
     tab: "trade" | "potions" | "fish";
-  }>({ visitorId: null, tab: "trade" });
+  }>({ visitorId: null, tab: initialTab });
   const coins = useGameStore((s) => s.coins);
   const caughtFish = useGameStore((s) => s.caughtFish);
   const buyFish = useGameStore((s) => s.buyFish);
@@ -130,7 +132,11 @@ export const VisitorTradeModal: React.FC<VisitorTradeModalProps> = ({
   const isLanternFox = visitor.id === "lantern-fox";
   const activeTab: "trade" | "potions" | "fish" =
     tabState.visitorId !== visitor.id
-      ? "trade"
+      ? initialTab === "potions" && isSeasonTraveler
+        ? "potions"
+        : initialTab === "fish" && isLanternFox
+        ? "fish"
+        : "trade"
       : isSeasonTraveler && tabState.tab === "potions"
       ? "potions"
       : isLanternFox && tabState.tab === "fish"

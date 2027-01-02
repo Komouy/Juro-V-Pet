@@ -3,12 +3,8 @@ import type { VisitorSpec } from "../../../data/visitorCatalog";
 import type { FishSpecies } from "../../../engine/fishing/fishCatalog";
 import type { FoodItem, ToyItem } from "../../../types/pet";
 import { CaregiverOnboardingModal } from "../../caregiver/CaregiverOnboardingModal";
-import { SoloDockChatBar } from "./SoloDockChatBar";
 import type { ActionMenuStyle } from "../../../stores/uiStore";
 
-const JuroChatModal = lazy(() =>
-  import("./JuroChatModal").then((m) => ({ default: m.JuroChatModal }))
-);
 const FishingModal = lazy(() =>
   import("../../fishing/FishingModal").then((m) => ({ default: m.FishingModal }))
 );
@@ -30,22 +26,14 @@ const VisitorTradeModal = lazy(() =>
 );
 
 export interface ViewportModalsProps {
-  petName: string;
   actionMenuStyle: ActionMenuStyle;
-  isPaired: boolean;
   hasRegisteredName: boolean;
-  isChatOpen: boolean;
-  onCloseChat: () => void;
-  pendingChatMessage: string | null;
-  onConsumePendingChatMessage: () => void;
-  onLocalPetReply: (reply: string) => void;
-  isSpeechLoading: boolean;
-  onSendSoloMessage: (msg: string) => void;
   isSeedShopOpen: boolean;
   onCloseSeedShop: () => void;
   isCampfireOpen: boolean;
   onCloseCampfire: () => void;
   activeVisitor: VisitorSpec | null;
+  visitorInitialTab?: "trade" | "potions" | "fish";
   onCloseVisitor: () => void;
   isFishingOpen: boolean;
   onCloseFishing: () => void;
@@ -57,25 +45,17 @@ export interface ViewportModalsProps {
 }
 
 /**
- * Lazy-loaded modal & chat stack for PetViewport.
+ * Lazy-loaded modal stack for PetViewport.
  */
 export const ViewportModals: React.FC<ViewportModalsProps> = ({
-  petName,
   actionMenuStyle,
-  isPaired,
   hasRegisteredName,
-  isChatOpen,
-  onCloseChat,
-  pendingChatMessage,
-  onConsumePendingChatMessage,
-  onLocalPetReply,
-  isSpeechLoading,
-  onSendSoloMessage,
   isSeedShopOpen,
   onCloseSeedShop,
   isCampfireOpen,
   onCloseCampfire,
   activeVisitor,
+  visitorInitialTab,
   onCloseVisitor,
   isFishingOpen,
   onCloseFishing,
@@ -87,27 +67,6 @@ export const ViewportModals: React.FC<ViewportModalsProps> = ({
 }) => {
   return (
     <>
-      {isChatOpen && isPaired && (
-        <Suspense fallback={null}>
-          <JuroChatModal
-            isOpen={isChatOpen}
-            onClose={onCloseChat}
-            isDockMode={actionMenuStyle === "dock"}
-            pendingMessage={pendingChatMessage}
-            onConsumePendingMessage={onConsumePendingChatMessage}
-            onLocalPetReply={onLocalPetReply}
-          />
-        </Suspense>
-      )}
-      {isChatOpen && !isPaired && (
-        <SoloDockChatBar
-          petName={petName}
-          isLoading={isSpeechLoading}
-          onClose={onCloseChat}
-          onSend={onSendSoloMessage}
-        />
-      )}
-
       {isSeedShopOpen && (
         <Suspense fallback={null}>
           <SeedShopModal isOpen={isSeedShopOpen} onClose={onCloseSeedShop} />
@@ -122,7 +81,11 @@ export const ViewportModals: React.FC<ViewportModalsProps> = ({
 
       {activeVisitor && (
         <Suspense fallback={null}>
-          <VisitorTradeModal visitor={activeVisitor} onClose={onCloseVisitor} />
+          <VisitorTradeModal
+            visitor={activeVisitor}
+            initialTab={visitorInitialTab}
+            onClose={onCloseVisitor}
+          />
         </Suspense>
       )}
 

@@ -4,6 +4,8 @@ import type { GraphicsQualitySetting } from "../engine/world/graphicsProfile";
 
 export type ToastTone = "success" | "warn" | "info";
 export type ActionMenuStyle = "floating" | "dock";
+export type MinigameGuideId = "fishing" | "mining" | "farm";
+export type MinigameGuideSteps = Record<MinigameGuideId, number>;
 
 export interface UIToast {
   id: number;
@@ -85,6 +87,46 @@ function persistAutoWeather(win: AutoWeatherWindow): void {
 import { VALLEY_TOUR_STEPS } from "../data/valleyTourSteps";
 
 const VALLEY_TOUR_SEEN_STORAGE_KEY = "juro_valley_tour_seen_v1";
+const MINIGAME_GUIDES_STORAGE_KEY = "juro_minigame_guides_v1";
+
+const DEFAULT_MINIGAME_GUIDES: MinigameGuideSteps = {
+  fishing: 0,
+  mining: 0,
+  farm: 0,
+};
+
+function sanitizeGuideStep(val: unknown): number {
+  if (typeof val !== "number" || !Number.isFinite(val)) return 0;
+  const rounded = Math.trunc(val);
+  return rounded < 0 ? -1 : Math.min(5, rounded);
+}
+
+function loadMinigameGuides(): MinigameGuideSteps {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return { ...DEFAULT_MINIGAME_GUIDES };
+  }
+  try {
+    const raw = window.localStorage.getItem(MINIGAME_GUIDES_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_MINIGAME_GUIDES };
+    const parsed = JSON.parse(raw) as Partial<MinigameGuideSteps>;
+    return {
+      fishing: sanitizeGuideStep(parsed.fishing),
+      mining: sanitizeGuideStep(parsed.mining),
+      farm: sanitizeGuideStep(parsed.farm),
+    };
+  } catch {
+    return { ...DEFAULT_MINIGAME_GUIDES };
+  }
+}
+
+function persistMinigameGuides(guides: MinigameGuideSteps): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(MINIGAME_GUIDES_STORAGE_KEY, JSON.stringify(guides));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 const getInitialHasSeenValleyTour = (): boolean => {
   if (typeof window !== "undefined" && window.localStorage) {
@@ -138,6 +180,7 @@ interface UIState {
   autoRaining: boolean;
   autoWeatherNextChangeAt: number;
   soundEnabled: boolean;
+  hapticsEnabled: boolean;
   masterVolume: number;
   bgmVolume: number;
   sfxVolume: number;
@@ -145,6 +188,7 @@ interface UIState {
   hasSeenValleyTour: boolean;
   isValleyTourActive: boolean;
   valleyTourStep: number;
+  minigameGuides: MinigameGuideSteps;
   actionMenuStyle: ActionMenuStyle;
   graphicsQuality: GraphicsQualitySetting;
   toast: UIToast | null;
@@ -154,6 +198,7 @@ interface UIState {
   setWeather: (weather: WeatherMode) => void;
   syncAutoWeather: (nowMs?: number, rng?: () => number) => void;
   toggleSound: () => void;
+  toggleHaptics: () => void;
   setMasterVolume: (value: number) => void;
   setBgmVolume: (value: number) => void;
   setSfxVolume: (value: number) => void;
@@ -163,6 +208,12 @@ interface UIState {
   nextValleyTourStep: () => void;
   prevValleyTourStep: () => void;
   finishValleyTour: () => void;
+  advanceMinigameGuide: (
+    game: MinigameGuideId,
+    completedStep: number,
+    totalSteps?: number
+  ) => void;
+  dismissMinigameGuide: (game: MinigameGuideId) => void;
   setActionMenuStyle: (style: ActionMenuStyle) => void;
   setGraphicsQuality: (quality: GraphicsQualitySetting) => void;
   showToast: (text: string, tone?: ToastTone) => void;
@@ -190,6 +241,15 @@ const getInitialGraphicsQuality = (): GraphicsQualitySetting => {
 };
 
 const INTRO_SEEN_STORAGE_KEY = "juro_has_seen_intro";
+const HAPTICS_ENABLED_STORAGE_KEY = "juro_haptics_enabled_v1";
+
+const getInitialHapticsEnabled = (): boolean => {
+  if (typeof window !== "undefined" && window.localStorage) {
+    const saved = window.localStorage.getItem(HAPTICS_ENABLED_STORAGE_KEY);
+    if (saved === "false") return false;
+  }
+  return true;
+};
 
 const getInitialHasSeenIntro = (): boolean => {
   if (typeof window !== "undefined" && window.localStorage) {
@@ -207,6 +267,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   autoRaining: initialAutoWeather.isRaining,
   autoWeatherNextChangeAt: initialAutoWeather.nextChangeAt,
   soundEnabled: initialVolumes.masterVolume > 0,
+  hapticsEnabled: getInitialHapticsEnabled(),
   masterVolume: initialVolumes.masterVolume,
   bgmVolume: initialVolumes.bgmVolume,
   sfxVolume: initialVolumes.sfxVolume,
@@ -214,6 +275,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   hasSeenValleyTour: getInitialHasSeenValleyTour(),
   isValleyTourActive: false,
   valleyTourStep: 0,
+  minigameGuides: loadMinigameGuides(),
   actionMenuStyle: getInitialActionMenuStyle(),
   graphicsQuality: getInitialGraphicsQuality(),
   toast: null,
@@ -268,6 +330,18 @@ export const useUIStore = create<UIState>((set, get) => ({
       }
       return { soundEnabled: nextEnabled };
     }),
+  toggleHaptics: () =>
+    set((s) => {
+      const next = !s.hapticsEnabled;
+      if (typeof window !== "undefined" && window.localStorage) {
+        try {
+          window.localStorage.setItem(HAPTICS_ENABLED_STORAGE_KEY, String(next));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+      return { hapticsEnabled: next };
+    }),
   setMasterVolume: (value) =>
     set((s) => {
       const next = clampVolume(value, s.masterVolume);
@@ -308,14 +382,38 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.removeItem(INTRO_SEEN_STORAGE_KEY);
       window.localStorage.removeItem(VALLEY_TOUR_SEEN_STORAGE_KEY);
+      window.localStorage.removeItem(MINIGAME_GUIDES_STORAGE_KEY);
     }
     set({
       hasSeenIntro: false,
       hasSeenValleyTour: false,
       isValleyTourActive: false,
       valleyTourStep: 0,
+      minigameGuides: { ...DEFAULT_MINIGAME_GUIDES },
     });
   },
+  advanceMinigameGuide: (game, completedStep, totalSteps = 3) =>
+    set((s) => {
+      const current = s.minigameGuides[game];
+      if (current !== completedStep) return s;
+      const nextStep = completedStep + 1 < totalSteps ? completedStep + 1 : -1;
+      const updated: MinigameGuideSteps = {
+        ...s.minigameGuides,
+        [game]: nextStep,
+      };
+      persistMinigameGuides(updated);
+      return { minigameGuides: updated };
+    }),
+  dismissMinigameGuide: (game) =>
+    set((s) => {
+      if (s.minigameGuides[game] === -1) return s;
+      const updated: MinigameGuideSteps = {
+        ...s.minigameGuides,
+        [game]: -1,
+      };
+      persistMinigameGuides(updated);
+      return { minigameGuides: updated };
+    }),
   startValleyTour: () => {
     set({ isValleyTourActive: true, valleyTourStep: 0 });
   },

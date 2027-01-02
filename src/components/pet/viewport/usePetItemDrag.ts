@@ -505,31 +505,16 @@ export function usePetItemDrag({
         soundEffects.playDrop();
       }
 
+      // Wajib diseret ke Juro; ketukan biasa hanya memicu guncangan visual di ActionTray
+      if (isTap) return;
+
       if (finalMeta.payload.kind === "food") {
-        if (finalMeta.overJuro || isTap) {
+        if (finalMeta.overJuro) {
           triggerFeed(finalMeta.payload.food);
         }
       } else if (finalMeta.payload.kind === "toy") {
-        if (finalMeta.overJuro || isTap || finalMeta.moved) {
+        if (finalMeta.overJuro) {
           triggerPlay(finalMeta.payload.toy);
-        }
-      } else if (finalMeta.payload.kind === "soap" && isTap) {
-        if (usePetStore.getState().currentState === "sleep") {
-          wakeUp();
-        }
-        bathStateRef.current.soapLevel = Math.min(1, bathStateRef.current.soapLevel + 0.35);
-        hadMeaningfulSoapRef.current = true;
-        setSoapBadgePercent(Math.round(bathStateRef.current.soapLevel * 100));
-        soundEffects.playBubble();
-        triggerInteractionSpeech("bath_scrub");
-      } else if (finalMeta.payload.kind === "bucket" && isTap) {
-        if (usePetStore.getState().currentState === "sleep") {
-          wakeUp();
-        }
-        if (bathStateRef.current.soapLevel > 0 || hadMeaningfulSoapRef.current) {
-          finishBathRinse();
-        } else {
-          soundEffects.playSplash();
         }
       }
     };

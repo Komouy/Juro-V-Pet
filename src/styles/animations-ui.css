@@ -1,0 +1,461 @@
+/* ==========================================================================
+   UI Transitions, HUD Feedback, Ambient Effects & Animation-First UX Cues
+   (All GPU-composited using transform & opacity)
+   ========================================================================== */
+
+/* Page, Modal, Tray & Map Entrances */
+@keyframes ui-tray-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ui-page-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ui-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-scale-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ui-map-expand {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, -28px, 0) scale(0.32);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ui-map-collapse {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(28px, -28px, 0) scale(0.32);
+  }
+}
+
+.animate-tray-enter {
+  animation: ui-tray-enter 160ms var(--ease-expo-out);
+}
+
+.animate-page-enter {
+  animation: ui-page-enter 150ms var(--ease-expo-out);
+}
+
+.animate-fade-in {
+  animation: ui-fade-in 150ms ease-out forwards;
+}
+
+.animate-scale-up {
+  animation: ui-scale-up 180ms var(--ease-expo-out) forwards;
+}
+
+/* Event-Driven Keycap Settle & Icon Swap (One-Shot, Zero Idle Noise) */
+@keyframes ui-keycap-settle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, -0.5px, 0) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ui-icon-swap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-keycap-settle {
+  animation: ui-keycap-settle 185ms var(--ease-snappy) forwards;
+}
+
+.animate-icon-swap {
+  animation: ui-icon-swap 145ms var(--ease-snappy) forwards;
+}
+
+.animate-map-expand {
+  animation: ui-map-expand 220ms var(--ease-expo-out) forwards;
+}
+
+.animate-map-collapse {
+  animation: ui-map-collapse 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Economy, Quest & Feedback Pop Animations */
+@keyframes quest-claim-pop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.6;
+  }
+  55% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ui-wallet-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ui-coin-gain {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.96);
+  }
+}
+
+@keyframes ui-stamp-seal {
+  0% {
+    opacity: 0;
+    transform: scale(1.38) rotate(-10deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-quest-pop {
+  animation: quest-claim-pop 340ms var(--ease-snappy);
+}
+
+.animate-wallet-pop {
+  animation: ui-wallet-pop 260ms var(--ease-bounce-out);
+}
+
+.animate-coin-gain {
+  animation: ui-coin-gain 1100ms var(--ease-expo-out) forwards;
+}
+
+.animate-ui-stamp {
+  animation: ui-stamp-seal 280ms var(--ease-snappy) forwards;
+}
+
+/* Ambient Micro-Motion (Portraits, Campfire, Cooking Steam, Fishing Water) */
+@keyframes ui-gentle-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+@keyframes ui-ember-flicker {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes ui-steam-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.85);
+  }
+  35% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(2px, -16px, 0) scale(1.15);
+  }
+}
+
+@keyframes ui-water-ripple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.animate-ui-bob {
+  animation: ui-gentle-bob 2.8s ease-in-out infinite;
+}
+
+.animate-ember-flicker {
+  animation: ui-ember-flicker 1.2s ease-in-out infinite;
+}
+
+.animate-steam-rise {
+  animation: ui-steam-rise 1.6s ease-out infinite;
+}
+
+.animate-water-ripple {
+  animation: ui-water-ripple 1.4s ease-out infinite;
+}
+
+/* Floating Iridescent Soap Bubbles */
+@keyframes ui-soap-bubble {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.35);
+  }
+  15% {
+    opacity: 0.95;
+    transform: translate3d(calc(-50% + var(--bubble-dx, 0px) * 0.2), calc(-50% - 18px), 0) scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate3d(calc(-50% + var(--bubble-dx, 0px) * 0.65), calc(-50% - 58px), 0) scale(1.08);
+  }
+  85% {
+    opacity: 0.75;
+    transform: translate3d(calc(-50% + var(--bubble-dx, 0px)), calc(-50% - 105px), 0) scale(1.16);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--bubble-dx, 0px)), calc(-50% - 130px), 0) scale(1.35);
+  }
+}
+
+@keyframes ui-soap-pop {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translate3d(-50%, -50%, 0) scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(1.85);
+  }
+}
+
+.animate-soap-bubble {
+  animation: ui-soap-bubble 1900ms var(--ease-snappy) forwards;
+}
+
+.animate-soap-pop {
+  animation: ui-soap-pop 180ms ease-out forwards;
+}
+
+/* Sidebar Drawer Entrance */
+@keyframes sidebar-drawer-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-sidebar-drawer-enter {
+  animation: sidebar-drawer-enter 280ms var(--ease-snappy) forwards;
+  will-change: transform, opacity;
+}
+
+/* Animation-First Non-Text UX Cues (Hold, Tap, Drag, Reel, Target Nudge) */
+@keyframes item-drag-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  18% {
+    transform: translate3d(-4px, -1px, 0) rotate(-6deg);
+  }
+  38% {
+    transform: translate3d(4px, 0, 0) rotate(6deg);
+  }
+  58% {
+    transform: translate3d(-3px, -1px, 0) rotate(-4deg);
+  }
+  78% {
+    transform: translate3d(2px, 0, 0) rotate(2deg);
+  }
+}
+
+@keyframes ux-hold-ripple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.76);
+  }
+  70% {
+    opacity: 0.18;
+    transform: scale(1.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+@keyframes ux-tap-burst {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.62);
+  }
+  65% {
+    opacity: 0.35;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes ux-drag-float-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.92);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  80% {
+    opacity: 0.85;
+    transform: translate3d(0, -14px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.96);
+  }
+}
+
+@keyframes ux-reel-oscillate-y {
+  0%, 100% {
+    transform: translate3d(0, 3px, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes ux-reel-oscillate-x {
+  0%, 100% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  50% {
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+@keyframes ux-target-nudge {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-item-drag-shake {
+  animation: item-drag-shake 340ms ease-out;
+}
+
+.animate-ux-hold-ripple {
+  animation: ux-hold-ripple 1.45s var(--ease-expo-out) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-ux-tap-burst {
+  animation: ux-tap-burst 0.82s var(--ease-snappy) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-ux-drag-float-up {
+  animation: ux-drag-float-up 1.35s var(--ease-snappy) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-ux-reel-y {
+  animation: ux-reel-oscillate-y 1.05s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ux-reel-x {
+  animation: ux-reel-oscillate-x 1.05s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ux-target-nudge {
+  animation: ux-target-nudge 1.25s ease-in-out infinite;
+  will-change: transform;
+}

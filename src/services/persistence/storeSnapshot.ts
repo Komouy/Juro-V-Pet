@@ -55,7 +55,7 @@ export function buildLocalSaveRecords(saveRevision: number): LocalSaveRecords {
   const pet = usePetStore.getState();
   const game = useGameStore.getState();
   const ui = useUIStore.getState();
-  const farm = useFarmStore.getState();
+  const farm = useFarmStore.getState().getSoloFarmSnapshotForPersistence();
   const journal = useJournalStore.getState();
   const milestones = useMilestoneStore.getState();
   const personality = usePersonalityStore.getState();
