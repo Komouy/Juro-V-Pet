@@ -14,7 +14,6 @@ import {
 import type { GraphicsProfile } from "../../engine/world/graphicsProfile";
 import { evaluateTimeLapseAtmosphere } from "../../features/intro/introTimeline";
 import { Farm3DGroup } from "./environment/Farm3DGroup";
-import { GroundTargetRing } from "./environment/GroundTargetRing";
 import { FarmPlotMenu } from "../farm/FarmPlotMenu";
 import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
@@ -544,9 +543,6 @@ export const OutdoorEnvironment: React.FC<OutdoorEnvironmentProps> = React.memo(
             onPointerDown={handlePointerDown}
           />
         )}
-
-        {/* Animated 3D Target Ring Feedback on Ground/Map Click */}
-        {!introActive && <GroundTargetRing isPaused={isPaused} />}
 
         {/* 3D Farm "Kebun Lembah" */}
         {!introActive && (

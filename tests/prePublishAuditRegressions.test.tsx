@@ -11,6 +11,7 @@ import { SettingsPage } from "../src/pages/SettingsPage";
 import { AudioCore } from "../src/engine/audio/audioManager";
 import { usePetStore } from "../src/stores/petStore";
 import { useGameStore } from "../src/stores/gameStore";
+import { useSocialRitualStore } from "../src/stores/socialRitualStore";
 import { SHOP_FOODS } from "../src/data/economyCatalog";
 
 vi.mock("../src/engine/audio/soundEffects", () => ({
@@ -115,6 +116,10 @@ describe("Pre-Publish Audit Regressions", () => {
   it("prevents handleTrampolineArrival from granting duplicate rewards on consecutive animation frames", () => {
     usePetStore.setState({ happiness: 40, affection: 40 });
     useGameStore.setState({ logs: [] });
+    useSocialRitualStore.setState({
+      wishCompleted: true,
+      allStepsBonusGranted: true,
+    });
     const isHeadingToTrampolineRef = { current: true };
 
     const { result } = renderHook(

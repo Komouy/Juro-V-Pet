@@ -161,7 +161,7 @@ export function distanceToCanalAxis(x: number, z: number): { dist: number; t: nu
 }
 
 export const WATER_SURFACE_Y = -0.32;
-export const WATER_FLOAT_SURFACE_Y = -0.44;
+export const WATER_FLOAT_SURFACE_Y = -0.66;
 
 export function isBridgeDeck(_x: number, _z: number): boolean {
   return false;

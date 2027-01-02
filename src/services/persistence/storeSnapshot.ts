@@ -24,6 +24,7 @@ import { useCookingStore } from "../../stores/cookingStore";
 import { useVisitorStore } from "../../stores/visitorStore";
 import { useValleyOrderStore } from "../../stores/valleyOrderStore";
 import { useSocialRitualStore } from "../../stores/socialRitualStore";
+import { useForagingStore } from "../../stores/foragingStore";
 import {
   DEFAULT_CRYSTALS,
   DEFAULT_FOOD_INVENTORY,
@@ -263,10 +264,12 @@ export async function resetAllLocalStores(): Promise<void> {
   useVisitorStore.getState().resetVisitorTrades();
   useValleyOrderStore.getState().resetOrders();
   useSocialRitualStore.getState().resetSocialRitual();
+  useForagingStore.getState().resetForaging();
   clearLegacyKeys();
   clearRollingBackup();
   setPetMemories([]);
   clearChatHistory();
   useUIStore.getState().resetIntro();
+  useUIStore.getState().resetStoryClaimedSteps();
   useCaregiverStore.getState().resetProfile();
 }

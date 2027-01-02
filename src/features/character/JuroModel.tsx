@@ -30,6 +30,7 @@ import {
   getFishingPierTarget,
   getTerrainHeightAt,
   getTrampolineTarget,
+  isWaterAt,
   resolveHorizontalCollisions,
 } from "../../engine/world/mapTerrain";
 import { isBedtimeHour } from "../../utils/timeOfDay";
@@ -829,6 +830,23 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
         ? rawActiveEmote.id
         : null;
 
+    const inWaterNow = isWaterAt(spring.position.x, spring.position.z);
+    const isSwimming =
+      inWaterNow &&
+      currentState !== "sleep" &&
+      !isSittingOnBench &&
+      !isBouncingOnTrampoline &&
+      !isFishingOnPier;
+    const isSwimmingMoving =
+      isSwimming &&
+      (currentState === "wander" ||
+        (!isPartner && isJuroAnalogActive()) ||
+        (isPartner &&
+          Math.hypot(
+            spring.target.x - spring.position.x,
+            spring.target.z - spring.position.z
+          ) > 0.08));
+
     updateJuroExpressionsAndParticles({
       t,
       delta,
@@ -859,6 +877,8 @@ export const JuroModel: React.FC<JuroModelProps> = React.memo(({
       isFishingOnPier,
       isBouncingOnTrampoline,
       isSittingOnBench,
+      isSwimming,
+      isSwimmingMoving,
       activeEmoteId,
     });
   });

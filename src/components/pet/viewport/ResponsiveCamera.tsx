@@ -6,7 +6,7 @@ import * as THREE from "three";
 export type CameraMode = "follow" | "isometric" | "free";
 
 export interface PovTransitionTarget {
-  kind: "shop" | "mine" | "npc_chat";
+  kind: "shop" | "mine" | "npc_chat" | "campfire" | "fishing";
   lookAtX: number;
   lookAtY: number;
   lookAtZ: number;
@@ -131,15 +131,40 @@ export const ResponsiveCamera: React.FC<ResponsiveCameraProps> = ({
       const dirX = dist > 0.05 ? toLandmarkX / dist : 0.707;
       const dirZ = dist > 0.05 ? toLandmarkZ / dist : -0.707;
 
-      const desiredCamX = targetPos.x - dirX * 7.8;
-      const desiredCamY = targetPos.y + 4.2;
-      const desiredCamZ = targetPos.z - dirZ * 7.8;
+      let desiredCamX: number;
+      let desiredCamY: number;
+      let desiredCamZ: number;
+      let desiredFocusX: number;
+      let desiredFocusY: number;
+      let desiredFocusZ: number;
 
-      const desiredFocusX = THREE.MathUtils.lerp(targetPos.x, povTransition.lookAtX, 0.55);
-      const desiredFocusY = THREE.MathUtils.lerp(targetPos.y + 0.6, povTransition.lookAtY, 0.5);
-      const desiredFocusZ = THREE.MathUtils.lerp(targetPos.z, povTransition.lookAtZ, 0.55);
+      if (povTransition.kind === "campfire" || povTransition.kind === "fishing") {
+        // Locked side-behind (over-the-shoulder) cozy POV framing Juro + campfire or river bobber
+        const sideX = -dirZ;
+        const sideZ = dirX;
+        const isFishing = povTransition.kind === "fishing";
+        const backDist = isFishing ? 5.0 : 4.5;
+        const sideOffset = isFishing ? 3.4 : 3.1;
+        const camHeight = isFishing ? 2.9 : 2.5;
 
-      const povLerp = Math.min(1, delta * 5.2);
+        desiredCamX = targetPos.x - dirX * backDist + sideX * sideOffset;
+        desiredCamY = targetPos.y + camHeight;
+        desiredCamZ = targetPos.z - dirZ * backDist + sideZ * sideOffset;
+
+        desiredFocusX = THREE.MathUtils.lerp(targetPos.x, povTransition.lookAtX, 0.52);
+        desiredFocusY = THREE.MathUtils.lerp(targetPos.y + 0.55, povTransition.lookAtY, 0.48);
+        desiredFocusZ = THREE.MathUtils.lerp(targetPos.z, povTransition.lookAtZ, 0.52);
+      } else {
+        desiredCamX = targetPos.x - dirX * 7.8;
+        desiredCamY = targetPos.y + 4.2;
+        desiredCamZ = targetPos.z - dirZ * 7.8;
+
+        desiredFocusX = THREE.MathUtils.lerp(targetPos.x, povTransition.lookAtX, 0.55);
+        desiredFocusY = THREE.MathUtils.lerp(targetPos.y + 0.6, povTransition.lookAtY, 0.5);
+        desiredFocusZ = THREE.MathUtils.lerp(targetPos.z, povTransition.lookAtZ, 0.55);
+      }
+
+      const povLerp = 1 - Math.exp(-Math.min(delta, 0.05) * 6.0);
       state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, desiredCamX, povLerp);
       state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, desiredCamY, povLerp);
       state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, desiredCamZ, povLerp);

@@ -63,6 +63,7 @@ describe("UI/UX Anti-AI-Slop & Mobile Landscape Validation Audit", () => {
       "src/components/pangsit/PangsitPantryRestockModal.tsx",
       "src/components/chat/RobloxChatOverlay.tsx",
       "src/components/pet/viewport/EmotePickerOverlay.tsx",
+      "src/components/pet/viewport/StoryQuestTrackerHUD.tsx",
     ];
     for (const file of thinBorderFiles) {
       const src = readRel(file);

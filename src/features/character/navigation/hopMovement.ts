@@ -24,6 +24,7 @@ import {
   type FetchBallState,
   type JumpState,
 } from "../juroTypes";
+import { SWIM_BASE_MOVE_SPEED, computeSwimKinematics } from "./swimMotion";
 
 const _targetVec = new THREE.Vector3();
 const _bedTargetVec = new THREE.Vector3();
@@ -266,22 +267,22 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
   const boingScale = 1.0;
 
   let hopArc = 0;
-  let hopWave = 0;
   let forwardImpulse = 1.0;
   let hopSpeed = 18.8 * motionProfile.hopSpeedFactor;
   const hopsPerSec = motionProfile.hopsPerSec;
   const cycle = t * hopsPerSec * Math.PI * 2;
   let hopPitchBias = 0;
 
-  if (currInWater) {
-    // Buoyant floating + paddling on water surface
-    const swimCycle = t * (6.8 + motionProfile.hopSpeedFactor * 1.6);
-    hopWave = Math.sin(swimCycle);
-    hopSpeed = 13.6 * Math.max(0.72, motionProfile.hopSpeedFactor);
-    crawlScaleY = 0.96 + hopWave * 0.05 * motionScale * boingScale;
-    crawlScaleX = 1.02 - hopWave * 0.03 * motionScale * boingScale;
-    crawlScaleZ = 1.02 - hopWave * 0.03 * motionScale * boingScale;
-    hopArc = Math.max(0, hopWave) * (0.24 * currentPetScale) + Math.sin(t * 3.4) * 0.045;
+  const swimKinematics = currInWater
+    ? computeSwimKinematics(t, motionScale * boingScale, true)
+    : null;
+
+  if (swimKinematics) {
+    hopSpeed = 16.5 * Math.max(0.8, motionProfile.hopSpeedFactor);
+    crawlScaleX = swimKinematics.crawlScale.x;
+    crawlScaleY = swimKinematics.crawlScale.y;
+    crawlScaleZ = swimKinematics.crawlScale.z;
+    hopArc = 0;
   } else {
     // Three-phase organic leap cycle: anticipation crouch -> elastic arc -> soft landing settle
     const hopPhase = (t * hopsPerSec) % 1;
@@ -294,7 +295,6 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
       crawlScaleZ = 1.0 + crouchT * 0.05 * motionScale * boingScale;
       forwardImpulse = 0.72;
       hopArc = 0;
-      hopWave = -0.35 * crouchT;
       hopPitchBias = 0.045 * crouchT;
     } else if (hopPhase < landStart) {
       const airT = (hopPhase - crouchEnd) / (landStart - crouchEnd);
@@ -305,7 +305,6 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
       crawlScaleX = 1.0 - airStretch * 0.46;
       crawlScaleZ = 1.0 - airStretch * 0.46;
       forwardImpulse = 0.98 + airArc * 0.28;
-      hopWave = airArc;
       // Subtle nose-up launch transitioning to nose-down descent
       hopPitchBias = (airT - 0.45) * 0.14;
     } else {
@@ -315,7 +314,6 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
       crawlScaleZ = 1.0 + landT * 0.042 * motionScale * boingScale;
       forwardImpulse = 0.82;
       hopArc = 0;
-      hopWave = -0.22 * landT;
       hopPitchBias = 0.03 * landT;
     }
   }
@@ -427,17 +425,43 @@ export function stepWanderLocomotion(params: WanderStepParams): CrawlScale {
 
   const nextGroundY = getWalkableSurfaceY(finalX, finalZ);
   const inWaterStep = isWaterAt(finalX, finalZ);
-  const waterFloat = inWaterStep ? Math.sin(t * 3.2) * 0.055 * motionScale : 0;
-  _targetVec.set(finalX, nextGroundY + currentBottomOffset + hopArc + waterFloat, finalZ);
+  const stepSwim = inWaterStep ? computeSwimKinematics(t, motionScale, true) : null;
+  const waterFloat = stepSwim ? stepSwim.waterFloat : 0;
+  if (inWaterStep) {
+    // Keep horizontal swimming butter-smooth without spring lag/rubber-banding
+    const dtClamped = Math.min(delta, 0.05);
+    const swimMoveSpeed = SWIM_BASE_MOVE_SPEED * Math.max(0.85, motionProfile.hopSpeedFactor) * motionScale;
+    const swimStep = Math.min(dist, swimMoveSpeed * dtClamped);
+    const smoothSwim = resolveHorizontalCollisions(
+      spring.position.x + dirX * swimStep,
+      spring.position.z + dirZ * swimStep,
+      currGroundY,
+      scaledRadius,
+      false,
+      isSleepingOrHeading,
+      isSittingOrHeadingToBench,
+      isBouncingOrHeadingToTrampoline
+    );
+    spring.position.x = smoothSwim.x;
+    spring.position.z = smoothSwim.z;
+    spring.velocity.x = 0;
+    spring.velocity.z = 0;
+    const swimSurfaceY = getWalkableSurfaceY(smoothSwim.x, smoothSwim.z);
+    _targetVec.set(smoothSwim.x, swimSurfaceY + currentBottomOffset + waterFloat, smoothSwim.z);
+  } else {
+    _targetVec.set(finalX, nextGroundY + currentBottomOffset + hopArc + waterFloat, finalZ);
+  }
   spring.setTarget(_targetVec);
 
   if (groupRef.current) {
-    const targetPitch = inWaterStep
-      ? (Math.cos(t * 3.2) * 0.045 - 0.03) * motionScale
+    const targetPitch = stepSwim
+      ? stepSwim.targetPitch
       : (hopPitchBias + motionProfile.idlePitchBias * 0.65) * motionScale;
     const nextTurnDiff = shortestAngleDiff(groupRef.current.rotation.y, targetYaw);
     const bankRoll = THREE.MathUtils.clamp(-nextTurnDiff * 0.18, -0.11, 0.11) * motionScale;
-    const waddleRoll = Math.sin(cycle * 0.5) * (inWaterStep ? 0.08 : 0.055) * motionScale;
+    const waddleRoll = stepSwim
+      ? stepSwim.targetRoll
+      : Math.sin(cycle * 0.5) * 0.055 * motionScale;
     groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetPitch, 10.0, delta);
     groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, bankRoll + waddleRoll, 10.0, delta);
   }

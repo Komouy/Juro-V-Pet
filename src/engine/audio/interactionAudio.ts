@@ -95,43 +95,52 @@ export function createInteractionAudio(core: AudioCore) {
     },
 
     playChop: () => {
-      // Crisp wooden cutting-board knock paired with a soft blade transient
+      // Crisp wooden cutting-board knock paired with a snappy blade transient
+      core.playCrispSnap({ freq: 3200, duration: 0.015, peakGain: 0.32, q: 1.7 });
       core.playTone({
-        freq: 520,
-        endFreq: 140,
-        duration: 0.06,
+        freq: core.jitter(540, 0.04),
+        endFreq: 145,
+        duration: 0.056,
         stopPad: 0.008,
-        attack: 0.002,
+        attack: 0.0015,
         type: "triangle",
-        peakGain: 0.52,
+        peakGain: 0.56,
         filterType: "lowpass",
-        filterStartFreq: 1800,
-        filterEndFreq: 420,
+        filterStartFreq: 2300,
+        filterEndFreq: 460,
       });
       core.playTone({
-        freq: 210,
+        freq: 225,
         endFreq: 95,
-        duration: 0.048,
+        duration: 0.046,
         stopPad: 0.005,
-        attack: 0.002,
+        attack: 0.0015,
         type: "sine",
-        peakGain: 0.36,
+        peakGain: 0.40,
       });
     },
 
     playFeed: () => {
-      [0, 0.09].forEach((delay, idx) => {
+      // Satisfying double crispy nom-nom crunch
+      [0, 0.088].forEach((delay, idx) => {
+        core.playCrispSnap({
+          delay,
+          freq: 2700 + idx * 450,
+          duration: 0.018,
+          peakGain: 0.28,
+          q: 1.5,
+        });
         core.playTone({
-          freq: 450 + idx * 90,
+          freq: core.jitter(480 + idx * 95, 0.03),
           endFreq: 310 + idx * 65,
           delay,
-          duration: 0.072,
+          duration: 0.068,
           stopPad: 0.01,
-          attack: 0.004,
+          attack: 0.002,
           type: "triangle",
-          peakGain: 0.50,
+          peakGain: 0.52,
           filterType: "lowpass",
-          filterStartFreq: 1450,
+          filterStartFreq: 1950,
         });
       });
     },
@@ -241,15 +250,16 @@ export function createInteractionAudio(core: AudioCore) {
     },
 
     playBubble: () => {
-      const baseFreq = 720 + Math.random() * 280;
+      const baseFreq = 760 + Math.random() * 280;
+      core.playCrispSnap({ freq: 4400, duration: 0.01, peakGain: 0.20, q: 2.8 });
       core.playTone({
         freq: baseFreq,
-        endFreq: baseFreq * 1.52,
-        duration: 0.055,
+        endFreq: baseFreq * 1.58,
+        duration: 0.052,
         stopPad: 0.005,
-        attack: 0.003,
+        attack: 0.002,
         type: "sine",
-        peakGain: 0.38,
+        peakGain: 0.42,
       });
     },
 
@@ -366,25 +376,28 @@ export function createInteractionAudio(core: AudioCore) {
     },
 
     playMunch: () => {
+      // Extra-crisp snack crunch
+      core.playCrispSnap({ freq: 2950, duration: 0.02, peakGain: 0.30, q: 1.4 });
       core.playTone({
-        freq: 520,
+        freq: core.jitter(540, 0.04),
         endFreq: 250,
-        duration: 0.072,
+        duration: 0.068,
         stopPad: 0.01,
-        attack: 0.003,
+        attack: 0.002,
         type: "triangle",
-        peakGain: 0.48,
+        peakGain: 0.52,
         filterType: "lowpass",
-        filterStartFreq: 1400,
-        filterEndFreq: 520,
+        filterStartFreq: 1900,
+        filterEndFreq: 560,
       });
       core.playNoiseBurst({
-        duration: 0.045,
-        peakGain: 0.24,
+        delay: 0.014,
+        duration: 0.042,
+        peakGain: 0.28,
         filterType: "bandpass",
-        filterStartFreq: 1650,
-        filterEndFreq: 800,
-        q: 1.4,
+        filterStartFreq: 2150,
+        filterEndFreq: 900,
+        q: 1.6,
       });
     },
   };

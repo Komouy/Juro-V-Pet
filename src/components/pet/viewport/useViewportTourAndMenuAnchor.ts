@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import type React from "react";
 import type { JuroScreenTarget } from "../../../features/character/JuroModel";
-import { VALLEY_TOUR_STEPS } from "../../../data/valleyTourSteps";
+import { STORY_TUTORIAL_STEPS } from "../../../data/storyTutorialCatalog";
 import type { ActionMenuStyle } from "../../../stores/uiStore";
 
 interface UseViewportTourAndMenuAnchorParams {
@@ -63,7 +63,7 @@ export function useViewportTourAndMenuAnchor({
   }, [finishValleyTour]);
 
   const handleNextTourStep = useCallback(() => {
-    if (valleyTourStep >= VALLEY_TOUR_STEPS.length - 1) {
+    if (valleyTourStep >= STORY_TUTORIAL_STEPS.length - 1) {
       handleFinishTour();
     } else {
       nextValleyTourStep();

@@ -66,6 +66,8 @@ interface ExpressionParams {
   isFishingOnPier?: boolean;
   isBouncingOnTrampoline?: boolean;
   isSittingOnBench?: boolean;
+  isSwimming?: boolean;
+  isSwimmingMoving?: boolean;
   activeEmoteId?: EmoteId | null;
 }
 
@@ -104,6 +106,8 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
     isFishingOnPier = false,
     isBouncingOnTrampoline = false,
     isSittingOnBench = false,
+    isSwimming = false,
+    isSwimmingMoving = false,
     activeEmoteId = null,
   } = params;
 
@@ -628,6 +632,20 @@ export function updateJuroExpressionsAndParticles(params: ExpressionParams): voi
       ry = -0.10 - wiggle;
       lz = 0.16;
       rz = 0.16;
+    } else if (isSwimming) {
+      // Adorable alternating paddle stroke when swimming, or gentle treading water when resting in river
+      const strokeSpeed = isSwimmingMoving ? 8.6 : 4.2;
+      const lStroke = Math.sin(t * strokeSpeed) * motionScale;
+      const rStroke = Math.sin(t * strokeSpeed + Math.PI) * motionScale;
+      const sweepZ = isSwimmingMoving ? 0.24 : 0.11;
+      const sweepY = isSwimmingMoving ? 0.10 : 0.05;
+      lx = -1.16 - Math.abs(lStroke) * 0.06;
+      rx = 1.16 + Math.abs(rStroke) * 0.06;
+      ly = -0.10 + lStroke * sweepY;
+      ry = -0.10 + rStroke * sweepY;
+      lz = 0.20 + lStroke * sweepZ;
+      rz = 0.20 + rStroke * sweepZ;
+      armScaleY = 1.04;
     } else if (isFishingOnPier) {
       lx = -1.06;
       ly = -0.20 + Math.sin(t * 2.2) * 0.012 * motionScale;

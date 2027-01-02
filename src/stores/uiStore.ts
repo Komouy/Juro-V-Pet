@@ -84,10 +84,34 @@ function persistAutoWeather(win: AutoWeatherWindow): void {
   }
 }
 
-import { VALLEY_TOUR_STEPS } from "../data/valleyTourSteps";
+import { STORY_TUTORIAL_STEPS } from "../data/storyTutorialCatalog";
 
 const VALLEY_TOUR_SEEN_STORAGE_KEY = "juro_valley_tour_seen_v1";
+const STORY_CLAIMED_STEPS_STORAGE_KEY = "juro_story_tutorial_claimed_v1";
 const MINIGAME_GUIDES_STORAGE_KEY = "juro_minigame_guides_v1";
+
+function loadClaimedStorySteps(): string[] {
+  if (typeof window === "undefined" || !window.localStorage) return [];
+  try {
+    const raw = window.localStorage.getItem(STORY_CLAIMED_STEPS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistClaimedStorySteps(ids: string[]): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(STORY_CLAIMED_STEPS_STORAGE_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 const DEFAULT_MINIGAME_GUIDES: MinigameGuideSteps = {
   fishing: 0,
@@ -188,6 +212,7 @@ interface UIState {
   hasSeenValleyTour: boolean;
   isValleyTourActive: boolean;
   valleyTourStep: number;
+  claimedStoryStepIds: string[];
   minigameGuides: MinigameGuideSteps;
   actionMenuStyle: ActionMenuStyle;
   graphicsQuality: GraphicsQualitySetting;
@@ -204,9 +229,15 @@ interface UIState {
   setSfxVolume: (value: number) => void;
   markIntroSeen: () => void;
   resetIntro: () => void;
+  resetStoryClaimedSteps: () => void;
   startValleyTour: () => void;
   nextValleyTourStep: () => void;
   prevValleyTourStep: () => void;
+  advanceStoryTutorialProgress: (
+    completedStepId: string,
+    nextStepIndex: number,
+    finishedAll: boolean
+  ) => void;
   finishValleyTour: () => void;
   advanceMinigameGuide: (
     game: MinigameGuideId,
@@ -275,6 +306,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   hasSeenValleyTour: getInitialHasSeenValleyTour(),
   isValleyTourActive: false,
   valleyTourStep: 0,
+  claimedStoryStepIds: loadClaimedStorySteps(),
   minigameGuides: loadMinigameGuides(),
   actionMenuStyle: getInitialActionMenuStyle(),
   graphicsQuality: getInitialGraphicsQuality(),
@@ -392,6 +424,12 @@ export const useUIStore = create<UIState>((set, get) => ({
       minigameGuides: { ...DEFAULT_MINIGAME_GUIDES },
     });
   },
+  resetStoryClaimedSteps: () => {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.removeItem(STORY_CLAIMED_STEPS_STORAGE_KEY);
+    }
+    set({ claimedStoryStepIds: [] });
+  },
   advanceMinigameGuide: (game, completedStep, totalSteps = 3) =>
     set((s) => {
       const current = s.minigameGuides[game];
@@ -419,7 +457,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
   nextValleyTourStep: () => {
     const { valleyTourStep } = get();
-    if (valleyTourStep + 1 >= VALLEY_TOUR_STEPS.length) {
+    if (valleyTourStep + 1 >= STORY_TUTORIAL_STEPS.length) {
       get().finishValleyTour();
     } else {
       set({ valleyTourStep: valleyTourStep + 1 });
@@ -427,6 +465,29 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
   prevValleyTourStep: () => {
     set((s) => ({ valleyTourStep: Math.max(0, s.valleyTourStep - 1) }));
+  },
+  advanceStoryTutorialProgress: (completedStepId, nextStepIndex, finishedAll) => {
+    set((s) => {
+      const nextClaimed = s.claimedStoryStepIds.includes(completedStepId)
+        ? s.claimedStoryStepIds
+        : [...s.claimedStoryStepIds, completedStepId];
+      persistClaimedStorySteps(nextClaimed);
+      if (finishedAll) {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.setItem(VALLEY_TOUR_SEEN_STORAGE_KEY, "true");
+        }
+        return {
+          claimedStoryStepIds: nextClaimed,
+          hasSeenValleyTour: true,
+          isValleyTourActive: false,
+          valleyTourStep: 0,
+        };
+      }
+      return {
+        claimedStoryStepIds: nextClaimed,
+        valleyTourStep: nextStepIndex,
+      };
+    });
   },
   finishValleyTour: () => {
     if (typeof window !== "undefined" && window.localStorage) {

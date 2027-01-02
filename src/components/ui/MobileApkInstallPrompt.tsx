@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { RpgCloseIcon, RpgDownloadIcon } from "./JuroRpgIcons";
 import { soundEffects } from "../../engine/audio/soundEffects";
+import { DEFAULT_APK_DOWNLOAD_URL } from "../../services/appUpdateService";
 
-export const APK_DOWNLOAD_URL =
-  "https://github.com/Komouy/Juro-V-Pet/releases/latest/download/Juro-Virtual-Pet.apk";
+export const APK_DOWNLOAD_URL = DEFAULT_APK_DOWNLOAD_URL;
 
 const DISMISS_KEY = "juro_apk_prompt_dismissed_v1";
 

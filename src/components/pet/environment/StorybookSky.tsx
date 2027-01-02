@@ -1,10 +1,8 @@
-import React, { useRef, useMemo, useEffect } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 import type { NormalizedWeather } from "../../../types/ui";
-import { evaluateTimeLapseAtmosphere } from "../../../features/intro/introTimeline";
-import { createCloudSpriteTextures } from "./cloudSpriteTextures";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
 export interface StorybookSkyProps {
@@ -17,644 +15,332 @@ export interface StorybookSkyProps {
   introProgressRef?: React.RefObject<number>;
 }
 
-// Reusable scratch colors to avoid GC allocations inside useFrame
-const _tmpCloudColor = new THREE.Color();
-const _tmpNightTint = new THREE.Color("#475569");
-const _tmpRainTint = new THREE.Color("#64748b");
+type SkyPresetKey = "pagi" | "cerah" | "senja" | "malam" | "hujan" | "salju";
+
+interface SkyPreset {
+  zenith: string;
+  mid: string;
+  horizon: string;
+  nadir: string;
+  cloudColor: string;
+  cloudShade: string;
+  cloudAmount: number;
+  sunDir: [number, number, number];
+  sunColor: string;
+  sunIntensity: number;
+  starIntensity: number;
+  isMoon: number;
+}
+
+const SKY_PRESETS: Record<SkyPresetKey, SkyPreset> = {
+  pagi: {
+    zenith: "#6BB7E8",
+    mid: "#B6DCF5",
+    horizon: "#FFE2BA",
+    nadir: "#E7C5A8",
+    cloudColor: "#FFF9EE",
+    cloudShade: "#F3D3B8",
+    cloudAmount: 0.44,
+    sunDir: [0.62, 0.28, -0.73],
+    sunColor: "#FFF0C2",
+    sunIntensity: 1.0,
+    starIntensity: 0.0,
+    isMoon: 0.0,
+  },
+  cerah: {
+    zenith: "#3B95E0",
+    mid: "#87C8F5",
+    horizon: "#E4F3FF",
+    nadir: "#B8DCEF",
+    cloudColor: "#FFFFFF",
+    cloudShade: "#CFE4F5",
+    cloudAmount: 0.46,
+    sunDir: [0.42, 0.56, -0.71],
+    sunColor: "#FFF9DC",
+    sunIntensity: 1.0,
+    starIntensity: 0.0,
+    isMoon: 0.0,
+  },
+  senja: {
+    zenith: "#5D578F",
+    mid: "#C97D8A",
+    horizon: "#FFB573",
+    nadir: "#8E5D6D",
+    cloudColor: "#FFE0B5",
+    cloudShade: "#B06678",
+    cloudAmount: 0.48,
+    sunDir: [-0.55, 0.20, -0.81],
+    sunColor: "#FFD285",
+    sunIntensity: 1.05,
+    starIntensity: 0.18,
+    isMoon: 0.0,
+  },
+  malam: {
+    zenith: "#0E1630",
+    mid: "#1C2952",
+    horizon: "#2E3F6B",
+    nadir: "#151F3A",
+    cloudColor: "#3D4E78",
+    cloudShade: "#1D2847",
+    cloudAmount: 0.26,
+    sunDir: [-0.46, 0.36, -0.81],
+    sunColor: "#FFFCEB",
+    sunIntensity: 0.95,
+    starIntensity: 1.0,
+    isMoon: 1.0,
+  },
+  hujan: {
+    zenith: "#56687D",
+    mid: "#788B9F",
+    horizon: "#A8B7C6",
+    nadir: "#6E7F91",
+    cloudColor: "#BDCAD6",
+    cloudShade: "#6E8094",
+    cloudAmount: 0.72,
+    sunDir: [0.3, 0.45, -0.84],
+    sunColor: "#DCE5EE",
+    sunIntensity: 0.18,
+    starIntensity: 0.0,
+    isMoon: 0.0,
+  },
+  salju: {
+    zenith: "#8DB7D8",
+    mid: "#C4DDF0",
+    horizon: "#EEF5FA",
+    nadir: "#CBDCE8",
+    cloudColor: "#FFFFFF",
+    cloudShade: "#D2E2EE",
+    cloudAmount: 0.56,
+    sunDir: [0.38, 0.38, -0.84],
+    sunColor: "#FFFDF5",
+    sunIntensity: 0.65,
+    starIntensity: 0.0,
+    isMoon: 0.0,
+  },
+};
+
+const VERTEX_SHADER = /* glsl */ `
+  varying vec3 vWorldDir;
+  void main() {
+    vWorldDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const FRAGMENT_SHADER = /* glsl */ `
+  precision mediump float;
+
+  uniform float uTime;
+  uniform vec3 uZenith;
+  uniform vec3 uMid;
+  uniform vec3 uHorizon;
+  uniform vec3 uNadir;
+  uniform vec3 uCloudColor;
+  uniform vec3 uCloudShade;
+  uniform float uCloudAmount;
+  uniform vec3 uSunDir;
+  uniform vec3 uSunColor;
+  uniform float uSunIntensity;
+  uniform float uStarIntensity;
+  uniform float uIsMoon;
+
+  varying vec3 vWorldDir;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float fbmClouds(vec2 p) {
+    float v = 0.0;
+    float a = 0.55;
+    for (int i = 0; i < 3; i++) {
+      v += a * valueNoise(p);
+      p = p * 2.07 + vec2(13.1, 7.7);
+      a *= 0.48;
+    }
+    return v;
+  }
+
+  void main() {
+    vec3 dir = normalize(vWorldDir);
+    float h = dir.y;
+
+    // 1. Razor-sharp multi-stop sky & nadir gradient (no open bottom void)
+    vec3 skyCol;
+    if (h >= 0.0) {
+      float tMid = smoothstep(0.0, 0.28, h);
+      float tTop = smoothstep(0.22, 0.82, h);
+      skyCol = mix(uHorizon, uMid, tMid);
+      skyCol = mix(skyCol, uZenith, tTop);
+    } else {
+      float tDown = smoothstep(0.0, -0.45, h);
+      skyCol = mix(uHorizon, uNadir, tDown);
+    }
+
+    // 2. Crisp Sun / Moon disk & soft radial halo
+    if (uSunIntensity > 0.01) {
+      vec3 sDir = normalize(uSunDir);
+      float sunDot = max(dot(dir, sDir), 0.0);
+      float diskRadius = mix(0.9965, 0.9978, uIsMoon);
+      float disk = smoothstep(diskRadius - 0.0012, diskRadius, sunDot);
+      float halo = pow(sunDot, mix(14.0, 26.0, uIsMoon)) * (0.34 * uSunIntensity);
+      float wideGlow = pow(sunDot, 4.0) * (0.14 * uSunIntensity * (1.0 - uIsMoon * 0.65));
+      skyCol += uSunColor * (halo + wideGlow);
+      skyCol = mix(skyCol, uSunColor, disk * clamp(uSunIntensity, 0.0, 1.0));
+    }
+
+    // 3. Razor-sharp twinkling procedural stars (night & twilight)
+    if (uStarIntensity > 0.01 && h > 0.04) {
+      vec2 starUv = vec2(atan(dir.z, dir.x) * 28.0, asin(clamp(h, -1.0, 1.0)) * 56.0);
+      vec2 cell = floor(starUv);
+      vec2 local = fract(starUv) - 0.5;
+      float rnd = hash21(cell);
+      if (rnd > 0.945) {
+        vec2 offset = vec2(hash21(cell + 19.3) - 0.5, hash21(cell + 71.7) - 0.5) * 0.52;
+        float dist = length(local - offset);
+        float starSize = mix(0.07, 0.14, fract(rnd * 37.0));
+        float star = smoothstep(starSize, 0.0, dist);
+        float twinkle = 0.68 + 0.32 * sin(uTime * (1.8 + fract(rnd * 13.0) * 2.5) + rnd * 62.0);
+        float horizonFade = smoothstep(0.04, 0.22, h);
+        vec3 starTint = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.95, 0.78), fract(rnd * 17.0));
+        skyCol += starTint * star * twinkle * horizonFade * uStarIntensity * 0.95;
+      }
+    }
+
+    // 4. Soft painterly drifting storybook clouds on upper dome
+    if (h > 0.02 && uCloudAmount > 0.01) {
+      vec2 cloudUv = dir.xz / (h + 0.28);
+      cloudUv = cloudUv * 1.15 + vec2(uTime * 0.014, uTime * 0.004);
+      float n = fbmClouds(cloudUv);
+      float threshold = 1.0 - uCloudAmount;
+      float cloudMask = smoothstep(threshold, threshold + 0.24, n);
+      float horizonFade = smoothstep(0.02, 0.16, h) * (1.0 - smoothstep(0.75, 0.98, h) * 0.35);
+      float shadeFactor = smoothstep(threshold, threshold + 0.35, n);
+      vec3 cloudCol = mix(uCloudShade, uCloudColor, shadeFactor);
+      skyCol = mix(skyCol, cloudCol, cloudMask * horizonFade * 0.88);
+    }
+
+    gl_FragColor = vec4(skyCol, 1.0);
+  }
+`;
+
+let _sharedDomeGeo: THREE.SphereGeometry | null = null;
+let _sharedDomeMat: THREE.ShaderMaterial | null = null;
+
+function getSharedDomeGeometry(): THREE.SphereGeometry {
+  if (!_sharedDomeGeo) {
+    // Closed full sphere so there is never an open/empty bottom edge beneath the island
+    _sharedDomeGeo = new THREE.SphereGeometry(85, 24, 16);
+  }
+  return _sharedDomeGeo;
+}
+
+function getSharedDomeMaterial(): THREE.ShaderMaterial {
+  if (!_sharedDomeMat) {
+    const init = SKY_PRESETS.cerah;
+    _sharedDomeMat = new THREE.ShaderMaterial({
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: FRAGMENT_SHADER,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uZenith: { value: new THREE.Color(init.zenith) },
+        uMid: { value: new THREE.Color(init.mid) },
+        uHorizon: { value: new THREE.Color(init.horizon) },
+        uNadir: { value: new THREE.Color(init.nadir) },
+        uCloudColor: { value: new THREE.Color(init.cloudColor) },
+        uCloudShade: { value: new THREE.Color(init.cloudShade) },
+        uCloudAmount: { value: init.cloudAmount },
+        uSunDir: { value: new THREE.Vector3(...init.sunDir).normalize() },
+        uSunColor: { value: new THREE.Color(init.sunColor) },
+        uSunIntensity: { value: init.sunIntensity },
+        uStarIntensity: { value: init.starIntensity },
+        uIsMoon: { value: init.isMoon },
+      },
+    });
+  }
+  return _sharedDomeMat;
+}
+
+function resolveSkyPresetKey(
+  weather: NormalizedWeather,
+  isNight: boolean,
+  isRaining: boolean
+): SkyPresetKey {
+  if (weather === "salju") return "salju";
+  if (isRaining || weather === "hujan") return "hujan";
+  if (isNight || weather === "malam") return "malam";
+  if (weather === "senja") return "senja";
+  if (weather === "pagi") return "pagi";
+  return "cerah";
+}
 
 /**
- * Generates deterministic starfield positions spread from just above the horizon
- * mountain silhouettes (y >= 5.5) up across the celestial dome (y <= 44) in 360 deg.
+ * 1-draw-call procedural storybook skydome:
+ * - Mathematically infinite resolution (zero pixelation on any screen size)
+ * - Closed full sphere (no empty bottom void beneath the diorama island)
+ * - Zero image textures in RAM/bundle & zero alpha overdraw
  */
-function generateStarPositions(count: number, seedInit: number, minRadius: number, maxRadius: number): Float32Array {
-  const positions = new Float32Array(count * 3);
-  let seed = seedInit;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
+export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(({
+  weather,
+  isNight,
+  isRaining = false,
+  isPaused = false,
+  introActive = false,
+}) => {
+  const presetKey = resolveSkyPresetKey(weather, isNight, isRaining);
+  const domeGeo = useMemo(() => getSharedDomeGeometry(), []);
+  const domeMat = useMemo(() => getSharedDomeMaterial(), []);
+  const timeRef = useRef(0);
 
-  for (let i = 0; i < count; i++) {
-    // Cover azimuth 0..2PI and elevation from ~5 deg above mountain ridge up to upper dome
-    const theta = rnd() * Math.PI * 2;
-    const elevation = 0.08 + Math.pow(rnd(), 1.35) * 0.85;
-    const r = minRadius + rnd() * (maxRadius - minRadius);
+  useEffect(() => {
+    const p = SKY_PRESETS[presetKey];
+    const u = domeMat.uniforms;
+    (u.uZenith.value as THREE.Color).set(p.zenith);
+    (u.uMid.value as THREE.Color).set(p.mid);
+    (u.uHorizon.value as THREE.Color).set(p.horizon);
+    (u.uNadir.value as THREE.Color).set(p.nadir);
+    (u.uCloudColor.value as THREE.Color).set(p.cloudColor);
+    (u.uCloudShade.value as THREE.Color).set(p.cloudShade);
+    u.uCloudAmount.value = p.cloudAmount;
+    (u.uSunDir.value as THREE.Vector3).set(p.sunDir[0], p.sunDir[1], p.sunDir[2]).normalize();
+    (u.uSunColor.value as THREE.Color).set(p.sunColor);
+    u.uSunIntensity.value = p.sunIntensity;
+    u.uStarIntensity.value = p.starIntensity;
+    u.uIsMoon.value = p.isMoon;
+  }, [domeMat, presetKey]);
 
-    const cosEl = Math.cos(elevation);
-    positions[i * 3] = r * cosEl * Math.cos(theta);
-    positions[i * 3 + 1] = Math.max(4.5, r * Math.sin(elevation));
-    positions[i * 3 + 2] = r * cosEl * Math.sin(theta);
-  }
-  return positions;
-}
-
-function createRadialGlowTexture(size = 128): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  const half = size / 2;
-  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
-  grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-  grad.addColorStop(0.28, "rgba(255, 255, 255, 0.72)");
-  grad.addColorStop(0.6, "rgba(255, 255, 255, 0.22)");
-  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function createSunRayTexture(size = 256): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  const half = size / 2;
-  ctx.clearRect(0, 0, size, size);
-
-  // Soft 12-spoke storybook sunbeams fading smoothly outward
-  const rayCount = 12;
-  for (let i = 0; i < rayCount; i++) {
-    const angle = (i / rayCount) * Math.PI * 2;
-    const isMajor = i % 2 === 0;
-    const len = isMajor ? half * 0.96 : half * 0.78;
-    const halfAngle = isMajor ? 0.14 : 0.10;
-
-    ctx.save();
-    ctx.translate(half, half);
-    ctx.rotate(angle);
-
-    const grad = ctx.createLinearGradient(0, 0, len, 0);
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.75)");
-    grad.addColorStop(0.45, "rgba(255, 255, 255, 0.32)");
-    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(len, Math.sin(-halfAngle) * len);
-    ctx.lineTo(len, Math.sin(halfAngle) * len);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Mask soft radial falloff at perimeter
-  ctx.globalCompositeOperation = "destination-in";
-  const maskGrad = ctx.createRadialGradient(half, half, half * 0.15, half, half, half * 0.98);
-  maskGrad.addColorStop(0, "rgba(255,255,255,1)");
-  maskGrad.addColorStop(0.7, "rgba(255,255,255,0.65)");
-  maskGrad.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = maskGrad;
-  ctx.fillRect(0, 0, size, size);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function createStarSpriteTexture(size = 64): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  const half = size / 2;
-
-  // Soft circular halo
-  const halo = ctx.createRadialGradient(half, half, 0, half, half, half * 0.9);
-  halo.addColorStop(0, "rgba(255, 255, 255, 1)");
-  halo.addColorStop(0.25, "rgba(255, 255, 255, 0.75)");
-  halo.addColorStop(0.55, "rgba(255, 255, 255, 0.18)");
-  halo.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, size, size);
-
-  // Subtle 4-point star cross flare
-  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-  ctx.beginPath();
-  ctx.ellipse(half, half, half * 0.72, size * 0.045, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(half, half, size * 0.045, half * 0.72, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-interface CloudClusterData {
-  baseX: number;
-  y: number;
-  z: number;
-  scale: number;
-  speed: number;
-  flip?: boolean;
-}
-
-// 14 clouds arranged in a 360-degree ring across horizon-visible valley skies
-const CLOUD_CONFIGS: CloudClusterData[] = [
-  // Back horizon arc (primary camera gaze direction)
-  { baseX: -36, y: 10.5, z: -32, scale: 2.3, speed: 0.34 },
-  { baseX: -18, y: 12.8, z: -36, scale: 2.8, speed: 0.41, flip: true },
-  { baseX: 2, y: 11.2, z: -34, scale: 2.5, speed: 0.32 },
-  { baseX: 22, y: 13.4, z: -35, scale: 2.7, speed: 0.39, flip: true },
-  { baseX: 38, y: 10.2, z: -26, scale: 2.1, speed: 0.31 },
-  // Mid-sky & flank horizons
-  { baseX: -40, y: 9.8, z: -12, scale: 2.2, speed: 0.28, flip: true },
-  { baseX: -28, y: 15.2, z: -22, scale: 2.4, speed: 0.36 },
-  { baseX: 12, y: 15.8, z: -24, scale: 2.3, speed: 0.37, flip: true },
-  { baseX: 35, y: 11.6, z: -6, scale: 2.4, speed: 0.33 },
-  // Side & front perimeter so rotating 360 deg always shows clouds
-  { baseX: -34, y: 10.8, z: 14, scale: 2.2, speed: 0.29 },
-  { baseX: -12, y: 12.2, z: 30, scale: 2.6, speed: 0.35, flip: true },
-  { baseX: 16, y: 11.8, z: 32, scale: 2.5, speed: 0.38 },
-  { baseX: 36, y: 10.0, z: 18, scale: 2.1, speed: 0.30, flip: true },
-  { baseX: 0, y: 16.5, z: -16, scale: 2.0, speed: 0.33 },
-];
-
-const HERO_NIGHT_STARS: Array<{ pos: [number, number, number]; size: number; color: string; phase: number }> = [
-  { pos: [-32, 9.5, -34], size: 2.4, color: "#fef08a", phase: 0.2 },
-  { pos: [-8, 12.5, -38], size: 2.6, color: "#e0f2fe", phase: 1.4 },
-  { pos: [14, 11.0, -35], size: 2.4, color: "#fef08a", phase: 2.5 },
-  { pos: [30, 8.8, -28], size: 2.2, color: "#bae6fd", phase: 3.1 },
-  { pos: [-26, 11.8, -26], size: 2.1, color: "#e0f2fe", phase: 1.8 },
-  { pos: [3, 8.2, -37], size: 2.2, color: "#fef08a", phase: 2.9 },
-  { pos: [-35, 9.0, 16], size: 2.2, color: "#fef08a", phase: 0.9 },
-  { pos: [26, 10.5, 28], size: 2.3, color: "#e0f2fe", phase: 2.0 },
-];
-
-interface SharedSkyAssets {
-  sunGlowTex: THREE.CanvasTexture | null;
-  sunRayTex: THREE.CanvasTexture | null;
-  starTex: THREE.CanvasTexture | null;
-  cloudTextures: THREE.CanvasTexture[];
-  starGeos: { geoA: THREE.BufferGeometry; geoB: THREE.BufferGeometry };
-}
-
-let _sharedSkyAssets: SharedSkyAssets | null = null;
-function getSharedSkyAssets(): SharedSkyAssets {
-  if (!_sharedSkyAssets) {
-    const geoA = new THREE.BufferGeometry();
-    geoA.setAttribute(
-      "position",
-      new THREE.BufferAttribute(generateStarPositions(180, 42, 46, 58), 3)
-    );
-    const geoB = new THREE.BufferGeometry();
-    geoB.setAttribute(
-      "position",
-      new THREE.BufferAttribute(generateStarPositions(72, 1337, 44, 54), 3)
-    );
-    _sharedSkyAssets = {
-      sunGlowTex: createRadialGlowTexture(96),
-      sunRayTex: createSunRayTexture(128),
-      starTex: createStarSpriteTexture(48),
-      cloudTextures: createCloudSpriteTextures(),
-      starGeos: { geoA, geoB },
-    };
-  }
-  return _sharedSkyAssets;
-}
-
-export const StorybookSky: React.FC<StorybookSkyProps> = React.memo(
-  ({
-    weather,
-    isNight,
-    isRaining = false,
-    isPaused = false,
-    cloudSegments: _cloudSegments = [10, 8],
-    introActive = false,
-    introProgressRef,
-  }) => {
-    const cloudSpriteRefs = useRef<Array<THREE.Sprite | null>>([]);
-    const cloudMatRefs = useRef<Array<THREE.SpriteMaterial | null>>([]);
-    const cloudXOffsetsRef = useRef<Float32Array>(
-      Float32Array.from(CLOUD_CONFIGS, (c) => c.baseX)
-    );
-    const sunGroupRef = useRef<THREE.Group>(null);
-    const moonGroupRef = useRef<THREE.Group>(null);
-    const starsGroupRef = useRef<THREE.Group>(null);
-    const sunGlowMatRef = useRef<THREE.SpriteMaterial>(null);
-    const sunRayMatRef = useRef<THREE.SpriteMaterial>(null);
-    const moonGlowMatRef = useRef<THREE.SpriteMaterial>(null);
-    const starsLayerARef = useRef<THREE.Points>(null);
-    const starsLayerBRef = useRef<THREE.Points>(null);
-    const skyAccumRef = useRef(0);
-    const heroStarsRef = useRef<THREE.Group>(null);
-    const sunGlowSpriteRef = useRef<THREE.Sprite>(null);
-    const sunRaysSpriteRef = useRef<THREE.Sprite>(null);
-    const moonGlowSpriteRef = useRef<THREE.Sprite>(null);
-
-    const raining = isRaining || weather === "hujan";
-    const needNightSky = introActive || (isNight && !raining);
-    const skyAssets = getSharedSkyAssets();
-    const sunGlowTex = skyAssets.sunGlowTex;
-    const sunRayTex = skyAssets.sunRayTex;
-    const starTex = skyAssets.starTex;
-    const cloudTextures = skyAssets.cloudTextures;
-    const starGeos = needNightSky ? skyAssets.starGeos : null;
-
-  // Cloud sprite tint & opacity per weather/time phase (rain follows current time-of-day)
-  const { cloudColor, cloudOpacity } = useMemo(() => {
-    if (raining) {
-      if (isNight || weather === "malam") {
-        return { cloudColor: "#26344a", cloudOpacity: 0.52 };
-      }
-      if (weather === "senja") {
-        return { cloudColor: "#7e6775", cloudOpacity: 0.88 };
-      }
-      if (weather === "pagi") {
-        return { cloudColor: "#9cb3c5", cloudOpacity: 0.88 };
-      }
-      return { cloudColor: "#94a3b8", cloudOpacity: 0.88 };
-    }
-    if (weather === "pagi") {
-      return { cloudColor: "#fffbeb", cloudOpacity: 0.94 };
-    }
-    if (weather === "senja") {
-      return { cloudColor: "#ffedd5", cloudOpacity: 0.92 };
-    }
-    if (weather === "malam") {
-      return { cloudColor: "#475569", cloudOpacity: 0.42 };
-    }
-    return { cloudColor: "#ffffff", cloudOpacity: 0.95 };
-  }, [weather, raining, isNight]);
-
-  // Sun geometry & colors tuned per sunlit time phase
-  const sunConfig = useMemo(() => {
-    if (weather === "pagi") {
-      return {
-        position: [24, 10.5, -25] as [number, number, number],
-        radius: 2.3,
-        coreColor: "#fffbeb",
-        glowColor: "#fde047",
-        rayColor: "#fef08a",
-        glowScale: 10.0,
-        rayScale: 13.0,
-      };
-    }
-    if (weather === "senja") {
-      return {
-        position: [-23, 10.2, -25] as [number, number, number],
-        radius: 2.5,
-        coreColor: "#ffedd5",
-        glowColor: "#fb923c",
-        rayColor: "#fdba74",
-        glowScale: 11.2,
-        rayScale: 14.2,
-      };
-    }
-    return {
-      position: [14, 15, -28] as [number, number, number],
-      radius: 2.1,
-      coreColor: "#ffffff",
-      glowColor: "#fde047",
-      rayColor: "#fef9c3",
-      glowScale: 9.2,
-      rayScale: 12.0,
-    };
-  }, [weather]);
-
-    useEffect(() => {
-      if (introActive) return;
-      for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
-        const mat = cloudMatRefs.current[i];
-        if (mat) {
-          mat.color.set(cloudColor);
-          mat.opacity = cloudOpacity;
-        }
-        const sprite = cloudSpriteRefs.current[i];
-        if (sprite) {
-          const cfg = CLOUD_CONFIGS[i];
-          const s = cfg.scale * (raining ? 1.16 : 1);
-          const dir = cfg.flip ? -1 : 1;
-          sprite.scale.set(s * 3.8 * dir, s * 1.9, 1);
-        }
-      }
-      if (sunGroupRef.current) {
-        sunGroupRef.current.position.set(...sunConfig.position);
-        sunGroupRef.current.visible = true;
-      }
-      if (moonGroupRef.current) {
-        moonGroupRef.current.position.set(-16, 13.5, -27);
-        moonGroupRef.current.visible = true;
-      }
-      if (starsGroupRef.current) {
-        starsGroupRef.current.visible = true;
-      }
-    }, [introActive, cloudColor, cloudOpacity, raining, sunConfig.position]);
-
-    useFrame((state, delta) => {
-      if (isPaused) return;
-      let dt = Math.min(delta, 0.1);
-      if (!introActive) {
-        skyAccumRef.current += dt;
-        if (skyAccumRef.current < 1 / 30) return;
-        dt = Math.min(skyAccumRef.current, 0.1);
-        skyAccumRef.current = 0;
-      }
-      const t = state.clock.elapsedTime;
-      const introAtmo =
-        introActive && introProgressRef
-          ? evaluateTimeLapseAtmosphere(introProgressRef.current)
-          : null;
-      const cloudMult = introAtmo ? introAtmo.cloudSpeedMultiplier : 1;
-      const activeRaining = introAtmo ? introAtmo.isRaining : raining;
-
-      // 1. Drift lightweight 2D cloud billboard sprites across sky perimeter (no matrix buffer re-uploads)
-      const xs = cloudXOffsetsRef.current;
-      const rainScale = activeRaining ? 1.16 : 1;
-      for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
-        const cfg = CLOUD_CONFIGS[i];
-        xs[i] += dt * cfg.speed * cloudMult;
-        if (xs[i] > 48) {
-          xs[i] = -48;
-        }
-        const sprite = cloudSpriteRefs.current[i];
-        if (sprite) {
-          sprite.position.x = xs[i];
-          if (introAtmo) {
-            const dir = cfg.flip ? -1 : 1;
-            const s = cfg.scale * rainScale;
-            sprite.scale.set(s * 3.8 * dir, s * 1.9, 1);
-          }
-        }
-      }
-
-      if (introAtmo) {
-        const { celestial } = introAtmo;
-        const clearFactor = Math.max(0, 1 - introAtmo.rainIntensity * 0.85);
-
-        if (sunGroupRef.current) {
-          sunGroupRef.current.position.set(...celestial.sunPos);
-          sunGroupRef.current.visible = celestial.sunOpacity > 0.01 && clearFactor > 0.05;
-        }
-        if (sunGlowMatRef.current) {
-          sunGlowMatRef.current.opacity = 0.65 * celestial.sunOpacity * clearFactor;
-        }
-        if (sunRayMatRef.current) {
-          sunRayMatRef.current.opacity = 0.42 * celestial.sunOpacity * clearFactor;
-          sunRayMatRef.current.rotation += dt * 0.9;
-        }
-        if (moonGroupRef.current) {
-          moonGroupRef.current.position.set(...celestial.moonPos);
-          moonGroupRef.current.visible = celestial.moonOpacity > 0.01 && clearFactor > 0.05;
-        }
-        if (moonGlowMatRef.current) {
-          moonGlowMatRef.current.opacity = 0.44 * celestial.moonOpacity * clearFactor;
-        }
-        if (starsGroupRef.current) {
-          starsGroupRef.current.visible = celestial.starOpacity > 0.02 && clearFactor > 0.1;
-        }
-        if (starsLayerARef.current) {
-          (starsLayerARef.current.material as THREE.PointsMaterial).opacity =
-            (0.72 + Math.sin(t * 2.4) * 0.2) * celestial.starOpacity;
-        }
-        if (starsLayerBRef.current) {
-          (starsLayerBRef.current.material as THREE.PointsMaterial).opacity =
-            (0.76 + Math.cos(t * 3.1) * 0.2) * celestial.starOpacity;
-        }
-
-        const nightFade = celestial.starOpacity;
-        const rainFade = introAtmo.rainIntensity;
-        _tmpCloudColor
-          .set("#ffffff")
-          .lerp(_tmpNightTint, nightFade * 0.78)
-          .lerp(_tmpRainTint, rainFade * 0.75);
-        const targetOpacity = 0.94 - nightFade * 0.42;
-        for (let i = 0; i < CLOUD_CONFIGS.length; i++) {
-          const mat = cloudMatRefs.current[i];
-          if (mat) {
-            mat.color.copy(_tmpCloudColor);
-            mat.opacity = targetOpacity;
-          }
-        }
-        return;
-      }
-
-    // 2. Two-tier twinkling starlight at night (hidden under heavy rain overcast)
-    if (isNight && !raining) {
-      if (starsLayerARef.current) {
-        const matA = starsLayerARef.current.material as THREE.PointsMaterial;
-        matA.opacity = 0.72 + Math.sin(t * 1.9) * 0.22;
-      }
-      if (starsLayerBRef.current) {
-        const matB = starsLayerBRef.current.material as THREE.PointsMaterial;
-        matB.opacity = 0.76 + Math.cos(t * 2.7) * 0.24;
-      }
-      if (heroStarsRef.current) {
-        const children = heroStarsRef.current.children;
-        for (let idx = 0; idx < children.length; idx++) {
-          const hero = HERO_NIGHT_STARS[idx];
-          if (!hero) continue;
-          const pulse = 0.85 + Math.sin(t * 2.4 + hero.phase) * 0.24;
-          children[idx].scale.setScalar(hero.size * pulse);
-        }
-      }
-    }
-
-    // 3. Camera-always-facing billboarded sun corona & rotating sunbeams
-    if (!isNight && !raining) {
-      if (sunGlowSpriteRef.current) {
-        sunGlowSpriteRef.current.scale.setScalar(
-          sunConfig.glowScale * (1 + Math.sin(t * 1.6) * 0.04)
-        );
-      }
-      if (sunRaysSpriteRef.current) {
-        const mat = sunRaysSpriteRef.current.material as THREE.SpriteMaterial;
-        mat.rotation += dt * 0.14;
-        sunRaysSpriteRef.current.scale.setScalar(
-          sunConfig.rayScale * (1 + Math.cos(t * 1.2) * 0.03)
-        );
-      }
-    }
-
-    // 4. Gentle luminous pulse on moon corona
-    if (isNight && !raining && moonGlowSpriteRef.current) {
-      moonGlowSpriteRef.current.scale.setScalar(9.5 * (1 + Math.sin(t * 1.4) * 0.035));
-    }
+  useFrame((_, delta) => {
+    if (isPaused) return;
+    const dt = Math.min(delta, 0.05);
+    timeRef.current += dt * (introActive ? 2.5 : 1.0);
+    domeMat.uniforms.uTime.value = timeRef.current;
   });
 
   return (
-    <group name="StorybookSky">
-      {/* --- 1. CELESTIAL SUN (Billboarded Corona + Soft Rays + Bright Sphere) --- */}
-      {(introActive || (!isNight && !raining)) && (
-        <group ref={sunGroupRef} position={sunConfig.position}>
-          {/* Crisp 3D Luminous Core */}
-          <mesh raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[sunConfig.radius, 24, 24]} />
-            <meshBasicMaterial color={sunConfig.coreColor} fog={false} />
-          </mesh>
-
-          {/* Soft Circular Radial Glow Sprite (always faces camera, never distorts) */}
-          {sunGlowTex && (
-            <sprite ref={sunGlowSpriteRef} scale={sunConfig.glowScale} raycast={NOOP_RAYCAST}>
-              <spriteMaterial
-                ref={sunGlowMatRef}
-                map={sunGlowTex}
-                color={sunConfig.glowColor}
-                transparent
-                opacity={weather === "senja" ? 0.72 : 0.62}
-                depthWrite={false}
-                fog={false}
-                blending={THREE.AdditiveBlending}
-              />
-            </sprite>
-          )}
-
-          {/* Rotating Soft Sunbeams Sprite */}
-          {sunRayTex && (
-            <sprite ref={sunRaysSpriteRef} scale={sunConfig.rayScale} raycast={NOOP_RAYCAST}>
-              <spriteMaterial
-                ref={sunRayMatRef}
-                map={sunRayTex}
-                color={sunConfig.rayColor}
-                transparent
-                opacity={weather === "senja" ? 0.45 : 0.40}
-                depthWrite={false}
-                fog={false}
-                blending={THREE.AdditiveBlending}
-              />
-            </sprite>
-          )}
-        </group>
-      )}
-
-      {/* --- 2. CELESTIAL MOON (Malam) --- */}
-      {(introActive || (isNight && !raining)) && (
-        <group ref={moonGroupRef} position={[-16, 13.5, -27]}>
-          {/* Luminous Ivory Moon Sphere */}
-          <mesh raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[2.0, 20, 20]} />
-            <meshBasicMaterial color="#fffef0" fog={false} />
-          </mesh>
-          {/* Subtle Crater Markings on Moon Face */}
-          <mesh position={[0.6, 0.45, 1.85]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.38, 10, 10]} />
-            <meshBasicMaterial color="#e2e8f0" fog={false} />
-          </mesh>
-          <mesh position={[-0.55, -0.35, 1.88]} raycast={NOOP_RAYCAST}>
-            <sphereGeometry args={[0.26, 10, 10]} />
-            <meshBasicMaterial color="#cbd5e1" fog={false} />
-          </mesh>
-          {/* Circular Billboarded Moonbeam Glow */}
-          {sunGlowTex && (
-            <sprite ref={moonGlowSpriteRef} scale={9.5} raycast={NOOP_RAYCAST}>
-              <spriteMaterial
-                ref={moonGlowMatRef}
-                map={sunGlowTex}
-                color="#93c5fd"
-                transparent
-                opacity={0.44}
-                depthWrite={false}
-                fog={false}
-                blending={THREE.AdditiveBlending}
-              />
-            </sprite>
-          )}
-        </group>
-      )}
-
-      {/* --- 3. TWINKLING STARFIELD (Malam) --- */}
-      {needNightSky && starGeos && (
-        <group ref={starsGroupRef}>
-          <points ref={starsLayerARef} geometry={starGeos.geoA} raycast={NOOP_RAYCAST}>
-            <pointsMaterial
-              map={starTex ?? undefined}
-              size={1.25}
-              color="#f8fafc"
-              transparent
-              alphaTest={0.02}
-              opacity={0.85}
-              sizeAttenuation={true}
-              fog={false}
-              depthWrite={false}
-            />
-          </points>
-
-          <points ref={starsLayerBRef} geometry={starGeos.geoB} raycast={NOOP_RAYCAST}>
-            <pointsMaterial
-              map={starTex ?? undefined}
-              size={1.8}
-              color="#fef08a"
-              transparent
-              alphaTest={0.02}
-              opacity={0.9}
-              sizeAttenuation={true}
-              fog={false}
-              depthWrite={false}
-            />
-          </points>
-
-          {starTex && (
-            <group ref={heroStarsRef}>
-              {HERO_NIGHT_STARS.map((hero, idx) => (
-                <sprite key={idx} position={hero.pos} scale={hero.size} raycast={NOOP_RAYCAST}>
-                  <spriteMaterial
-                    map={starTex}
-                    color={hero.color}
-                    transparent
-                    opacity={0.95}
-                    depthWrite={false}
-                    fog={false}
-                    blending={THREE.AdditiveBlending}
-                  />
-                </sprite>
-              ))}
-            </group>
-          )}
-        </group>
-      )}
-
-      {/* --- 4. DRIFTING 2D BILLBOARD CLOUD IMAGES (28 Triangles Total) --- */}
-      {cloudTextures.length > 0 && (
-        <group>
-          {CLOUD_CONFIGS.map((cfg, idx) => {
-            const s = cfg.scale * (raining ? 1.16 : 1);
-            const dir = cfg.flip ? -1 : 1;
-            const tex = cloudTextures[idx % cloudTextures.length];
-            return (
-              <sprite
-                key={`cloud-sprite-${idx}`}
-                ref={(el) => {
-                  cloudSpriteRefs.current[idx] = el;
-                }}
-                position={[cfg.baseX, cfg.y, cfg.z]}
-                scale={[s * 3.8 * dir, s * 1.9, 1]}
-                raycast={NOOP_RAYCAST}
-              >
-                <spriteMaterial
-                  ref={(el) => {
-                    cloudMatRefs.current[idx] = el;
-                  }}
-                  map={tex}
-                  color={cloudColor}
-                  transparent
-                  opacity={cloudOpacity}
-                  depthWrite={false}
-                  fog={false}
-                />
-              </sprite>
-            );
-          })}
-        </group>
-      )}
-    </group>
+    <mesh
+      name="StorybookSky"
+      geometry={domeGeo}
+      material={domeMat}
+      raycast={NOOP_RAYCAST}
+      dispose={null}
+      renderOrder={-10}
+    />
   );
 });

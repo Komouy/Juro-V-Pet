@@ -542,12 +542,12 @@ describe("Mobile Analog Speed & Bilah Bawah Non-Overlap Regressions", () => {
           JSON.stringify({
             tag_name: "latest",
             name: "JURO Si Pangsit v1.1.0 Android APK",
-            html_url: "https://github.com/Komouy/Juro-V-Pet/releases/tag/latest",
+            html_url: "https://github.com/Komouy/JURO-Si-Pangsit/releases/tag/latest",
             assets: [
               {
                 name: "Juro-Virtual-Pet.apk",
                 browser_download_url:
-                  "https://github.com/Komouy/Juro-V-Pet/releases/download/latest/Juro-Virtual-Pet.apk",
+                  "https://github.com/Komouy/JURO-Si-Pangsit/releases/download/latest/Juro-Virtual-Pet.apk",
               },
             ],
           }),

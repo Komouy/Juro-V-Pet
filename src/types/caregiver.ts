@@ -94,6 +94,10 @@ export interface SharedJuroState {
   valleyOrders?: ValleyOrderPersistedState;
   claimedMilestoneTiers?: string[];
   socialRitual?: DailyRitualPersistedState;
+  foraging?: {
+    windowId: number;
+    collectedSpotIds: string[];
+  };
   memories?: PetMemoryItem[];
   lastUpdated: number;
   updatedByCaregiverId?: string;

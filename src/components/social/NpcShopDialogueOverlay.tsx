@@ -30,6 +30,12 @@ import {
   fulfillFloraRotatingQuest,
   fulfillKokoRotatingQuest,
 } from "../../application/useCases/socialRitualUseCases";
+import { notifyStoryTutorialEvent } from "../../application/useCases/storyTutorialUseCases";
+import { STORY_NPC_INTRO_DIALOGUES } from "../../data/storyTutorialCatalog";
+import {
+  getStoryTutorialStep,
+  isStoryNpcTarget,
+} from "../../domain/story/storyTutorialEngine";
 import {
   VISITOR_CATALOG,
   getVisitorDateKey,
@@ -39,6 +45,7 @@ import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useCookingStore } from "../../stores/cookingStore";
 import { useSocialRitualStore } from "../../stores/socialRitualStore";
+import { useUIStore } from "../../stores/uiStore";
 import { countVisitorOfferItems, useVisitorStore } from "../../stores/visitorStore";
 import { soundEffects } from "../../engine/audio/soundEffects";
 import type { SocialNpcId } from "../../domain/pet/dailyRitualEngine";
@@ -103,6 +110,11 @@ const ShopNpcSpeechBubbleBody: React.FC<{
   const cookedInventory = useCookingStore((s) => s.cookedInventory);
   const floraQuestCount = useSocialRitualStore((s) => s.npcQuestCounts?.flora ?? 0);
   const kokoQuestCount = useSocialRitualStore((s) => s.npcQuestCounts?.koko ?? 0);
+  const isStoryActive = useUIStore((s) => s.isValleyTourActive);
+  const storyStepIdx = useUIStore((s) => s.valleyTourStep);
+  const activeStoryStep = isStoryActive ? getStoryTutorialStep(storyStepIdx) : null;
+  const isStoryIntroTarget = isStoryNpcTarget(activeStoryStep, npcId);
+  const [storyIntroDone, setStoryIntroDone] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -196,10 +208,39 @@ const ShopNpcSpeechBubbleBody: React.FC<{
         {npcName}
       </div>
 
-      {mode === "greeting" ? (
+      {isStoryIntroTarget && !storyIntroDone ? (
+        <div className="space-y-2.5" data-testid="npc-story-intro">
+          <p className="font-sans text-[12px] land-short:text-[11px] font-medium text-[#2D1A0E] dark:text-neutral-100 leading-snug">
+            {STORY_NPC_INTRO_DIALOGUES[npcId].greeting}
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="npc-story-intro-accept"
+              onClick={() => {
+                notifyStoryTutorialEvent(isFlora ? "npc_talk:flora" : "npc_talk:koko");
+                setStoryIntroDone(true);
+              }}
+              className={`${accentKeycapClass} h-8 land-short:h-7 px-3 rounded-[7px] font-sans text-[11px] land-short:text-[10px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
+            >
+              <span>{STORY_NPC_INTRO_DIALOGUES[npcId].actionLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playDismiss();
+                onClose();
+              }}
+              className="px-2 py-1 rounded-[5px] font-sans text-[11px] font-semibold text-[#7A614A] hover:text-[#2D1A0E] cursor-pointer"
+            >
+              Nanti
+            </button>
+          </div>
+        </div>
+      ) : mode === "greeting" ? (
         <div className="space-y-2.5">
           <p className="font-sans text-[12px] land-short:text-[11px] font-medium text-[#2D1A0E] dark:text-neutral-100 leading-snug">
-            {greetingText}
+            {storyIntroDone ? STORY_NPC_INTRO_DIALOGUES[npcId].afterNote : greetingText}
           </p>
 
           <div className="flex items-center gap-1.5">
@@ -351,6 +392,11 @@ const VisitorSpeechBubbleBody: React.FC<{
   const tradedDates = useVisitorStore((s) => s.tradedDates);
   const tradeWithVisitor = useVisitorStore((s) => s.tradeWithVisitor);
   const visitorAffinity = useSocialRitualStore((s) => s.visitorAffinity);
+  const isStoryActive = useUIStore((s) => s.isValleyTourActive);
+  const storyStepIdx = useUIStore((s) => s.valleyTourStep);
+  const activeStoryStep = isStoryActive ? getStoryTutorialStep(storyStepIdx) : null;
+  const isStoryIntroTarget = isStoryNpcTarget(activeStoryStep, visitorId);
+  const [storyIntroDone, setStoryIntroDone] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -414,10 +460,39 @@ const VisitorSpeechBubbleBody: React.FC<{
         {visitor.name}
       </div>
 
-      {mode === "greeting" ? (
+      {isStoryIntroTarget && !storyIntroDone ? (
+        <div className="space-y-2.5" data-testid="npc-story-intro">
+          <p className="font-sans text-[12px] land-short:text-[11px] font-medium text-[#2D1A0E] dark:text-neutral-100 leading-snug">
+            {STORY_NPC_INTRO_DIALOGUES[visitorId].greeting}
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="npc-story-intro-accept"
+              onClick={() => {
+                notifyStoryTutorialEvent("npc_talk:visitor");
+                setStoryIntroDone(true);
+              }}
+              className={`${accentKeycapClass} h-8 land-short:h-7 px-3 rounded-[7px] font-sans text-[11px] land-short:text-[10px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
+            >
+              <span>{STORY_NPC_INTRO_DIALOGUES[visitorId].actionLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playDismiss();
+                onClose();
+              }}
+              className="px-2 py-1 rounded-[5px] font-sans text-[11px] font-semibold text-[#7A614A] hover:text-[#2D1A0E] cursor-pointer"
+            >
+              Nanti
+            </button>
+          </div>
+        </div>
+      ) : mode === "greeting" ? (
         <div className="space-y-2.5">
           <p className="font-sans text-[12px] land-short:text-[11px] font-medium text-[#2D1A0E] dark:text-neutral-100 leading-snug">
-            {greetingText}
+            {storyIntroDone ? STORY_NPC_INTRO_DIALOGUES[visitorId].afterNote : greetingText}
           </p>
 
           <div className="flex items-center gap-1.5">

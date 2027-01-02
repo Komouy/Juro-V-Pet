@@ -39,6 +39,12 @@ import {
 } from "./navigation/walkPlanner";
 import { stepStationaryAndPlayState, stepWanderLocomotion } from "./navigation/hopMovement";
 import {
+  SWIM_BASE_MOVE_SPEED,
+  SWIM_SPRING_DAMPING,
+  SWIM_SPRING_STIFFNESS,
+  computeSwimKinematics,
+} from "./navigation/swimMotion";
+import {
   isJuroAnalogActive,
   isJuroAnalogIdleCooldownActive,
   juroAnalogInput,
@@ -279,7 +285,19 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       (currentState === "wander" ||
         Math.hypot(partnerPose.x - spring.position.x, partnerPose.z - spring.position.z) > 0.06);
 
-    if (isMoving) {
+    const partnerInWater = isWaterAt(partnerPose.x, partnerPose.z);
+    const partnerSwim = partnerInWater
+      ? computeSwimKinematics(t, motionScale, isMoving)
+      : null;
+
+    if (partnerSwim) {
+      crawlScale = partnerSwim.crawlScale;
+      spring.target.set(
+        partnerPose.x,
+        targetBaseY + partnerSwim.waterFloat,
+        partnerPose.z
+      );
+    } else if (isMoving) {
       const hopWave = Math.sin(t * 14.5);
       const hopArc = Math.max(0, hopWave) * (0.78 * currentPetScale);
       const boing = Math.max(-0.18, hopWave * 0.24) * motionScale;
@@ -309,8 +327,23 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
         18.0,
         delta
       );
-      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0, 8.0, delta);
-      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 8.0, delta);
+      if (partnerSwim) {
+        groupRef.current.rotation.x = dampExp(
+          groupRef.current.rotation.x,
+          partnerSwim.targetPitch,
+          9.0,
+          delta
+        );
+        groupRef.current.rotation.z = dampExp(
+          groupRef.current.rotation.z,
+          partnerSwim.targetRoll,
+          9.0,
+          delta
+        );
+      } else {
+        groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0, 8.0, delta);
+        groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, 0, 8.0, delta);
+      }
     }
   } else if (isBouncingOnTrampoline || isSittingOnBench || isFishingOnPier) {
     jumpRef.current.active = false;
@@ -371,7 +404,7 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
     const vz = _analogForward.z * ay + _analogRight.z * ax;
     const inWaterAnalog = isWaterAt(spring.position.x, spring.position.z);
     const speedFactor = Math.max(0.88, Math.min(1.22, motionProfile.hopSpeedFactor));
-    const moveSpeed = (inWaterAnalog ? 4.8 : 6.8) * speedFactor * Math.max(0.6, motionScale);
+    const moveSpeed = (inWaterAnalog ? SWIM_BASE_MOVE_SPEED : 6.8) * speedFactor * Math.max(0.6, motionScale);
     const stepX = spring.position.x + vx * moveSpeed * dt;
     const stepZ = spring.position.z + vz * moveSpeed * dt;
     const scaledRadius = JURO_COLLISION_RADIUS * currentPetScale;
@@ -416,16 +449,19 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
       }
     }
     const targetGroundY = getWalkableSurfaceY(finalX, finalZ);
-    const hopWave = inWaterAnalog ? Math.sin(t * 8.2) : Math.sin(t * 17.5);
-    const hopArc = inWaterAnalog
-      ? Math.max(0, hopWave) * (0.24 * currentPetScale) * Math.min(1, len)
+    const analogSwim = inWaterAnalog ? computeSwimKinematics(t, motionScale, true) : null;
+    const hopWave = Math.sin(t * 17.5);
+    const hopArc = analogSwim
+      ? analogSwim.waterFloat * Math.min(1, len)
       : Math.max(0, hopWave) * (0.72 * currentPetScale) * Math.min(1, len);
-    const boing = Math.max(-0.18, hopWave * (inWaterAnalog ? 0.08 : 0.22)) * motionScale;
-    crawlScale = {
-      x: 1.0 - boing * 0.45,
-      y: 1.0 + boing,
-      z: 1.0 - boing * 0.45,
-    };
+    const boing = Math.max(-0.18, hopWave * 0.22) * motionScale;
+    crawlScale = analogSwim
+      ? analogSwim.crawlScale
+      : {
+          x: 1.0 - boing * 0.45,
+          y: 1.0 + boing,
+          z: 1.0 - boing * 0.45,
+        };
     // Gerak horizontal langsung & independen terhadap refresh rate (60Hz/90Hz/120Hz) agar tidak melambat di HP,
     // sementara sumbu Y tetap memakai SpringOscillator3D untuk efek lompatan membal alami.
     spring.position.x = finalX;
@@ -443,13 +479,10 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
         16.0,
         delta
       );
-      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, 0.04, 8.0, delta);
-      groupRef.current.rotation.z = dampExp(
-        groupRef.current.rotation.z,
-        Math.sin(t * 14.5) * 0.05,
-        8.0,
-        delta
-      );
+      const targetSwimPitch = analogSwim ? analogSwim.targetPitch : 0.04;
+      const targetSwimRoll = analogSwim ? analogSwim.targetRoll : Math.sin(t * 14.5) * 0.05;
+      groupRef.current.rotation.x = dampExp(groupRef.current.rotation.x, targetSwimPitch, 8.0, delta);
+      groupRef.current.rotation.z = dampExp(groupRef.current.rotation.z, targetSwimRoll, 8.0, delta);
     }
     fsm.timeInState = 0;
   } else if (
@@ -530,12 +563,16 @@ export function stepJuroMovementAndPhysics(params: MovementStepParams): number {
   }
 
   // Physics simulation step + solid obstacle collision enforcement
-  const isActiveLandHop =
-    currentState === "wander" && !isWaterAt(spring.position.x, spring.position.z);
-  spring.config.damping = isActiveLandHop
+  const inWaterPhysics = isWaterAt(spring.position.x, spring.position.z);
+  const isActiveMove = currentState === "wander";
+  spring.config.damping = inWaterPhysics
+    ? SWIM_SPRING_DAMPING
+    : isActiveMove
     ? Math.max(14.5, motionProfile.springDamping + 3.5)
     : motionProfile.springDamping;
-  spring.config.stiffness = isActiveLandHop
+  spring.config.stiffness = inWaterPhysics
+    ? SWIM_SPRING_STIFFNESS
+    : isActiveMove
     ? Math.max(240, motionProfile.springStiffness * 1.75)
     : motionProfile.springStiffness;
   spring.update(delta);

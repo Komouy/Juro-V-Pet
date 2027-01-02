@@ -34,13 +34,15 @@ import {
 } from "../../../engine/world/mapTerrain";
 import { PangsitPortal3D } from "../environment/PangsitPortal3D";
 import { GroundWalkRing } from "../environment/GroundWalkRing";
+import { StoryQuestBeacon3D } from "../environment/StoryQuestBeacon3D";
+import { ValleyForageSpots3D } from "../environment/ValleyForageSpots3D";
+import type { ActiveForageSpot } from "../../../domain/world/foragingEngine";
 import type { VisitorId, VisitorSpec } from "../../../data/visitorCatalog";
 const IntroCutsceneScene = lazy(() =>
   import("../../../features/intro/IntroCutsceneScene").then((m) => ({
     default: m.IntroCutsceneScene,
   }))
 );
-import { ValleyTourCameraDriver } from "./ValleyTourCameraDriver";
 import { evaluateTimeLapseAtmosphere } from "../../../features/intro/introTimeline";
 import { detectSoftwareWebGL, type GraphicsProfile } from "../../../engine/world/graphicsProfile";
 import { JURO_BED_SLOT_2 } from "../../../engine/world/mapTerrain";
@@ -142,6 +144,8 @@ interface SceneCanvasProps {
   isValleyTourActive?: boolean;
   valleyTourStep?: number;
   povTransition?: PovTransitionTarget | null;
+  forageSpots?: readonly ActiveForageSpot[];
+  onSelectForageSpot?: (spot: ActiveForageSpot) => void;
   onWorldReady?: () => void;
 }
 
@@ -410,6 +414,8 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
   isValleyTourActive = false,
   valleyTourStep = 0,
   povTransition = null,
+  forageSpots = [],
+  onSelectForageSpot,
   onWorldReady,
 }) => {
   const introProgressRef = useRef(0);
@@ -632,7 +638,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           />
         )}
 
-        {!isIntroPlaying && !isValleyTourActive && (
+        {!isIntroPlaying && (
           <ResponsiveCamera
             controlsRef={controlsRef}
             targetPosRef={juroWorldPosRef}
@@ -642,11 +648,7 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
         )}
 
         {!isIntroPlaying && isValleyTourActive && (
-          <ValleyTourCameraDriver
-            active={isValleyTourActive}
-            stepIndex={valleyTourStep}
-            controlsRef={controlsRef}
-          />
+          <StoryQuestBeacon3D active={isValleyTourActive} stepIndex={valleyTourStep} />
         )}
 
         <hemisphereLight
@@ -790,6 +792,15 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
           />
         )}
 
+        {!isIntroPlaying && onSelectForageSpot && forageSpots.length > 0 && (
+          <ValleyForageSpots3D
+            spots={forageSpots}
+            tier={graphicsProfile.tier}
+            isPaused={isPaused}
+            onSelectSpot={onSelectForageSpot}
+          />
+        )}
+
         {!isIntroPlaying && onPangsitPortalClick && onStartPangsitPortal && onClosePangsitPortalMenu && (
           <PangsitPortal3D
             isPaused={isPaused}
@@ -913,7 +924,6 @@ const SceneCanvasInner: React.FC<SceneCanvasProps> = ({
               ref={controlsRef}
               enabled={
                 orbitEnabled &&
-                !isValleyTourActive &&
                 (!povTransition || povTransition.kind === "npc_chat")
               }
               enablePan={cameraMode === "free"}

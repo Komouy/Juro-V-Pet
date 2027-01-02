@@ -296,4 +296,15 @@ describe("GPU, RAM & Deduplication Performance Audit", () => {
     expect(lowProfile.dpr).toBe(1.5);
     expect(lowProfile.antialias).toBe(true);
   });
+
+  it("renders only a single ground walk ripple ring anchored above water/terrain surface", () => {
+    const outdoorSrc = readFileSync(resolve("src/components/pet/OutdoorEnvironment.tsx"), "utf8");
+    const sceneSrc = readFileSync(resolve("src/components/pet/viewport/SceneCanvas.tsx"), "utf8");
+    const walkRingSrc = readFileSync(resolve("src/components/pet/environment/GroundWalkRing.tsx"), "utf8");
+
+    expect(outdoorSrc).not.toContain("GroundTargetRing");
+    expect(sceneSrc).toContain("<GroundWalkRing");
+    expect(walkRingSrc).toContain("getTerrainHeightAt(");
+    expect(walkRingSrc).not.toContain("groundHeightAt(");
+  });
 });

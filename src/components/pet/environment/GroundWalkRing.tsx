@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { groundHeightAt } from "../../../engine/world/mapTerrain";
+import { getTerrainHeightAt } from "../../../engine/world/mapTerrain";
 import type { WalkCommand } from "../../../features/character/juroTypes";
 import { NOOP_RAYCAST } from "./worldBuilderTypes";
 
@@ -40,7 +40,7 @@ export const GroundWalkRing: React.FC<GroundWalkRingProps> = ({ walkCommand }) =
       st.elapsed = 0;
       st.x = walkCommand.x;
       st.z = walkCommand.z;
-      st.y = groundHeightAt(walkCommand.x, walkCommand.z) + 0.03;
+      st.y = getTerrainHeightAt(walkCommand.x, walkCommand.z) + 0.035;
     }
 
     const outer = outerRef.current;

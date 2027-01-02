@@ -247,6 +247,38 @@ export class AudioCore {
   }
 
   /**
+   * Ultra-short tactile transient snap (9-16ms filtered click + crisp overtone)
+   * that gives buttons, pickups, coins, and interactions a satisfying woody/ceramic feel.
+   */
+  public playCrispSnap(opts?: {
+    delay?: number;
+    freq?: number;
+    duration?: number;
+    peakGain?: number;
+    q?: number;
+  }): void {
+    const freq = opts?.freq ?? 3400;
+    const duration = opts?.duration ?? 0.014;
+    const peakGain = opts?.peakGain ?? 0.24;
+    this.playNoiseBurst({
+      delay: opts?.delay ?? 0,
+      duration,
+      peakGain,
+      filterType: "bandpass",
+      filterStartFreq: freq,
+      filterEndFreq: Math.max(900, freq * 0.55),
+      q: opts?.q ?? 2.1,
+    });
+  }
+
+  /**
+   * Subtle organic pitch variation (+/- ratio) so repeated taps feel alive, never robotic.
+   */
+  public jitter(baseFreq: number, ratio = 0.03): number {
+    return baseFreq * (1 + (Math.random() * 2 - 1) * ratio);
+  }
+
+  /**
    * Plays a short filtered white-noise burst using a cached AudioBuffer (zero per-call allocation).
    */
   public playNoiseBurst(opts: NoiseBurstOptions): void {

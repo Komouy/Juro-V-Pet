@@ -25,6 +25,7 @@ import {
   resolveNearbyInteractable,
   type NearbyInteractable,
 } from "../../../domain/world/nearbyInteractable";
+import type { StoryHudHighlightTarget } from "../../../data/storyTutorialCatalog";
 import { ContextActionButton } from "./ContextActionButton";
 
 export interface ViewportHUDProps {
@@ -53,8 +54,10 @@ export interface ViewportHUDProps {
   onNavigateToPoint?: (point: { x: number; z: number }) => void;
   onActivateLandmarkPin?: (pinId: string, target: { x: number; z: number }) => void;
   openJournal: () => void;
+  openMemoryBook?: () => void;
   pendingQuestsCount: number;
   partnerPet: PartnerPetState | null;
+  storyHighlight?: StoryHudHighlightTarget;
 }
 
 /**
@@ -89,8 +92,10 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
   onNavigateToPoint,
   onActivateLandmarkPin,
   openJournal,
+  openMemoryBook,
   pendingQuestsCount: _pendingQuestsCount,
   partnerPet,
+  storyHighlight = null,
 }) => {
   const navigate = useNavigate();
   const coins = useGameStore((s) => s.coins);
@@ -279,6 +284,41 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
               </span>
             </button>
 
+            {openMemoryBook && (
+              <button
+                type="button"
+                data-testid="sidebar-memory-book-btn"
+                onClick={() => {
+                  setSidebarOpen(false);
+                  soundEffects.playClick();
+                  openMemoryBook();
+                }}
+                className="rpg-slot w-11 h-11 land-short:w-11 land-short:h-11 flex items-center justify-center rounded-[9px] bg-[#EFE4CE] hover:bg-[#FFF3DE] border border-[#3B2314]/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1.5px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] hover:border-[#E86A17] cursor-pointer"
+                title="Buka Buku Kenangan dan Koleksi"
+                aria-label="Buka Buku Kenangan"
+              >
+                <span className="rpg-slot-icon inline-flex items-center">
+                  <svg viewBox="0 0 24 24" width={20} height={20} fill="none" aria-hidden="true">
+                    <path
+                      d="M4.5 5.5A2.5 2.5 0 0 1 7 3h11.5v16.5H7A2.5 2.5 0 0 0 4.5 22V5.5Z"
+                      fill="#E89E54"
+                      stroke="#3B2314"
+                      strokeWidth="1.65"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M4.5 19.5A2.5 2.5 0 0 1 7 17h11.5"
+                      stroke="#3B2314"
+                      strokeWidth="1.65"
+                      strokeLinecap="round"
+                    />
+                    <line x1="9" y1="8" x2="15" y2="8" stroke="#FAF3E3" strokeWidth="1.6" strokeLinecap="round" />
+                    <line x1="9" y1="11.5" x2="13.5" y2="11.5" stroke="#FAF3E3" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </button>
+            )}
+
             <button
               data-sidebar-guide-btn="true"
               type="button"
@@ -326,7 +366,7 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           title={sidebarOpen ? "Tutup menu" : "Menu cepat"}
           className={`console-btn-bevel w-8 h-16 land-short:w-8 land-short:h-15 rounded-r-[9px] bg-[#FAF3E3] hover:bg-[#FFF3DE] dark:bg-[#1C1917] border border-l-0 border-[#3B2314]/70 dark:border-[#4A3628] shadow-[inset_0_1px_0_#FFFFFF,1.5px_2px_0_rgba(36,20,9,0.4)] text-[#2D1A0E] dark:text-white hover:text-[#E86A17] inline-flex items-center justify-center cursor-pointer transition-colors ${
             sidebarOpen ? "-ml-[1px]" : ""
-          }`}
+          } ${storyHighlight === "sidebar" ? "ring-2 ring-[#E86A17]/80" : ""}`}
         >
           <RpgChevronRightIcon
             size={18}
@@ -362,16 +402,18 @@ export const ViewportHUD: React.FC<ViewportHUDProps> = ({
           </span>
         </button>
 
-        <MiniMap
-          playerX={0}
-          playerZ={0}
-          isPaused={isScenePaused}
-          juroWorldPosRef={juroWorldPosRef}
-          juroYawRef={juroYawRef}
-          partnerPet={partnerPet}
-          onNavigateToPoint={onNavigateToPoint}
-          onActivateLandmarkPin={onActivateLandmarkPin}
-        />
+        <div className={storyHighlight === "minimap" ? "rounded-[10px] ring-2 ring-[#E86A17]/80" : ""}>
+          <MiniMap
+            playerX={0}
+            playerZ={0}
+            isPaused={isScenePaused}
+            juroWorldPosRef={juroWorldPosRef}
+            juroYawRef={juroYawRef}
+            partnerPet={partnerPet}
+            onNavigateToPoint={onNavigateToPoint}
+            onActivateLandmarkPin={onActivateLandmarkPin}
+          />
+        </div>
       </div>
 
       {/* Analog Bulat 360° World Juro (khusus mobile/touch; desktop memakai klik tanah) */}

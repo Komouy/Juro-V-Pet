@@ -16,6 +16,7 @@ import { useFarmStore } from "../../stores/farmStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useUIStore } from "../../stores/uiStore";
 import { triggerHaptic } from "../../utils/haptics";
+import { notifyStoryTutorialEvent } from "../../application/useCases/storyTutorialUseCases";
 import {
   RpgCheckIcon,
   RpgCloseIcon,
@@ -185,7 +186,9 @@ export const FarmPlotMenu: React.FC<FarmPlotMenuProps> = ({
                   type="button"
                   data-visual-cue={nudgePlant && idx === 0 ? "target-nudge" : undefined}
                   onClick={() => {
-                    plantSeed(plotId, s.id as SeedId, { isRaining, isNight, nowMs });
+                    if (plantSeed(plotId, s.id as SeedId, { isRaining, isNight, nowMs })) {
+                      notifyStoryTutorialEvent("farm_plant");
+                    }
                     advanceMinigameGuide("farm", 0, 3);
                     onClose();
                   }}

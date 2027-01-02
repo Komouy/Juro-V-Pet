@@ -9,6 +9,7 @@ import { useFarmStore } from "../farmStore";
 import { useMilestoneStore } from "../milestoneStore";
 import { useValleyOrderStore } from "../valleyOrderStore";
 import { useSocialRitualStore } from "../socialRitualStore";
+import { useForagingStore } from "../foragingStore";
 import { mergeMonotonicWorldProgress } from "../../domain/sync/hybridSyncPolicy";
 import {
   isPartnerPresenceFresh,
@@ -50,6 +51,10 @@ export function buildSharedJuroSnapshot(): Partial<SharedJuroState> {
     },
     claimedMilestoneTiers: milestoneState.claimedTierIds,
     socialRitual: useSocialRitualStore.getState().getPersistedSnapshot(),
+    foraging: {
+      windowId: useForagingStore.getState().windowId,
+      collectedSpotIds: useForagingStore.getState().collectedSpotIds,
+    },
     memories: getPetMemories(),
   };
 }
@@ -198,6 +203,9 @@ export function applyRemoteSharedJuroState(
   }
   if (incoming.socialRitual) {
     useSocialRitualStore.getState().mergeRemoteSocialRitual(incoming.socialRitual);
+  }
+  if (incoming.foraging) {
+    useForagingStore.getState().mergeRemoteForaging(incoming.foraging);
   }
 }
 

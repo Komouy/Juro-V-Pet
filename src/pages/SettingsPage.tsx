@@ -28,6 +28,7 @@ import { APK_DOWNLOAD_URL } from "../components/ui/MobileApkInstallPrompt";
 import { isNativeCapacitorApp } from "../utils/deviceInput";
 import {
   APP_VERSION,
+  DEFAULT_RELEASES_PAGE_URL,
   checkForAppUpdate,
   type AppUpdateResult,
 } from "../services/appUpdateService";
@@ -104,7 +105,7 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  const RELEASES_PAGE_URL = "https://github.com/Komouy/Juro-V-Pet/releases";
+  const RELEASES_PAGE_URL = DEFAULT_RELEASES_PAGE_URL;
 
   const openExternalUrl = (url: string) => {
     if (typeof document !== "undefined" && isNativeApp) {

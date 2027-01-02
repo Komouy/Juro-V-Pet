@@ -7,128 +7,167 @@ import type { AudioCore } from "./audioManager";
 export function createUiAudio(core: AudioCore) {
   return {
     playClick: () => {
-      // Crisp, warm woody marimba tap
+      // Crisp, tactile wooden-keycap marimba tap with micro-transient snap
+      const base = core.jitter(680, 0.035);
+      core.playCrispSnap({ freq: 3800, duration: 0.012, peakGain: 0.25, q: 2.2 });
       core.playTone({
-        freq: 620,
-        endFreq: 420,
-        duration: 0.048,
+        freq: base,
+        endFreq: base * 0.64,
+        duration: 0.042,
         stopPad: 0.005,
-        attack: 0.003,
+        attack: 0.0015,
         type: "triangle",
-        peakGain: 0.38,
+        peakGain: 0.44,
         filterType: "lowpass",
-        filterStartFreq: 2100,
-        filterEndFreq: 900,
+        filterStartFreq: 2800,
+        filterEndFreq: 1050,
       });
       core.playTone({
-        freq: 1240,
-        endFreq: 920,
-        duration: 0.022,
+        freq: base * 2.1,
+        endFreq: base * 1.45,
+        duration: 0.02,
         stopPad: 0.004,
-        attack: 0.002,
+        attack: 0.001,
         type: "sine",
-        peakGain: 0.14,
+        peakGain: 0.20,
       });
     },
 
     playHover: () => {
+      const base = core.jitter(960, 0.025);
+      core.playCrispSnap({ freq: 4400, duration: 0.009, peakGain: 0.14, q: 2.6 });
       core.playTone({
-        freq: 860,
-        endFreq: 940,
-        duration: 0.026,
-        stopPad: 0.005,
-        attack: 0.003,
+        freq: base,
+        endFreq: base * 1.12,
+        duration: 0.022,
+        stopPad: 0.004,
+        attack: 0.0015,
         type: "sine",
-        peakGain: 0.28,
+        peakGain: 0.26,
       });
     },
 
     playPop: () => {
-      // Juicy bubbly pop with gentle harmonic shimmer
+      // Juicy bubbly cork-pop with crisp attack & harmonic shimmer
+      const base = core.jitter(430, 0.03);
+      core.playCrispSnap({ freq: 3100, duration: 0.013, peakGain: 0.22, q: 1.9 });
       core.playHarmonicTone({
-        freq: 390,
-        endFreq: 760,
-        duration: 0.072,
+        freq: base,
+        endFreq: base * 1.92,
+        duration: 0.068,
         stopPad: 0.008,
-        attack: 0.004,
+        attack: 0.002,
         type: "sine",
-        peakGain: 0.48,
+        peakGain: 0.52,
         overtoneRatio: 2.0,
-        overtoneGainRatio: 0.22,
+        overtoneGainRatio: 0.28,
       });
     },
 
     playDismiss: () => {
+      // Soft wooden close-click descending cleanly
+      core.playCrispSnap({ freq: 2600, duration: 0.011, peakGain: 0.18, q: 2.0 });
       core.playTone({
-        freq: 560,
-        endFreq: 270,
-        duration: 0.068,
+        freq: 590,
+        endFreq: 280,
+        duration: 0.062,
         stopPad: 0.006,
-        attack: 0.004,
-        type: "sine",
-        peakGain: 0.38,
+        attack: 0.002,
+        type: "triangle",
+        peakGain: 0.40,
         filterType: "lowpass",
-        filterStartFreq: 1600,
-        filterEndFreq: 520,
+        filterStartFreq: 1950,
+        filterEndFreq: 560,
       });
     },
 
     playTab: () => {
+      // Crisp page-flick / wooden tab click
+      const base = core.jitter(790, 0.03);
+      core.playCrispSnap({ freq: 4100, duration: 0.011, peakGain: 0.22, q: 2.4 });
       core.playTone({
-        freq: 720,
-        endFreq: 540,
-        duration: 0.04,
+        freq: base,
+        endFreq: base * 0.72,
+        duration: 0.036,
         stopPad: 0.005,
-        attack: 0.003,
+        attack: 0.0015,
         type: "triangle",
-        peakGain: 0.34,
+        peakGain: 0.38,
         filterType: "lowpass",
-        filterStartFreq: 1850,
+        filterStartFreq: 2450,
       });
     },
 
     playToggle: (on: boolean) => {
-      const notes = on ? [493.88, 739.99] : [659.25, 440];
+      // Tactile ceramic switch flick + bright two-note chime
+      core.playCrispSnap({
+        freq: on ? 4200 : 2900,
+        duration: 0.012,
+        peakGain: 0.24,
+        q: 2.3,
+      });
+      const notes = on ? [523.25, 783.99] : [659.25, 440];
       notes.forEach((freq, i) => {
         core.playHarmonicTone({
           freq,
-          delay: i * 0.045,
-          duration: 0.065,
-          attack: 0.004,
+          delay: i * 0.04,
+          duration: 0.062,
+          attack: 0.002,
           type: "sine",
-          peakGain: 0.36,
+          peakGain: 0.42,
           overtoneRatio: 2.0,
-          overtoneGainRatio: 0.18,
+          overtoneGainRatio: 0.24,
         });
       });
     },
 
     playPickup: () => {
+      // Snappy upward ceramic pluck
+      core.playCrispSnap({ freq: 3500, duration: 0.012, peakGain: 0.22, q: 2.0 });
       core.playHarmonicTone({
-        freq: 440,
-        endFreq: 698.46,
-        duration: 0.072,
+        freq: core.jitter(470, 0.025),
+        endFreq: 740,
+        duration: 0.068,
         stopPad: 0.006,
-        attack: 0.004,
+        attack: 0.002,
         type: "sine",
-        peakGain: 0.44,
+        peakGain: 0.48,
         overtoneRatio: 1.5,
-        overtoneGainRatio: 0.22,
+        overtoneGainRatio: 0.26,
       });
     },
 
     playDrop: () => {
+      // Solid cozy wooden thud-click
+      core.playCrispSnap({ freq: 2100, duration: 0.015, peakGain: 0.24, q: 1.6 });
       core.playTone({
-        freq: 330,
-        endFreq: 175,
-        duration: 0.082,
+        freq: 350,
+        endFreq: 165,
+        duration: 0.075,
         stopPad: 0.006,
-        attack: 0.004,
+        attack: 0.002,
         type: "triangle",
-        peakGain: 0.42,
+        peakGain: 0.46,
         filterType: "lowpass",
-        filterStartFreq: 1100,
-        filterEndFreq: 380,
+        filterStartFreq: 1400,
+        filterEndFreq: 420,
+      });
+    },
+
+    playForageCollect: () => {
+      // Crisp leaf-pluck transient + bright two-note kalimba bloom
+      core.playCrispSnap({ freq: 3900, duration: 0.015, peakGain: 0.26, q: 1.8 });
+      [659.25, 987.77, 1318.51].forEach((freq, i) => {
+        core.playHarmonicTone({
+          freq: core.jitter(freq, 0.015),
+          delay: i * 0.048,
+          duration: i === 2 ? 0.20 : 0.11,
+          attack: 0.002,
+          type: "sine",
+          peakGain: 0.48,
+          overtoneRatio: 2.0,
+          overtoneGainRatio: 0.26,
+        });
       });
     },
 
@@ -197,17 +236,19 @@ export function createUiAudio(core: AudioCore) {
     },
 
     playCash: () => {
-      // Satisfying warm double coin chime
-      [987.77, 1318.51].forEach((freq, i) => {
+      // Crisp metallic coin clink + sparkling double chime
+      core.playCrispSnap({ freq: 5200, duration: 0.014, peakGain: 0.26, q: 2.8 });
+      core.playCrispSnap({ delay: 0.062, freq: 5800, duration: 0.014, peakGain: 0.24, q: 3.0 });
+      [1046.5, 1396.91].forEach((freq, i) => {
         core.playHarmonicTone({
           freq,
-          delay: i * 0.065,
-          duration: i === 1 ? 0.24 : 0.14,
-          attack: 0.003,
+          delay: i * 0.062,
+          duration: i === 1 ? 0.24 : 0.13,
+          attack: 0.002,
           type: "sine",
-          peakGain: 0.54,
+          peakGain: 0.56,
           overtoneRatio: 2.0,
-          overtoneGainRatio: 0.26,
+          overtoneGainRatio: 0.30,
         });
       });
     },
@@ -342,16 +383,19 @@ export function createUiAudio(core: AudioCore) {
     },
 
     playKeyTap: () => {
+      // Creamy mechanical-wood keycap click
+      const base = core.jitter(640, 0.06);
+      core.playCrispSnap({ freq: 4300, duration: 0.009, peakGain: 0.20, q: 2.5 });
       core.playTone({
-        freq: 580 + Math.random() * 110,
-        endFreq: 240,
-        duration: 0.028,
-        stopPad: 0.005,
-        attack: 0.002,
+        freq: base,
+        endFreq: base * 0.42,
+        duration: 0.025,
+        stopPad: 0.004,
+        attack: 0.001,
         type: "triangle",
-        peakGain: 0.25,
+        peakGain: 0.30,
         filterType: "lowpass",
-        filterStartFreq: 1600,
+        filterStartFreq: 2200,
       });
     },
 
@@ -414,16 +458,18 @@ export function createUiAudio(core: AudioCore) {
     },
 
     playFishReelTick: () => {
+      const base = core.jitter(580, 0.04);
+      core.playCrispSnap({ freq: 4000, duration: 0.009, peakGain: 0.20, q: 2.4 });
       core.playTone({
-        freq: 520,
-        endFreq: 420,
-        duration: 0.032,
-        stopPad: 0.005,
-        attack: 0.002,
+        freq: base,
+        endFreq: base * 0.78,
+        duration: 0.028,
+        stopPad: 0.004,
+        attack: 0.0015,
         type: "triangle",
-        peakGain: 0.26,
+        peakGain: 0.30,
         filterType: "lowpass",
-        filterStartFreq: 1700,
+        filterStartFreq: 2200,
       });
     },
 

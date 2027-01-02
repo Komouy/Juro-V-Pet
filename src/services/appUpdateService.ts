@@ -1,11 +1,11 @@
 export const GITHUB_RELEASES_API_URL =
-  "https://api.github.com/repos/Komouy/Juro-V-Pet/releases/latest";
+  "https://api.github.com/repos/Komouy/JURO-Si-Pangsit/releases/latest";
 
 export const DEFAULT_APK_DOWNLOAD_URL =
-  "https://github.com/Komouy/Juro-V-Pet/releases/latest/download/Juro-Virtual-Pet.apk";
+  "https://github.com/Komouy/JURO-Si-Pangsit/releases/latest/download/Juro-Virtual-Pet.apk";
 
 export const DEFAULT_RELEASES_PAGE_URL =
-  "https://github.com/Komouy/Juro-V-Pet/releases";
+  "https://github.com/Komouy/JURO-Si-Pangsit/releases";
 
 const UPDATE_CACHE_KEY = "juro_app_update_cache_v1";
 const UPDATE_CACHE_TTL_MS = 30 * 60 * 1000;
