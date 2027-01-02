@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   getCognitiveTier,
   computePetEmotionalState,
@@ -162,14 +162,20 @@ describe("Cognitive AI Core & Developmental Progression", () => {
   });
 
   it("computes ambient environment awareness (ada apa) for rain, night, and day", () => {
-    const rainAmb = computePetEnvironment({ isRaining: true });
-    expect(rainAmb.toLowerCase()).toContain("hujan");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-16T12:00:00Z"));
+    try {
+      const rainAmb = computePetEnvironment({ isRaining: true });
+      expect(rainAmb.toLowerCase()).toContain("hujan");
 
-    const nightAmb = computePetEnvironment({ isNight: true });
-    expect(nightAmb.toLowerCase()).toContain("malam");
+      const nightAmb = computePetEnvironment({ isNight: true });
+      expect(nightAmb.toLowerCase()).toContain("malam");
 
-    const dayAmb = computePetEnvironment({});
-    expect(dayAmb.toLowerCase()).toContain("siang");
+      const dayAmb = computePetEnvironment({});
+      expect(dayAmb.toLowerCase()).toContain("siang");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("responds with self-awareness to questions about activity, location, and environment", () => {
